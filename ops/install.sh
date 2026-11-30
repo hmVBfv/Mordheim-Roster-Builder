@@ -96,6 +96,7 @@ conf() {
 ROSTER_USER=$ROSTER_USER
 ROSTER_DIR=$ROSTER_DIR
 ROSTER_DATA=$ROSTER_DATA
+ROSTER_MOUNT=$ROSTER_MOUNT
 ROSTER_IMAGE=$ROSTER_IMAGE
 ROSTER_HOST=$ROSTER_HOST
 ROSTER_LAN_IP=$ROSTER_LAN_IP
@@ -185,6 +186,14 @@ for d in "$ROSTER_DATA/caddy" "$ROSTER_DATA/caddy/data" "$ROSTER_DATA/caddy/conf
   install -d -o root -g root -m 700 "$d"
 done
 chown -R -P root:root "$ROSTER_DATA/caddy"
+# sites of other services at the same Caddy (Matrix ...): yours to fill, read-only for
+# Caddy; only created, never changed - Caddy (root without DAC_OVERRIDE) reads a file
+# there only if it is root's or readable by all (644)
+plain_dir "$ROSTER_MOUNT/caddy-sites"
+if [ ! -d "$ROSTER_MOUNT/caddy-sites" ]; then
+  install -d -m 755 "$ROSTER_MOUNT/caddy-sites"
+  say "created $ROSTER_MOUNT/caddy-sites for the sites of other services (docs/operations.md)"
+fi
 for m in "$ROSTER_DATA/data/.roster-volume" "$ROSTER_DATA/staging/data/.roster-volume"; do
   if [ ! -f "$m" ]; then
     install -o "$ROSTER_USER" -g "$ROSTER_GID" -m 644 /dev/null "$m"
@@ -292,7 +301,7 @@ fi
 install -d -m 755 /etc/roster /usr/local/lib/roster
 conf >/etc/roster/roster.conf
 chmod 644 /etc/roster/roster.conf
-install -m 755 "$ops/bin/roster-deploy" "$ops/bin/roster-restore" /usr/local/bin/
+install -m 755 "$ops/bin/roster-deploy" "$ops/bin/roster-restore" "$ops/bin/roster-caddy" /usr/local/bin/
 install -m 644 "$ops/lib/common.sh" /usr/local/lib/roster/
 install -m 755 "$ops/lib/roster-backup" "$ops/lib/roster-restore-test" "$ops/lib/roster-alive" "$ops/lib/roster-verify" /usr/local/lib/roster/
 
@@ -368,6 +377,10 @@ fi
 if [ -z "$no_caddy" ]; then
   new_caddy=$(sha256sum "$ROSTER_DIR/Caddyfile" | cut -d' ' -f1)
   cd "$ROSTER_DIR"
+  # the Caddyfile and the files in caddy-sites, read as the running Caddy reads them
+  # (no capabilities, no network): a broken one would stop Caddy - and the campaign
+  sudo -u "$ROSTER_USER" /usr/local/bin/roster-caddy check ||
+    die "Caddy was not restarted: fix the file named above, then sudo ops/install.sh again (the running Caddy keeps its configuration until its next restart)"
   was_running=$(docker inspect -f '{{.State.Running}}' roster-caddy 2>/dev/null || true)
   before=$(docker inspect -f '{{.Id}}' roster-caddy 2>/dev/null || true)
   # recreates Caddy when its part of compose.yaml changed (its hardening), starts it if it is not running

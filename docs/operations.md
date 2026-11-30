@@ -77,7 +77,7 @@ können. Schreibrecht für die eigene private Gruppe (Raspberry Pi OS: umask
    `app.env`, `staging.env`, `secrets/healthchecks.env`,
    `secrets/staging.pass` (600);
    `~/server/roster/compose.yaml`, `Caddyfile`, `.env`;
-   `/etc/roster/roster.conf`, `roster-deploy`, `roster-restore`, die Skripte
+   `/etc/roster/roster.conf`, `roster-deploy`, `roster-restore`, `roster-caddy`, die Skripte
    unter `/usr/local/lib/roster/`, `cosign` (feste Version, Prüfsumme im
    Skript), die systemd-Units und -Timer, die
    Fail2Ban-Regel. Startet Caddy und die Timer für Backup und
@@ -380,6 +380,7 @@ roster-deploy <tag>
 | **Mordheim** | **443/TCP** | **ja (neu)** | Fritzbox → Caddy (Host-Netz) → App auf `127.0.0.1:3000` |
 | Mordheim-Testinstanz | 8081/TCP | nein | Heimnetz und VPN |
 | bestehende Dienste | wie bisher | unverändert | die bestehenden Freigaben bleiben, wie sie sind |
+| weitere Websites (z. B. Matrix) | 443/TCP | ja | derselbe Caddy, eigene Datei in `/mnt/ssd/caddy-sites/` (siehe unten) |
 
 - Die Fritzbox verteilt nach Port und Protokoll; die bestehenden Dienste und
   Mordheim teilen sich die öffentliche IP und die Domain, ohne sich zu
@@ -394,6 +395,41 @@ roster-deploy <tag>
   Konto an und installieren die App über „App installieren“ bzw. „Zum
   Home-Bildschirm“. Danach starten sie sie über das Icon.
 
+### Weitere Dienste am selben Caddy
+
+Port 443 gehört `roster-caddy` (Host-Netz). Ein weiterer Dienst auf dem Pi,
+der von außen über HTTPS erreichbar sein soll (Matrix, Rob, 30.11.2026),
+bekommt **keinen zweiten Proxy**, sondern eine eigene Datei
+`/mnt/ssd/caddy-sites/<dienst>.caddy`. Der Caddyfile des Rosters holt am Ende
+alle diese Dateien herein (`import /etc/caddy/sites/*.caddy`); der Ordner ist
+schreibgeschützt eingebunden. Die Dateien gehören nicht ins Repo – sie tragen
+echte Hostnamen.
+
+- **Regeln für eine solche Datei:** nur Site-Blöcke, keine globalen Optionen
+  (die gelten aus dem Caddyfile des Rosters: kein Port 80, keine
+  Admin-Schnittstelle). Jeder Block bekommt wie der Roster
+  `tls { issuer acme { disable_http_challenge } }` – Zertifikate per TLS-ALPN
+  auf 443, Port 80 bleibt zu. Die Datei muss für alle lesbar sein (`644`)
+  oder root gehören: Caddy läuft als root ohne `DAC_OVERRIDE`.
+- **Ein Fehler darin stoppt auch Mordheim:** startet Caddy mit einer kaputten
+  Datei nicht, ist die Kampagne nicht erreichbar. Deshalb nach jeder Änderung
+  `roster-caddy check` (prüft Caddyfile und alle Dateien so, wie der laufende
+  Caddy sie liest: gleiches Image, keine Capabilities, kein Netz) und zum
+  Übernehmen `roster-caddy restart` (startet nur nach bestandener Prüfung neu).
+  `sudo ops/install.sh` prüft ebenso und startet Caddy bei einem Fehler nicht
+  neu. Den Neustart beim Booten oder durch Watchtower kann die Prüfung nicht
+  abfangen – darum gleich nach der Änderung prüfen, nicht erst beim nächsten
+  Neustart.
+- **Grenzen:** Caddy bleibt bei `mem_limit: 128m`; reines Weiterleiten einiger
+  weiterer Hosts für wenige Nutzer passt hinein. Was viel Bandbreite braucht
+  (Medien eines Anrufs) gehört nicht durch Caddy, sondern auf eigene Ports des
+  Dienstes (eigene Regeln in UFW und Fritzbox). Fail2Ban kennt nur die
+  Anmeldung des Rosters; ein weiterer Dienst braucht bei Bedarf eine eigene
+  Jail.
+- **DNS:** die zusätzlichen Hosts in `HOSTS` von `/etc/porkbun-ddns.env`; die
+  Hauptdomain selbst (`<domain>` ohne Präfix) pflegt das Skript nicht – dort
+  bei Porkbun von Hand einen ALIAS auf `mordheim.<domain>`.
+
 ## 3. Verzeichnisse
 
 ```
@@ -405,7 +441,7 @@ roster-deploy <tag>
   .env                ROSTER_TAG, PREVIOUS_TAG, STAGING_TAG, ROSTER_IMAGE (pflegt roster-deploy)
   ops.log             was roster-deploy, Backup, Test und Wiederherstellung getan haben
 /etc/roster/roster.conf            Werte für die Skripte (von install.sh erzeugt)
-/usr/local/bin/roster-deploy, roster-restore
+/usr/local/bin/roster-deploy, roster-restore, roster-caddy
 /usr/local/lib/roster/             roster-backup, roster-restore-test, roster-alive, roster-verify, common.sh
 /usr/local/bin/cosign              prüft die Signatur eines Images (ADR 0017)
 /mnt/ssd/roster/
@@ -417,6 +453,7 @@ roster-deploy <tag>
   staging.env         dasselbe für die Testinstanz, mit eigenem TOTP_KEY (600)
   staging/            Daten der Testinstanz (data/, uploads/)
   caddy/              Zertifikate und Konfiguration von Caddy (gehört root, 700)
+/mnt/ssd/caddy-sites/              Site-Dateien weiterer Dienste am selben Caddy (nicht im Repo, schreibgeschützt eingebunden)
 /mnt/ssd/agent/eingang/chronik/   Sache der Chronik-Pipeline; die Roster-App legt dort nichts ab (ADR 0018)
 ```
 
@@ -427,7 +464,7 @@ roster-deploy <tag>
 | [`compose.yaml`](../ops/compose.yaml) | `~/server/roster/compose.yaml` | Caddy, App, Testinstanz |
 | [`Caddyfile`](../ops/Caddyfile) | `~/server/roster/Caddyfile` | TLS, Header, Weiterleitung an die App |
 | [`env/*.example`](../ops/env/) | `app.env`, `staging.env`, `secrets/healthchecks.env` | nur angelegt, nie überschrieben |
-| [`bin/roster-deploy`](../ops/bin/roster-deploy), [`bin/roster-restore`](../ops/bin/roster-restore) | `/usr/local/bin/` | Deploy mit Rollback; Wiederherstellung |
+| [`bin/roster-deploy`](../ops/bin/roster-deploy), [`bin/roster-restore`](../ops/bin/roster-restore), [`bin/roster-caddy`](../ops/bin/roster-caddy) | `/usr/local/bin/` | Deploy mit Rollback; Wiederherstellung; Caddy prüfen und neu starten |
 | [`lib/`](../ops/lib/) | `/usr/local/lib/roster/` | Backup, Wiederherstellungstest, Totmannschalter, Herkunftsprüfung (`roster-verify`) |
 | [`systemd/`](../ops/systemd/) | `/etc/systemd/system/` | Timer und Dienste; Docker wartet auf die SSD |
 | [`fail2ban/`](../ops/fail2ban/) | `/etc/fail2ban/` | Filter und Jail `roster-auth` |
@@ -464,7 +501,9 @@ bricht ab, solange er nicht eingebunden ist.
 
 ### `Caddyfile`
 
-- Nur der konfigurierte Hostname; Zertifikat per TLS-ALPN auf 443
+- Der konfigurierte Hostname, dazu die Site-Dateien weiterer Dienste aus
+  `/mnt/ssd/caddy-sites/` (siehe „Weitere Dienste am selben Caddy“);
+  Zertifikat per TLS-ALPN auf 443
   (`disable_http_challenge`), kein Listener auf Port 80
   (`auto_https disable_redirects`), keine Admin-Schnittstelle (`admin off`;
   ein geänderter Caddyfile wirkt nach einem Neustart, den `install.sh`

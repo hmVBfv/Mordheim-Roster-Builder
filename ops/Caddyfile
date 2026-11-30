@@ -32,3 +32,8 @@
 	}
 	reverse_proxy 127.0.0.1:3000
 }
+
+# Sites of other services on the same Pi (docs/operations.md, "Weitere Dienste
+# am selben Caddy"): files in /mnt/ssd/caddy-sites, not in this repository.
+# A broken one stops this Caddy too - roster-caddy check before a restart.
+import /etc/caddy/sites/*.caddy
