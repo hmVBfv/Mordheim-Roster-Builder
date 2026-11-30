@@ -2,6 +2,7 @@
 # ops/install.sh renders it into ~/server/roster/compose.yaml with the values
 # from ~/server/roster/site.env – change it here, in the repository.
 #   {{ROSTER_DATA}}    /mnt/ssd/roster
+#   {{ROSTER_MOUNT}}   /mnt/ssd
 #   {{ROSTER_UID}}, {{ROSTER_GID}}  your user and group on the Pi
 #   {{ROSTER_LAN_IP}}  the Pi in the home network (test instance only)
 # The image tags come from ~/server/roster/.env, which roster-deploy keeps.
@@ -45,6 +46,9 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - {{ROSTER_DATA}}/caddy/data:/data
       - {{ROSTER_DATA}}/caddy/config:/config
+      # sites of other services on this Pi (Matrix ...), kept outside the repository: the
+      # Caddyfile imports /etc/caddy/sites/*.caddy. Check them with roster-caddy check
+      - {{ROSTER_MOUNT}}/caddy-sites:/etc/caddy/sites:ro
 
   app:
     <<: *app

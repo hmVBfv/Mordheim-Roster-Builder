@@ -6,7 +6,8 @@
 # OPS-5), and passes the live stream (ADR 0020) on as it is written instead of
 # holding it back or compressing it. The Caddyfile is install.sh's, with a
 # local certificate instead of Let's Encrypt and a stand-in for the app on
-# 127.0.0.1:18080 (the stream's stand-in on 18081).
+# 127.0.0.1:18080 (the stream's stand-in on 18081). It also imports a site
+# from caddy-sites, which must be served and mounted read-only.
 # Needs docker with the compose plugin, root (the directories), port 443 free.
 # Run by CI: sudo ops/test/caddy.sh
 set -euo pipefail
@@ -93,6 +94,10 @@ sse_pid=$!
 install -d -m 750 "$data"
 for d in "$data/caddy" "$data/caddy/data" "$data/caddy/config"; do install -d -o root -g root -m 700 "$d"; done
 touch "$data/app.env" "$data/staging.env"
+# a site of another service, as a file in caddy-sites (owned by someone else, readable by all)
+install -d -m 755 "$work/caddy-sites"
+printf 'http://:18082 {\n\trespond "another service"\n}\n' >"$work/caddy-sites/other.caddy"
+chown 1000:1000 "$work/caddy-sites/other.caddy" && chmod 644 "$work/caddy-sites/other.caddy"
 compose up -d --no-deps caddy >/dev/null
 
 # straight to the local Caddy, past any proxy of the machine
@@ -108,6 +113,9 @@ expect "the app's own CSP stays (sandbox)" grep -qi "^content-security-policy: d
 expect "  and is the only one" test "$(grep -ci '^content-security-policy:' "$work/headers")" = 1
 docker inspect -f '{{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}} {{.HostConfig.CapAdd}} {{.HostConfig.SecurityOpt}}' roster-caddy >"$work/inspect"
 expect "read-only, only NET_BIND_SERVICE, no-new-privileges" grep -Eqx 'true \[(CAP_)?ALL\] \[(CAP_)?NET_BIND_SERVICE\] \[no-new-privileges:true\]' "$work/inspect"
+expect "a site from caddy-sites is served as well" sh -c "curl -s --noproxy '*' -m 5 http://127.0.0.1:18082/ | grep -qx 'another service'"
+docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/caddy/sites"}}{{.RW}}{{end}}{{end}}' roster-caddy >"$work/sites-rw"
+expect "  and caddy-sites is mounted read-only" grep -qx false "$work/sites-rw"
 expect "what Caddy wrote is root's" test -z "$(find "$data/caddy" ! -user root -print -quit)"
 expect "  and it wrote its certificate" test -n "$(find "$data/caddy/data" -name '*.crt' -print -quit)"
 

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# roster-caddy – check Caddy's configuration before it restarts
+# (docs/operations.md, "Weitere Dienste am selben Caddy"). Run as your own
+# user (not root):
+#
+#   roster-caddy check     the Caddyfile and every file in <mount>/caddy-sites,
+#                          read as the running Caddy reads them
+#   roster-caddy restart   check, and restart Caddy only if the check passes
+#
+# A broken file under caddy-sites would keep Caddy from starting, and with it
+# Mordheim Campaign. The check runs the same image with the same mounts and
+# the same missing capabilities (a file Caddy cannot read fails here as well),
+# without network. It cannot see what a reboot will load, so check after every
+# change, not before the next restart.
+set -euo pipefail
+# shellcheck source=../lib/common.sh
+. "${ROSTER_LIB:-/usr/local/lib/roster}/common.sh"
+
+SITES=${ROSTER_CADDY_SITES:-${ROSTER_MOUNT:-/mnt/ssd}/caddy-sites}
+
+check() {
+  local image
+  image=$(docker inspect -f '{{.Config.Image}}' roster-caddy 2>/dev/null || echo caddy:2)
+  [ -d "$SITES" ] || die "$SITES is missing (sudo ops/install.sh creates it)"
+  docker run --rm --network none --read-only --tmpfs /tmp --tmpfs /data --tmpfs /config \
+    --cap-drop ALL --security-opt no-new-privileges:true \
+    -v "$ROSTER_DIR/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$SITES:/etc/caddy/sites:ro" \
+    "$image" caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null 2>"$ROSTER_DIR/.caddy-check" || {
+    grep -iE 'error|not found|permission' "$ROSTER_DIR/.caddy-check" | tail -n 5 >&2 || tail -n 5 "$ROSTER_DIR/.caddy-check" >&2
+    die "Caddy's configuration is broken - Caddy was not restarted"
+  }
+  rm -f "$ROSTER_DIR/.caddy-check"
+  echo "Caddy's configuration is valid ($(find "$SITES" -maxdepth 1 -name '*.caddy' | wc -l) site file(s) in $SITES)"
+}
+
+case "${1:-}" in
+  check) check ;;
+  restart)
+    check
+    compose restart caddy >/dev/null
+    log "restarted Caddy after a successful check"
+    ;;
+  *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 64 ;;
+esac
