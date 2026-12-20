@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ratingSeries } from '../campaign/ratingSeries.ts';
-import { Sparkline, sparkGeometry } from './Sparkline.tsx';
+import { axisTick, Sparkline, sparkGeometry } from './Sparkline.tsx';
 
 afterEach(cleanup);
 
@@ -39,6 +39,39 @@ describe('Sparkline', () => {
   it('draws nothing for fewer than two points: there is no line to see', () => {
     const { container } = render(<Sparkline title="Rating" unit="rating" points={points.slice(0, 1)} />);
     expect(container.childElementCount).toBe(0);
+  });
+});
+
+describe('the x axis (#263)', () => {
+  const points = [{ label: 'Start', value: 107 }, { label: 'After battle 1', value: 121 }, { label: 'After battle 2', value: 118 }];
+  it('names the start Pre-game and each point after it by the battle it follows', () => {
+    expect(axisTick('Start')).toBe('Pre-game');
+    expect(axisTick('Start, round 3')).toBe('Pre-game');
+    expect(axisTick('After battle 2')).toBe('Battle 2');
+    expect(axisTick('Round 4, sat out')).toBe('4');
+    expect(axisTick('Something else')).toBe('');
+  });
+
+  it('draws a labelled tick under every point', () => {
+    const { container } = render(<Sparkline title="Rating" unit="rating" points={points} />);
+    const ticks = [...container.querySelectorAll('text[data-axis]')].map((t) => t.textContent);
+    expect(ticks).toEqual(['Pre-game', 'Battle 1', 'Battle 2']);
+    // the ticks sit below the baseline, inside the picture
+    const vb = container.querySelector('svg')!.getAttribute('viewBox')!.split(' ').map(Number);
+    const base = Number(container.querySelector('line')!.getAttribute('y1'));
+    for (const t of container.querySelectorAll('text[data-axis]')) {
+      expect(Number(t.getAttribute('y'))).toBeGreaterThan(base);
+      expect(Number(t.getAttribute('y'))).toBeLessThanOrEqual(vb[3]!);
+    }
+  });
+
+  it('keeps only every few ticks where a long run would crowd them, always the first and the last', () => {
+    const many = Array.from({ length: 13 }, (_, i) => ({ label: i === 0 ? 'Start' : `After battle ${i}`, value: 100 + i }));
+    const { container } = render(<Sparkline title="Rating" unit="rating" points={many} />);
+    const ticks = [...container.querySelectorAll('text[data-axis]')].map((t) => t.textContent);
+    expect(ticks[0]).toBe('Pre-game');
+    expect(ticks.at(-1)).toBe('Battle 12');
+    expect(ticks.length).toBeLessThanOrEqual(7);
   });
 });
 
