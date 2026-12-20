@@ -3,6 +3,7 @@
    N of the campaign: the next one unless the leader says otherwise (a
    campaign that comes into the app at battle 4 starts with 4; battles of
    the history before the app are taken). Then the game night opens. */
+import { Crest } from '../art/Crest.tsx';
 import { Suspense, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { errorText } from '../account/api.ts';
@@ -61,6 +62,7 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
                 <label key={e.warbandId} className={styles.choice}>
                   <input type="checkbox" checked={fighting.includes(e.warbandId)}
                     onChange={(x) => setFighting((f) => (x.target.checked ? [...f, e.warbandId] : f.filter((w) => w !== e.warbandId)))} />
+                  <Crest wb={e.wbType} size={40} />
                   <span>{e.name || e.wbName} <small>· {e.player}</small></span>
                 </label>
               ))}

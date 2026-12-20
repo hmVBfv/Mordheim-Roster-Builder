@@ -15,6 +15,7 @@ import { factionsOf, useLibrary } from '../library/useLibrary.ts';
 import { useEditor } from '../roster/useEditor.ts';
 import trade from '../roster/Trade.module.css';
 import { useWarbandRecord } from '../sync/local.ts';
+import { Crest } from '../art/Crest.tsx';
 import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
@@ -106,7 +107,9 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
 
   return (
     <section className={ui.page}>
-      <div>
+      <div className={styles.heading}>
+        <Crest wb={rec.wb} subtype={state.subtype as string | null | undefined} size={160} />
+        <div>
         <Link to={`/warbands/${rec.id}`} className={trade.back}>‹ {rec.name}</Link>
         <h1>Story</h1>
         <p className={ui.muted}>
@@ -114,6 +117,7 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
             ? '👁 This is part of the warband’s save: everyone in the campaign can read it once the warband is saved to the server. Something only you should know before a battle belongs in a sealed note.'
             : 'This is part of the warband’s save: it goes with every export.'}
         </p>
+        </div>
       </div>
 
       <section className={styles.section} aria-labelledby="story-prologue">

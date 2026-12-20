@@ -5,6 +5,7 @@
    They stay as they were: no protocol, no aftermath, nothing to mark. The
    campaign stands after the last of them, and each warband's start is
    marked there. Open while the campaign has no battle of its own. */
+import { Crest } from '../art/Crest.tsx';
 import { Suspense, useState } from 'react';
 import { ApiError, errorText } from '../account/api.ts';
 import { battleTitle, getBattle, OUTCOME_NAMES, type BattleSummary, type Outcome } from '../battle/api.ts';
@@ -125,7 +126,7 @@ export function HistorySection({ id, view, onView, onNotice }: { id: string; vie
               <legend>Who fought, and how it ended</legend>
               {active.map((e) => (
                 <label key={e.warbandId} className={ui.field}>
-                  <span>{e.name || e.wbName} <small>· {e.player}</small></span>
+                  <span className={styles.who}><Crest wb={e.wbType} size={40} />{e.name || e.wbName} <small>· {e.player}</small></span>
                   <select className={ui.select} value={form.picks[e.warbandId] ?? ABSENT} onChange={(x) => set({ picks: { ...form.picks, [e.warbandId]: x.target.value as Pick } })}>
                     <option value={ABSENT}>Not there</option>
                     <option value="">Fought – outcome not known</option>

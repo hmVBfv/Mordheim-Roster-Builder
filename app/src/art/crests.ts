@@ -5,7 +5,8 @@
 /** Warband key (`data/warbands/`) → crest. */
 export const CRESTS: Readonly<Record<string, string>> = {
   // core
-  merc: 'reikland', possessed: 'possessed', wh: 'witch-hunters', sos: 'sisters-of-sigmar', undead: 'undead', skaven: 'skaven',
+  // merc has none of its own: its city (SUBTYPE_CRESTS) is the crest, and a list that does not know the city shows none
+  possessed: 'possessed', wh: 'witch-hunters', sos: 'sisters-of-sigmar', undead: 'undead', skaven: 'skaven',
   // 1a
   averland: 'averland', beastmen: 'beastmen', carnival: 'carnival-of-chaos', dwarftreasure: 'dwarfs', kislev: 'kislev',
   orcmob: 'orc-mob', ostlander: 'ostland',
@@ -51,3 +52,39 @@ export function crestFor(wb: string | undefined | null, subtype?: string | null)
   if (!wb) return undefined;
   return (subtype ? SUBTYPE_CRESTS[wb]?.[subtype] : undefined) ?? CRESTS[wb];
 }
+
+/* ---- the lore catalogue (data/lore.json): a place or a people wears the crest of the warband that is the same ---- */
+
+/** Lore entry id → crest, where the entry is the very place or people of a crest (Rob, 20.12.2026: a warband of a city
+    or region wears its arms, so the arms stand beside the city or region in the lore). Not the entry of a wider
+    place the crest does not speak for. */
+export const LORE_CRESTS: Readonly<Record<string, string>> = {
+  // regions that have their arms
+  reikland: 'reikland', middenheim: 'middenheim', marienburg: 'marienburg', averland: 'averland', ostland: 'ostland',
+  kislev: 'kislev', miragliano: 'miragliano', remas: 'remas', trantio: 'trantio', ostermark: 'ostermarkers',
+  // their courts and cults
+  'reikland-court': 'reikland', 'middenheim-court': 'middenheim', 'lady-magritta': 'marienburg',
+  // peoples and groups that are a warband of the game
+  'witch-hunters': 'witch-hunters', 'sisters-of-sigmar': 'sisters-of-sigmar', 'master-of-the-possessed': 'possessed',
+  'carnival-of-chaos-players': 'carnival-of-chaos', 'dispossessed-dwarfs': 'dwarfs', 'dwarf-rangers-of-the-old-ways': 'dwarf-rangers',
+  'slayer-cult-of-grimnir': 'dwarf-slayer-cult', 'chaos-dwarfs-of-zharr-naggrund': 'black-dwarfs', 'hashutseps-expedition': 'sons-of-hashut',
+  'kislevite-bands': 'kislev', 'ostlander-trappers': 'ostland', 'orc-warbosses': 'orc-mob', 'black-orcs-of-grimgor': 'black-orcs',
+  'night-goblin-tribes': 'night-goblins', 'forest-goblin-tribes': 'forest-goblins', 'amazons-of-lustria': 'amazons',
+  'lizardmen-temple-guard': 'lizardmen', 'lustrian-reavers': 'lustrian-reavers', 'dark-elf-corsairs': 'dark-elves',
+  'shadow-warriors-of-nagarythe': 'shadow-warriors', 'wood-elves-of-athel-loren': 'wood-elves-of-athel-loren',
+  'miragliano-crossbowmen': 'miragliano', 'remasen-warbands': 'remas', 'trantios-expedition': 'trantio', 'mazzalupo-companies': 'mazzalupo',
+  'mordheim-pirate-crews': 'pirates', 'pit-fighter-circuit': 'pit-fighters', 'nomads-of-araby': 'arabian-tomb-raiders',
+  'tomb-guardians-of-nehekhara': 'tomb-guardians', 'battle-monks-of-cathay': 'battle-monks-of-cathay',
+  'merchant-caravans-of-the-silk-road': 'merchant-caravans', 'maneater-ogres': 'maneaters', 'nipponese-expedition-clan': 'nipponese-expedition',
+  'questing-knights-of-bretonnia': 'bretonnians', 'chapel-guard-of-the-lady': 'bretonnian-chapel-guard', 'order-of-the-mare': 'order-of-the-mare',
+  'imperial-gunnery-school-of-nuln': 'gunnery-school-of-nuln', 'hochland-refugee-bandits': 'hochland-bandits', 'outlaws-of-stirwood': 'outlaws-of-stirwood',
+  'horned-hunters-of-taal': 'horned-hunters', 'halfling-adventurers-of-the-moot': 'halflings', 'clan-pestilens': 'skaven-pestilens',
+  'clan-moulder': 'skaven-clan-moulder', 'dreamwalkers-of-morr': 'dreamwalkers-cult-of-morr', 'protectorate-of-sigmar': 'protectorate-of-sigmar',
+  'sorcerous-societies': 'sorcerous-society', 'masters-of-horror': 'masters-of-horror', 'court-of-the-profane-pleasures': 'court-of-profane-pleasures',
+  'blood-dragon-vampires': 'blood-dragons', 'necrarch-vampires': 'necrarchs', 'grave-robbers-of-sylvania': 'grave-robbers',
+  'vampire-hunters-of-sylvania': 'vampire-hunters-of-sylvania', 'norse-tribes': 'norse-explorers', 'beastmen-of-the-old-world-forests': 'beastmen',
+  'ostermark-warbands': 'ostermarkers',
+};
+
+/** The crest of a lore entry, if it has one. */
+export const loreCrest = (id: string): string | undefined => LORE_CRESTS[id];
