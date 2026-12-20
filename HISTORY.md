@@ -4961,3 +4961,9 @@ files as the running Caddy does – same image, no capabilities, no network, so
 a file only Rob can read fails the check too – and `roster-caddy restart` and
 `install.sh` restart only after it passes. A reboot or a Watchtower update
 cannot be guarded that way; the rule is to check right after a change.
+
+## December 20, 2026 — the run of four small reports (PRs 459–461)
+
+- **#260, crests in the warband list (PR 459).** The crest was `flex: none` already, so it was not shrinking; the cause was `justify-content: center` of `.listLink`, which a row turns into centring on the horizontal axis. Crest and text were centred together and the crest followed the text's width. jsdom lays nothing out, so the test reads the style sheet (as the ribbon test does) and was seen red on the old rule.
+- **#261, #262, the Story header (PR 460).** One cause place, so one pull request. The title now stands over a row of crest and notice. The notice lost its eye emoji; its words still say who can read the Story, so the visibility stays shown. Rob's severity rule would make a visibility report S1; this one was about wording only and was sorted S4 – said so in the triage.
+- **#263, the x axis of the rating line (PR 461).** A wish, built on Rob's word. The ticks come from the existing point labels (`axisTick`), so no caller changed and the labels other tests pin stayed as they are. Runs of more than seven points show every few ticks, never two side by side, always the first and the last. The geometry keeps its old height; the axis has its own strip below the baseline.
