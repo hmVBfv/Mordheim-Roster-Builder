@@ -617,6 +617,16 @@ wenig.
 | `battle` | Schild vor gekreuzten Schwertern | Schlachten |
 | `lock` | Tür mit Vorhängeschloss, Schlüssel | Account, Admin, Fragen, Hintergrund |
 
+- **Wappen der Warbands (Rob, 20.12.2026):** 100 gezeichnete Banner als PNG, 256 × 256 px, in
+  `app/public/crests/<slug>.png` (aus Robs Satz „Mordheim_Warbands_alle_100_v3“, auf 64 Farben
+  verkleinert: 1,8 MB statt 6 MB). `art/crests.ts` ordnet Warband-Schlüssel (und Untertyp, z. B.
+  Reikland, Remas) dem Bild zu, `Crest` in `art/Crest.tsx` zeigt es als Kachel (faul geladen,
+  dekorativ). Zu sehen in der Liste der Warbands, im Kopf des Rosters und auf den Karten des Reiters
+  „Warbands“. **Nicht im Precache:** jedes Bild kommt beim ersten Ansehen in den Cache (`crests`,
+  CacheFirst), damit die Installation klein bleibt und die Budgets nicht berührt werden. 30 Banner
+  gehören zu Warbands der Stufe 2B, die es in `data/` noch nicht gibt (`SPARE_CRESTS`); der Test
+  `crests.test.ts` hält Daten, Zuordnung und Dateien zusammen. Neue Warband → Bild in `crests/`
+  und Zeile in `CRESTS`.
 - Die Szenen im Mockup (`city-art.js`, `warband-art.js`) bleiben Vorlage für
   den Stil; der Kometeneinschlag und die Wappen der Warbands sind nicht
   übernommen.

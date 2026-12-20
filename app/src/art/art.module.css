@@ -196,3 +196,11 @@
     animation: none;
   }
 }
+
+/* a warband's crest: a square tile of pixel art */
+.crest {
+  flex: none;
+  display: block;
+  border-radius: var(--radius);
+  background: #303034;
+}

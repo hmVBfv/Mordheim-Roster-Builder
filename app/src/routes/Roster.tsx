@@ -1,6 +1,7 @@
 /* One warband, to read and to change (phase 3a). Every change is an action
    of core, saved on this device at once; the notice after it offers "Undo"
    instead of asking first (docs/ui.md §1.6). */
+import { Crest } from '../art/Crest.tsx';
 import { ModelsTile } from '../roster/ModelsTile.tsx';
 import { StashSection } from '../roster/StashSection.tsx';
 import * as core from '@mordheim/core';
@@ -247,6 +248,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
       <header className={board.head}>
         {aftermath && <Link to={aftermath.to} className={ui.buttonQuiet}>{aftermath.label}</Link>}
         <div className={board.titleRow}>
+          <Crest wb={rec.wb} subtype={ed.state.subtype as string | null | undefined} size={56} />
           <h1>{v.name}</h1>
           <button type="button" className={ui.iconButton} aria-label="Rename the warband"
             onClick={() => askName({
