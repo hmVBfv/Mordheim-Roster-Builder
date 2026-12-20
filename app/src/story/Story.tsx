@@ -107,17 +107,15 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
 
   return (
     <section className={ui.page}>
+      <Link to={`/warbands/${rec.id}`} className={trade.back}>‹ {rec.name}</Link>
+      <h1>Story</h1>
       <div className={styles.heading}>
         <Crest wb={rec.wb} subtype={state.subtype as string | null | undefined} size={160} />
-        <div>
-        <Link to={`/warbands/${rec.id}`} className={trade.back}>‹ {rec.name}</Link>
-        <h1>Story</h1>
         <p className={ui.muted}>
           {rec.campaignId
-            ? '👁 This is part of the warband’s save: everyone in the campaign can read it once the warband is saved to the server. Something only you should know before a battle belongs in a sealed note.'
+            ? 'This is part of the warband’s save: everyone in the campaign can read it once the warband is saved to the server. Something only you should know before a battle belongs in a sealed note.'
             : 'This is part of the warband’s save: it goes with every export.'}
         </p>
-        </div>
       </div>
 
       <section className={styles.section} aria-labelledby="story-prologue">

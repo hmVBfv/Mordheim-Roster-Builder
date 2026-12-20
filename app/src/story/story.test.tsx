@@ -41,6 +41,25 @@ beforeEach(async () => { await db.warbands.clear(); });
 afterEach(() => cleanup());
 
 describe('the story page', () => {
+  it('the title stands over the crest, and the crest stands beside the notice (#262), which carries no emoji (#261)', async () => {
+    const s = band();
+    await db.warbands.add({ id: 'w1', name: s.name ?? '', wb: s.wb as string, wbName: data.WARBANDS[s.wb as string]!.name, state: s, format: core.FORMAT, createdAt: NOW, updatedAt: NOW, campaignId: 'c1' });
+    const { container } = at('/warbands/w1/story');
+    const title = await screen.findByRole('heading', { level: 1, name: 'Story' });
+    const notice = screen.getByText(/This is part of the warband’s save: everyone in the campaign can read it/);
+    // no picture in the words of a notice
+    expect(notice.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+    const crest = container.querySelector('img[src*="crests/"]')!;
+    expect(crest).not.toBeNull();
+    // the crest and the notice are neighbours in one row, and the title is not in that row
+    expect(crest.parentElement).toBe(notice.parentElement);
+    const row = crest.parentElement!;
+    expect(row.contains(notice)).toBe(true);
+    expect(row.contains(title)).toBe(false);
+    // the title comes first in the page
+    expect(title.compareDocumentPosition(crest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('the prologue is written into the save', async () => {
     await seed(band());
     const user = userEvent.setup();
