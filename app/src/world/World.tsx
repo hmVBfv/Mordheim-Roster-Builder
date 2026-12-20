@@ -4,6 +4,7 @@
    too; a leader (with the authenticator) writes. What only a leader may know
    about an NPC stays in the Background – a leader puts an NPC here when the
    players may know it exists. Writing needs the connection. */
+import { Crest } from '../art/Crest.tsx';
 import { lazy, Suspense, useId, useState } from 'react';
 import { npcAsOpponent, OPPONENT_STATS, ttsOpponentName, ttsOpponentText, type NpcProfile, type OpponentTemplate } from '@mordheim/core';
 import { errorText } from '../account/api.ts';
@@ -242,6 +243,7 @@ export function WorldTab({ id, view, lead, onView }: { id: string; view: Campaig
   const [all, setAll] = useState(false);
 
   const world: World = data ?? { factions: [], npcs: [], reputation: [], seq: 0 };
+  const crestOf: Record<string, { wb: string; subtype?: string | null }> = Object.fromEntries(view.enrolments.map((e) => [e.warbandId, { wb: e.wbType, subtype: e.subtype }]));
   const warbands = view.enrolments.filter((e) => e.status === 'active').map((e) => ({ id: e.warbandId, label: `${e.name || e.wbName} · ${e.player}` }));
   const battles = (view.battles ?? []).filter((b) => !b.takenOver).map((b) => ({ id: b.id, label: battleTitle(b) }));
   const loose = world.npcs.filter((n) => !n.factionId);
@@ -353,7 +355,7 @@ export function WorldTab({ id, view, lead, onView }: { id: string; view: Campaig
             {log.map((e: ReputationEvent) => (
               <li key={e.id} className={styles.event}>
                 <div className={styles.line}>
-                  <strong>{e.warband} · {factionName(e.factionId)}</strong>
+                  <strong className={styles.logWho}><Crest wb={crestOf[e.warbandId]?.wb} subtype={crestOf[e.warbandId]?.subtype} size={32} />{e.warband} · {factionName(e.factionId)}</strong>
                   <span className={`${styles.value} ${e.delta > 0 ? styles.up : styles.down}`}>{signed(e.delta)}</span>
                 </div>
                 <span>{e.reason}</span>

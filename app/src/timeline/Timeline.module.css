@@ -206,3 +206,6 @@
   display: grid;
   gap: var(--space-2);
 }
+
+/* a marked state with the crest of its warband */
+.markLine { display: flex; align-items: center; gap: var(--space-2); margin: 0; }

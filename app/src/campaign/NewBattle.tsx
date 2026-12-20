@@ -62,7 +62,7 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
                 <label key={e.warbandId} className={styles.choice}>
                   <input type="checkbox" checked={fighting.includes(e.warbandId)}
                     onChange={(x) => setFighting((f) => (x.target.checked ? [...f, e.warbandId] : f.filter((w) => w !== e.warbandId)))} />
-                  <Crest wb={e.wbType} size={40} />
+                  <Crest wb={e.wbType} subtype={e.subtype} size={40} />
                   <span>{e.name || e.wbName} <small>· {e.player}</small></span>
                 </label>
               ))}

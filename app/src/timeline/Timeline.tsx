@@ -8,6 +8,7 @@
    never when something was recorded. The chronicle's published chapters
    (4a5) stand at the head of the part they tell: everyone reads them, a
    leader imports and places them. */
+import { Crest } from '../art/Crest.tsx';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onCampaign, pollWhileVisible } from '../live/live.ts';
 import { errorText, type Me } from '../account/api.ts';
@@ -116,6 +117,7 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
   // the AI pack (4b4a): a leader's prompt for whoever writes the next chapter
   const { ref: packRef, open: openPack, close: closePack } = useSheet();
   const [packKey, setPackKey] = useState<number | null>(null);
+  const crestOf = useMemo(() => Object.fromEntries(view.enrolments.map((e) => [e.warbandId, { wb: e.wbType, subtype: e.subtype }])), [view.enrolments]);
   const names = useMemo(() => Object.fromEntries(view.enrolments.map((e) => [e.warbandId, e.name || e.wbName])), [view.enrolments]);
   const segs: Segment[] = useMemo(() => (tl.data ? buildTimeline(view.battles ?? [], notes.notes ?? [], pics.pictures ?? [], tl.data) : []), [view.battles, notes.notes, pics.pictures, tl.data]);
   const writer = view.role !== 'viewer';
@@ -173,7 +175,7 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
               {s.marks.map((m) => (
                 <li key={m.id} className={`${styles.block} ${styles.fixedBlock}`}>
                   <small className={styles.meta}>Marked state · fixed</small>
-                  <p>{markText(m)}</p>
+                  <p className={styles.markLine}><Crest wb={crestOf[m.warbandId]?.wb} subtype={crestOf[m.warbandId]?.subtype} size={40} />{markText(m)}</p>
                 </li>
               ))}
               {s.blocks.map((b) => {

@@ -126,7 +126,7 @@ export function HistorySection({ id, view, onView, onNotice }: { id: string; vie
               <legend>Who fought, and how it ended</legend>
               {active.map((e) => (
                 <label key={e.warbandId} className={ui.field}>
-                  <span className={styles.who}><Crest wb={e.wbType} size={40} />{e.name || e.wbName} <small>· {e.player}</small></span>
+                  <span className={styles.who}><Crest wb={e.wbType} subtype={e.subtype} size={40} />{e.name || e.wbName} <small>· {e.player}</small></span>
                   <select className={ui.select} value={form.picks[e.warbandId] ?? ABSENT} onChange={(x) => set({ picks: { ...form.picks, [e.warbandId]: x.target.value as Pick } })}>
                     <option value={ABSENT}>Not there</option>
                     <option value="">Fought – outcome not known</option>

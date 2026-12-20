@@ -1,6 +1,7 @@
 /* The roster on paper: every warrior in full, without buttons – a sheet that
    exists only while the browser prints (beforeprint … afterprint), so the
    screen never carries the list twice. */
+import { Crest } from '../art/Crest.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Detail } from './Detail.tsx';
@@ -30,6 +31,10 @@ export function PrintSheet({ v }: { v: RosterView }) {
   ].filter((g) => g.units.length);
   return (
     <div className={styles.printOnly}>
+      <header className={styles.printHead}>
+        <Crest wb={v.wb} subtype={v.subtype} size={96} />
+        <div><h1>{v.name}</h1><p>{v.type}</p></div>
+      </header>
       {groups.map((g) => (
         <section key={g.title} className={styles.printGroup}>
           <h2>{g.title}</h2>

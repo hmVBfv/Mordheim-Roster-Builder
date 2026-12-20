@@ -288,7 +288,7 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
             <ul className={styles.fighters}>
               {view.participants.map((p) => (
                 <li key={p.warbandId} className={styles.fighter}>
-                  <Crest wb={p.wbType} size={64} />
+                  <Crest wb={p.wbType} subtype={p.subtype} size={64} />
                   <span>
                     {p.name}<small>{p.player} · {p.wbName}</small>
                     {closed && !past && (() => {

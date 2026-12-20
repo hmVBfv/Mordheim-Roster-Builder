@@ -73,7 +73,7 @@ export interface BattleSummary {
 }
 /** `revBefore`: the version that goes in – confirmed when `confirmedAt` is set, otherwise only the head when the battle was set up; `beforeTotals` are frozen with the confirmation; `headRev`: the warband's newest version now. */
 export interface Participant {
-  warbandId: string; name: string; wbType: string; wbName: string; playerId: string; player: string; outcome: Outcome; revBefore: number | null;
+  warbandId: string; name: string; wbType: string; subtype: string | null; wbName: string; playerId: string; player: string; outcome: Outcome; revBefore: number | null;
   confirmedAt: string | null; confirmedBy: string | null; beforeTotals: unknown; headRev: number;
 }
 export interface Entry { id: string; turn: number; kind: 'casualty' | 'event'; payload: unknown; author: string; createdAt: string; updatedAt: string }
@@ -113,6 +113,12 @@ export function listBattles(db: DB, campaignId: string): BattleSummary[] {
   });
 }
 
+/** The subtype in a warband's newest version (picks its crest; mechanics, open to all). */
+function subtypeOf(db: DB, warbandId: string, rev: number): string | null {
+  const r = db.prepare("SELECT json_extract(data, '$.subtype') AS s FROM warband_versions WHERE warband_id = ? AND rev = ?").get(warbandId, rev) as { s: unknown } | undefined;
+  return typeof r?.s === 'string' ? r.s : null;
+}
+
 export function battleView(db: DB, b: BattleRow): BattleView {
   const participants = (db.prepare(`SELECT p.*, coalesce(p.warband_name, w.name) AS name, w.wb_type, w.owner_id, w.head_rev, u.display_name, c.display_name AS confirmer FROM battle_participants p
     JOIN warbands w ON w.id = p.warband_id JOIN users u ON u.id = w.owner_id LEFT JOIN users c ON c.id = p.before_confirmed_by
@@ -120,7 +126,7 @@ export function battleView(db: DB, b: BattleRow): BattleView {
     { warband_id: string; rev_before: number | null; outcome: Outcome; name: string; wb_type: string; owner_id: string; display_name: string;
       head_rev: number; before_confirmed_at: string | null; confirmer: string | null; before_totals: string | null }[])
     .map((p) => ({
-      warbandId: p.warband_id, name: p.name, wbType: p.wb_type, wbName: gameData().WARBANDS[p.wb_type]?.name ?? p.wb_type, playerId: p.owner_id, player: p.display_name,
+      warbandId: p.warband_id, name: p.name, wbType: p.wb_type, subtype: subtypeOf(db, p.warband_id, p.head_rev), wbName: gameData().WARBANDS[p.wb_type]?.name ?? p.wb_type, playerId: p.owner_id, player: p.display_name,
       outcome: p.outcome, revBefore: p.rev_before, confirmedAt: p.before_confirmed_at, confirmedBy: p.confirmer,
       beforeTotals: p.before_totals ? (JSON.parse(p.before_totals) as unknown) : null, headRev: p.head_rev,
     }));

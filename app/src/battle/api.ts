@@ -18,7 +18,7 @@ export type Entry = EntryBody & { id: string; author: string; createdAt: string;
 export interface Proposal { id: string; targetType: 'battle' | 'protocol_entry'; targetId: string; authorId: string; author: string; payload: { text: string }; status: 'open' | 'accepted' | 'rejected'; decidedBy: string | null; createdAt: string }
 /** `revBefore`: the version that goes in; confirmed once `confirmedAt` is set (before that only the head when the battle was set up). `beforeTotals` are frozen with the confirmation, `headRev` is the newest version now. Absent in a view kept from before the confirmation. */
 export interface Participant {
-  warbandId: string; name: string; wbType: string; wbName: string; playerId: string; player: string; outcome: Outcome; revBefore: number | null;
+  warbandId: string; name: string; wbType: string; subtype?: string | null; wbName: string; playerId: string; player: string; outcome: Outcome; revBefore: number | null;
   confirmedAt?: string | null; confirmedBy?: string | null; beforeTotals?: unknown; headRev?: number;
 }
 /** A warband marked "after battle N" (phase 4a4): its version, and how many changes were frozen with it. */

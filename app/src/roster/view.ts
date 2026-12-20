@@ -127,6 +127,9 @@ export interface RecruitGroup { label: string; units: RecruitUnit[] }
 export interface RosterView {
   name: string;
   type: string;
+  /** The warband's key and subtype: they pick its crest. */
+  wb?: string;
+  subtype?: string | null;
   rating: number;
   worth: number;
   gold: number;
@@ -474,6 +477,8 @@ export function rosterView(data: GameData, s: WarbandState): RosterView {
   return {
     name: ctx.s.name || wb?.name || 'Warband',
     type: [wb?.name ?? String(ctx.s.wb), sub?.name].filter(Boolean).join(' – '),
+    wb: String(ctx.s.wb),
+    subtype: typeof ctx.s.subtype === 'string' ? ctx.s.subtype : null,
     rating: core.totalRating(ctx),
     worth: core.warbandWorth(ctx),
     gold: core.goldCurrent(ctx),

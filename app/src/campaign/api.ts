@@ -20,6 +20,8 @@ export interface Member { userId: string; displayName: string; username: string;
 export interface Enrolment {
   id: string; warbandId: string; playerId: string; player: string; status: 'pending' | 'active'; fromRound: number | null;
   createdAt: string; confirmedAt: string | null; name: string; wbType: string; wbName: string; headRev: number; updatedAt: string; tag: Tag | null;
+  /** The subtype of its newest version (a city): picks the crest. Absent in a view kept from before. */
+  subtype?: string | null;
   /** Phase 4a4, from its newest version: the house rules (keys) in which it differs from the campaign's, the districts it holds. */
   houseDiffers?: string[];
   districts?: { id: string; name: string; hold: string }[];

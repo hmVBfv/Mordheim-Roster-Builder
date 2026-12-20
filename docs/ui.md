@@ -624,8 +624,11 @@ wenig.
   dekorativ). Zu sehen (Rob, 20.12.2026, zweite Runde: größer, sonst erkennt man sie kaum) in der Liste der Warbands (72 px), im Kopf des Rosters
   (96 px), **groß im Kopf der Story (160 px)**, im Kopf einer Warband der Kampagne, auf den Karten des Reiters „Warbands“, in den
   Zeilen der Kampagne (Übersicht, Wartende), unter „Who fought“ einer Schlacht und bei der Wahl, wer kämpft (Neue Schlacht, Vorgeschichte).
-  Die Server-Liste kennt den Untertyp nicht: **Mercenaries haben kein eigenes Wappen**, sondern das ihrer Stadt (Reikland, Middenheim,
-  Marienburg) – wo die Stadt unbekannt ist, steht keines statt eines falschen.
+  **Mercenaries haben kein eigenes Wappen**, sondern das ihrer Stadt (Reikland, Middenheim, Marienburg): die Kampagnenansicht und
+  die Teilnehmer einer Schlacht tragen dafür `subtype` aus der neuesten Version (Mechanik, für alle offen); wo die Stadt unbekannt
+  ist, steht kein Wappen statt eines falschen. Außerdem (Rob, 20.12.2026): in der Zeitleiste bei jeder Marke, im Ruf-Log der Welt,
+  bei den gehaltenen Bezirken der Karte (ein Wappen je Halter), als Kopf der Druckansicht des Rosters und neben dem Titel der
+  Export-Seite (die Tabletop-Simulator-Karten selbst sind Text, ein Bild passt nicht hinein).
   **Lore:** `LORE_CRESTS` in `art/crests.ts` gibt Orten und Völkern des Lore-Katalogs das Wappen, wenn sie dasselbe sind (Rob:
   eine Warband trägt das Wappen ihrer Stadt oder Region; Reikland, Middenheim, Marienburg, Averland, Ostland, Kislev,
   Miragliano, Remas, Trantio, Ostermark und die Völker, die zugleich eine Warband sind); der Test prüft, dass es die Einträge gibt.

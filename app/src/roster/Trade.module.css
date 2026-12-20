@@ -623,3 +623,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+
+/* a page title with the warband's crest beside it */
+.crestRow { display: flex; align-items: center; gap: var(--space-3); }
+.crestRow h1 { margin: 0; }
