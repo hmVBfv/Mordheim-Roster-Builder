@@ -6,6 +6,7 @@
    a line is here at a glance; the numbers are those of the last mark, not
    live ones. */
 import { Link } from 'react-router';
+import { Crest } from '../art/Crest.tsx';
 import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
 import type { CampaignView, Enrolment } from './api.ts';
@@ -42,6 +43,7 @@ function Card({ id, e, me, top }: { id: string; e: Enrolment; me: string; top: n
     <li>
       <Link to={e.playerId === me ? `/warbands/${e.warbandId}` : `/campaign/${id}/warbands/${e.warbandId}`} className={styles.warbandCard}>
         <span className={styles.cardHead}>
+          <Crest wb={e.wbType} size={40} />
           <strong>{name}</strong>
           <span className={`${styles.chip} ${st.cls}`}>{st.word}</span>
         </span>

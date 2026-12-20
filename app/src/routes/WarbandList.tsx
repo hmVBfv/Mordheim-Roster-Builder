@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { WarbandStamps } from './WarbandStamps.tsx';
+import { Crest } from '../art/Crest.tsx';
 import { useCampaignName } from '../campaign/name.ts';
 import type { StoredWarband } from '../db/db.ts';
 import { CometIcon } from '../ui/icons.tsx';
@@ -26,9 +27,11 @@ export function WarbandList({ warbands, marks = false, grid = false, groups, fav
         const tools = !!favourites?.toggle || !!groups;
         return (
         <li key={w.id} className={tools ? ui.listEntry : undefined}>
-          <Link to={`/warbands/${w.id}`} className={ui.listLink}>
+          <Link to={`/warbands/${w.id}`} className={`${ui.listLink} ${ui.listLinkCrest}`}>
             {fav && <span className={`${ui.ribbon} ${ui.ribbonFavourite}`} aria-hidden="true"><CometIcon /></span>}
             {w.state.planner && <span className={`${ui.ribbon} ${fav ? ui.ribbonFurther : ''}`} aria-hidden="true">P</span>}
+            <Crest wb={w.wb} subtype={w.state.subtype as string | null | undefined} size={48} />
+            <span className={ui.listBody}>
             <span>{w.name}</span>
             <small>
               {w.wbName}{w.state.planner && ' · Planner'}{fav && ' · Favourite'}
@@ -38,6 +41,7 @@ export function WarbandList({ warbands, marks = false, grid = false, groups, fav
             </small>
             {/* when it was made and last changed: two warbands of one name differ by it */}
             <WarbandStamps w={w} />
+            </span>
           </Link>
           {tools && (
             <div className={ui.listTools}>

@@ -168,6 +168,18 @@
   text-decoration: none;
 }
 
+.listLinkCrest {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.listBody {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .listLink small {
   color: var(--text-muted);
 }
