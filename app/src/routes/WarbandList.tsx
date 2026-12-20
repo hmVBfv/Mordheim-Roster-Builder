@@ -30,7 +30,7 @@ export function WarbandList({ warbands, marks = false, grid = false, groups, fav
           <Link to={`/warbands/${w.id}`} className={`${ui.listLink} ${ui.listLinkCrest}`}>
             {fav && <span className={`${ui.ribbon} ${ui.ribbonFavourite}`} aria-hidden="true"><CometIcon /></span>}
             {w.state.planner && <span className={`${ui.ribbon} ${fav ? ui.ribbonFurther : ''}`} aria-hidden="true">P</span>}
-            <Crest wb={w.wb} subtype={w.state.subtype as string | null | undefined} size={48} />
+            <Crest wb={w.wb} subtype={w.state.subtype as string | null | undefined} size={72} />
             <span className={ui.listBody}>
             <span>{w.name}</span>
             <small>

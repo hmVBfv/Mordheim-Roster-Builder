@@ -39,6 +39,8 @@ export interface Enrolment {
   createdAt: string; confirmedAt: string | null;
   /** wbName: the warband type's name, so a list needs no rules on the device. */
   name: string; wbType: string; wbName: string; headRev: number; updatedAt: string;
+  /** The warband's subtype (a Mercenaries city, a Tilean city, …) from its newest version: it picks the crest. Mechanics, open to all (ADR 0002). */
+  subtype: string | null;
   /** The latest tag in this campaign (start, after a battle), with its frozen totals. */
   tag: Tag | null;
   /** Phase 4a4, read from its newest version: the house rules in which it differs from the campaign's (keys), and the districts it holds. */
@@ -92,12 +94,13 @@ export function tagsOf(db: DB, warbandId: string, campaignId: string): Tag[] {
 }
 
 /** What every member sees of a warband's newest version beside its tag: where its house rules differ from the campaign's, the districts it holds. */
-function standing(db: DB, warbandId: string, rev: number, house: unknown): Pick<Enrolment, 'houseDiffers' | 'districts'> {
-  const r = db.prepare("SELECT json_extract(data, '$.house') AS house, json_extract(data, '$.campaign.districts') AS districts FROM warband_versions WHERE warband_id = ? AND rev = ?")
-    .get(warbandId, rev) as { house: string | null; districts: string | null } | undefined;
+function standing(db: DB, warbandId: string, rev: number, house: unknown): Pick<Enrolment, 'houseDiffers' | 'districts' | 'subtype'> {
+  const r = db.prepare("SELECT json_extract(data, '$.house') AS house, json_extract(data, '$.campaign.districts') AS districts, json_extract(data, '$.subtype') AS subtype FROM warband_versions WHERE warband_id = ? AND rev = ?")
+    .get(warbandId, rev) as { house: string | null; districts: string | null; subtype: string | null } | undefined;
   const parse = (x: string | null | undefined): unknown => { try { return x ? JSON.parse(x) as unknown : null; } catch { return null; } };
   const held = Object.entries((parse(r?.districts) ?? {}) as Record<string, unknown>).filter(([, v]) => v === 'foothold' || v === 'control');
   return {
+    subtype: typeof r?.subtype === 'string' ? r.subtype : null,
     houseDiffers: houseDifferences(house, parse(r?.house)),
     districts: held.map(([id, hold]) => ({ id, name: gameData().DISTRICTS.find((d) => d.id === id)?.name ?? id, hold: String(hold) })),
   };

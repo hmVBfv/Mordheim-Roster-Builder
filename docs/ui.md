@@ -621,8 +621,18 @@ wenig.
   `app/public/crests/<slug>.png` (aus Robs Satz „Mordheim_Warbands_alle_100_v3“, auf 64 Farben
   verkleinert: 1,8 MB statt 6 MB). `art/crests.ts` ordnet Warband-Schlüssel (und Untertyp, z. B.
   Reikland, Remas) dem Bild zu, `Crest` in `art/Crest.tsx` zeigt es als Kachel (faul geladen,
-  dekorativ). Zu sehen in der Liste der Warbands, im Kopf des Rosters und auf den Karten des Reiters
-  „Warbands“. **Nicht im Precache:** jedes Bild kommt beim ersten Ansehen in den Cache (`crests`,
+  dekorativ). Zu sehen (Rob, 20.12.2026, zweite Runde: größer, sonst erkennt man sie kaum) in der Liste der Warbands (72 px), im Kopf des Rosters
+  (96 px), **groß im Kopf der Story (160 px)**, im Kopf einer Warband der Kampagne, auf den Karten des Reiters „Warbands“, in den
+  Zeilen der Kampagne (Übersicht, Wartende), unter „Who fought“ einer Schlacht und bei der Wahl, wer kämpft (Neue Schlacht, Vorgeschichte).
+  **Mercenaries haben kein eigenes Wappen**, sondern das ihrer Stadt (Reikland, Middenheim, Marienburg): die Kampagnenansicht und
+  die Teilnehmer einer Schlacht tragen dafür `subtype` aus der neuesten Version (Mechanik, für alle offen); wo die Stadt unbekannt
+  ist, steht kein Wappen statt eines falschen. Außerdem (Rob, 20.12.2026): in der Zeitleiste bei jeder Marke, im Ruf-Log der Welt,
+  bei den gehaltenen Bezirken der Karte (ein Wappen je Halter), als Kopf der Druckansicht des Rosters und neben dem Titel der
+  Export-Seite (die Tabletop-Simulator-Karten selbst sind Text, ein Bild passt nicht hinein).
+  **Lore:** `LORE_CRESTS` in `art/crests.ts` gibt Orten und Völkern des Lore-Katalogs das Wappen, wenn sie dasselbe sind (Rob:
+  eine Warband trägt das Wappen ihrer Stadt oder Region; Reikland, Middenheim, Marienburg, Averland, Ostland, Kislev,
+  Miragliano, Remas, Trantio, Ostermark und die Völker, die zugleich eine Warband sind); der Test prüft, dass es die Einträge gibt.
+  **Nicht im Precache:** jedes Bild kommt beim ersten Ansehen in den Cache (`crests`,
   CacheFirst), damit die Installation klein bleibt und die Budgets nicht berührt werden. 30 Banner
   gehören zu Warbands der Stufe 2B, die es in `data/` noch nicht gibt (`SPARE_CRESTS`); der Test
   `crests.test.ts` hält Daten, Zuordnung und Dateien zusammen. Neue Warband → Bild in `crests/`

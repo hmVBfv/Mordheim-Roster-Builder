@@ -4,6 +4,7 @@
    sheet as a PDF. Every export names the house rules that are on. A card's
    own ⋯ menu leads straight to its Tabletop Simulator entry
    (`#tts-<uid>`). */
+import { Crest } from '../art/Crest.tsx';
 import * as core from '@mordheim/core';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
@@ -101,7 +102,10 @@ function Body({ rec }: { rec: StoredWarband }) {
     <section className={ui.page}>
       <div>
         <Link to={`/warbands/${rec.id}`} className={trade.back}>‹ {name}</Link>
-        <h1>Export</h1>
+        <div className={trade.crestRow}>
+          <Crest wb={rec.wb} subtype={rec.state.subtype as string | null | undefined} size={72} />
+          <h1>Export</h1>
+        </div>
       </div>
       <p className={ui.muted}>
         Everything below is made from the warband as it is now.

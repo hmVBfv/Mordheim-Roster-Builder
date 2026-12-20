@@ -248,7 +248,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
       <header className={board.head}>
         {aftermath && <Link to={aftermath.to} className={ui.buttonQuiet}>{aftermath.label}</Link>}
         <div className={board.titleRow}>
-          <Crest wb={rec.wb} subtype={ed.state.subtype as string | null | undefined} size={56} />
+          <Crest wb={rec.wb} subtype={ed.state.subtype as string | null | undefined} size={96} />
           <h1>{v.name}</h1>
           <button type="button" className={ui.iconButton} aria-label="Rename the warband"
             onClick={() => askName({

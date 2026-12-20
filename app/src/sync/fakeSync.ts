@@ -212,11 +212,13 @@ export function createFakeSync(opts: {
     };
   };
 
+  /** The subtype of a warband's newest version (a city), as the server reads it. */
+  const subtypeOf = (e: FakeEnrolment) => { const t = (dataOf(e) as { subtype?: unknown } | undefined)?.subtype; return typeof t === 'string' ? t : null; };
   /** What every member sees of a warband's newest version (server/src/campaigns.ts standing). */
   const standing = (c: FakeCampaign, e: FakeEnrolment) => {
     const d = (dataOf(e) ?? {}) as { house?: unknown; campaign?: { districts?: Record<string, string> } };
     const held = Object.entries(d.campaign?.districts ?? {}).filter(([, v]) => v === 'foothold' || v === 'control');
-    return { houseDiffers: houseDifferences(c.houseRules ?? {}, d.house), districts: held.map(([id, hold]) => ({ id, name: opts.districtName?.(id) ?? id, hold })) };
+    return { subtype: subtypeOf(e), houseDiffers: houseDifferences(c.houseRules ?? {}, d.house), districts: held.map(([id, hold]) => ({ id, name: opts.districtName?.(id) ?? id, hold })) };
   };
   const publicTag = (t: FakeTag) => ({ id: t.id, kind: t.kind, rev: t.rev, round: t.round, battleId: t.battleId, totals: t.totals, createdBy: t.createdBy, createdAt: t.createdAt });
 
@@ -243,7 +245,7 @@ export function createFakeSync(opts: {
       const e = nameOf(p.warbandId)!;
       const head = s.warbands.get(p.warbandId)?.headRev ?? 1;
       return {
-        warbandId: p.warbandId, name: liveName(p.warbandId, e.name), wbType: e.wbType, wbName: opts.wbName?.(e.wbType) ?? e.wbType, playerId: e.playerId, player: e.player, outcome: p.outcome,
+        warbandId: p.warbandId, name: liveName(p.warbandId, e.name), wbType: e.wbType, subtype: subtypeOf(e), wbName: opts.wbName?.(e.wbType) ?? e.wbType, playerId: e.playerId, player: e.player, outcome: p.outcome,
         revBefore: p.confirm?.rev ?? p.headAtSetup ?? 1, confirmedAt: p.confirm?.at ?? null, confirmedBy: p.confirm?.by ?? null, beforeTotals: p.confirm?.totals ?? null, headRev: head,
       };
     }),

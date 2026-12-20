@@ -7,6 +7,7 @@
    connection loses nothing. A leader closes the battle at the end (phase
    4a4): the protocol is fixed, sealed notes open, and each player goes on
    to the aftermath of their warband. */
+import { Crest } from '../art/Crest.tsx';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onCampaign, pollWhileVisible } from '../live/live.ts';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -287,6 +288,7 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
             <ul className={styles.fighters}>
               {view.participants.map((p) => (
                 <li key={p.warbandId} className={styles.fighter}>
+                  <Crest wb={p.wbType} subtype={p.subtype} size={64} />
                   <span>
                     {p.name}<small>{p.player} · {p.wbName}</small>
                     {closed && !past && (() => {

@@ -2,6 +2,7 @@
    mechanics are open to every member (ADR 0002). Its latest state (the
    player's work since the last version included), the same cards as one's
    own roster without anything to change, and the totals frozen at its marks. */
+import { Crest } from '../art/Crest.tsx';
 import { ModelsTile } from '../roster/ModelsTile.tsx';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useOnCampaign } from '../live/live.ts';
@@ -32,7 +33,7 @@ function Body({ id, read }: { id: string; read: Read }) {
   return (
     <section className={board.page}>
       <header className={board.head}>
-        <div className={board.titleRow}><h1>{v.name}</h1></div>
+        <div className={board.titleRow}><Crest wb={state?.wb as string | undefined} subtype={state?.subtype as string | null | undefined} size={96} /><h1>{v.name}</h1></div>
         <p className={board.sub}>{read.player.displayName} · {v.type}</p>
         <dl className={board.tiles}>
           <div className={`${board.tile} ${board.tileGold}`}><dt>Gold</dt><dd>{v.gold} gc</dd></div>

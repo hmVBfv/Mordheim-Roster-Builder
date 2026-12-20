@@ -23,7 +23,7 @@ async function world() {
   return { s, id, anna, kai, vic };
 }
 
-type View = { campaign: { houseRules: Record<string, unknown> }; enrolments: { warbandId: string; houseDiffers: string[]; districts: { id: string; name: string; hold: string }[] }[] };
+type View = { campaign: { houseRules: Record<string, unknown> }; enrolments: { warbandId: string; subtype?: string | null; houseDiffers: string[]; districts: { id: string; name: string; hold: string }[] }[] };
 
 describe('the campaign’s house rules', () => {
   it('a leader sets them for every warband; players and viewers read them; nonsense is refused', async () => {
@@ -68,5 +68,17 @@ describe('the campaign’s house rules', () => {
     // the player takes the campaign's rules into a new version: no longer marked
     await kai('POST', `/warbands/${own}/versions`, { baseRev: 1, data: { ...SAVE, name: 'As written', house: { freeDagger: true } } });
     expect(((await anna('GET', `/campaigns/${id}`)).json() as View).enrolments[0]!.houseDiffers).toEqual([]);
+  });
+
+  /* the crest of a Mercenaries warband is the one of its city: the list needs the subtype, read from the newest version */
+  it('names the subtype of each warband, from its newest version (it picks the crest)', async () => {
+    const { id, anna, kai } = await world();
+    const a = randomUUID(), b = randomUUID();
+    const e1 = (await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: a, data: { ...SAVE, name: 'Of the city', subtype: 'midd' } })).json() as { enrolmentId: string };
+    const e2 = (await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: b, data: { ...SAVE, name: 'Of none', subtype: null } })).json() as { enrolmentId: string };
+    for (const e of [e1, e2]) await anna('POST', `/campaigns/${id}/enrolments/${e.enrolmentId}/confirm`);
+    expect(((await anna('GET', `/campaigns/${id}`)).json() as View).enrolments.map((e) => e.subtype)).toEqual(['midd', null]);
+    await kai('POST', `/warbands/${a}/versions`, { baseRev: 1, data: { ...SAVE, name: 'Of the city', subtype: 'mari' } });
+    expect(((await anna('GET', `/campaigns/${id}`)).json() as View).enrolments[0]!.subtype).toBe('mari');
   });
 });

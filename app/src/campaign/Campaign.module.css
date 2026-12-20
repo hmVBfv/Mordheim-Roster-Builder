@@ -354,3 +354,9 @@
   gap: var(--space-3);
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 }
+
+/* a warband's crest beside its name (a row of the campaign, the fighters of a battle, a choice of who fights) */
+.who { display: flex; align-items: center; gap: var(--space-2); }
+.entry > span:first-of-type,
+.member > span:first-of-type { flex: 1; }
+.heldBy { display: grid; min-width: 0; }

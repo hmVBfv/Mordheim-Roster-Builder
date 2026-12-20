@@ -1521,3 +1521,16 @@
   flex: 0 0 100%;
   justify-content: center;
 }
+
+/* the head of the roster on paper: the crest beside the name */
+.printHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.printHead h1,
+.printHead p {
+  margin: 0;
+}

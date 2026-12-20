@@ -1,6 +1,8 @@
 /* The Lore tab of the Library (ADR 0023): the setting's regions, factions and groups as a read-only catalogue
    (data/lore.json). "Add" copies an entry into the person's own Library – a faction or group as a faction, a region
    as an idea about a campaign – where it can be changed freely. */
+import { CrestImage } from '../art/Crest.tsx';
+import { loreCrest } from '../art/crests.ts';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { errorText } from '../account/api.ts';
 import { useOnline } from '../app/SyncState.tsx';
@@ -83,7 +85,8 @@ export function LoreTab({ notify }: { notify: (t: string) => void }) {
             return (
               <li key={e.id} className={styles.idea}>
                 <div className={styles.head}>
-                  <strong>{e.name}</strong>
+                  {loreCrest(e.id) && <CrestImage slug={loreCrest(e.id)!} size={56} />}
+                  <strong className={styles.name}>{e.name}</strong>
                   <span className={styles.chip}>{LORE_KINDS.find((k) => k.kind === e.kind)!.label.replace(/s$/, '')}</span>
                 </div>
                 {whereLine(e) && <p className={styles.where}>{whereLine(e)}</p>}

@@ -12,6 +12,7 @@ import styles0 from '../account/Account.module.css';
 import { useSession } from '../account/session.ts';
 import { listPeople, type Person } from '../share/shares.ts';
 import { useNotice } from '../ui/Notice.tsx';
+import { Crest } from '../art/Crest.tsx';
 import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
@@ -78,6 +79,7 @@ function WarbandRows({ id, view, me }: { id: string; view: CampaignView; me: str
         return (
           <li key={e.id}>
             <Link to={e.playerId === me ? `/warbands/${e.warbandId}` : `/campaign/${id}/warbands/${e.warbandId}`} className={styles.entry}>
+              <Crest wb={e.wbType} subtype={e.subtype} size={64} />
               <span>
                 {e.name || e.wbName}
                 <small>{e.player} · {e.wbName}{t ? ` · Rating ${t.rating}` : ''}{(e.districts ?? []).length ? ` · holds ${(e.districts ?? []).map((d) => `${d.name}${d.hold === 'control' ? ' (control)' : ''}`).join(', ')}` : ''}</small>
@@ -153,7 +155,10 @@ function Overview({ id, view, me, lead, onView }: { id: string; view: CampaignVi
             <ul className={styles.list} aria-label="Districts held">
               {campaignMap(view).map((d) => (
                 <li key={d.id} className={styles.member}>
-                  <span>{d.name}<small>{d.holders.join(', ')}</small></span>
+                  <span className={styles.who}>
+                    {d.crests.map((c, i) => <Crest key={i} wb={c.wb} subtype={c.subtype} size={40} />)}
+                    <span className={styles.heldBy}>{d.name}<small>{d.holders.join(', ')}</small></span>
+                  </span>
                   <span className={`${styles.chip} ${d.holders.length === 1 ? styles.ok : ''}`}>{d.holders.length === 1 ? 'control' : `${d.holders.length} footholds`}</span>
                 </li>
               ))}
@@ -199,6 +204,7 @@ function Manage({ id, view, me, onView, onNotice }: { id: string; view: Campaign
           <ul className={styles.list}>
             {waiting.map((e) => (
               <li key={e.id} className={styles.member}>
+                <Crest wb={e.wbType} subtype={e.subtype} size={48} />
                 <span>{e.name || e.wbName}<small>{e.player} · {e.wbName}</small></span>
                 <span className={styles.controls}>
                   <Link to={`/campaign/${id}/warbands/${e.warbandId}`} className={ui.buttonQuiet} aria-label={`Look at ${e.name || e.wbName}`}>Look</Link>
