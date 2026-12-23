@@ -19,6 +19,8 @@ const plain = (s: unknown) => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/
 
 /** A text starts with a capital: the data words many rules as "Name: what happens", some in lower case after the colon (#216). */
 const upFirst = (t: string) => t.replace(/^[a-z]/, (c) => c.toUpperCase());
+/** A rule that holds several parts, each under a heading in capitals ("THE RITE OF DRAGONSLAYING — …"): every heading after the first starts a line (#268). */
+const breakHeadings = (t: string) => t.replace(/(?<=[.!?)"”])\s+(?=(?:THE )?[A-Z][A-Z' ]{5,} — )/g, '\n');
 
 /** A rule as the data or core describe it: a name, perhaps a line, a text. */
 type RuleText = { name?: unknown; line?: unknown; text?: unknown };
@@ -141,7 +143,7 @@ export function warbandRuleTexts(ctx: core.Ctx): { unitChoice: { text: string; r
   const wb = core.warbandDef(ctx);
   const defs = wb?.rules ? core.ruleDefs(wb.rules, `Warband rule \u00b7 ${wb.name}`) : [];
   const choice = defs.find((d) => d.name === 'Choice');
-  return { unitChoice: choice ? { text: choice.text, rows: ((rows) => rows && core.choiceWithKinds(rows, wb?.units ?? []))(core.unitChoice(choice.text)) } : null, rules: defs.filter((d) => d !== choice).map((d) => ({ name: d.name, text: upFirst(d.text) })) };
+  return { unitChoice: choice ? { text: choice.text, rows: ((rows) => rows && core.choiceWithKinds(rows, wb?.units ?? []))(core.unitChoice(choice.text)) } : null, rules: defs.filter((d) => d !== choice).map((d) => ({ name: d.name, text: breakHeadings(upFirst(d.text)) })) };
 }
 
 /** The spell list of a caster's school (#68): every spell with its casting value and what it does, the ones he knows marked. */
