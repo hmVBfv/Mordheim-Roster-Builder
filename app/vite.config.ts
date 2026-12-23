@@ -22,7 +22,7 @@ const NAMES: Record<Flavour, { name: string; short: string }> = {
 const CSP = [
   "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:",
   "font-src 'self'", "connect-src 'self'", "worker-src 'self'", "manifest-src 'self'",
-  "object-src 'none'", "base-uri 'self'", "form-action 'self'",
+  "object-src 'none'", "base-uri 'none'", "form-action 'self'",
 ].join('; ');
 
 export default defineConfig(({ mode, command }) => {

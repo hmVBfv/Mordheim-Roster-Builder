@@ -1351,6 +1351,8 @@
 }
 
 .wbRuleList dd {
+  /* a part of a rule under its own heading starts a line (#268) */
+  white-space: pre-line;
   margin: 2px 0 0;
   font-size: 0.92rem;
   color: var(--text-muted);

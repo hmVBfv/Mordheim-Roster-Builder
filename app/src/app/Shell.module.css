@@ -38,7 +38,8 @@
   flex: 1;
   min-width: 0;
   font-family: var(--font-title);
-  font-size: 1.15rem;
+  /* 1.15rem from about 480 px up; below, the name shrinks so "Mordheim Campaign" fits beside the sync state at 360 px */
+  font-size: clamp(0.95rem, 4.3vw, 1.15rem);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
