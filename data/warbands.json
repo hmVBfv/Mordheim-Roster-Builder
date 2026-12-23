@@ -9240,7 +9240,7 @@
       "strength",
       "scSkills"
      ],
-     "sp": "Leader: Any models in the warband within 6\" of the Giant Slayer may use his Leadership instead of their own. Dwarf: See special rules above for Dwarves. Slayer: See special rules above for Slayers."
+     "sp": "Leader: Any models in the warband within 6\" of the Giant Slayer may use his Leadership instead of their own. Dwarf: Hard to Kill, Hard Head and Grudgebearers (the Dwarf rules of the warband, written out under its special rules). Slayer: Deathwish, Damnable Luck, No Armour, No Toys! and Only in Victory (the Slayer rules of the warband, written out under its special rules)."
     },
     {
      "id": "doomseeker",
@@ -9266,7 +9266,7 @@
       "strength",
       "scSkills"
      ],
-     "sp": "Dwarf: See special rules above for Dwarves. Slayer: See special rules above for Slayers."
+     "sp": "Dwarf: Hard to Kill, Hard Head and Grudgebearers (the Dwarf rules of the warband, written out under its special rules). Slayer: Deathwish, Damnable Luck, No Armour, No Toys! and Only in Victory (the Slayer rules of the warband, written out under its special rules)."
     },
     {
      "id": "rememberer",
@@ -9293,7 +9293,7 @@
       "academic",
       "scSkills"
      ],
-     "sp": "Dwarf: See special rules above for Dwarves. Record of Valor: See above. Rememberer: The Rememberer's task is to record the doom of each of the slayers. When he is close by, the slayers will fight even harder to make their death more honourable. Once per game, any Slayer Hero fighting against a Large creature or a creature with Toughness 5 or greater, and is within 6\" of the Rememberer, may re-roll any failed To Hit rolls once only. Pick up the Slack: If he was not taken out of action, the Rememberer may make a rarity or Dramatis Personae roll for each Slayer hero that was taken out of action this game in addition to their normal rarity search. Not a Slayer: A Rememberer is not a Slayer, and the slayer rules don't apply. Also, they may not learn \"Slayer Only\" skills, and may never be warband leader."
+     "sp": "Dwarf: Hard to Kill, Hard Head and Grudgebearers (the Dwarf rules of the warband, written out under its special rules). Record of Valor: If a Slayer hero is taken out of action while the Rememberer was present on the board, you receive +1 Exploration dice in the post-game phase; this represents their patrons in Karak Kadrin rewarding their courage with money and hirelings. This only applies if the Slayer was taken out of action directly or indirectly by an enemy or NPC attack (ex. Attacked by a warrior, falling off a cliff after a crossbow bolt, removed by a hostile random event, etc.) A Slayer that is taken out of action without any opposing influences (ex. deliberately walking off a cliff, failing a jump) does not grant you an exploration dice. If a Slayer is somehow brought back to the battlefield, this extra die is lost (as they are saved from the jaws of death). Rememberer: The Rememberer's task is to record the doom of each of the slayers. When he is close by, the slayers will fight even harder to make their death more honourable. Once per game, any Slayer Hero fighting against a Large creature or a creature with Toughness 5 or greater, and is within 6\" of the Rememberer, may re-roll any failed To Hit rolls once only. Pick up the Slack: If he was not taken out of action, the Rememberer may make a rarity or Dramatis Personae roll for each Slayer hero that was taken out of action this game in addition to their normal rarity search. Not a Slayer: A Rememberer is not a Slayer, and the slayer rules don't apply. Also, they may not learn \"Slayer Only\" skills, and may never be warband leader."
     },
     {
      "id": "trollslaye",
@@ -9314,7 +9314,7 @@
       "Ld": 9
      },
      "eq": "scSlayer",
-     "sp": "Dwarf: See special rules above for Dwarves. Slayer: See special rules above for Slayers."
+     "sp": "Dwarf: Hard to Kill, Hard Head and Grudgebearers (the Dwarf rules of the warband, written out under its special rules). Slayer: Deathwish, Damnable Luck and No Armour, No Toys! (the Slayer rules of the warband, written out under its special rules)."
     },
     {
      "id": "axehurler",
@@ -9335,7 +9335,7 @@
       "Ld": 9
      },
      "eq": "scSlayer",
-     "sp": "Dwarf: See special rules above for Dwarves. Strong Arm: The Axe Hurle can use his strength to hurl thrown weapons farther still. When throwing weapons, the Axe Hurler may throw the missile extra inches equal to his Strength (ex. S3 = +3\"). Born Marksmen: If an Axe Hurler rolls a \"That Lad's Got Talent\" as an advancement, he may always choose Shooting skills as one of his two skill list choices. He may do this even if there are no heroes with Shooting Skills in the warband. Reminder: Even with Weapon Mastery, he may not use any missile weapons that aren't thrown. Skittish: As newly crowned Slayers, Hurlers do not have the skill 'Death Wish,' and suffer psychology like normal. When a Hurler gains 'That Lad's Got Talent', instead of making an immediate roll on the Hero Advance Table, he MUST learn the skill 'Death Wish.'"
+     "sp": "Dwarf: Hard to Kill, Hard Head and Grudgebearers (the Dwarf rules of the warband, written out under its special rules). Strong Arm: The Axe Hurle can use his strength to hurl thrown weapons farther still. When throwing weapons, the Axe Hurler may throw the missile extra inches equal to his Strength (ex. S3 = +3\"). Born Marksmen: If an Axe Hurler rolls a \"That Lad's Got Talent\" as an advancement, he may always choose Shooting skills as one of his two skill list choices. He may do this even if there are no heroes with Shooting Skills in the warband. Reminder: Even with Weapon Mastery, he may not use any missile weapons that aren't thrown. Skittish: As newly crowned Slayers, Hurlers do not have the skill 'Death Wish,' and suffer psychology like normal. When a Hurler gains 'That Lad's Got Talent', instead of making an immediate roll on the Hero Advance Table, he MUST learn the skill 'Death Wish.'"
     },
     {
      "id": "stubble",
@@ -9356,7 +9356,7 @@
       "Ld": 8
      },
      "eq": "scSlayer",
-     "sp": ": Stubbles may be armed with weapons chosen from the Slayer equipment list. Dwarf: See special rules above for Dwarves. Skittish: As newly crowned Slayers, Stubbles do not have the skill 'Death Wish', and suffer psychology like normal. When a Stubble gains 'That Lad's Got Talent', instead of making an immediate roll on the Hero Advance Table, he MUST learn the skill 'Death Wish.'"
+     "sp": ": Stubbles may be armed with weapons chosen from the Slayer equipment list. Dwarf: Hard to Kill, Hard Head and Grudgebearers (the Dwarf rules of the warband, written out under its special rules). Skittish: As newly crowned Slayers, Stubbles do not have the skill 'Death Wish', and suffer psychology like normal. When a Stubble gains 'That Lad's Got Talent', instead of making an immediate roll on the Hero Advance Table, he MUST learn the skill 'Death Wish.'"
     }
    ],
    "rules": "<b>Choice:</b> Exactly 1 Giant Slayer, max. 2 Doomseekers, max. 1 Rememberer; any number of Troll Slayers, max. 5 Axe Hurlers; any number of Stubbles.<br><b>SLAYER RITES:</b> THE RITE OF TROLLSLAYING — If a slayer henchman takes an enemy out action, if it was Large and started the game with multiple wounds, then in the post-game phase, the henchman gains experience enough to bring it to the next advancement (or if maxed out, to 16 exp), and treat it as if that henchman rolls \"That Lad's Got Talent!\" If you have 6 heroes already and do not wish to replace an existing hero, you may roll a henchman advance as normal. If promoted, be sure to gift it an appropriate title, like Ogreslayer. THE RITE OF DRAGONSLAYING — If a slayer that takes out a model with all the following conditions: Sea Dragon Cloak From the Lustria Dark Elf warband Acquiring: Special - Special cloaks fashioned from Sea Monsters that dwell deep in the oceans depths. These cloaks are tough and resilient and offer their wearer a very good amount of protection. SPECIAL RULES Scales — 5+ armour save in close combat, 4+ armour save against missiles.<br><b>Hard to Kill:</b> Dwarfs are tough, resilient individuals who can only be taken out of action on a roll of 6 instead of 5-6 when rolling on the Injury chart. Treat a roll of 1-2 as knocked down, 3-5 as stunned, and 6 as out of action.<br><b>Hard Head:</b> Dwarfs ignore the special rules for maces, clubs, etc. They are not easy to knock out!<br><b>Grudgebearers:</b> May hire any Hired Sword or Dramatis Personae except Elves of any kind. Dwarfs hold an ancient grudge against Elves from the days when the two races fought for supremacy in the Old World.<br><b>Hatred:</b> The Rememberer, Stubbles, and Axe Hurlers all Hate Orcs and Goblins. This is ignored if the warrior later becomes Immune to Psychology.<br><b>Deathwish:</b> Slayers seek an honorable death in combat. Unless stated otherwise, all members of this are completely immune to all psychology and never need to test if fighting alone. This includes Hatred, Frenzy & Stupidity.<br><b>Damnable Luck:</b> While Slayers SEEK death, it often eerily avoids them. In the postgame, after rolling for all injuries, you may reroll one result of Death for a single slayer hero or henchman, accepting the second result. No Armour, No Toys! Slayers may never use armour of any kind, nor cloaks that provide a constant save bonus (though they may use Lucky Charms). Also, they may not use any missiles that aren't thrown, nor may they learn magic.<br><b>Only in Victory:</b> Slayer heroes do NOT gain exploration dice at the end of the battle if they were defeat or routed; they only gain them if they win the scenario, were allied with the winner, or tied. (Does not include the Rememberer)<br><b>Record of Valor:</b> If a Slayer hero is taken out of action while the Rememberer was present on the board, you receive +1 Exploration dice in the post-game phase; this represents their patrons in Karak Kadrin rewarding their courage with money and hirelings. This only applies if the Slayer was taken out of action directly or indirectly by an enemy or NPC attack (ex. Attacked by a warrior, falling off a cliff after a crossbow bolt, removed by a hostile random event, etc.) A Slayer that is taken out of action without any opposing influences (ex. deliberately walking off a cliff, failing a jump) does not grant you an exploration dice. If a Slayer is somehow brought back to the battlefield, this extra die is lost (as they are saved from the jaws of death).<br><b>Back-up Records:</b> If your warband includes a Bard Hired Sword, the bard gains the Rememberer ability, \"Record of Valor\"; however, two rememberers do not stack (i.e. 1 slayer taken OOA gives you a max of 1 exploration die, even if both the Rememberer and the Bard witness it). This rule merely provides a backup if the Rememberer somehow misses a game or is taken out of action."
@@ -10523,7 +10523,7 @@
       "Ld": 5
      },
      "eq": "ohGnoblar",
-     "sp": "Weapons and armour chosen from the Gnoblar equipment list. Bicker: (see above)"
+     "sp": "Weapons and armour chosen from the Gnoblar equipment list. Bicker: At the start of your turn, at the end of the Recovery phase, roll 1D6 for each Gnoblar henchmen that is not in combat: on a roll of 1, it does nothing but issue insults at the nearest Gnoblar. It may not move, shoot, or cast magic this turn. Once a Gnoblar henchmen gains \"That Lad's Got Talent\", he loses the rule for Bicker, having put such childish games behind him."
     },
     {
      "id": "flinger",
@@ -10544,7 +10544,7 @@
       "Ld": 5
      },
      "eq": "ohGnoblarFlinger",
-     "sp": "Weapons and armour chosen from the Gnoblar equipment list. Bicker: (see above) Scrap Slinger: A Flinger may throw 3 pieces of Sharp Stuff every turn, instead of the normal 1. (This does not combo with Knife Thrower, nor apply to throwing knives)."
+     "sp": "Weapons and armour chosen from the Gnoblar equipment list. Bicker: At the start of your turn, at the end of the Recovery phase, roll 1D6 for each Gnoblar henchmen that is not in combat: on a roll of 1, it does nothing but issue insults at the nearest Gnoblar. It may not move, shoot, or cast magic this turn. Once a Gnoblar henchmen gains \"That Lad's Got Talent\", he loses the rule for Bicker, having put such childish games behind him. Scrap Slinger: A Flinger may throw 3 pieces of Sharp Stuff every turn, instead of the normal 1. (This does not combo with Knife Thrower, nor apply to throwing knives)."
     },
     {
      "id": "sabretuskc",
