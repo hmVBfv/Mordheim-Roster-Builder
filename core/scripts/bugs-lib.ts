@@ -74,6 +74,21 @@ export async function call(config: Config, method: 'GET' | 'PATCH', path: string
   return json;
 }
 
+/** The commit the server runs: GET /api/v1/health is public, so no token goes along. */
+export async function liveVersion(config: Config, fetchFn: Fetch = fetch): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetchFn(new URL('/api/v1/health', config.base).toString(), { method: 'GET', headers: { accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(20_000) });
+  } catch {
+    throw new BugsError('GET /health: could not reach the server (is its domain allowed in this environment?)');
+  }
+  let json: { version?: unknown } | null = null;
+  try { json = JSON.parse(await res.text()) as { version?: unknown } | null; } catch { /* said below */ }
+  const version = typeof json?.version === 'string' ? json.version : '';
+  if (!/^[0-9a-f]{7,40}$/.test(version)) throw new BugsError(`GET /health: ${res.status} and no commit in the answer (the server may be down or running an unmarked build)`);
+  return version;
+}
+
 /* ---- what a report looks like on the screen ---- */
 
 /** Somebody's text on a screen: no control codes except new lines. */

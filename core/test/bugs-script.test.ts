@@ -1,7 +1,7 @@
 /* `npm run bugs` (ADR 0019): the bug token's way to the problem reports. The
    token never leaves its header, a report is shown as data, and a warband copy
    becomes a cleaned test fixture. */
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -248,6 +248,20 @@ describe('npm run bugs', () => {
     expect((await run(['set', '7', '--status', 'confirmed', '--severity', 'S2'], env)).out.trim()).toBe('#7  S2  bug  confirmed  Gold drifts');
     expect(srv.seen.map((s) => `${s.method} ${s.url}`)).toEqual(['GET /api/v1/bugs?status=open&limit=200', 'GET /api/v1/bugs/7', 'PATCH /api/v1/bugs/7']);
     expect(srv.seen.every((s) => s.auth === `Bearer ${TOKEN}`)).toBe(true);
+  });
+
+  it('deploy: reads the live commit from the public health endpoint without the token and judges commits against it', async () => {
+    const head = execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
+    const srv = await serve(() => ({ status: 200, body: { status: 'ok', version: head } }));
+    const env = { ROSTER_URL: srv.url, ROSTER_BUG_TOKEN: TOKEN };
+    const r = await run(['deploy', head, '1234567'], env);
+    expect(r.out.split('\n')[0]).toBe(`live: ${head}`);
+    expect(r.out).toContain(`${head.slice(0, 7)}: deployed`);
+    expect(r.out).toMatch(/1234567: unknown/);
+    expect(srv.seen).toEqual([{ method: 'GET', url: '/api/v1/health', auth: undefined }]);
+    const bad = await serve(() => ({ status: 200, body: { status: 'ok', version: 'dev' } }));
+    expect((await run(['deploy'], { ROSTER_URL: bad.url })).err).toMatch(/no commit in the answer/);
+    expect((await run(['deploy', 'main; rm'], env)).code).toBe(2);
   });
 
   it('says what is missing, refuses a wrong call before any request, and never shows the token', async () => {

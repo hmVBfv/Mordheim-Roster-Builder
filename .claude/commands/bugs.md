@@ -38,6 +38,34 @@ no words of the reporter, no names beyond what the chronicle publishes, no
 hostnames, no tokens (`CLAUDE.md`, Security rules for agents). Describe the
 problem in your own words.
 
+## 0. Deploy status first (Rob, 23.12.2026)
+
+Before any triage, find out what of the earlier fixes is merged and live, so
+that Rob sees a true picture and no report stays `in_progress` after its fix
+is deployed.
+
+1. `git fetch origin`, then `npm run bugs -- list --status in_progress`.
+   (`npm run bugs -- deploy` with no commit prints the live commit; it needs
+   only `ROSTER_URL`, no token, because `/api/v1/health` is public.)
+2. For each `in_progress` report find its pull request: branch
+   `fix/bug-N-…` or a `Fix #N` in the commit message
+   (`gh api 'repos/hmVBfv/Mordheim-Roster-Builder/pulls?state=all&head=hmVBfv:<branch>'`,
+   or search by branch name). Sort it into one of:
+   - **open** – pull request not merged yet (say if the CI is red);
+   - **merged, not live** – merged, but `npm run bugs -- deploy <merge_commit_sha>`
+     says `NOT deployed yet`: Rob still has to run `roster-deploy`;
+   - **merged and live** – the same command says `deployed`;
+   - **no pull request** – the branch was never pushed or the PR was closed
+     unmerged: tell Rob, the report goes back to `confirmed` only with his OK.
+3. For every report that is **merged and live**, do section 5 now: set
+   `--status fixed --fixed-in <first seven characters of the merge commit>`.
+   The live check replaces Rob's "gemergt und deployed" for these; whatever is
+   not live yet waits for the next run.
+4. Tell Rob in German, as a short list before the triage: the live commit
+   (seven characters), then one line per earlier report: number, state from
+   step 2, link. If the server cannot be reached, say so and go on with the
+   triage; do not set anything to `fixed` without the check.
+
 ## 1. Can you reach the reports?
 
 `npm run bugs -- list` needs `ROSTER_URL` and the bug token in this session's
@@ -159,9 +187,9 @@ again **without asking**, but only where the rest of the change should work:
 5. Say in the final list which red tests you fixed, how (code, test, flaky) and
    in which pull request; the rerun's result counts only when you have seen it.
 
-## 5. After Rob says "gemergt und deployed"
+## 5. Merged and deployed
 
-Only then – the reporter reads "fixed in …" and expects it to be live:
+Only then (or, for a pull request the deploy check in section 0 found live) – the reporter reads "fixed in …" and expects it to be live:
 
 1. The version is the first seven characters of the merge commit of the pull
    request: `gh api repos/hmVBfv/Mordheim-Roster-Builder/pulls/<n> --jq .merge_commit_sha`.
