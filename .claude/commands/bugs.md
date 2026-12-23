@@ -131,28 +131,57 @@ message, and the same steps as below apply.
    chronicle). Keep it only if the regression test needs a real save – it then
    also joins the parity suite; otherwise build a small fixture and delete the
    file.
-4. Write the failing regression test first and watch it fail for the reason in
+4. **Fix the class, not the instance (Rob, 23.12.2026).** A report names one
+   place (one warband, one unit, one screen, one rule), but the cause is
+   rarely only there. Before you write the fix, ask what the bug really is
+   and where else it can occur, and **search for the other instances**:
+   - state the cause in one sentence that does not name the reported case
+     ("every hired sword with a cap is counted twice", not "Reikland
+     Mercenaries counts twice");
+   - then look for every place with the same pattern: grep the code, and for
+     data bugs write a small script over all of `data/warbands/` (and the other
+     data files) that finds each entry with the same shape, the same way a
+     coverage test would. Check the legacy-parity side (`core/`, mirror table)
+     and the other flavour of the app as well;
+   - prefer one general fix at the cause (a shared function, a rule in core,
+     a check in the data validation) over the same patch repeated per
+     instance. If the instances really are separate data entries, fix them
+     all in this pull request;
+   - the regression test covers the class: a test that loops over **all**
+     warbands / units / screens that can show the problem and fails for the
+     reported one **and** for every other one you found, not a test of the
+     single reported case. Where a general test is not possible, add one test
+     per instance found;
+   - **Rules data stays Rob's call** (section 3): another warband with the
+     same suspected data error is listed with its source and proposed change,
+     not edited without his OK. Tell him that the other instances exist, so
+     the bug does not stay open elsewhere;
+   - say in the pull request what you searched and what you found (also "no
+     other instance"), and mention in the list to Rob any instance you left
+     alone and why. A fix that would grow far beyond the report is stopped as
+     section 6 item 6 says, with the other instances named.
+5. Write the failing regression test first and watch it fail for the reason in
    the report. Then the fix. Then `npm run check`, and the app build, size and
    e2e if the app changed. A save-format, endpoint or schema change updates
    `docs/data-model.md` in the same commit; a notable fix gets a `HISTORY.md`
    entry (why, including wrong turns) – **but not on its own branch when more
    than one report is in the run** (section 6, "Shared files").
-5. **A change the players see gets a changelog file** in the same commit: `changelog/YYYY-MM-DD-<short-name>.md`
+6. **A change the players see gets a changelog file** in the same commit: `changelog/YYYY-MM-DD-<short-name>.md`
    (ADR 0029): `date: YYYY-MM-DD`, then one line a change, `- New: …`, `- Changed: …` or `- Fixed: …` – English,
    short, in the players' words, **no report numbers**. One file for each pull request (for reports with one cause, one
    file with a line each). Not for infrastructure, tests or docs. Never in `HISTORY.md`'s place: the files do not
    conflict, so they stay in each fix's own branch.
-6. Commit in English, no umlauts, a body that says why, and a last line
+7. Commit in English, no umlauts, a body that says why, and a last line
    `Fix #N`, plus the attribution lines of the session.
-7. **S1 gets an independent review before the pull request.** Start the
+8. **S1 gets an independent review before the pull request.** Start the
    `reviewer` agent and give it only two things: the output of
    `npm run bugs -- show N` and the diff (`git diff origin/master...HEAD`). Not
    your reasoning, not your plan. Fix what it finds; do not argue with it. The
    pull request names the verdict.
-8. Push the branch, open the pull request yourself (German body: what changes for
+9. Push the branch, open the pull request yourself (German body: what changes for
    the players, then the attribution lines). Wait for the CI to be green; a red
    CI is not the end of it, see "A red test" below.
-9. Tell Rob in German, one step at a time: the link, and that after merging he
+10. Tell Rob in German, one step at a time: the link, and that after merging he
    runs `roster-deploy` on the Pi.
 
 ### A red test (Rob, 09.11.2026)
