@@ -28,6 +28,12 @@ const rowWords = (r: UnitRow): string => [
   r.carries && `Carries ${r.carries}`,
 ].filter(Boolean).join('. ');
 
+/* A phone may fold the list to name, experience and what sets each warrior apart; kept on the device like the theme. */
+const COMPACT_KEY = 'roster-compact';
+const readCompact = (): boolean => {
+  try { return localStorage.getItem(COMPACT_KEY) === '1'; } catch { return false; }
+};
+
 /** "1 man", "2 men". */
 const men = (n: number) => `${n} ${n === 1 ? 'man' : 'men'}`;
 
@@ -113,6 +119,12 @@ export function Board({ v, acts, after, panel, printing }: BoardProps) {
   const stack = layout === 'stack';
   const [picked, setPicked] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>('overview');
+  const [compact, setCompact] = useState(readCompact);
+  const toggleCompact = () => {
+    const next = !compact;
+    setCompact(next);
+    try { localStorage.setItem(COMPACT_KEY, next ? '1' : '0'); } catch { /* keeps it for this visit */ }
+  };
   const groups = [
     { id: 'heroes', title: 'Heroes', note: `${v.heroCount} of ${v.heroMax}`, units: v.heroes as Unit[] },
     { id: 'henchmen', title: 'Henchmen', note: men(v.henchmen.reduce((n, w) => n + w.count, 0)), units: v.henchmen as Unit[] },
@@ -130,7 +142,7 @@ export function Board({ v, acts, after, panel, printing }: BoardProps) {
   const shownTab = (u: Unit): TabId => (tabsFor(u).includes(tab) ? tab : 'overview');
 
   return (
-    <div ref={ref} className={styles.board} data-layout={layout}>
+    <div ref={ref} className={styles.board} data-layout={layout} data-compact={stack && compact ? 'true' : undefined}>
       {printing && <PrintSheet v={v} />}
       <div className={`${styles.list} ${styles.screenOnly}`}>
         {v.unitChoice && (
@@ -190,6 +202,11 @@ export function Board({ v, acts, after, panel, printing }: BoardProps) {
               </div>
             ))}
           </details>
+        )}
+        {stack && all.length > 3 && (
+          <button type="button" className={`${ui.buttonQuiet} ${styles.compactToggle}`} aria-pressed={compact} onClick={toggleCompact}>
+            {compact ? 'Show full profiles' : 'Compact list'}
+          </button>
         )}
         {groups.map((g) => (
           <section key={g.id} aria-labelledby={`board-${g.id}`}>

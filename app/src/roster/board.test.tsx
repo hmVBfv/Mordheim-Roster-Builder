@@ -631,3 +631,36 @@ describe('opening a row on a phone', () => {
   });
 });
 
+describe('the compact list of a phone', () => {
+  const four = () => {
+    const v = band();
+    const group = v.henchmen[0]!;
+    return { ...v, henchmen: [group, { ...group, key: `${group.key}-2` }] };
+  };
+  beforeEach(() => { localStorage.removeItem('roster-compact'); });
+
+  it('is offered from four warriors on, folds the rows and is kept on the device', async () => {
+    width = 400;
+    const { unmount } = show({}, four());
+    const toggle = screen.getByRole('button', { name: 'Compact list' });
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(document.querySelector('[data-compact]')).toBeNull();
+    await userEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Show full profiles' }).getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('[data-compact="true"]')).not.toBeNull();
+    expect(localStorage.getItem('roster-compact')).toBe('1');
+    unmount();
+    show({}, four());
+    expect(document.querySelector('[data-compact="true"]')).not.toBeNull();
+  });
+
+  it('is not offered for a short list, nor beside a desktop list', () => {
+    width = 400;
+    show();
+    expect(screen.queryByRole('button', { name: 'Compact list' })).toBeNull();
+    cleanup();
+    width = 1200;
+    show({}, four());
+    expect(screen.queryByRole('button', { name: 'Compact list' })).toBeNull();
+  });
+});

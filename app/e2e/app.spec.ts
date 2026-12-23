@@ -1042,6 +1042,31 @@ test('the undo notice goes quickly, can be dismissed and lets taps through', asy
    (Rob, 18.10.2026: the whole width is used, the information is in sight at
    once, and many warriors are not a wall of text). A desktop has a mouse,
    not a finger: the controls are the smaller ones (docs/ui.md §5). */
+for (const theme of THEMES) {
+  test(`the compact roster list on a phone, in ${theme}`, async ({ page }) => {
+    await useTheme(page, theme);
+    await page.goto('./');
+    await importSample(page);
+    const strips = page.getByRole('img', { name: /^M \S+, WS \S+, BS \S+/ });
+    await expect(strips).toHaveCount(7);
+    await page.getByRole('button', { name: 'Compact list' }).click();
+    // the profile strips and the gear are folded away, the row still says what sets him apart
+    await expect(strips.first()).toBeHidden();
+    await expect(page.getByRole('button', { name: /^Magda/ })).toBeVisible();
+    await expect(page.locator('span:visible', { hasText: /^Leg Wound \(-1 M\)$/ })).toBeVisible();
+    await noSideScroll(page); await tapTargets(page);
+    await shot(page, `${theme}-roster-compact`);
+    // an opened warrior shows everything again, and the choice survives a reload
+    await page.getByRole('button', { name: /^Ulrich the Grey/ }).click();
+    await expect(page.getByRole('article')).toHaveCount(1);
+    await shot(page, `${theme}-roster-compact-open`);
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Show full profiles' })).toBeVisible();
+    await page.getByRole('button', { name: 'Show full profiles' }).click();
+    await expect(strips.first()).toBeVisible();
+  });
+}
+
 test.describe('with a mouse', () => {
 test.use({ hasTouch: false, isMobile: false });
 for (const theme of THEMES) {
