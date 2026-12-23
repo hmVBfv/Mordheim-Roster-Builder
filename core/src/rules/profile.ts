@@ -297,11 +297,14 @@ export function memberNames(ctx: Ctx, m: Model): string[] {
 
 /* ---- the leader ---- */
 
+/** How the data bars a unit from leading: "may never be (the) warband leader", "can never become the leader (of the warband / of a warband)", "may not be the leader", "cannot be the leader". */
+const NEVER_LEADS = /(?:never|may not|cannot|can't)\s+(?:be|become)\s+(?:the\s+|a\s+)?(?:warband\s+)?leader\b/i;
+
 export function canBeLeader(ctx: Ctx, m: Model): boolean {
   const def = unitDef(ctx, m.uid_def);
   if (!def) return false;
   if (!isHeroModel(ctx, m)) return false;
-  return !/never become the warband leader|may not be the leader|cannot be the leader|never be the warband leader/i.test(def.sp || '');
+  return !NEVER_LEADS.test(def.sp || '');
 }
 
 function leadership(ctx: Ctx, m: Model): number {
