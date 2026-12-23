@@ -82,6 +82,11 @@
   background: var(--surface);
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
+  /* a bar of its own height that never scrolls or is dragged along with the page (#264) */
+  height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 .nav > ul {
@@ -169,7 +174,9 @@
     /* the bar sticks under the header: taller than the window, it scrolls by itself, and the wheel over it moves it and not the page
        (report of 1.11.2026: its end could only be reached by scrolling the page to its end) */
     max-height: calc(100dvh - 57px);
+    height: auto;
     overflow-y: auto;
+    touch-action: auto;
     overscroll-behavior: contain;
   }
 
