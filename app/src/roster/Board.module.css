@@ -1540,3 +1540,30 @@
 .printHead p {
   margin: 0;
 }
+
+/* The compact list of a phone: name, experience and the chips; the profile strip and the gear come back when the row opens. */
+.compactToggle {
+  justify-self: start;
+}
+
+.board[data-compact='true'] .row:not([data-open='true']) .strip,
+.board[data-compact='true'] .row:not([data-open='true']) .gear {
+  display: none;
+}
+
+.board[data-compact='true'] .row:not([data-open='true']) .rowBtn {
+  position: relative;
+  gap: 2px;
+}
+
+/* the arrow sits at the right edge, so a row with no chip is one line, not two */
+.board[data-compact='true'] .row:not([data-open='true']) .r1 {
+  padding-right: 26px;
+}
+
+.board[data-compact='true'] .row:not([data-open='true']) .chev {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  margin-top: -11px;
+}
