@@ -32,7 +32,7 @@ describe('/bugs', () => {
     for (const n of named) expect(scripts, n).toHaveProperty(n);
     const usage = read('core/scripts/bugs.ts');
     const subcommands = new Set([...text.matchAll(/npm run bugs -- (\w+)/g)].map((m) => m[1]!));
-    expect([...subcommands].sort()).toEqual(['fixture', 'list', 'set', 'show']);
+    expect([...subcommands].sort()).toEqual(['deploy', 'fixture', 'list', 'set', 'show']);
     for (const s of subcommands) expect(usage, s).toContain(`npm run bugs -- ${s}`);
   });
 
