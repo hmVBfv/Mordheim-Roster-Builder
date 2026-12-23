@@ -107,7 +107,7 @@
           "Ld": 5
         },
         "eq": "ohGnoblar",
-        "sp": "Weapons and armour chosen from the Gnoblar equipment list. Bicker: (see above)"
+        "sp": "Weapons and armour chosen from the Gnoblar equipment list. Bicker: At the start of your turn, at the end of the Recovery phase, roll 1D6 for each Gnoblar henchmen that is not in combat: on a roll of 1, it does nothing but issue insults at the nearest Gnoblar. It may not move, shoot, or cast magic this turn. Once a Gnoblar henchmen gains \"That Lad's Got Talent\", he loses the rule for Bicker, having put such childish games behind him."
       },
       {
         "id": "flinger",
@@ -128,7 +128,7 @@
           "Ld": 5
         },
         "eq": "ohGnoblarFlinger",
-        "sp": "Weapons and armour chosen from the Gnoblar equipment list. Bicker: (see above) Scrap Slinger: A Flinger may throw 3 pieces of Sharp Stuff every turn, instead of the normal 1. (This does not combo with Knife Thrower, nor apply to throwing knives)."
+        "sp": "Weapons and armour chosen from the Gnoblar equipment list. Bicker: At the start of your turn, at the end of the Recovery phase, roll 1D6 for each Gnoblar henchmen that is not in combat: on a roll of 1, it does nothing but issue insults at the nearest Gnoblar. It may not move, shoot, or cast magic this turn. Once a Gnoblar henchmen gains \"That Lad's Got Talent\", he loses the rule for Bicker, having put such childish games behind him. Scrap Slinger: A Flinger may throw 3 pieces of Sharp Stuff every turn, instead of the normal 1. (This does not combo with Knife Thrower, nor apply to throwing knives)."
       },
       {
         "id": "sabretuskc",
