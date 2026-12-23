@@ -15,6 +15,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* no bounce at the top or bottom edge: the bars of a phone stay where they are (#264) */
+  overscroll-behavior-y: none;
 }
 
 body {
