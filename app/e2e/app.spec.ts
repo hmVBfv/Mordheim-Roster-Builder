@@ -1042,6 +1042,21 @@ test('the undo notice goes quickly, can be dismissed and lets taps through', asy
    (Rob, 18.10.2026: the whole width is used, the information is in sight at
    once, and many warriors are not a wall of text). A desktop has a mouse,
    not a finger: the controls are the smaller ones (docs/ui.md §5). */
+for (const theme of THEMES) {
+  test(`the app name in the header is shown whole at 360 px, in ${theme}`, async ({ page }) => {
+    await useTheme(page, theme);
+    await page.goto('./');
+    const title = page.locator('header a').first();
+    await expect(title).toBeVisible();
+    const clipped = await title.evaluate((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      return r.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.5;
+    });
+    expect(clipped, 'the name is wider than its box').toBe(false);
+  });
+}
+
 test.describe('with a mouse', () => {
 test.use({ hasTouch: false, isMobile: false });
 for (const theme of THEMES) {
@@ -1310,7 +1325,7 @@ test.describe('start-up budgets', () => {
     await page.reload();
     await throttle(page);
     const starts: number[] = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       const t0 = Date.now();
       await page.reload();
       await ready(page);
