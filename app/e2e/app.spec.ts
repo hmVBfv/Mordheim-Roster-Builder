@@ -1654,6 +1654,8 @@ for (const theme of THEMES) {
     await page.goto('./rules?v=index');
     await page.getByText('Hiding', { exact: true }).click();
     await expect(page.getByRole('region', { name: 'FAQ on Hiding' })).toBeVisible();
+    // the weapon is not a general rule, the filter chosen at first
+    await page.getByRole('button', { name: 'All', exact: true }).click();
     await page.getByText('Double-handed sword, hammer, axe, etc').click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await shot(page, `${theme}-rules-index`);

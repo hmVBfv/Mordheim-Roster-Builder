@@ -44,9 +44,10 @@ export function RulesIndex() {
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [params] = useSearchParams();
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('all');
   const asked = useDeferredValue(query.trim());
   const wanted = params.get('e');
+  // the general rules first (Rob); an entry named by its address may be of any kind
+  const [filter, setFilter] = useState(wanted ? 'all' : 'rules');
   useEffect(() => { void loadIndex().then(setEntries, () => setEntries([])); }, []);
 
   const found = useMemo(() => {

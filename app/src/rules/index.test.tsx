@@ -75,6 +75,17 @@ describe('the rules index', () => {
     expect(await screen.findByRole('region', { name: 'FAQ on Fear' })).toBeTruthy();
   });
 
+  it('starts with the general rules, unless the address names an entry', async () => {
+    at('/library/rules?v=index');
+    await screen.findByRole('region', { name: 'H' });
+    expect(screen.getByRole('button', { name: 'Rules' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('region', { name: 'N' })).toBeNull();
+    cleanup();
+    at('/library/rules?v=index&e=necromancy');
+    expect(await screen.findByRole('region', { name: 'N' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('filters by the kind of entry', async () => {
     const user = userEvent.setup();
     at('/library/rules?v=index');
