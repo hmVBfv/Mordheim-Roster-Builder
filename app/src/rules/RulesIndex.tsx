@@ -20,16 +20,20 @@ function EntryView({ entry, open, query }: { entry: Entry; open: boolean; query:
           {entry.blocks.map((b, i) => <BlockView key={i} b={b} query={query} />)}
           {entry.faq && (
             <section aria-label={`FAQ on ${entry.term}`} className={styles.faq}>
-              <h4>Ultimate FAQ</h4>
-              {entry.faq.map((f, i) => (
-                <div key={i}>
-                  <BlockView b={{ t: 'p', text: `Q: ${f.q}` }} query={query} />
-                  <BlockView b={{ t: 'p', text: `A: ${f.a}` }} query={query} />
+              {[...new Set(entry.faq.map((f) => f.by))].map((by) => (
+                <div key={by ?? ''}>
+                  <h4>{by ? `FAQ from ${by}` : 'Ultimate FAQ'}</h4>
+                  {entry.faq!.filter((f) => f.by === by).map((f, i) => (
+                    <div key={i}>
+                      <BlockView b={{ t: 'p', text: `Q: ${f.q}` }} query={query} />
+                      <BlockView b={{ t: 'p', text: `A: ${f.a}` }} query={query} />
+                    </div>
+                  ))}
                 </div>
               ))}
             </section>
           )}
-          <p className={ui.muted}>Living Rulebook: {entry.sources.map(sourceText).join('; ')}</p>
+          <p className={ui.muted}>Source: {entry.sources.map(sourceText).join('; ')}</p>
         </div>
       )}
     </details>

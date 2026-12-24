@@ -5004,4 +5004,5 @@ Rob wanted to look up any ability or rule ("Hiding") by keyword, from the origin
 
 - **Source.** The Living Rulebook's three PDFs on broheim.net; they already hold the official errata. The Ultimate FAQ's answers stand under the entry they are about.
 - **Not in the repository.** The texts are Games Workshop's and the repository is public, so the server reads them from its data folder and gives them to signed-in users only. The first build had them in `data/` like the other rules files; it was taken out before anything was pushed. The Quick Build has no index.
-- **Scope.** The rulebook's own six warbands. The other warbands' abilities would have to come from their own publications.
+- **Scope.** First only the rulebook's six warbands. Rob wanted to copy one finished file, so the other warbands, the Hired Swords and Dramatis Personae, the rulebook's nine scenarios and the FAQ from Tuomas followed from their own publications. Many of those are scans: the badly read ones were typed from the page images. Two warbands and two characters have no publication to read.
+- **Size.** The file is now some megabytes and a couple of thousand entries, so the search takes each entry apart once and keeps the result.

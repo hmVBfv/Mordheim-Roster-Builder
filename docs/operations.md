@@ -342,7 +342,7 @@ eine als JSON (die angehängte Warband nur als Größe).
 
 ### Regelverzeichnis (Rules → Index A–Z)
 
-Die Texte des Verzeichnisses sind von Games Workshop und stehen **nicht** im
+Die Texte des Verzeichnisses sind von Games Workshop und ihren Autoren und stehen **nicht** im
 öffentlichen Repo (`data/rulebook.json` ist in `.gitignore`). Der Server liest
 sie aus seinem Datenordner und gibt sie nur Angemeldeten; ohne die Datei ist
 das Verzeichnis leer, sonst ändert sich nichts. Die Datei einmal auf den Pi

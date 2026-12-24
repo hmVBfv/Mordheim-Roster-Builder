@@ -9,7 +9,7 @@ import { findEntries, type Entry } from './index.ts';
 
 /* invented texts: the real ones are not in the repository */
 const entry = (id: string, term: string, group: Entry['group'], text: string, faq = false): Entry =>
-  ({ id, term, group, sources: [{ book: 'Rules', page: 11 }], blocks: [{ t: 'p', text }], ...(faq ? { faq: [{ q: `May ${term}?`, a: 'Yes.' }] } : {}) });
+  ({ id, term, group, sources: [{ book: 'Living Rulebook: Rules', page: 11 }], blocks: [{ t: 'p', text }], ...(faq ? { faq: [{ q: `May ${term}?`, a: 'Yes.' }] } : {}) });
 const ENTRIES = [
   entry('fear', 'Fear', 'rules', 'A test for the frightened.', true),
   entry('hiding', 'Hiding', 'rules', 'Put a counter beside a hidden model.', true),
@@ -39,7 +39,16 @@ describe('the rules index', () => {
     await user.type(await screen.findByRole('searchbox', { name: 'Find a keyword' }), 'hiding');
     await user.click(await screen.findByText('Hiding', { selector: 'summary span' }));
     expect(await screen.findByRole('region', { name: 'FAQ on Hiding' })).toBeTruthy();
-    expect(screen.getByText(/Living Rulebook: Rules p\. 11/)).toBeTruthy();
+    expect(screen.getByText(/Source: Living Rulebook: Rules p\. 11/)).toBeTruthy();
+  });
+
+  it('keeps the answers of Tuomas Pirinen apart from the Ultimate FAQ, and names a source without a page', async () => {
+    const both: Entry = { id: 'net', term: 'Net', group: 'equipment', sources: [{ book: 'FAQ from Tuomas' }], blocks: [], faq: [{ q: 'Once?', a: 'No.' }, { q: 'Again?', a: 'Yes.', by: 'Tuomas Pirinen' }] };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ENTRIES: [both] }), { headers: { 'content-type': 'application/json' } })));
+    at('/library/rules?v=index&e=net');
+    const faq = await screen.findByRole('region', { name: 'FAQ on Net' });
+    expect(within(faq).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Ultimate FAQ', 'FAQ from Tuomas Pirinen']);
+    expect(screen.getByText('Source: FAQ from Tuomas')).toBeTruthy();
   });
 
   it('opens the entry its address names', async () => {

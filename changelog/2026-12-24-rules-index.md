@@ -1,3 +1,3 @@
 date: 2026-12-24
 
-- New: Rules → Index A–Z looks up a rule, skill, special rule or piece of equipment by keyword, in the rulebook's words and with the FAQ answers under it (for signed-in users of the campaign server).
+- New: Rules → Index A–Z looks up rules, skills, weapons, Hired Swords and scenarios by keyword, in the published wording with the FAQ answers (signed-in users of the campaign server).
