@@ -55,13 +55,15 @@
           "A": 1,
           "Ld": 7
         },
-        "eq": null,
+        "eq": "npVimTo",
         "sk": [
           "academic",
           "speed",
           "npSkills"
         ],
-        "sp": "See Tenants of the Order Tenants of the Order: The Order of the Vim-To strictly enforces a vow of Poverty, meaning with the exception of a walking staff (club) and a dagger the Vim-To Mage may never have any equipment. Arcane Vim-Toist: This model is the spiritual and magical leader of the Nippon Warband, they can cast Vim-Toist Magic (Arabian Elemental Magic) and start the game with one spell from this discipline learned."
+        "sp": "Tenants of the Order: The Order of the Vim-To strictly enforces a vow of Poverty, meaning with the exception of a walking staff (club) and a dagger the Vim-To Mage may never have any equipment. Wizard (Arcane Vim-Toist): This model is the spiritual and magical leader of the Nippon Warband, they can cast Vim-Toist Magic (Arabian Elemental Magic) and start the game with one spell from this discipline learned.",
+        "noArmour": true,
+        "noMissile": true
       },
       {
         "id": "shinobi",
@@ -180,17 +182,19 @@
         "eq": "npWarriormonk"
       }
     ],
-    "rules": "<b>Choice:</b> Exactly 1 Hatamoto, max. 1 Vim-To Mage, max. 1 Shinobi, max. 2 Retainers; any number of Ashigaru, max. 2 Onnabushi, max. 3 Warrior Monks.<br><b>Hired Swords:</b> A Nippon warband is allowed the same selection of Hired Swords as Human Mercenary warbands.<br><b>Strategic Minded:</b> A Nipponese warband must rely on its battlefield experience so far from home. They may choose to rout after suffering 1 fewer casualty than normal.<br><b>Hired Swords:</b> May hire the Hired Swords of a Human Mercenary warband."
+    "rules": "<b>Choice:</b> Exactly 1 Hatamoto, max. 1 Vim-To Mage, max. 1 Shinobi, max. 2 Retainers; any number of Ashigaru, max. 2 Onnabushi, max. 3 Warrior Monks.<br><b>Hired Swords:</b> May hire the Hired Swords of a Human Mercenary warband.<br><b>Strategic Minded:</b> A Nipponese warband must rely on its battlefield experience so far from home. They may choose to rout after suffering 1 fewer casualty than normal."
   },
   "extra": {
-    "skills": "npSkills"
+    "skills": "npSkills",
+    "magic": "elementalMagic"
   },
   "race": "human",
   "hire": {
     "align": "good",
     "tags": [
       "merc"
-    ]
+    ],
+    "human": true
   },
   "lists": {
     "npNipponwarrio": {
@@ -476,6 +480,18 @@
         [
           "Sashimono",
           15
+        ]
+      ]
+    },
+    "npVimTo": {
+      "Nahkampf": [
+        [
+          "Dolch (1. gratis)",
+          2
+        ],
+        [
+          "Knüppel",
+          3
         ]
       ]
     }

@@ -195,7 +195,12 @@
           "Ld": 7
         },
         "eq": "hfVillageogre",
-        "sp": "Fear: Ogre-kin are large and brutish creatures that cause Fear. Large: Ogre-kin are huge, lumbering creatures and therefor make tempting targets for archers. Any target may shoot at an Ogre, even if he is not the closest model. Skills: An Ogre-kin who becomes a Hero may only choose from Combat and Strength skill-lists. Slow Witted: Ogre-kin are not the brightest creatures about. They earn experience at half-rate. Protective: The Ogre is content with his pay and more importantly, his meals. He will therefor scare off any other Ogre that may attempt to join the warband. Once a Village Ogre is purchased, Ogre Bodyguards will not join the warband, and should one have been hired prior to the Village Ogres arrival, he will move on."
+        "sp": "Fear: Ogre-kin are large and brutish creatures that cause Fear. Large: Ogre-kin are huge, lumbering creatures and therefor make tempting targets for archers. Any target may shoot at an Ogre, even if he is not the closest model. Skills: An Ogre-kin who becomes a Hero may only choose from Combat and Strength skill-lists. Slow Witted: Ogre-kin are not the brightest creatures about. They earn experience at half-rate. Protective: The Ogre is content with his pay and more importantly, his meals. He will therefor scare off any other Ogre that may attempt to join the warband. Once a Village Ogre is purchased, Ogre Bodyguards will not join the warband, and should one have been hired prior to the Village Ogres arrival, he will move on.",
+        "large": true,
+        "promoCatsFixed": [
+          "combat",
+          "strength"
+        ]
       }
     ],
     "rules": "<b>Choice:</b> Exactly 1 Halfling Elder, max. 1 Halfling Cook, max. 1 Halfling Thief, max. 2 Halfling Youths, max. 7 Halfling Scouts, max. 5 Halfling Warriors, max. 4 Piggies, max. 1 Village Ogre.<br><b>Pretty much human:</b> May hire the Hired Swords of a Human Mercenary warband. Halflings are pretty much human and therefore may hire any hired sword available to human mercenaries.<br><b>Too Big:</b> Halflings may never use Long bows, Elf Bows, Handguns, Long Rifles or Blunderbusses even if they gain an advance roll that would allow them to do so. Such big weapons aren't built for such tiny hands!<br><b>Halfling Items:</b> Halflings do not gain any bonuses from having Halfling items (such as the Halfling Cookbook) because they already know all the knowledge that can be obtained from such things."
@@ -208,7 +213,8 @@
     "align": "good",
     "tags": [
       "merc"
-    ]
+    ],
+    "human": true
   },
   "lists": {
     "hfHalflingthie": {
@@ -237,7 +243,10 @@
         ],
         [
           "Pistole",
-          25
+          25,
+          {
+            "brace": 40
+          }
         ],
         [
           "Wurfmesser",

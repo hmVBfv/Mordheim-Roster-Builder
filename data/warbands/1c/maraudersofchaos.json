@@ -27,7 +27,7 @@
         "note": "<b>Hung.</b><br><b>Disloyalty:</b> Max. <b>12</b> warriors instead of 15.<br><b>Affinity with Horses:</b> Warhorses always cost only 40 gc; all Heroes (including promoted henchmen) automatically have \"Ride Warhorse\"; number of mounts unlimited (Border Town Burning)."
       }
     ],
-    "rules": "<b>Tribe:</b> Choose one of the tribes above – Norse, Kurgan or Hung – each with its own special rules.<br><b>Choice:</b> Exactly 1 Chieftain. Max. 1 Seer, 1 Condemned, 2 Champions; any number of Chaos Marauders; max. 5 Warhounds (Kurgan: Any number); max. 1 Spawn.<br><b>Eye of the Gods:</b> Roll 2D6 after each battle. If lost, +1 per own Hero taken out of action – on 12+ the leader becomes a Chaos Spawn. If won, +1 per enemy the leader took out of action – on 12+ a Mark of the Dark Gods (Serpent/Crow/Eagle/Arkhar/Undivided). With \"Tattooed Body\" already on 10+ (Norse 11+); pure Norse tribe 13+.<br><b>Hired Swords:</b> May hire only these Hired Swords, no others – Pit Fighters, Ogres, Norse Shamans, Imperial Assassins. Witches and Warlocks only without the Mark of Arkhar.",
+    "rules": "<b>Tribe:</b> Choose one of the tribes above – Norse, Kurgan or Hung – each with its own special rules.<br><b>Choice:</b> Exactly 1 Chieftain. Max. 1 Seer, 1 Condemned, 2 Champions; any number of Chaos Marauders; max. 3 Gors (only with a Seer of Chaos Undivided); max. 5 Warhounds (Kurgan: Any number); max. 1 Spawn.<br><b>Eye of the Gods:</b> Roll 2D6 after each battle. If lost, +1 per own Hero taken out of action – on 12+ the leader becomes a Chaos Spawn. If won, +1 per enemy the leader took out of action – on 12+ a Mark of the Dark Gods (Serpent/Crow/Eagle/Arkhar/Undivided). With \"Tattooed Body\" already on 10+ (Norse 11+); pure Norse tribe 13+.<br><b>Hired Swords:</b> May hire only these Hired Swords, no others – Pit Fighters, Ogres, Norse Shamans, Imperial Assassins. Witches and Warlocks only without the Mark of Arkhar.",
     "units": [
       {
         "id": "chieftain",
@@ -133,7 +133,7 @@
           "speed",
           "marauderSkills"
         ],
-        "sp": "Fear. Inconsistency: WS, S, T and A are variable and re-rolled every turn. Fate: Fights without penalties; at 90 experience with values still variable he becomes a Chaos Spawn. (No equipment until values are fixed.)"
+        "sp": "Fear. Inconsistency: WS, S, T and A are variable and re-rolled every turn. Experience: Whenever the Condemned would increase one of his variable attributes, roll an appropriate die instead (a D6 for WS, S or T, a D3 for A). If you are satisfied with the result, you may set the attribute on that number; otherwise it stays variable and the advance is lost. The maximum attributes of the Marauders may be exceeded this way. Fate: Fights without penalties; at 90 experience with values still variable he becomes a Chaos Spawn. (No equipment until values are fixed.)"
       },
       {
         "id": "marauder",
@@ -154,6 +154,31 @@
           "Ld": 7
         },
         "eq": "marChaosHench"
+      },
+      {
+        "id": "gor",
+        "t": "hen",
+        "name": "Gor",
+        "cost": 35,
+        "exp": 0,
+        "max": 3,
+        "needsMark": {
+          "unit": "seer",
+          "mark": "undivided"
+        },
+        "profile": {
+          "M": 5,
+          "WS": 4,
+          "BS": 3,
+          "S": 3,
+          "T": 4,
+          "W": 1,
+          "I": 3,
+          "A": 1,
+          "Ld": 6
+        },
+        "eq": "beastmen",
+        "sp": "Only with a Seer of Chaos Undivided as the tribe's spiritual leader. Gors count towards the maximum of 15 members. Re-roll all results of The Lad's Got Talent for them."
       },
       {
         "id": "warhound",
@@ -210,7 +235,8 @@
   "unitRace": {
     "condemned": null,
     "warhound": null,
-    "spawn": null
+    "spawn": null,
+    "gor": "gor"
   },
   "hire": {
     "align": "evil",
@@ -363,6 +389,7 @@
     "condemned": "A servant of a dark god who was foolish enough to turn away from his patron is forever condemned. If the traitor turns to another god for aid then they are often spared death, but suffer a fate many times worse. The servant suffers constant mutations at the hands of their old god but maintains vestiges of his humanity as his new god compensates for the mutations by restoring or altering the form of the servant. It is all in vain, as the unwitting servant eventually becomes a plaything of both gods who use the servant's body and soul as a contest of wills between themselves, completely uncaring of the condemned servant's fate.",
     "marauder": "Marauders are wild uncivilized barbarians who seek battles and bloodshed. They form the majority of the chieftain’s retinue.",
     "warhound": "Warhounds of Chaos are titanic, mastiff-like creatures which are insanely dangerous in combat.",
-    "spawn": "Spawns of Chaos are former Chaos Champions who have been too heavily gifted by their gods and become terrifying mutants."
+    "spawn": "Spawns of Chaos are former Chaos Champions who have been too heavily gifted by their gods and become terrifying mutants.",
+    "gor": "Gor are nearly as numerous as Ungor but are larger and more brutish."
   }
 }

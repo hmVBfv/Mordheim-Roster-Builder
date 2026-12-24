@@ -699,7 +699,8 @@
     "type": "onlyWb",
     "wbs": [
      "skaven",
-     "skavenpest"
+     "skavenpest",
+     "moulder"
     ]
    },
    "faq": "Rat Ogre Large Target redefined = shooting rules (Ultimate FAQ, ERRATA p.95)."
@@ -1701,7 +1702,10 @@
     "wbs": [
      "undead",
      "restless",
-     "tombguardians"
+     "tombguardians",
+     "mastersofhorror",
+     "necrarchs",
+     "strigos"
     ]
    }
   },
@@ -1988,7 +1992,10 @@
      "tombguardians",
      "beastmen",
      "hornedhunters",
-     "possessed"
+     "possessed",
+     "mastersofhorror",
+     "necrarchs",
+     "strigos"
     ]
    }
   },

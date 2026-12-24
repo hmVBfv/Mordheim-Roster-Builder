@@ -410,6 +410,10 @@
         [
           "Helm",
           10
+        ],
+        [
+          "Kathay-Seidenpanzer",
+          15
         ]
       ],
       "Besonderes": [
@@ -468,6 +472,10 @@
         [
           "Helm",
           10
+        ],
+        [
+          "Kathay-Seidenpanzer",
+          15
         ]
       ]
     },
@@ -543,11 +551,11 @@
         ],
         [
           "Torturer",
-          "Any model wounded (and not saved) in close combat by this Hero loses 1 point of Strength permanently for the rest of the battle."
+          "Any model wounded (and not saved) in close combat by this Hero loses 1 point of Strength permanently for the rest of the battle. The effect is cumulative and can reduce the target's Strength to a minimum of 1. The Undead are immune to it."
         ],
         [
           "Duelist",
-          "At the end of each close combat phase, the Duelist may force a non-large opponent he fights one-on-one to pass a Strength test or be pushed 2\" in a direction of the Duelist’s choice."
+          "At the end of each close combat phase, the Duelist may force a non-large opponent he fights one-on-one to pass a Strength test or be pushed 2\" in a direction of the Duelist’s choice. If this brings the target into contact with another model, both suffer an automatic Strength 2 hit. If it pushes the opponent off a high place, he falls and takes damage as normal; the Duelist stays on the elevated area."
         ]
       ]
     }
@@ -562,7 +570,7 @@
     "scholar": "Count Steinhardt initiated many wise men and scholars of Ostmark into the secrets of the Cavalcade. Now these twisted philosophers, blasphemous sages and sadistic physicians who've turned their skills into torture have been cursed alongside with their master, and travel to the ruins of Mordheim desperately looking for Wyrdstone shards in order to heal the Black Heart of the Comet.",
     "piper": "Many of the great thespians, flutists, and other entertainers were easily lured into the fold of Count Steinhardt. They are now compelled by their curse to play the tune of Danse Macabre as the Cavalcade fights with the scavengers of Mordheim for the scraps of Wyrdstone.",
     "thrall": "These are the miserable men and women brought to the catacombs forced to sit on the Throne of Worms and judged to be worthy to serve the true rulers of Mordheim. They are initiated to the very lowest ranks of the warbands, forced to sleep in the worst cages and animal pits, they wear metal masks just like the rest of the Warband, but far simpler and cruder in design, until they finally prove their worth.",
-    "capturedthrall": "These are the miserable men and women brought to the catacombs forced to sit on the Throne of Worms and judged to be worthy to serve the true rulers of Mordheim. They are initiated to the very lowest ranks of the warbands, forced to sleep in the worst cages and animal pits, they wear metal masks just like the rest of the Warband, but far simpler and cruder in design, until they finally prove their worth.",
+    "capturedthrall": "Once a member of some mercenary warband, maybe a pirate or a knight, the only thing they are now is humble servitors of the ruler of Mordheim. Their skin is burned and scarred with the flame of the Throne, forever marking them as the members of the Cavalcade, unable to escape and return to their former lives. They wear really simple masks, more to hide their former identity, rather than a sign of devotion to the Throne. Their destiny is to serve until death arrive on them.",
     "bear": "These huge beasts captured from the vast forests of the Empire are prized as the jewels of Count Steinhardt's menagerie. Goaded to fight with humans as part of the dark ritual to summon the comet, and corrupted by the flame of the Black Heart, they are extremely dangerous creatures, especially if their blood is drawn.",
     "beast": "These can be Wild Cats from the deep jungles of the south or far-off Lustria, Wild Boars captured by hunters of Ostermark, or some other exotic animal bred for battle.",
     "ape": "Brought from the far-off lands to the menageries of the Imperial nobles, these man-like creatures have been trained by their keepers to attack."

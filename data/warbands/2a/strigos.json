@@ -31,9 +31,10 @@
           "combat",
           "strength",
           "speed",
-          "stSkills"
+          "stVampireSkills"
         ],
-        "sp": "A Strigoi Vampire may not wield any weapons, as it relies upon brute strength, tooth and claw. They do not suffer from any penalties for fighting unarmed. Leader: Any models in the warband within 6\" of the Strigoi Vampire may use his Leadership instead of their own. Kindred Hatred: A Strigoi Vampire Hates vampires of other blood-lines. Cause Fear: Vampires are terrifying Undead creatures and therefore cause Fear. Immune to Psychology: Vampires are not affected by psychology (such as fear) and never leave combat. Immune to Poison: Vampires are not affected by any poison. No Pain: Vampires treat a Stunned result on the Injury chart as Knocked Down."
+        "sp": "A Strigoi Vampire may not wield any weapons, as it relies upon brute strength, tooth and claw. They do not suffer from any penalties for fighting unarmed. Leader: Any models in the warband within 6\" of the Strigoi Vampire may use his Leadership instead of their own. Kindred Hatred: A Strigoi Vampire Hates vampires of other blood-lines. Cause Fear: Vampires are terrifying Undead creatures and therefore cause Fear. Immune to Psychology: Vampires are not affected by psychology (such as fear) and never leave combat. Immune to Poison: Vampires are not affected by any poison. No Pain: Vampires treat a Stunned result on the Injury chart as Knocked Down.",
+        "noWbSkills": true
       },
       {
         "id": "seer",
@@ -307,16 +308,38 @@
   },
   "skillSets": {
     "stSkills": {
-      "name": "Survivors of Strigos Special Skills",
-      "note": "Heroes with access to Special Skills may choose from the following lists:",
+      "name": "Strigany Special Skills",
+      "note": "The following skill list may be used by Strigany Heroes instead of the standard lists. Strigoi Vampires may not use this list.",
       "skills": [
         [
-          "Strigoi Vampire Only",
-          "The following skill list may be used by the Strigoi Vampire instead of the standard lists. Iron Sinews: After death the Vampire's muscles grow far greater than they ever could have in his mortal life. The Strigoi becomes a beast of pure muscular power. Add +1S to the Vampire's profile. Great Thirster: Such is the appetite of this beast that he must feed almost constantly. Once the taste of blood has touched his lips, there is little that can stop the Vampire from drinking again. Once the Vampire takes a model Out of Action, treat him as Frenzied. This effect remains until he is Knocked Down, Stunned, or taken Out of Action. Curse of the Revenant: So strong is the desire for some to continue living that they defy death. Once a Vampire has taken the Great Thirster special skill, he may choose the Curse of the Revenant. This skill allows the Vampire to regenerate lost wounds on a D6 roll of 5+. Only one wound may be recovered in this fashion per turn. Dark Arts: The Strigoi has retained some of its former magical aptitude. He may choose Arcane Lore as an advance, and immediately roll for a spell on the Dark Arts table below. Subsequent spells may be chosen instead of skills."
+          "Light Fingers",
+          "Gypsies are apt to find things that others have lost. Should a Hero with this skill take an enemy model Out of Action, they will find an extra piece of Wyrdstone. Only one piece of treasure may be found in this manner per game."
         ],
         [
-          "Strigany Heroes Only",
-          "The following skill list may be used by Strigany Heroes instead of the standard lists. Strigoi Vampires may not use this list. Light Fingers: Gypsies are apt to find things that others have lost. Should a Hero with this skill take an enemy model Out of Action, they will find an extra piece of Wyrdstone. Only one piece of treasure may be found in this manner per game. Practiced Arm: Such is the skill with which the Gypsy can launch throwing knives that he can throw two of them per turn. These missiles must be at the same target and gain +1 to their injury rolls to represent the skill with which they were aimed."
+          "Practiced Arm",
+          "Such is the skill with which the Gypsy can launch throwing knives that he can throw two of them per turn. These missiles must be at the same target and gain +1 to their injury rolls to represent the skill with which they were aimed."
+        ]
+      ]
+    },
+    "stVampireSkills": {
+      "name": "Strigoi Vampire Special Skills",
+      "note": "The following skill list may be used by the Strigoi Vampire instead of the standard lists.",
+      "skills": [
+        [
+          "Iron Sinews",
+          "After death the Vampire's muscles grow far greater than they ever could have in his mortal life. The Strigoi becomes a beast of pure muscular power. Add +1S to the Vampire's profile."
+        ],
+        [
+          "Great Thirster",
+          "Such is the appetite of this beast that he must feed almost constantly. Once the taste of blood has touched his lips, there is little that can stop the Vampire from drinking again. Once the Vampire takes a model Out of Action, treat him as Frenzied. This effect remains until he is Knocked Down, Stunned, or taken Out of Action."
+        ],
+        [
+          "Curse of the Revenant",
+          "So strong is the desire for some to continue living that they defy death. Once a Vampire has taken the Great Thirster special skill, he may choose the Curse of the Revenant. This skill allows the Vampire to regenerate lost wounds on a D6 roll of 5+. Only one wound may be recovered in this fashion per turn."
+        ],
+        [
+          "Dark Arts",
+          "The Strigoi has retained some of its former magical aptitude. He may choose Arcane Lore as an advance, and immediately roll for a spell on the Dark Arts table. Subsequent spells may be chosen instead of skills."
         ]
       ]
     }

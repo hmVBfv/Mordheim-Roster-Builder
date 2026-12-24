@@ -908,13 +908,13 @@
   ],
   [
    {
-    "__re": "\\bdrunk\\b",
+    "__re": "\\bdrunk(en)?\\b",
     "__f": "i"
    },
    {
     "name": "Drunk",
     "line": "Psychology",
-    "text": "Meaning depends on the warrior: Ostlander Ruffians (and similar drunken zealots) automatically pass all Leadership-based tests, may never be the leader and carry no missile weapons. A Beastman Centigor instead must test each turn — on its own roll it is subject to Stupidity or Frenzy.",
+    "text": "Meaning depends on the warrior: Ostlander Ruffians (and similar drunken zealots) automatically pass all Leadership-based tests, may never be the leader and carry no missile weapons. A Beastman Centigor instead rolls 1D6 at the start of each turn: on a 1 he must test for Stupidity that turn, on a 6 he is subject to Frenzy for that turn; while subject to either he is immune to all other psychology.",
     "own": true
    }
   ],

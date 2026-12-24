@@ -28,10 +28,9 @@ describe('the rules of every warband', () => {
     }
   });
 
-  it('say of the Pestilens Skaven what they share with the Skaven of the Rulebook, not that they "use the base rules"', () => {
-    const d = core.ruleDefs(data.WARBANDS.skavenpest!.rules, 'x').find((r) => r.name === 'Skaven')!;
-    expect(d.text).toMatch(/equipment lists/);
-    expect(d.text).toMatch(/Clan Eshin/);
-    expect(d.text).not.toMatch(/base rules/);
+  it('do not send the Pestilens Skaven to the lists of Clan Eshin: they have their own (page: Clan Pestilens, "Skaven equipment lists")', () => {
+    const w = data.WARBANDS.skavenpest!;
+    expect(w.rules).not.toMatch(/Eshin|base rules/);
+    for (const u of w.units) if (u.eq) expect(u.eq, u.id).toMatch(/^skvp/);
   });
 });

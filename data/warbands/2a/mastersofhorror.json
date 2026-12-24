@@ -32,7 +32,8 @@
           "speed",
           "mhSkills"
         ],
-        "sp": "Leader: Any models in the warband within 6\" of the Mad Scientist may use his Leadership value. Immune to Psychology: Mad Scientists are not affected by psychology (such as fear) due to the shattered state of their minds."
+        "sp": "Leader: Any models in the warband within 6\" of the Mad Scientist may use his Leadership value. Immune to Psychology: Mad Scientists are not affected by psychology (such as fear) due to the shattered state of their minds.",
+        "noWbSkills": true
       },
       {
         "id": "thrall",
@@ -57,7 +58,7 @@
           "combat",
           "strength",
           "speed",
-          "mhSkills"
+          "mhLunatic"
         ],
         "sp": "Cause Fear: Vampires are terrifying Undead creatures and therefore cause Fear. Immune to Psychology: Vampires are not affected by psychology (such as fear) and never leave combat. Immune to Poison: Vampires are not affected by any poison. No Pain: Vampires treat a Stunned result on the Injury chart as Knocked Down."
       },
@@ -80,7 +81,13 @@
           "Ld": 7
         },
         "eq": null,
-        "sp": "A werewolf cannot bear equipment. They attack with tooth and claw,and suffer no penalties for doing so."
+        "sp": "A werewolf cannot bear equipment. They attack with tooth and claw,and suffer no penalties for doing so.",
+        "sk": [
+          "combat",
+          "strength",
+          "speed",
+          "mhLunatic"
+        ]
       },
       {
         "id": "hunchback",
@@ -105,7 +112,7 @@
           "combat",
           "strength",
           "speed",
-          "mhSkills"
+          "mhLunatic"
         ]
       },
       {
@@ -177,7 +184,7 @@
     "rules": "<b>Choice:</b> Exactly 1 Mad Scientist, max. 1 Thrall, max. 1 Wolfman, max. 2 Hunchbacks; any number of Zombies, max. 1 Flesh Construct, max. 3 Bitten.<br><b>Hired Swords:</b> May hire the Hired Swords of an Undead warband.<br><b>No Promotion:</b> Neither Zombies nor Flesh Constructs may become Heroes through Lads Got Talent.<br><b>Wolfman Maximum Characteristics:</b> Maximum characteristics of the Wolfman: M 6, WS 4, BS 3, S 5, T 4, W 3, I 7, A 4, Ld 8."
   },
   "extra": {
-    "skills": "mhSkills"
+    "skills": "mhLunatic"
   },
   "race": "human",
   "hire": {
@@ -311,7 +318,7 @@
   "skillSets": {
     "mhSkills": {
       "name": "Masters of Horror Special Skills",
-      "note": "The following skill list may be used by the Mad Scientist instead of the standard skill lists. Lunatic is available to all Heroes.",
+      "note": "The following skill list may be used by the Mad Scientist instead of the standard skill lists.",
       "skills": [
         [
           "Surgeon",
@@ -319,12 +326,22 @@
         ],
         [
           "Alchemist",
-          "The Mad Scientist fancies himself an alchemist and brews all sorts of concoctions and potions to guzzle down prior to battle. Roll a D6 at game-start and consult the following table"
+          "The Mad Scientist fancies himself an alchemist and brews all sorts of concoctions and potions to guzzle down prior to battle. Roll a D6 at game-start and consult the following table: 1 Potion of Resilience — +1 Toughness for the duration of the game. 2 Brew of Strength — +1 Strength for the duration of the game. 3-4 Quicksilver — +1 Movement for the duration of the game. 5 Backley's Brew — −1 Strength and −1 Initiative until a Toughness test is passed. 6 Aberrantius Vigortia — +1 Strength and +1 Toughness, but highly addictive: roll a D6 after the battle; on a 5+ the Scientist becomes addicted and will not engage in any other activity during a game until he has had his Aberrantius Vigortia potion. He will stand and brew potions until a 6 is rolled."
         ],
         [
           "Apt Revitalist",
           "The Mad Scientist has gone above and beyond the understanding of most men, and has gained the ability to recreate life from death. Simply animating meat-puppets who parody life has bored him; he has moved on to reanimating dead cells. Any zombies within the warband now gain exp as normal human henchmen."
         ],
+        [
+          "Lunatic",
+          "Giving in to ones insanity is quite rewarding. The model causes Fear and may reroll any Leadership Test."
+        ]
+      ]
+    },
+    "mhLunatic": {
+      "name": "Masters of Horror Special Skills (all Heroes)",
+      "note": "Lunatic is available to all Heroes.",
+      "skills": [
         [
           "Lunatic",
           "Giving in to ones insanity is quite rewarding. The model causes Fear and may reroll any Leadership Test."

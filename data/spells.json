@@ -1261,7 +1261,7 @@
     ],
     [
      "Dame's inspiration (7)",
-     "Infused with equine fervour, the Dame enhances her striking power and agility, allowing a relentless onslaught in the heat of battle. The Dame's attacks in combat gain +1 to hit and +1 to their Strength. The Dame must test, by rolling the prayer's difficulty or greater on 2D6, at the start of each of her turns to see if the effect remains in play."
+     "Infused with equine fervour, the Dame enhances her striking power and agility, allowing a relentless onslaught in the heat of battle. The Dame's attacks in combat gain +1 to hit, +1 to their Strength and Injury rolls from her attacks are at +1. The Dame must test, by rolling the prayer's difficulty or greater on 2D6, at the start of each of her turns to see if the effect remains in play."
     ],
     [
      "Thirst for valour (8)",
@@ -1273,13 +1273,13 @@
     ],
     [
      "The Dame's charger (8)",
-     "Eerie lights engulf the Dame who suddenly sits upon a spectral steed from ancient history: this counts as her becoming mounted on a warhorse with a modified statline. It will remain in play until the end of the game or until the Dame is dismounted. The Spectral charger offers no armour save like other mounts, but increases the special save from the Dame's own armour by 1. In addition, the Spectral charger is such a ghastly apparition that it and its rider cause fear. 8: WS 4, BS 0, S 4, T 4, W 1, I 4, A 2, Ld 7."
+     "Eerie lights engulf the Dame who suddenly sits upon a spectral steed from ancient history: this counts as her becoming mounted on a warhorse with a modified statline. It will remain in play until the end of the game or until the Dame is dismounted. The Spectral charger offers no armour save like other mounts, but increases the special save from the Dame's own armour by 1. In addition, the Spectral charger is such a ghastly apparition that it and its rider cause fear. The Spectral charger has M 8, WS 4, BS 0, S 4, T 4, W 1, I 4, A 2, Ld 7."
     ]
    ]
   },
   "funeraryRites": {
    "name": "Funerary Rites",
-   "note": "Priests of Morr (Dreamwalkers, Vampire Hunters): not wizards; a Priest of Morr may choose a Funerary Rite instead of a skill.",
+   "note": "Priest of Morr (Dreamwalkers): not wizards; a Priest of Morr may choose a Funerary Rite instead of a skill.",
    "spells": [
     [
      "Morr's Protection (6)",
@@ -1304,6 +1304,36 @@
     [
      "I am death! (8)",
      "This spell gives the priest of Morr a 6+ armour save and increases their WS by either +1 or makes it 4, whichever is greater."
+    ]
+   ]
+  },
+  "funeraryRitesSylvania": {
+   "name": "Funerary Rites (Vampire Hunters)",
+   "note": "Priest of Morr (Vampire Hunters of Sylvania): not a wizard, but performs his Funerary Rites with the rules for Magic; which rite he knows is chosen at random.",
+   "spells": [
+    [
+     "Morr's Protection (6)",
+     "Any Magical attacks made by a Necromancer, a Magister or Daemons, which would be considered a direct attack on the priest, will be negated if this rite is successful. This effect remains until the priest's next shooting phase."
+    ],
+    [
+     "Death Holds No Fear (auto)",
+     "The priest of Morr is now Fearless for the remainder of the game."
+    ],
+    [
+     "Sanctity of the Fallen (5)",
+     "The priest of Morr may attempt to perform the Rite of Sanctity on a model (friend or foe) who has been taken Out of Action. The priest of Morr must be within 6\" of the model in question. If successful, the model may not be raised up by a Necromancer."
+    ],
+    [
+     "Hand of Morr (9)",
+     "The priest of Morr must be in base-to-base contact with an Undead model. Before Hand-to-Hand combat occurs, the priest of Morr may attempt to use the Hand of Morr rite. If successful the foe immediately goes out of action (this affects Zombies, Dire Wolves and Vampires). Ghouls, Possessed, Daemons and creatures of Chaos affected by this rite will immediately flee their full Move away from the priest of Morr."
+    ],
+    [
+     "Do you know who I am? (9)",
+     "This rite has a range of 6\" and must be directed at the closest Undead model first, or if no Undead are within range, at the next closest human servant of the Undead (Dregs, Ghouls, Necromancers), or finally at any model. If successful, that model is immediately Stunned. If the model cannot be Stunned, then it is Knocked Down instead."
+    ],
+    [
+     "I am death! (7)",
+     "This spell gives the priest of Morr a 6+ armour save and increases their WS by either +1 or makes it 4, whichever is greater. A Leadership test is required to maintain this spell in subsequent rounds."
     ]
    ]
   }
