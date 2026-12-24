@@ -960,7 +960,7 @@
    {
     "name": "Set Traps",
     "line": "Special (Mountain Hunter)",
-    "text": "May lay a hidden trap; a model that triggers it suffers a Strength 4 hit.",
+    "text": "May set a trap instead of doing anything else in a turn: a marker in base contact. A model that moves within 2 inches of it rolls a D6; on a 3+ it suffers a Strength 4 hit and, if wounded, is placed knocked down or stunned 2 inches from the marker. The marker is removed either way.",
     "own": true
    }
   ],

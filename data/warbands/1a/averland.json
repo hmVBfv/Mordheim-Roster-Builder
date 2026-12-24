@@ -85,7 +85,7 @@
           "shooting",
           "speed"
         ],
-        "sp": "Set Traps: Instead of doing anything else in a turn, may set a trap (a marker). A model moving within 2\" of it rolls a D6: on a 3+ the trap is triggered and it suffers a Strength 4 hit. The marker is removed either way."
+        "sp": "Set Traps: Instead of doing anything else in a turn, may set a trap (a marker). A model moving within 2\" of it rolls a D6: on a 3+ the trap is triggered and it suffers a Strength 4 hit. If the trap did not wound the model or did not trigger, it may finish its move; otherwise it is placed knocked down or stunned 2\" from the marker. He may not set a trap in a turn in which he recovers from being knocked down, and never triggers his own. The marker is removed either way."
       },
       {
         "id": "young",
