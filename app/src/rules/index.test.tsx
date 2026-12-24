@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../app/App.tsx';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
-import { findEntries, type Entry } from './index.ts';
+import { findEntries, loadIndex, type Entry } from './index.ts';
 
 /* invented texts: the real ones are not in the repository */
 const entry = (id: string, term: string, group: Entry['group'], text: string, faq = false): Entry =>
@@ -49,6 +49,25 @@ describe('the rules index', () => {
     const faq = await screen.findByRole('region', { name: 'FAQ on Net' });
     expect(within(faq).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Ultimate FAQ', 'FAQ from Tuomas Pirinen']);
     expect(screen.getByText('Source: FAQ from Tuomas')).toBeTruthy();
+  });
+
+  it('keeps a copy for the table without a connection, outside localStorage, and drops it after signing out', async () => {
+    const held = new Map<string, Response>();
+    vi.stubGlobal('caches', {
+      open: async () => ({ put: async (k: string, r: Response) => { held.set(k, r); }, match: async (k: string) => held.get(k)?.clone() }),
+      delete: async () => { held.clear(); return true; },
+    });
+    localStorage.setItem('roster.rulebook', '[]');
+    await loadIndex();
+    await vi.waitFor(() => expect(held.size).toBe(1));
+    expect(localStorage.getItem('roster.rulebook')).toBeNull();
+
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    expect((await loadIndex()).map((e) => e.term)).toEqual(['Fear', 'Hiding', 'Necromancy']);
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"unauthorized"}', { status: 401, headers: { 'content-type': 'application/json' } })));
+    expect(await loadIndex()).toEqual([]);
+    expect(held.size).toBe(0);
   });
 
   it('opens the entry its address names', async () => {

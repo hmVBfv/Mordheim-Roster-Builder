@@ -5,7 +5,7 @@ import { api, ApiError } from '../account/api.ts';
 import type { Block } from './data.ts';
 import { stem, textOf, words } from './search.ts';
 
-export type Group = 'rules' | 'abilities' | 'skills' | 'weapons' | 'equipment' | 'mutations' | 'warband' | 'campaign' | 'magic' | 'hired' | 'scenarios';
+export type Group = 'rules' | 'abilities' | 'skills' | 'weapons' | 'equipment' | 'mutations' | 'warband' | 'campaign' | 'magic' | 'hired' | 'scenarios' | 'optional' | 'settings';
 /** The publication an entry comes from; an FAQ has no page. `of` is the warband, warrior or item it belongs to. */
 export interface Source { book: string; page?: number; of?: string }
 /** An answer of the Ultimate FAQ, or of the author named in `by`. */
@@ -21,19 +21,42 @@ export const FILTERS: { id: string; title: string; groups: Group[] }[] = [
   { id: 'campaign', title: 'Campaign', groups: ['campaign'] },
   { id: 'hired', title: 'Hired Swords', groups: ['hired'] },
   { id: 'scenarios', title: 'Scenarios', groups: ['scenarios'] },
+  { id: 'settings', title: 'Campaign settings', groups: ['settings'] },
+  { id: 'optional', title: 'Optional rules', groups: ['optional'] },
 ];
 
-const KEPT = 'roster.rulebook';
+/* The offline copy is some megabytes: it goes into the Cache Storage, not into localStorage, where it would take the room
+   the warbands need. Without a Cache Storage (or a full one) the index works online only. */
+const KEPT = 'roster-rulebook';
+const COPY = '/rulebook-copy';
+
+async function keep(entries: Entry[]) {
+  try {
+    localStorage.removeItem('roster.rulebook'); // where the first version kept it
+    await (await caches.open(KEPT)).put(COPY, new Response(JSON.stringify(entries)));
+  } catch { /* full or closed */ }
+}
+
+async function kept(): Promise<Entry[]> {
+  try {
+    const copy = await (await caches.open(KEPT)).match(COPY);
+    return copy ? await copy.json() as Entry[] : [];
+  } catch { return []; }
+}
+
+async function forget() {
+  try { await caches.delete(KEPT); } catch { /* none */ }
+}
 
 /** From the server (signed in only); the last answer is kept on the device for the table without a connection. */
 export async function loadIndex(): Promise<Entry[]> {
   try {
     const { ENTRIES } = await api<{ ENTRIES: Entry[] }>('/rulebook');
-    try { localStorage.setItem(KEPT, JSON.stringify(ENTRIES)); } catch { /* full or closed: online only */ }
+    void keep(ENTRIES);
     return ENTRIES;
   } catch (e) {
-    if (e instanceof ApiError && e.unreachable) return JSON.parse(localStorage.getItem(KEPT) ?? '[]') as Entry[];
-    if (e instanceof ApiError && e.status === 401) { localStorage.removeItem(KEPT); return []; }
+    if (e instanceof ApiError && e.unreachable) return kept();
+    if (e instanceof ApiError && e.status === 401) { await forget(); return []; }
     throw e;
   }
 }
