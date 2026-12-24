@@ -1,15 +1,21 @@
 /* The game data the parity tests run on. Legacy knows no limit on War Beasts (a Beastmaster's beasts: `beasts`, `beastMax`; report #198) and treat a Hero who may be made a Wizard for gold as one from the start (`wizardOption`; report
-   #199, docs/behaviour-changes.md), a unit's upgrade for gold (`upgradeOption`, Black Orc Blood; report #217), so both sides are compared on the data without those keys – these four,
-   nothing else. Their own tests are in core/test/war-beasts.test.ts, core/test/wizard-option.test.ts and core/test/black-orc-blood.test.ts. */
+   #199, docs/behaviour-changes.md), a unit's upgrade for gold (`upgradeOption`, Black Orc Blood; report #217), the places units share (`maxWith`: a Cleric instead of a Champion or a Petty Thief), a unit that needs a Mark (`needsMark`: the Gors of a Seer of Chaos
+   Undivided) and the Halfling Thief's price for a brace (`brace` on a row of his list; docs/behaviour-changes.md, "Abgleich vom 24.12.2026"), so both sides
+   are compared on the data without those keys – these seven, nothing else. Their own tests are in core/test/war-beasts.test.ts, core/test/wizard-option.test.ts and core/test/black-orc-blood.test.ts and core/test/data-audit.test.ts. */
 import { readFileSync } from 'node:fs';
 import { createGameData } from '../../src/data/gameData.ts';
 import { DATA_FILES, type GameData, type RawGameData } from '../../src/data/types.ts';
 import { DEFAULT_DATA_DIR } from '../../src/node.ts';
 
+/** A list as the parity data has it: legacy reads the files as they are, with the price for a brace it does not know. */
+export const withoutBrace = <T>(list: T): T => list && JSON.parse(JSON.stringify(list), (_k, v) => (Array.isArray(v) && (v[2] as { brace?: number } | undefined)?.brace ? v.slice(0, 2) : v)) as T;
+
 export function loadParityData(): GameData {
   const raw: RawGameData = {};
   for (const f of DATA_FILES) raw[f] = JSON.parse(readFileSync(`${DEFAULT_DATA_DIR}${f}.json`, 'utf8')) as Record<string, unknown>;
   const wbs = (raw.warbands as { WARBANDS: Record<string, { units?: Record<string, unknown>[] }> }).WARBANDS;
-  for (const w of Object.values(wbs)) for (const u of w.units ?? []) { delete u.beasts; delete u.beastMax; delete u.wizardOption; delete u.upgradeOption; }
+  for (const w of Object.values(wbs)) for (const u of w.units ?? []) { delete u.beasts; delete u.beastMax; delete u.wizardOption; delete u.upgradeOption; delete u.maxWith; delete u.needsMark; }
+  const lists = (raw.warbands as { LISTS: Record<string, Record<string, unknown[][]>> }).LISTS;
+  for (const l of Object.values(lists)) for (const rows of Object.values(l)) for (const r of rows) if ((r[2] as { brace?: number } | undefined)?.brace) r.length = 2;
   return createGameData(raw);
 }

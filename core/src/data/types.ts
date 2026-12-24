@@ -15,7 +15,7 @@ export type Profile = Partial<Record<StatKey, number | string>>;
     (the catalogue item, by default the row's own name). `heroes`: only
     Heroes may take it, though the list is shared with Henchmen. `sub`: only
     for these variants of the warband (Middenheim, Hung …). */
-export interface EntryFlags { start?: boolean; later?: string; heroes?: boolean; sub?: string[]; /** a price with dice: "D6", "2D6", "3D6" (the row's price is the base; src/rules/dicePrice.ts) */ dice?: string }
+export interface EntryFlags { start?: boolean; later?: string; heroes?: boolean; sub?: string[]; /** the price of a pair, where the page gives one of its own (the Halfling Thief's pistols) */ brace?: number; /** a price with dice: "D6", "2D6", "3D6" (the row's price is the base; src/rules/dicePrice.ts) */ dice?: string }
 /** One entry of an equipment list: [German item name, price in gc, marks]. */
 export type EquipmentEntry = [name: string, price: number, flags?: EntryFlags];
 /** An equipment list by category: "Nahkampf", "Fernkampf", "Rüstung", "Besonderes", … */
@@ -32,6 +32,10 @@ export interface UnitDef {
   max?: number | null;
   /** The unit hangs on others: at most `per` for each man of the units `of` in the warband (a Hero or a promoted henchman counts one, a group its men); together with `max` (report #46). */
   maxPer?: { per: number; of: string[] };
+  /** The unit shares its places with others: together with the units `of` at most `max` (a Cleric taken instead of a Champion or a Petty Thief, a Huntsman in place of a Templar). */
+  maxWith?: { max: number; of: string[] };
+  /** Only while the unit `unit` is in the warband and the warband follows the Mark of Chaos `mark` (the Gors of a Seer of Chaos Undivided); none otherwise. */
+  needsMark?: { unit: string; mark: string };
   min?: number;
   /** Each man picks one fixed kit from the unit's equipment list (a Pit Fighter's fighting style: helmet, dagger and the rest in one set); a warband with a man lacking one is not legal. */
   kit?: boolean;
