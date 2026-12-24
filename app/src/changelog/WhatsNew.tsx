@@ -5,23 +5,25 @@ import { SparkIcon } from '../ui/icons.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { ChangelogSheet } from './ChangelogSheet.tsx';
-import { ENTRIES } from './entries.ts';
+import type { Entry } from './parse.ts';
 import styles from './Changelog.module.css';
+import { useEntries } from './useEntries.ts';
 
 /** The newest day's changes: what the card on Home shows. */
-export function newestChanges(max = 3) {
-  const day = ENTRIES[0]?.date;
-  return ENTRIES.filter((e) => e.date === day).flatMap((e) => e.changes).slice(0, max);
+export function newestChanges(entries: Entry[], max = 3) {
+  const day = entries[0]?.date;
+  return entries.filter((e) => e.date === day).flatMap((e) => e.changes).slice(0, max);
 }
 
 function WithSheet({ children }: { children: (open: () => void) => ReactNode }) {
   const { ref, open, close } = useSheet('changelog', { outside: true });
   // the list is put in the sheet when it is first opened: a closed sheet on every screen would carry the text of all the changes
   const [opened, setOpened] = useState(false);
+  const entries = useEntries(opened);
   return (
     <>
       {children(() => { setOpened(true); open(); })}
-      <ChangelogSheet dialogRef={ref} close={close} title="What's new" entries={opened ? ENTRIES : null} />
+      <ChangelogSheet dialogRef={ref} close={close} title="What's new" entries={entries} />
     </>
   );
 }
@@ -37,7 +39,8 @@ export function WhatsNewHeaderButton() {
 
 /** A card on Home: the newest changes, and the way to all of them. */
 export function WhatsNewCard() {
-  const changes = newestChanges();
+  const entries = useEntries();
+  const changes = newestChanges(entries ?? []);
   if (!changes.length) return null;
   return (
     <WithSheet>
