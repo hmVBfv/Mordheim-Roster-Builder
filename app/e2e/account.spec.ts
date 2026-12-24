@@ -301,8 +301,8 @@ for (const theme of ['chronicle', ...THEMES] as const) {
       const button = li.querySelector('button[aria-pressed]')!;
       const select = li.querySelector('select');
       return {
-        text: Math.round(name.left - box(li).left),
-        choice: select ? Math.round(box(select).left - box(li).left) : null,
+        text: Math.round(name.left),
+        choice: select ? Math.round(box(select).left) : null,
         crestMiddle: Math.round(crest.left + crest.width / 2 - box(li).left),
         buttonMiddle: Math.round(box(button).left + box(button).width / 2 - box(li).left),
         overflows: button.scrollWidth > button.clientWidth,
@@ -311,6 +311,7 @@ for (const theme of ['chronicle', ...THEMES] as const) {
     // the favourite stands in its own section and again in its place below; that first card and the campaign copy have no group choice
     expect(cards).toHaveLength(4);
     expect(cards.filter((c) => c.choice === null)).toHaveLength(2);
+    // one line down the whole page, also for the cards in the boxes of Favourites and In campaigns, which stand further in
     const column = cards.find((c) => c.choice !== null)!.choice;
     for (const c of cards) {
       expect(c.text).toBe(column);

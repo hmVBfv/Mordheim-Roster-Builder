@@ -169,13 +169,19 @@
   min-width: 0;
 }
 
+/* how much further in the cards of a titled group stand than those outside: its rail (4px) and its padding */
+:root {
+  --group-inset: calc(4px + var(--space-3));
+}
+
 /* A warband's card has two columns (#269; Rob, 24.12.2026): the crest over the Favourite button, the text over the group
-   choice – and the text keeps to its column where there is no choice. Both columns are `--card-lead` and the same gap. */
+   choice – and the text keeps to its column where there is no choice. Both columns are `--card-lead` and the same gap. A card
+   in a titled group stands `--group-inset` further in, so its first column is that much narrower: the text of every card on
+   the page is on one line. */
 .listCrest,
 .listTools button[aria-pressed] {
-  --card-lead: 6rem;
   flex: none;
-  width: var(--card-lead);
+  width: var(--card-lead, calc(6rem + var(--group-inset)));
 }
 
 .listCrest {
@@ -286,6 +292,7 @@
 
 /* A titled group of entries (#86): heading and entries are one block with room above it, little between title and entries */
 .group {
+  --card-lead: 6rem;
   display: grid;
   gap: var(--space-2);
   margin-top: var(--space-4);
