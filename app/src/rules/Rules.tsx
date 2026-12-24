@@ -1,34 +1,16 @@
 /* The Rules tab: the rulebook chapters word for word (data/rulesref.json, read from mordheimer.net), and a search over all of
    them. Reading works offline; nothing here is computed. */
-import { Fragment, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useSearchParams } from 'react-router';
+import { FLAVOUR } from '../flavour.ts';
 import { ACCOUNT, POST_BATTLE_RULES } from '../app/paths.ts';
 import trade from '../roster/Trade.module.css';
 import ui from '../ui/ui.module.css';
-import { loadRules, type Block, type Chapter } from './data.ts';
+import { BlockView } from './BlockView.tsx';
+import { loadRules, type Chapter } from './data.ts';
+import { RulesIndex } from './RulesIndex.tsx';
 import styles from './Rules.module.css';
-import { mark, searchBlocks } from './search.ts';
-
-function Marked({ text, query }: { text: string; query: string }) {
-  if (!query) return <>{text}</>;
-  return <>{mark(text, query).map((m, i) => (m.hit ? <mark key={i}>{m.text}</mark> : <Fragment key={i}>{m.text}</Fragment>))}</>;
-}
-
-function BlockView({ b, query = '' }: { b: Block; query?: string }) {
-  if (b.t === 'h') {
-    const H = (`h${b.l + 1}` as 'h3' | 'h4' | 'h5');
-    return <H id={query ? undefined : b.id || undefined}><Marked text={b.text} query={query} /></H>;
-  }
-  if (b.t === 'p') return <p><Marked text={b.text} query={query} /></p>;
-  return (
-    <div className={styles.scroll} tabIndex={0} role="region" aria-label="Table">
-      <table className={styles.table}>
-        {b.head.length > 0 && <thead><tr>{b.head.map((c, i) => <th key={i} scope="col"><Marked text={c} query={query} /></th>)}</tr></thead>}
-        <tbody>{b.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c.split('\n').map((l, k) => <p key={k}><Marked text={l} query={query} /></p>)}</td>)}</tr>)}</tbody>
-      </table>
-    </div>
-  );
-}
+import { searchBlocks } from './search.ts';
 
 /** `base`: where the chapters are linked; `embedded`: inside the Library, which has the heading and the way back. */
 export function Rules({ base = '/rules', embedded = false }: { base?: string; embedded?: boolean } = {}) {
@@ -38,6 +20,8 @@ export function Rules({ base = '/rules', embedded = false }: { base?: string; em
   const asked = useDeferredValue(query.trim());
   useEffect(() => { void loadRules().then(setChapters); }, []);
 
+  // the index's texts come from the campaign server; the Quick Build has none
+  const index = FLAVOUR === 'campaign' && params.get('v') === 'index';
   const current = chapters?.find((c) => c.id === params.get('c')) ?? chapters?.[0];
   const results = useMemo(() => {
     if (!chapters || !asked) return null;
@@ -60,9 +44,15 @@ export function Rules({ base = '/rules', embedded = false }: { base?: string; em
       <div>
         {!embedded && <Link to={ACCOUNT} className={trade.back}>‹ {ACCOUNT === '/account' ? 'Account' : 'Settings'}</Link>}
         {embedded ? <h2>Rules</h2> : <h1>Rules</h1>}
-        <p className={ui.muted}>The rulebook, word for word. Charts and diagrams are pictures on the original pages.</p>
+        <p className={ui.muted}>{index ? 'Rules, skills and equipment by keyword, in the words of the rulebook.' : 'The rulebook, word for word. Charts and diagrams are pictures on the original pages.'}</p>
         <p><Link to={POST_BATTLE_RULES} className={ui.buttonQuiet}>After the battle: the ten steps and their tables</Link></p>
       </div>
+      {FLAVOUR === 'campaign' && <nav aria-label="Rules views" className={styles.chapters}>
+        <Link to={base} className={index ? styles.chapter : `${styles.chapter} ${styles.on}`} aria-current={index ? undefined : 'page'}>Chapters</Link>
+        <Link to={`${base}?v=index`} className={index ? `${styles.chapter} ${styles.on}` : styles.chapter} aria-current={index ? 'page' : undefined}>Index A–Z</Link>
+      </nav>}
+
+      {index ? <RulesIndex /> : (<>
       <label className={ui.field}>
         <span>Search the rules</span>
         <input type="search" className={ui.input} value={query} onChange={(e) => setQuery(e.target.value)} autoCapitalize="none" spellCheck={false} enterKeyHint="search" placeholder="hide, charge, ward save …" />
@@ -101,6 +91,7 @@ export function Rules({ base = '/rules', embedded = false }: { base?: string; em
           <p className={ui.muted}>Source: <a className={styles.source} href={current.url} target="_blank" rel="noreferrer">{current.url.replace('https://', '')}</a></p>
         </article>
       )}
+      </>)}
     </section>
   );
 }

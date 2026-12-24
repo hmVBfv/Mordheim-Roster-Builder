@@ -4997,3 +4997,11 @@ Rob removed Parchment, so Burnt codex is the only light theme, and made Ashes an
 
 - **Stored choices.** A device with `parchment` gets `codex`; one with the old pair `system` (Chronicle or Parchment) falls to the new pair. Both the app and `theme-boot.js` map them, so the first paint already agrees. A stored `chronicle` stays: it may have been picked on purpose.
 - **Printing** keeps its own light tokens; they were Parchment's and are unchanged.
+
+## December 24, 2026 — a rules index by keyword
+
+Rob wanted to look up any ability or rule ("Hiding") by keyword, from the original rules, not from mordheimer.net.
+
+- **Source.** The Living Rulebook's three PDFs on broheim.net; they already hold the official errata. The Ultimate FAQ's answers stand under the entry they are about.
+- **Not in the repository.** The texts are Games Workshop's and the repository is public, so the server reads them from its data folder and gives them to signed-in users only. The first build had them in `data/` like the other rules files; it was taken out before anything was pushed. The Quick Build has no index.
+- **Scope.** The rulebook's own six warbands. The other warbands' abilities would have to come from their own publications.
