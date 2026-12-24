@@ -591,6 +591,9 @@ Stepper und Knöpfe einer Kriegerkarte, die Schritte der Erfahrung, jede
 Reihe aus zwei oder mehr Knöpfen am Handy (`.row`). Dafür ein
 Raster mit gleich breiten Spalten, nie Breiten nach dem Wort.
 `app/e2e/themes.spec.ts` misst das in allen drei Themes.
+Die Warband-Karte hat zwei Spalten (Meldung #269, Rob, 24.12.2026): das Banner
+steht über dem Knopf „Favourite“, der Text über der Gruppenwahl – auch auf
+Karten ohne Gruppenwahl (`app/e2e/account.spec.ts`).
 
 ### Bilder (Pixelart)
 

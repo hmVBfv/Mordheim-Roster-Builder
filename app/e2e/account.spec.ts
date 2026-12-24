@@ -3,6 +3,7 @@
    with the authenticator, an invite, setting up the authenticator, the
    admin's tools. Runs for the campaign app only (playwright.config.ts);
    app.spec.ts checks that the Quick Build has none of it. */
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { noSideScroll, boxOf, shot, tapTargets, useTheme } from './helpers.ts';
 
@@ -254,3 +255,71 @@ test('the admin on a wide screen: the users in a table, the tools in the side na
   await expect(page.getByRole('navigation', { name: 'Admin' })).toBeHidden();
   await shot(page, 'admin-users-desktop');
 });
+
+/* Report #269 and Rob, 24.12.2026: the text of a warband's card stands where the group choice under it begins – also on a card
+   without one (a campaign copy) – and the crest stands centred over the Favourite button. */
+for (const theme of ['chronicle', ...THEMES] as const) {
+  test(`a warband's card has two columns, crest and button, text and group choice, in ${theme}`, async ({ page }) => {
+    const save = readFileSync(new URL('./fixtures/silver-caravan.json', import.meta.url), 'utf8');
+    await useTheme(page, theme);
+    const world: World = { stage: 'out', user: PLAYER };
+    await playServer(page, world);
+    const favourites: string[] = [];
+    await page.route('**/api/v1/library', (r) => r.fulfill({ json: { items: [{ id: 'f1', kind: 'warband_favourites', name: 'Favourites', body: { warbands: favourites }, seq: 1, createdAt: iso(60), updatedAt: iso(60), deletedAt: null }] } }));
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      await page.goto('./');
+      await page.getByRole('button', { name: 'Import a warband' }).first().click();
+      await page.getByRole('textbox').fill(save);
+      await page.getByRole('button', { name: 'Import', exact: true }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'The Silver Caravan' })).toBeVisible();
+      ids.push(page.url().split('/').pop()!);
+    }
+    // one free, one a favourite, one the copy that plays in a campaign (it has no group choice)
+    favourites.push(ids[1]!);
+    await page.evaluate((id) => new Promise<void>((done, fail) => {
+      const open = indexedDB.open('mordheim');
+      open.onerror = () => fail(open.error);
+      open.onsuccess = () => {
+        const tx = open.result.transaction('warbands', 'readwrite');
+        const store = tx.objectStore('warbands');
+        const get = store.get(id);
+        get.onsuccess = () => { store.put({ ...get.result, campaignId: 'c1', ownerId: 'u1' }); };
+        tx.oncomplete = () => { open.result.close(); done(); };
+      };
+    }), ids[2]!);
+    world.stage = 'in';
+    await page.goto('warbands');
+    await expect(page.getByRole('button', { name: /out of the favourites/ }).first()).toBeVisible();
+    await expect(page.getByRole('combobox', { name: /^Group of/ }).first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    const cards = await page.locator('li:has(> a):has(button[aria-pressed])').evaluateAll((els) => els.map((li) => {
+      const box = (e: Element) => e.getBoundingClientRect();
+      const crest = box(li.querySelector('a img')!);
+      const name = box(li.querySelector('a img')!.closest('a')!.querySelector(':scope > span:last-child')!);
+      const button = li.querySelector('button[aria-pressed]')!;
+      const select = li.querySelector('select');
+      return {
+        text: Math.round(name.left - box(li).left),
+        choice: select ? Math.round(box(select).left - box(li).left) : null,
+        crestMiddle: Math.round(crest.left + crest.width / 2 - box(li).left),
+        buttonMiddle: Math.round(box(button).left + box(button).width / 2 - box(li).left),
+        overflows: button.scrollWidth > button.clientWidth,
+      };
+    }));
+    // the favourite stands in its own section and again in its place below; that first card and the campaign copy have no group choice
+    expect(cards).toHaveLength(4);
+    expect(cards.filter((c) => c.choice === null)).toHaveLength(2);
+    const column = cards.find((c) => c.choice !== null)!.choice;
+    for (const c of cards) {
+      expect(c.text).toBe(column);
+      if (c.choice !== null) expect(c.choice).toBe(column);
+      expect(Math.abs(c.crestMiddle - c.buttonMiddle)).toBeLessThanOrEqual(1);
+      expect(c.overflows).toBe(false);
+    }
+    await noSideScroll(page);
+    await tapTargets(page);
+    await shot(page, `${theme}-warband-cards`);
+  });
+}
