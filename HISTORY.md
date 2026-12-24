@@ -4983,3 +4983,10 @@ Rob found Chronicle and Parchment generic. Ten drafts were made as pages outside
 - **Shapes with `:where()`.** The first idea, shape tokens for the shadow of a button, fails: a variable defined on the root resolves `var(--fill)` there and not on the button. The shapes are rules at the end of the two style sheets, as weak as the rules above them.
 - **Alignment.** Rob asked that rows with the same number of parts never stand offset. The offsets were older than the themes: the toolbar had a wider first column than the tiles, the navigation no margin, a warrior's type a margin that stayed when it wrapped, the two steppers two widths, wrapped rows of buttons a width per word. All became equal columns, in every theme, and `themes.spec.ts` measures them.
 - **Found on the way:** the filled steps of the small experience bar lost their colour in an opened row (specificity); fixed.
+
+## December 24, 2026 — crests without their grey square
+
+Rob saw that the banners still sat on a square of their own on the new themes: the ground was painted into all 100 files (and `.crest` had a grey of its own behind it).
+
+- **Cut once, in the files.** The ground is noisy, so it was cut by distance to the border's colour: what connects to the edge, plus enclosed patches close to the outline (the gaps under the rods). Grey cloth is nearly the same colour; the two banners where this hit the design (Silent Brotherhood, Shadow Warriors) keep every enclosed patch.
+- **Devices keep pictures.** The crests are cached first-seen and never asked again, so the cache has a new name.

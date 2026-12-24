@@ -646,8 +646,9 @@ wenig.
 
 - **Wappen der Warbands (Rob, 20.12.2026):** 100 gezeichnete Banner als PNG, 256 × 256 px, in
   `app/public/crests/<slug>.png` (aus Robs Satz „Mordheim_Warbands_alle_100_v3“, auf 64 Farben
-  verkleinert: 1,8 MB statt 6 MB). `art/crests.ts` ordnet Warband-Schlüssel (und Untertyp, z. B.
-  Reikland, Remas) dem Bild zu, `Crest` in `art/Crest.tsx` zeigt es als Kachel (faul geladen,
+  verkleinert; seit Robs Wunsch vom 24.12.2026 mit transparentem Grund statt eines grauen
+  Quadrats, damit das Banner in jedem Theme direkt auf dem Hintergrund steht: 1,5 MB). `art/crests.ts` ordnet Warband-Schlüssel (und Untertyp, z. B.
+  Reikland, Remas) dem Bild zu, `Crest` in `art/Crest.tsx` zeigt es als Bild (faul geladen,
   dekorativ). Zu sehen (Rob, 20.12.2026, zweite Runde: größer, sonst erkennt man sie kaum) in der Liste der Warbands (72 px), im Kopf des Rosters
   (96 px), **groß im Kopf der Story (160 px)**, im Kopf einer Warband der Kampagne, auf den Karten des Reiters „Warbands“, in den
   Zeilen der Kampagne (Übersicht, Wartende), unter „Who fought“ einer Schlacht und bei der Wahl, wer kämpft (Neue Schlacht, Vorgeschichte).
@@ -659,8 +660,10 @@ wenig.
   **Lore:** `LORE_CRESTS` in `art/crests.ts` gibt Orten und Völkern des Lore-Katalogs das Wappen, wenn sie dasselbe sind (Rob:
   eine Warband trägt das Wappen ihrer Stadt oder Region; Reikland, Middenheim, Marienburg, Averland, Ostland, Kislev,
   Miragliano, Remas, Trantio, Ostermark und die Völker, die zugleich eine Warband sind); der Test prüft, dass es die Einträge gibt.
-  **Nicht im Precache:** jedes Bild kommt beim ersten Ansehen in den Cache (`crests`,
-  CacheFirst), damit die Installation klein bleibt und die Budgets nicht berührt werden. 30 Banner
+  **Nicht im Precache:** jedes Bild kommt beim ersten Ansehen in den Cache (`crests-2`,
+  CacheFirst), damit die Installation klein bleibt und die Budgets nicht berührt werden. Ändern sich Bilder unter
+  gleichem Namen, braucht der Cache einen neuen Namen. Neue Bilder bringen Palette mit transparentem Grund mit
+  (`crests.test.ts` prüft die Ecken). 30 Banner
   gehören zu Warbands der Stufe 2B, die es in `data/` noch nicht gibt (`SPARE_CRESTS`); der Test
   `crests.test.ts` hält Daten, Zuordnung und Dateien zusammen. Neue Warband → Bild in `crests/`
   und Zeile in `CRESTS`.
