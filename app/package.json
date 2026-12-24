@@ -33,7 +33,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.21",
-    "@playwright/test": "^1.66.1",
+    "@playwright/test": "~1.63.0",
     "@rolldown/plugin-babel": "^0.3.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
