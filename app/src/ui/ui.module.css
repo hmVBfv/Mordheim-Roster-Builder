@@ -260,6 +260,30 @@
   --c: 118px;
 }
 
+/* The text of an entry flows around its ribbons (#269): a float in the shape of the corner they cut off, so no line lies under
+   one. `--under` is how far the outermost ribbon reaches along the edges (`--c` + `--h` × 0.71, and a little air). */
+.listLink:has(.ribbon) { --under: 62px; }
+.listLink:has(.ribbonFavourite) { --under: 94px; }
+.listLink:has(.ribbonFurther) { --under: 136px; }
+
+.listLink:has(.ribbon) .listBody {
+  display: block;
+  flex: 1;
+}
+
+.listLink:has(.ribbon) .listBody > * {
+  display: block;
+}
+
+/* the body begins --space-2 under the top edge and ends --space-4 before the right one */
+.listLink:has(.ribbon) .listBody::before {
+  content: '';
+  float: right;
+  width: calc(var(--under) - var(--space-4));
+  height: calc(var(--under) - var(--space-2));
+  shape-outside: polygon(0 0, 100% 0, 100% 100%);
+}
+
 /* A titled group of entries (#86): heading and entries are one block with room above it, little between title and entries */
 .group {
   display: grid;

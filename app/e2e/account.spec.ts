@@ -323,3 +323,67 @@ for (const theme of ['chronicle', ...THEMES] as const) {
     await shot(page, `${theme}-warband-cards`);
   });
 }
+
+/* Report #269: the ribbons across the corner (planner, favourite, both) never lie on a card's text, also with a long name on a narrow phone. */
+for (const theme of ['chronicle', ...THEMES] as const) {
+  test(`no ribbon covers the text of a warband's card, in ${theme}`, async ({ page }) => {
+    const save = readFileSync(new URL('./fixtures/silver-caravan.json', import.meta.url), 'utf8');
+    await useTheme(page, theme);
+    const world: World = { stage: 'out', user: PLAYER };
+    await playServer(page, world);
+    const favourites: string[] = [];
+    await page.route('**/api/v1/library', (r) => r.fulfill({ json: { items: [{ id: 'f1', kind: 'warband_favourites', name: 'Favourites', body: { warbands: favourites }, seq: 1, createdAt: iso(60), updatedAt: iso(60), deletedAt: null }] } }));
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      await page.goto('./');
+      await page.getByRole('button', { name: 'Import a warband' }).first().click();
+      await page.getByRole('textbox').fill(save);
+      await page.getByRole('button', { name: 'Import', exact: true }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'The Silver Caravan' })).toBeVisible();
+      ids.push(page.url().split('/').pop()!);
+    }
+    // a favourite, a planner, and a planner that is a favourite as well
+    favourites.push(ids[0]!, ids[2]!);
+    await page.evaluate((all) => new Promise<void>((done, fail) => {
+      const open = indexedDB.open('mordheim');
+      open.onerror = () => fail(open.error);
+      open.onsuccess = () => {
+        const tx = open.result.transaction('warbands', 'readwrite');
+        const store = tx.objectStore('warbands');
+        all.forEach((id, i) => {
+          const get = store.get(id);
+          get.onsuccess = () => { store.put({ ...get.result, name: 'The Wandering Silver Caravan of Marienburg', state: { ...get.result.state, planner: i > 0 } }); };
+        });
+        tx.oncomplete = () => { open.result.close(); done(); };
+      };
+    }), ids);
+    world.stage = 'in';
+    await page.goto('warbands');
+    await expect(page.getByRole('button', { name: /out of the favourites/ }).first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    /* a ribbon is a band at 45 degrees: it ends where the distances from the right and the top edge add up to `--c` plus half its
+       thickness measured along an edge. Every line of text must begin beyond that. */
+    const lines = await page.locator('li a:has(> span[aria-hidden])').evaluateAll((links) => links.flatMap((a) => {
+      const box = a.getBoundingClientRect();
+      const end = Math.max(...[...a.querySelectorAll(':scope > span[aria-hidden]')].map((r) => {
+        const css = getComputedStyle(r);
+        return parseFloat(css.getPropertyValue('--c')) + parseFloat(css.getPropertyValue('--h')) * Math.SQRT1_2;
+      }));
+      const walker = document.createTreeWalker(a.querySelector(':scope > span:last-child')!, NodeFilter.SHOW_TEXT);
+      const out: { text: string; clear: number }[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const line of range.getClientRects()) {
+          if (line.width > 1) out.push({ text: node.textContent!, clear: Math.round(box.right - line.right + line.top - box.top - end) });
+        }
+      }
+      return out;
+    }));
+    expect(lines.length).toBeGreaterThan(10);
+    expect(lines.filter((l) => l.clear < 0)).toEqual([]);
+    await noSideScroll(page);
+    await shot(page, `${theme}-warband-ribbons`);
+  });
+}
