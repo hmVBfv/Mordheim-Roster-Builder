@@ -171,10 +171,12 @@
     "hhwarhound": null
   },
   "hire": {
-    "align": "evil",
+    "align": "good",
     "tags": [
-      "beastmen"
-    ]
+      "merc",
+      "hornedhunters"
+    ],
+    "human": true
   },
   "lists": {
     "hhHero": {

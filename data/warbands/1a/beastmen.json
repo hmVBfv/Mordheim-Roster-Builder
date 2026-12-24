@@ -113,7 +113,7 @@
           "strength",
           "beastmenSkills"
         ],
-        "sp": "Drunk (test for stupidity/frenzy each turn). Woodland-dweller. Trample: +1 attack with no weapon bonuses."
+        "sp": "Drunken: Roll 1D6 at the start of each turn. On a 1 he must test for stupidity that turn, on a 2-5 nothing happens, on a 6 he is subject to frenzy for that turn. Whilst subject to either stupidity or frenzy he is immune to all other forms of psychology. Woodland-dweller. Trample: +1 attack with no weapon bonuses."
       },
       {
         "id": "ungor",
@@ -217,6 +217,9 @@
     "align": "evil",
     "tags": [
       "beastmen"
+    ],
+    "only": [
+      "chaosfury"
     ]
   },
   "lists": {

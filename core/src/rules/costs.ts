@@ -26,14 +26,23 @@ export function modelsOf(ctx: Ctx, id: string): number {
 /** Maximum of a unit type; Kurgan marauders may take any number of warhounds.
     A unit that hangs on others (`maxPer`: Goblins of an Orc Mob, Lizardmen
     Saurus …) has the smaller of its own maximum and what they allow
-    (mordheimer.net, the warband pages; report #46). */
+    (mordheimer.net, the warband pages; report #46); one that shares its places
+    (`maxWith`) has what the others leave of them. */
 export function unitMax(ctx: Ctx, def: UnitDef): number | null | undefined {
   if (ctx.s.wb === 'maraudersofchaos' && ctx.s.subtype === 'kurgan' && def.id === 'warhound') return null;
   const master = beastMasterOf(ctx, def);
   if (master) return Math.max(0, Math.min(def.max ?? Infinity, beastRoom(ctx, master, def.id)));
+  if (def.needsMark && !markAllows(ctx, def.needsMark)) return 0;
+  const shared = def.maxWith;
+  if (shared) return Math.max(0, Math.min(def.max ?? Infinity, shared.max - shared.of.reduce((n, id) => n + modelsOf(ctx, id), 0)));
   const mp = def.maxPer;
   if (!mp) return def.max;
   return Math.min(def.max ?? Infinity, mp.per * ratioMen(ctx, mp));
+}
+
+/** Does the warband have the leader and the Mark of Chaos a unit asks for (`needsMark`)? */
+export function markAllows(ctx: Ctx, need: NonNullable<UnitDef['needsMark']>): boolean {
+  return ctx.s.mark === need.mark && countOf(ctx, need.unit) > 0;
 }
 
 /** The unit that keeps this one as a War Beast (the Lustrian Reavers' Beastmaster), if any. */

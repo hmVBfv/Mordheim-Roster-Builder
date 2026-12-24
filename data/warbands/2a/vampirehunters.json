@@ -59,9 +59,9 @@
         "sk": [
           "academic",
           "speed",
-          "vhSkills"
+          "vhPriestSkills"
         ],
-        "sp": "Prayers of Morr: May perform the Funerary Rites, using the rules for Magic. As priests of Morr seldom engage in martial activities, they may only be armed with a Dagger and a Scythe as weapons. Priests of Morr may never wear Armour. Loner: Few people care to spend any length of time in the company of a priest of Morr — even when it is their duty to do so. As such, a priest of Morr is used to being alone and probably prefers it that way. Priests of Morr do not suffer from the All Alone rules. Funerary Rites: Priests of Morr are not wizards, however they do have numerous Funerary Rites which they may perform. As such, priests of Morr may randomly choose a Funerary Rite listed on the following page.",
+        "sp": "Prayers of Morr: May perform the Funerary Rites, using the rules for Magic. As priests of Morr seldom engage in martial activities, they may only be armed with a Dagger and a Scythe as weapons. Priests of Morr may never wear Armour. Loner: Few people care to spend any length of time in the company of a priest of Morr — even when it is their duty to do so. As such, a priest of Morr is used to being alone and probably prefers it that way. Priests of Morr do not suffer from the All Alone rules. Funerary Rites: Priests of Morr are not wizards, however they do have numerous Funerary Rites which they may perform. As such, priests of Morr may randomly choose a Funerary Rite from the Funerary Rites of the Vampire Hunters.",
         "noArmour": true
       },
       {
@@ -159,15 +159,15 @@
     "rules": "<b>Choice:</b> Exactly 1 Vampire Hunter, max. 1 Priest of Morr, max. 3 Slayers; any number of Villagers, max. 4 Pilgrims, max. 4 Wolfhounds.<br><b>Hired Swords:</b> May hire the Hired Swords of a Human Mercenary warband. Vampire Hunters accept nearly all aid that is available."
   },
   "extra": {
-    "skills": "vhSkills",
-    "magic": "funeraryRites"
+    "magic": "funeraryRitesSylvania"
   },
   "race": "human",
   "hire": {
     "align": "good",
     "tags": [
       "merc"
-    ]
+    ],
+    "human": true
   },
   "lists": {
     "vhHero": {
@@ -312,8 +312,43 @@
   "skillSets": {
     "vhSkills": {
       "name": "Vampire Hunters of Sylvania Special Skills",
-      "note": "Vampire Hunters and Slayers may use the following skill list instead of the standard skill lists. The Priest of Morr may choose Blessing of Morr and Thirst for Vengeance as well as his normal skills. Iron Will: Such is the work of Slayers that there is little room for hesitation. When the opportunity arises, one must be able to strike! As such, the warrior is hardened and immune to Fear. Righteous Aura: Carrying many talismans from various gods, the warrior heads into battle assured of victory. Possessed or Undead opponents lose their first attack against the warrior in the first round of hand-to-hand combat (down to a minimum of 1). Thirst for Vengeance: The warrior Hates all undead. In his quest for revenge, he gains +1 attack in a turn where he has charged. Blessing of Morr: The warrior has the Death god's blessing in his work. Add +1 to all injury rolls against the undead. Touch of Darkness: Long has the Slayer been dealing in death. Perhaps too long. Due to his heightened intuition, he ignores darkness penalties.",
-      "skills": []
+      "note": "Vampire Hunters and Slayers may use the following skill list instead of the standard skill lists.",
+      "skills": [
+        [
+          "Iron Will",
+          "Such is the work of Slayers that there is little room for hesitation. When the opportunity arises, one must be able to strike! As such, the warrior is hardened and immune to Fear."
+        ],
+        [
+          "Righteous Aura",
+          "Carrying many talismans from various gods, the warrior heads into battle assured of victory. Possessed or Undead opponents lose their first attack against the warrior in the first round of hand-to-hand combat (down to a minimum of 1)."
+        ],
+        [
+          "Thirst for Vengeance",
+          "The warrior Hates all undead. In his quest for revenge, he gains +1 attack in a turn where he has charged."
+        ],
+        [
+          "Blessing of Morr",
+          "The warrior has the Death god's blessing in his work. Add +1 to all injury rolls against the undead."
+        ],
+        [
+          "Touch of Darkness",
+          "Long has the Slayer been dealing in death. Perhaps too long. Due to his heightened intuition, he ignores darkness penalties."
+        ]
+      ]
+    },
+    "vhPriestSkills": {
+      "name": "Priest of Morr Special Skills",
+      "note": "The Priest of Morr may choose Blessing of Morr and Thirst for Vengeance as well as his normal skills.",
+      "skills": [
+        [
+          "Thirst for Vengeance",
+          "The warrior Hates all undead. In his quest for revenge, he gains +1 attack in a turn where he has charged."
+        ],
+        [
+          "Blessing of Morr",
+          "The warrior has the Death god's blessing in his work. Add +1 to all injury rolls against the undead."
+        ]
+      ]
     }
   },
   "unitRace": {

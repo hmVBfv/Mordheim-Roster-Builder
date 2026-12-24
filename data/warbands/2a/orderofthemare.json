@@ -11,7 +11,7 @@
         "id": "paragon",
         "t": "hero",
         "name": "Paragon",
-        "cost": 60,
+        "cost": 65,
         "exp": 20,
         "max": 1,
         "profile": {
@@ -25,14 +25,13 @@
           "A": 1,
           "Ld": 8
         },
-        "eq": "omParagon",
+        "eq": "omKnight",
         "sk": [
           "combat",
-          "academic",
           "strength",
           "speed"
         ],
-        "sp": "Leader: Any warrior within 6\" of the Questing knight may use his Leadership value when taking Leadership tests. Knight's virtue: The Paragon follows the rules of Knight's virtue. Vow of poverty: The Paragon may not use a Lance.",
+        "sp": "Leader: Any warrior within 6\" of the Paragon may use his Leadership value when taking Leadership tests. Knight's virtue: The Paragon follows the rules of Knight's virtue.",
         "req": true
       },
       {
@@ -72,16 +71,16 @@
         "max": 1,
         "profile": {
           "M": 4,
-          "WS": 4,
+          "WS": 3,
           "BS": 3,
-          "S": 3,
+          "S": 4,
           "T": 3,
           "W": 1,
           "I": 3,
           "A": 1,
           "Ld": 7
         },
-        "eq": "omFootmanRedeemedKn",
+        "eq": "omKnight",
         "sk": [
           "combat",
           "strength",
@@ -110,7 +109,7 @@
         "eq": "omArcherEsquiresse",
         "sk": [
           "combat",
-          "shooting",
+          "academic",
           "speed"
         ]
       },
@@ -118,7 +117,7 @@
         "id": "pilgrim",
         "t": "hen",
         "name": "Pilgrim",
-        "cost": 25,
+        "cost": 20,
         "exp": 0,
         "max": null,
         "profile": {
@@ -173,7 +172,7 @@
           "A": 1,
           "Ld": 7
         },
-        "eq": "omFootmanRedeemedKn",
+        "eq": "omKnight",
         "sp": "Knight's virtue: Redeemed knights follow the rules of Knight's virtue."
       },
       {
@@ -199,7 +198,7 @@
         "sp": "The Filly fights with its hooves, and suffers no penalty for fighting unarmed. It is clad in odd-looking covering like were they from bygone times, yet it shimmers with a spectral gleam. The covering provides the beast with a 5+ save that cannot be modified, but doesn't work against magical attacks. The filly may never take any equipment, except for the covering it already carries. Horse: The filly is an animal and thus does not gain any experience. Additionally it follows the movement rules for mounted warriors."
       }
     ],
-    "rules": "<b>Choice:</b> Exactly 1 Paragon. Exactly 1 Dame of the Mare, max. 1 Gallant, max. 2 Esquiresses; any number of Pilgrims, max. 7 Bowmen, max. 5 Redeemed Knights, max. 1 Companion Filly.<br><b>Knight’s virtue:</b> A knight is a chivalrous warrior who is superior to ordinary warriors. He will never panic and break from combat and so does not have to pass a Leadership test for being all alone.<br><b>Hired Swords:</b> Order of the Mare warbands have access to the same hired swords as a mercenary warband would.<br><b>Horse and rider:</b> Because the knights of Bretonnia are typically mounted on horseback, the Paragon and the Gallant may buy a single horse or warhorse each at half the normal price upon recruitment.<br><b>Blessings of the Mare (list):</b> 1. Unnerving gaze Difficulty — 7 The Dame of the Mare, with her daunting gaze, petrifies her adversaries and renders them hesitant to act against her. All attacks targeting the Dame in hand-to-hand combat are at −1 to hit. Furthermore, all enemy models that are in base contact with the Dame must strike last, no matter their target. The effects of the spell lasts until the beginning of the Order of the Mare player's next Shooting phase. 2. Phantom hoof Difficulty — 9 The Dame channels a spectral force to deliver a distant and impactful strike, akin to a horse's kick. Target any enemy warrior within 6\" of the Dame, that model suffers a Strength 5 hit with the concussion special rule. 3. Dame's inspiration Difficulty — 7 Infused with equine fervour, the Dame enhances her striking power and agility, allowing a relentless onslaught in the heat of battle. The Dame's attacks in combat gain +1 to hit and +1 to their Strength. The Dame must test, by rolling the prayer's difficulty or greater on 2D6, at the start of each of her turns to see if the effect remains in play. 4. Thirst for valour Difficulty — 8 The Dame ignites one of her allies (it can't be herself) within 12\" with inspiration and an insatiable thirst for glory and honour in the name of the Prophetess of the Mare. The target warrior is now frenzied. Only one warrior can be affected by this spell at a time, if the Dame chooses a new warrior the former target loses their frenzy. 5. Aura of dauntlessness Difficulty — 10 The Dame says a prayer to bestow unwavering courage upon her entire retinue, empowering them to face adversity with resolute bravery and unyielding determination on the battlefield. For the duration of the battle, the save provided by Dame's and friendly Companion fillies' special armour save is increased by 1. The rest of the warband gains a special unmodifiable 6+ save against all non-magical attacks, this save is in addition to (and taken after) any other saves they may have. 6. The Dame's charger Difficulty — 8 Eerie lights engulf the Dame who suddenly sits upon a spectral steed from ancient history: this counts as her becoming mounted on a warhorse with a modified statline. It will remain in play until the end of the game or until the Dame is dismounted. The Spectral charger offers no armour save like other mounts, but increases the special save from the Dame's own armour by 1. In addition, the Spectral charger is such a ghastly apparition that it and its rider cause fear. 8: WS 4, BS 0, S 4, T 4, W 1, I 4, A 2, Ld 7.<br><b>Hired Swords:</b> May hire the Hired Swords of a Mercenary warband."
+    "rules": "<b>Choice:</b> Exactly 1 Paragon. Exactly 1 Dame of the Mare, max. 1 Gallant, max. 2 Esquiresses; any number of Pilgrims, max. 7 Bowmen, max. 5 Redeemed Knights, max. 1 Companion Filly.<br><b>Knight’s virtue:</b> A knight is a chivalrous warrior who is superior to ordinary warriors. He will never panic and break from combat and so does not have to pass a Leadership test for being all alone.<br><b>Hired Swords:</b> May hire the Hired Swords of a Mercenary warband.<br><b>Knightly gear:</b> When the warband is first created, its knights (Paragon, Gallant, Redeemed Knights) pay special prices for a Lance (20 gc), Barding (20 gc), a Horse (20 gc) and a Warhorse (40 gc), without a roll to find them. Later they pay the same prices as other warbands and must roll to find them as normal.<br><b>Blessings of the Mare (list):</b> 1. Unnerving gaze Difficulty — 7 The Dame of the Mare, with her daunting gaze, petrifies her adversaries and renders them hesitant to act against her. All attacks targeting the Dame in hand-to-hand combat are at −1 to hit. Furthermore, all enemy models that are in base contact with the Dame must strike last, no matter their target. The effects of the spell lasts until the beginning of the Order of the Mare player's next Shooting phase. 2. Phantom hoof Difficulty — 9 The Dame channels a spectral force to deliver a distant and impactful strike, akin to a horse's kick. Target any enemy warrior within 6\" of the Dame, that model suffers a Strength 5 hit with the concussion special rule. 3. Dame's inspiration Difficulty — 7 Infused with equine fervour, the Dame enhances her striking power and agility, allowing a relentless onslaught in the heat of battle. The Dame's attacks in combat gain +1 to hit, +1 to their Strength and Injury rolls from her attacks are at +1. The Dame must test, by rolling the prayer's difficulty or greater on 2D6, at the start of each of her turns to see if the effect remains in play. 4. Thirst for valour Difficulty — 8 The Dame ignites one of her allies (it can't be herself) within 12\" with inspiration and an insatiable thirst for glory and honour in the name of the Prophetess of the Mare. The target warrior is now frenzied. Only one warrior can be affected by this spell at a time, if the Dame chooses a new warrior the former target loses their frenzy. 5. Aura of dauntlessness Difficulty — 10 The Dame says a prayer to bestow unwavering courage upon her entire retinue, empowering them to face adversity with resolute bravery and unyielding determination on the battlefield. For the duration of the battle, the save provided by Dame's and friendly Companion fillies' special armour save is increased by 1. The rest of the warband gains a special unmodifiable 6+ save against all non-magical attacks, this save is in addition to (and taken after) any other saves they may have. 6. The Dame's charger Difficulty — 8 Eerie lights engulf the Dame who suddenly sits upon a spectral steed from ancient history: this counts as her becoming mounted on a warhorse with a modified statline. It will remain in play until the end of the game or until the Dame is dismounted. The Spectral charger offers no armour save like other mounts, but increases the special save from the Dame's own armour by 1. In addition, the Spectral charger is such a ghastly apparition that it and its rider cause fear. The Spectral charger has M 8, WS 4, BS 0, S 4, T 4, W 1, I 4, A 2, Ld 7."
   },
   "extra": {
     "magic": "blessingsMare"
@@ -209,10 +208,11 @@
     "align": "good",
     "tags": [
       "merc"
-    ]
+    ],
+    "human": true
   },
   "lists": {
-    "omFootman": {
+    "omKnight": {
       "Nahkampf": [
         [
           "Dolch (1. gratis)",
@@ -228,6 +228,14 @@
         ],
         [
           "Schwert",
+          10
+        ],
+        [
+          "Speer",
+          10
+        ],
+        [
+          "Hellebarde",
           10
         ],
         [
@@ -241,6 +249,13 @@
         [
           "Morgenstern",
           15
+        ],
+        [
+          "Lanze",
+          20,
+          {
+            "start": true
+          }
         ]
       ],
       "Rüstung": [
@@ -255,70 +270,33 @@
         [
           "Leichte Rüstung",
           20
-        ]
-      ]
-    },
-    "omArcher": {
-      "Nahkampf": [
-        [
-          "Dolch (1. gratis)",
-          2
         ],
         [
-          "Streitkolben",
-          3
-        ],
-        [
-          "Axt",
-          5
-        ],
-        [
-          "Schwert",
-          10
+          "Schwere Rüstung",
+          50
         ]
       ],
-      "Fernkampf": [
+      "Besonderes": [
         [
-          "Bogen",
-          10
+          "Rossharnisch (Barding)",
+          20,
+          {
+            "start": true
+          }
         ],
         [
-          "Langbogen",
-          15
-        ]
-      ],
-      "Rüstung": [
-        [
-          "Schild",
-          5
+          "Riding/Draft Horse",
+          20,
+          {
+            "start": true
+          }
         ],
         [
-          "Helm",
-          10
-        ],
-        [
-          "Leichte Rüstung",
-          20
-        ]
-      ]
-    },
-    "omDame": {
-      "Nahkampf": [
-        [
-          "Dolch (1. gratis)",
-          2
-        ],
-        [
-          "Streitkolben",
-          3
-        ],
-        [
-          "Schwert",
-          10
-        ],
-        [
-          "Morgenstern",
-          15
+          "Warhorse",
+          40,
+          {
+            "start": true
+          }
         ]
       ]
     },
@@ -379,10 +357,14 @@
         [
           "Leichte Rüstung",
           20
+        ],
+        [
+          "Schwere Rüstung",
+          50
         ]
       ]
     },
-    "omFootmanRedeemedKn": {
+    "omArcher": {
       "Nahkampf": [
         [
           "Dolch (1. gratis)",
@@ -399,27 +381,25 @@
         [
           "Schwert",
           10
+        ]
+      ],
+      "Fernkampf": [
+        [
+          "Bogen",
+          10
         ],
         [
-          "Zweihandwaffe",
+          "Langbogen",
           15
-        ],
-        [
-          "Flegel",
-          15
-        ],
-        [
-          "Morgenstern",
-          15
-        ],
-        [
-          "Lanze",
-          20
         ]
       ],
       "Rüstung": [
         [
           "Schild",
+          5
+        ],
+        [
+          "Buckler",
           5
         ],
         [
@@ -429,20 +409,6 @@
         [
           "Leichte Rüstung",
           20
-        ],
-        [
-          "Schwere Rüstung",
-          50
-        ]
-      ],
-      "Besonderes": [
-        [
-          "Rossharnisch (Barding)",
-          30
-        ],
-        [
-          "Warhorse",
-          80
         ]
       ]
     },
@@ -485,6 +451,10 @@
           5
         ],
         [
+          "Buckler",
+          5
+        ],
+        [
           "Helm",
           10
         ],
@@ -500,7 +470,7 @@
         ]
       ]
     },
-    "omParagon": {
+    "omDame": {
       "Nahkampf": [
         [
           "Dolch (1. gratis)",
@@ -519,40 +489,14 @@
           10
         ],
         [
-          "Zweihandwaffe",
-          15
-        ],
-        [
-          "Flegel",
-          15
-        ],
-        [
           "Morgenstern",
           15
         ]
       ],
-      "Rüstung": [
-        [
-          "Schild",
-          5
-        ],
-        [
-          "Helm",
-          10
-        ],
-        [
-          "Leichte Rüstung",
-          20
-        ],
-        [
-          "Schwere Rüstung",
-          50
-        ]
-      ],
       "Besonderes": [
         [
-          "Rossharnisch (Barding)",
-          30
+          "Riding/Draft Horse",
+          40
         ],
         [
           "Warhorse",

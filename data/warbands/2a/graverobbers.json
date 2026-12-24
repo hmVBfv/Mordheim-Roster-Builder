@@ -145,8 +145,10 @@
     "except": [
       "bountyhunter",
       "roadwarden",
-      "priestofmorr"
-    ]
+      "priestofmorr",
+      "warriorpriest"
+    ],
+    "human": true
   },
   "lists": {
     "grHero": {

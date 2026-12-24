@@ -21,6 +21,7 @@
   "maraudersofchaos/condemned": null,
   "maraudersofchaos/warhound": null,
   "maraudersofchaos/spawn": null,
+  "maraudersofchaos/gor": "gor",
   "kislev/bear": null,
   "blackorcs/bboss": "blackorc",
   "blackorcs/borc": "blackorc",
@@ -1398,7 +1399,7 @@
       "W": 3,
       "I": 3,
       "A": 2,
-      "Ld": 10
+      "Ld": 7
      },
      "eq": "ostOgre",
      "large": true,
@@ -1418,7 +1419,7 @@
    "min": 3,
    "max": 15,
    "gold": 500,
-   "rules": "<b>Choice:</b> Exactly 1 Carnival Master. Max. 2 Brutes, max. 2 Tainted Ones, max. 2 Plague Bearers, max. 1 Plague Cart, any number of Nurglings and Brethren.<br><b>Tainted:</b> Counts as Possessed for exploration/injuries.<br><b>Hired Swords:</b> May hire no Hired Swords.<br><b>Blessings of Nurgle:</b> May be bought for Tainted Ones only at recruitment; the first is at listed cost, each further Blessing costs double.",
+   "rules": "<b>Choice:</b> Exactly 1 Carnival Master. Max. 2 Brutes, max. 2 Tainted Ones, max. 2 Plague Bearers, max. 1 Plague Cart, any number of Nurglings and Brethren.<br><b>Tainted:</b> Counts as Possessed for exploration/injuries.<br><b>Hired Swords:</b> May hire no Hired Swords, unless the Hired Sword's entry explicitly allows the warband.<br><b>Blessings of Nurgle:</b> May be bought for Tainted Ones only at recruitment; the first is at listed cost, each further Blessing costs double.",
    "units": [
     {
      "id": "master",
@@ -1882,7 +1883,7 @@
       "shooting",
       "speed"
      ],
-     "sp": "Set Traps: Instead of doing anything else in a turn, may set a trap (a marker). A model moving within 2\" of it rolls a D6: on a 3+ the trap is triggered and it suffers a Strength 4 hit. The marker is removed either way."
+     "sp": "Set Traps: Instead of doing anything else in a turn, may set a trap (a marker). A model moving within 2\" of it rolls a D6: on a 3+ the trap is triggered and it suffers a Strength 4 hit. If the trap did not wound the model or did not trigger, it may finish its move; otherwise it is placed knocked down or stunned 2\" from the marker. He may not set a trap in a turn in which he recovers from being knocked down, and never triggers his own. The marker is removed either way."
     },
     {
      "id": "young",
@@ -2111,7 +2112,7 @@
       "Ld": 5
      },
      "eq": "goblinList",
-     "sp": "Animosity. <b>Not Orcs:</b> Orcs expect little from non-Orcs — when testing whether the warband must take a Rout test, each Goblin or Cave Squig taken out of action counts as only HALF a model. <b>Runts:</b> Killed on a “The Lad’s Got Talent” result (too mouthy) — he may never become a Hero."
+     "sp": "Animosity. A Goblin who fails his Animosity test and rolls a 1 for the result never charges an Orc Henchman, though he still uses any missile weapons to attack as normal. <b>Not Orcs:</b> Orcs expect little from non-Orcs — when testing whether the warband must take a Rout test, each Goblin or Cave Squig taken out of action counts as only HALF a model. <b>Runts:</b> Killed on a “The Lad’s Got Talent” result (too mouthy) — he may never become a Hero."
     },
     {
      "id": "squig",
@@ -2139,7 +2140,7 @@
      },
      "eq": null,
      "noxp": true,
-     "sp": "Animal (gains no experience). Move 2D6\". Must stay within 6\" of a Goblin, otherwise it goes wild. <b>Not Orcs:</b> When testing whether the warband must take a Rout test, each Cave Squig taken out of action counts as only HALF a model."
+     "sp": "Animal (gains no experience). Movement: Roll 2D6 for the distance it moves. Squigs never run and never declare charges, but may move into contact with an enemy; they then count as charging in the following round of close combat. Minderz: Must always stay within 6\" of a Goblin Warrior. If there is none within 6\" at the start of its Movement phase it goes wild until the end of the game: it moves 2D6\" in a random direction in each of its Movement phases and fights any model, friend or foe, it runs into. <b>Not Orcs:</b> When testing whether the warband must take a Rout test, each Cave Squig taken out of action counts as only HALF a model."
     },
     {
      "id": "troll",
@@ -2280,7 +2281,7 @@
       "strength",
       "beastmenSkills"
      ],
-     "sp": "Drunk (test for stupidity/frenzy each turn). Woodland-dweller. Trample: +1 attack with no weapon bonuses."
+     "sp": "Drunken: Roll 1D6 at the start of each turn. On a 1 he must test for stupidity that turn, on a 2-5 nothing happens, on a 6 he is subject to frenzy for that turn. Whilst subject to either stupidity or frenzy he is immune to all other forms of psychology. Woodland-dweller. Trample: +1 attack with no weapon bonuses."
     },
     {
      "id": "ungor",
@@ -2398,7 +2399,7 @@
      "note": "<b>Hung.</b><br><b>Disloyalty:</b> Max. <b>12</b> warriors instead of 15.<br><b>Affinity with Horses:</b> Warhorses always cost only 40 gc; all Heroes (including promoted henchmen) automatically have \"Ride Warhorse\"; number of mounts unlimited (Border Town Burning)."
     }
    ],
-   "rules": "<b>Tribe:</b> Choose one of the tribes above – Norse, Kurgan or Hung – each with its own special rules.<br><b>Choice:</b> Exactly 1 Chieftain. Max. 1 Seer, 1 Condemned, 2 Champions; any number of Chaos Marauders; max. 5 Warhounds (Kurgan: Any number); max. 1 Spawn.<br><b>Eye of the Gods:</b> Roll 2D6 after each battle. If lost, +1 per own Hero taken out of action – on 12+ the leader becomes a Chaos Spawn. If won, +1 per enemy the leader took out of action – on 12+ a Mark of the Dark Gods (Serpent/Crow/Eagle/Arkhar/Undivided). With \"Tattooed Body\" already on 10+ (Norse 11+); pure Norse tribe 13+.<br><b>Hired Swords:</b> May hire only these Hired Swords, no others – Pit Fighters, Ogres, Norse Shamans, Imperial Assassins. Witches and Warlocks only without the Mark of Arkhar.",
+   "rules": "<b>Tribe:</b> Choose one of the tribes above – Norse, Kurgan or Hung – each with its own special rules.<br><b>Choice:</b> Exactly 1 Chieftain. Max. 1 Seer, 1 Condemned, 2 Champions; any number of Chaos Marauders; max. 3 Gors (only with a Seer of Chaos Undivided); max. 5 Warhounds (Kurgan: Any number); max. 1 Spawn.<br><b>Eye of the Gods:</b> Roll 2D6 after each battle. If lost, +1 per own Hero taken out of action – on 12+ the leader becomes a Chaos Spawn. If won, +1 per enemy the leader took out of action – on 12+ a Mark of the Dark Gods (Serpent/Crow/Eagle/Arkhar/Undivided). With \"Tattooed Body\" already on 10+ (Norse 11+); pure Norse tribe 13+.<br><b>Hired Swords:</b> May hire only these Hired Swords, no others – Pit Fighters, Ogres, Norse Shamans, Imperial Assassins. Witches and Warlocks only without the Mark of Arkhar.",
    "units": [
     {
      "id": "chieftain",
@@ -2504,7 +2505,7 @@
       "speed",
       "marauderSkills"
      ],
-     "sp": "Fear. Inconsistency: WS, S, T and A are variable and re-rolled every turn. Fate: Fights without penalties; at 90 experience with values still variable he becomes a Chaos Spawn. (No equipment until values are fixed.)"
+     "sp": "Fear. Inconsistency: WS, S, T and A are variable and re-rolled every turn. Experience: Whenever the Condemned would increase one of his variable attributes, roll an appropriate die instead (a D6 for WS, S or T, a D3 for A). If you are satisfied with the result, you may set the attribute on that number; otherwise it stays variable and the advance is lost. The maximum attributes of the Marauders may be exceeded this way. Fate: Fights without penalties; at 90 experience with values still variable he becomes a Chaos Spawn. (No equipment until values are fixed.)"
     },
     {
      "id": "marauder",
@@ -2525,6 +2526,31 @@
       "Ld": 7
      },
      "eq": "marChaosHench"
+    },
+    {
+     "id": "gor",
+     "t": "hen",
+     "name": "Gor",
+     "cost": 35,
+     "exp": 0,
+     "max": 3,
+     "needsMark": {
+      "unit": "seer",
+      "mark": "undivided"
+     },
+     "profile": {
+      "M": 5,
+      "WS": 4,
+      "BS": 3,
+      "S": 3,
+      "T": 4,
+      "W": 1,
+      "I": 3,
+      "A": 1,
+      "Ld": 6
+     },
+     "eq": "beastmen",
+     "sp": "Only with a Seer of Chaos Undivided as the tribe's spiritual leader. Gors count towards the maximum of 15 members. Re-roll all results of The Lad's Got Talent for them."
     },
     {
      "id": "warhound",
@@ -4702,7 +4728,7 @@
       "speed",
       "lizardSkinkSkills"
      ],
-     "sp": "Scaly Skin 6+. Leader: Friendly models within 6\" may use his Leadership for Ld tests. Wizard: Uses Lizardman Magic (works like priestly prayers, castable in armour)."
+     "sp": "Scaly Skin 6+. Leader: Friendly models within 6\" may use his Leadership for Ld tests. If he is killed you may recruit a new Skink Priest, but you must play at least one game without the leader first. Wizard: Uses Lizardman Magic (works like priestly prayers, castable in armour)."
     },
     {
      "id": "saurustotem",
@@ -5446,7 +5472,14 @@
       "combat",
       "shooting",
       "strength"
-     ]
+     ],
+     "maxWith": {
+      "max": 4,
+      "of": [
+       "ocleric",
+       "pettythief"
+      ]
+     }
     },
     {
      "id": "ocleric",
@@ -5470,7 +5503,14 @@
      "sk": [
       "academic"
      ],
-     "sp": "Disciple of Sigmar: Starts a campaign knowing one of the Prayers of Sigmar (toggle him as a caster to pick it). As with a Witch-Hunter's Warrior-Priest he may learn neither Sorcery nor Arcane Lore. May wear armour, since Prayers are not Spells. Exempt from Bow Duty: He may carry a bow but need not."
+     "sp": "Disciple of Sigmar: Starts a campaign knowing one of the Prayers of Sigmar (toggle him as a caster to pick it). As with a Witch-Hunter's Warrior-Priest he may learn neither Sorcery nor Arcane Lore. May wear armour, since Prayers are not Spells. Exempt from Bow Duty: He may carry a bow but need not.",
+     "maxWith": {
+      "max": 4,
+      "of": [
+       "ochampion",
+       "pettythief"
+      ]
+     }
     },
     {
      "id": "pettythief",
@@ -5495,7 +5535,14 @@
       "combat",
       "shooting",
       "speed"
-     ]
+     ],
+     "maxWith": {
+      "max": 4,
+      "of": [
+       "ochampion",
+       "ocleric"
+      ]
+     }
     },
     {
      "id": "omarksman",
@@ -5546,7 +5593,7 @@
    "min": 3,
    "max": 15,
    "gold": 500,
-   "rules": "<b>Choice:</b> Exactly 1 Ship's Captain. Max. 2 Mates, 2 Cabin Boys; any number of Crew, max. 7 Gunners, max. 5 Boatswains, max. 5 Swabbies (≤ Crew).<br><b>Swivel Gun:</b> Max. 1 per warband.<br><b>Swabbies:</b> Recruited via special rules (Kidnapped!, Stragglers/Prisoners — starting cost here 0 gc); never more Swabbies than Crew.<br><b>Hired Swords:</b> May hire the Hired Swords of a Mercenary warband, but with +20 gc upkeep if Dwarfs and Elves serve together.<br><b>One-off games:</b> Start with two free Swabbies.<br><b>Succession:</b> A Mate takes over if the Captain dies.",
+   "rules": "<b>Choice:</b> Exactly 1 Ship's Captain. Max. 2 Mates, 2 Cabin Boys; any number of Crew, max. 7 Gunners, max. 5 Boatswains, max. 5 Swabbies (≤ Crew).<br><b>Swivel Gun:</b> Max. 1 per warband.<br><b>Swabbies:</b> Recruited via special rules (Kidnapped!, Stragglers/Prisoners — starting cost here 0 gc); never more Swabbies than Crew.<br><b>Kidnapped!:</b> An enemy human Hero with the result Captured may be offered one chance to join instead of being exchanged, ransomed or sold: Both players roll 2D6, you add the Captain's Leadership, the enemy the Hero's; whoever won the game may add +1. If you roll higher he joins the Crew (a new group, or an existing one of four models or less at no extra cost for its Experience), his equipment is sold to arm him like his group, and his skills and characteristics become those of his crewmates. Otherwise he becomes a Swabbie; he is stripped of his equipment, but keeps his skills and characteristics. If you won the game, roll a D6 for each enemy human Henchman who was taken out of action and lost for good: On a 4+ you may test in the same way whether he joins. Hired Swords and Special Characters can never be recruited.<br><b>Stragglers and Prisoners:</b> You may use these instead of the usual options when your search turns them up. With Stragglers (result 44), if the Captain passes a Leadership test, the Straggler joins as a Swabbie. With Prisoners (result 333), D3 are rescued; for each, if the Captain passes a Leadership test he joins the Crew (you pay for his equipment, but nothing for the Experience of an existing group), otherwise, or if you cannot pay, he becomes a Swabbie.<br><b>Hired Swords:</b> May hire the Hired Swords of a Mercenary warband, but with +20 gc upkeep if Dwarfs and Elves serve together.<br><b>One-off games:</b> Start with two free Swabbies.<br><b>Succession:</b> A Mate takes over if the Captain dies.",
    "units": [
     {
      "id": "pcaptain",
@@ -5729,7 +5776,7 @@
    "min": 3,
    "max": 15,
    "gold": 500,
-   "rules": "<b>Choice:</b> Exactly 1 Pit King. Max. 1 Dwarf Troll Slayer, 2 Veterans, 1 Ogre; max. 7 Pursuers, any number of Pit Fighters.<br><b>Pit Fighter skill:</b> All warriors have it (+1 WS and +1 A when fighting in ruins, buildings or the pit).<br><b>Bulging Biceps:</b> A Pit Fighter with this special skill ignores the whole 'heavy' weapon penalty, and its Strength bonus then applies in EVERY close-combat round (e.g. a morning star gives +1 Strength every turn, not just the first).<br><b>Fighting styles:</b> Weapons and armour are not chosen freely — each Man Pit Fighter picks one fixed fighting-style kit (Troll Slayer and Ogre have their own limited list).<br><b>Free the Slaves:</b> Pit Fighters hate all slavers and never sell captured opponents to them.<br><b>In the Pit:</b> A captured enemy may instead be made to fight a warband member in the pits. If he wins, that fighter gains +2 Experience and the warband gets all the captive's armour and weapons +50 gc. If he loses, roll for the fighter's injury as normal, ignoring Robbed, Captured, Hardened, Sold to the Pits and Survives against the Odds.<br><b>Hired Swords:</b> May hire any Hired Sword except the Elf Ranger.",
+   "rules": "<b>Choice:</b> Exactly 1 Pit King. Max. 1 Dwarf Troll Slayer, 2 Veterans, 1 Ogre; max. 7 Pursuers, any number of Pit Fighters.<br><b>Pit Fighter skill:</b> All warriors have it (+1 WS and +1 A when fighting in ruins, buildings or the pit).<br><b>Bulging Biceps:</b> A Pit Fighter with this special skill ignores the whole 'heavy' weapon penalty, and its Strength bonus then applies in EVERY close-combat round (e.g. a morning star gives +1 Strength every turn, not just the first).<br><b>Fighting styles:</b> Weapons and armour are not chosen freely — each Man Pit Fighter picks one fixed fighting-style kit (Troll Slayer and Ogre have their own limited list).<br><b>Free the Slaves:</b> Pit Fighters hate all slavers and never sell captured opponents to them.<br><b>In the Pit:</b> A captured enemy may instead be made to fight a warband member in the pits. If he wins, that fighter gains +2 Experience and the warband gets all the captive's armour and weapons +50 gc. If he loses, roll for the fighter's injury as normal, ignoring Robbed, Captured, Hardened, Sold to the Pits and Survives against the Odds; he does not lose his armour or weapons. The captive then gets the 50 gc and the +2 Experience, and on a D6 roll of 4+ his freedom; on a 1-3 he remains captive and may fight in the pits again after future games.<br><b>Hired Swords:</b> May hire any Hired Sword except the Elf Ranger.",
    "units": [
     {
      "id": "pitking",
@@ -5896,7 +5943,7 @@
    "min": 3,
    "max": 15,
    "gold": 500,
-   "rules": "<b>Choice:</b> Exactly 1 Plague Priest. Max. 1 Pestilens Sorcerer, 2 Plague Monks, 2 Monk Initiates; any number of Plague Novices, any number of Giant Rats, max. 1 Rat Ogre.<br><b>Skaven:</b> Picks its equipment from the Skaven equipment lists (the Skaven of Clan Eshin, Core warbands), like the Skaven of the Rulebook.",
+   "rules": "<b>Choice:</b> Exactly 1 Plague Priest. Max. 1 Pestilens Sorcerer, 2 Plague Monks, 2 Monk Initiates; any number of Plague Novices, any number of Giant Rats, max. 1 Rat Ogre.",
    "units": [
     {
      "id": "plaguepriest",
@@ -6714,7 +6761,7 @@
    "min": 3,
    "max": 14,
    "gold": 500,
-   "rules": "Chaos Dwarf slavers of Hashut. <b>Hard Head:</b> Chaos Dwarfs & Bull Centaurs ignore the special rules of maces, clubs and hammers. <b>Armour:</b> Chaos Dwarfs & Bull Centaurs never suffer movement penalties for wearing armour. <b>Hard to Kill:</b> Chaos Dwarfs & Bull Centaurs are taken out of action only on a 6 (Injury 1-2 = knocked down, 3-5 = stunned, 6 = OOA). <b>Slavers:</b> Captured fighters are never freed — sacrifice them (Apprentice Sorcerer +1 Experience each) or put them to work (+1 wyrdstone each, then D6: 2-6 the captive dies and you keep its equipment; 1 it escapes). <b>Uncommon:</b> Chaos Dwarf recruits cost 1.5× the usual Experience for veterancy (rounding up); Hobgoblins are normal. <b>Indentured Servants:</b> The warband must include at least four Hobgoblins; while below four you may recruit only Hobgoblins. <b>Hired Swords:</b> May hire the Hired Swords open to all warbands or to Orc & Chaos warbands, and also these – Ogre Bodyguard, Pit Fighter, Warlock, Imperial Assassin, Hobgoblin Scout. Never any Elves of any sort.",
+   "rules": "Chaos Dwarf slavers of Hashut. <b>Hard Head:</b> Chaos Dwarfs & Bull Centaurs ignore the special rules of maces, clubs and hammers. <b>Armour:</b> Chaos Dwarfs & Bull Centaurs never suffer movement penalties for wearing armour. <b>Hard to Kill:</b> Chaos Dwarfs & Bull Centaurs are taken out of action only on a 6 (Injury 1-2 = knocked down, 3-5 = stunned, 6 = OOA). <b>Slavers:</b> Captured fighters are never freed — sacrifice them (Apprentice Sorcerer +1 Experience each) or put them to work (+1 wyrdstone each, then D6: 2-6 the captive dies and you keep its equipment; 1 it escapes to its own warband with its equipment and gains D3 Experience, a henchman 1). <b>Uncommon:</b> Chaos Dwarf recruits cost 1.5× the usual Experience for veterancy (rounding up); Hobgoblins are normal. <b>Indentured Servants:</b> The warband must include at least four Hobgoblins; while below four you may recruit only Hobgoblins. <b>Hired Swords:</b> May hire the Hired Swords open to all warbands or to Orc & Chaos warbands, and also these – Ogre Bodyguard, Pit Fighter, Warlock, Imperial Assassin, Hobgoblin Scout. Never any Elves of any sort.",
    "units": [
     {
      "id": "sorcerer",
@@ -8649,7 +8696,7 @@
      },
      "eq": null,
      "noxp": true,
-     "sp": "Bought as a mob of 5 (10 gc each, max 5). Pointy stick: Counts as a dagger (enemy +1 armour save). Mob: Must stay within 1\" and fight together. Weedy: When wounded, knocked down on 1, stunned on 2-3, out of action on 4-6. Dodgy: 6+ dodge save vs shooting. Insignificant: The whole mob counts as a single model for Rout tests, warband size and income."
+     "sp": "Bought as a mob of 5 (10 gc each, max 5). Pointy stick: Counts as a dagger (enemy +1 armour save). Mob: Must stay within 1\" and fight together. Weedy: When wounded, knocked down on 1, stunned on 2-3, out of action on 4-6. Dodgy: 6+ dodge save vs shooting. Insignificant: The whole mob counts as a single model for Rout tests, warband size and income; an enemy Hero gains Experience only for taking the last Snotling out of action."
     }
    ]
   },
@@ -8867,7 +8914,7 @@
       "speed",
       "dwSkills"
      ],
-     "sp": "Leader: Any warrior within 6\" of the Dreamer may use his Leadership instead of his own. Choosen Of Morr: See the special rules section for more information. Guiding Dream: At the beginning of each battle, the Dreamer must roll D6 and consult the Guiding Dream table to discover what kind of vision Morr is sending him."
+     "sp": "Leader: Any warrior within 6\" of the Dreamer may use his Leadership instead of his own. Chosen of Morr: The warband's Chosen of Morr rule applies to him. Guiding Dream: At the beginning of each battle, the Dreamer must roll D6 and consult the Guiding Dream table to discover what kind of vision Morr is sending him."
     },
     {
      "id": "priestofmo",
@@ -8894,7 +8941,7 @@
       "speed",
       "dwSkills"
      ],
-     "sp": "Prayers of Morr: May perform the Funerary Rites, using the rules for Magic. As priests of Morr seldom engage in martial activities, they may only be armed with a Dagger and a Scythe as a weapon. Priests Of Morr may never wear armour. Skills: Priest Of Morr may choose skills from the Academic and Speed skills list, or they may randomly determine a new funerary from the Funerary Rites list. Loner: Few people care to spend any length of time in the company of a priest of Morr - even when it is their duty to do so. As such, a priest of Morr is used to being alone and probably prefers it that way. Priests of Morr do not suffer from the all alone rules. Funerary Rites: Priests of Morr are not wizards by any means, however, they do have numerous Funerary Rites , which they may perform. As such, priests of Morr may choose a Funerary Rite, using the rules for Magic. See the Magic section for details.",
+     "sp": "Prayers of Morr: May perform the Funerary Rites, using the rules for Magic. As priests of Morr seldom engage in martial activities, they may only be armed with a Dagger and a Scythe as a weapon. Priests Of Morr may never wear armour. Skills: Priest Of Morr may choose skills from the Academic and Speed skills list, or they may randomly determine a new funerary from the Funerary Rites list. Loner: Few people care to spend any length of time in the company of a priest of Morr - even when it is their duty to do so. As such, a priest of Morr is used to being alone and probably prefers it that way. Priests of Morr do not suffer from the all alone rules. Funerary Rites: Priests of Morr are not wizards by any means, however, they do have numerous Funerary Rites, which they may perform. As such, priests of Morr may choose a Funerary Rite, using the rules for Magic.",
      "noArmour": true
     },
     {
@@ -9694,7 +9741,12 @@
       "Ld": 7
      },
      "eq": "hfVillageogre",
-     "sp": "Fear: Ogre-kin are large and brutish creatures that cause Fear. Large: Ogre-kin are huge, lumbering creatures and therefor make tempting targets for archers. Any target may shoot at an Ogre, even if he is not the closest model. Skills: An Ogre-kin who becomes a Hero may only choose from Combat and Strength skill-lists. Slow Witted: Ogre-kin are not the brightest creatures about. They earn experience at half-rate. Protective: The Ogre is content with his pay and more importantly, his meals. He will therefor scare off any other Ogre that may attempt to join the warband. Once a Village Ogre is purchased, Ogre Bodyguards will not join the warband, and should one have been hired prior to the Village Ogres arrival, he will move on."
+     "sp": "Fear: Ogre-kin are large and brutish creatures that cause Fear. Large: Ogre-kin are huge, lumbering creatures and therefor make tempting targets for archers. Any target may shoot at an Ogre, even if he is not the closest model. Skills: An Ogre-kin who becomes a Hero may only choose from Combat and Strength skill-lists. Slow Witted: Ogre-kin are not the brightest creatures about. They earn experience at half-rate. Protective: The Ogre is content with his pay and more importantly, his meals. He will therefor scare off any other Ogre that may attempt to join the warband. Once a Village Ogre is purchased, Ogre Bodyguards will not join the warband, and should one have been hired prior to the Village Ogres arrival, he will move on.",
+     "large": true,
+     "promoCatsFixed": [
+      "combat",
+      "strength"
+     ]
     }
    ],
    "rules": "<b>Choice:</b> Exactly 1 Halfling Elder, max. 1 Halfling Cook, max. 1 Halfling Thief, max. 2 Halfling Youths, max. 7 Halfling Scouts, max. 5 Halfling Warriors, max. 4 Piggies, max. 1 Village Ogre.<br><b>Pretty much human:</b> May hire the Hired Swords of a Human Mercenary warband. Halflings are pretty much human and therefore may hire any hired sword available to human mercenaries.<br><b>Too Big:</b> Halflings may never use Long bows, Elf Bows, Handguns, Long Rifles or Blunderbusses even if they gain an advance roll that would allow them to do so. Such big weapons aren't built for such tiny hands!<br><b>Halfling Items:</b> Halflings do not gain any bonuses from having Halfling items (such as the Halfling Cookbook) because they already know all the knowledge that can be obtained from such things."
@@ -9732,7 +9784,8 @@
       "speed",
       "mhSkills"
      ],
-     "sp": "Leader: Any models in the warband within 6\" of the Mad Scientist may use his Leadership value. Immune to Psychology: Mad Scientists are not affected by psychology (such as fear) due to the shattered state of their minds."
+     "sp": "Leader: Any models in the warband within 6\" of the Mad Scientist may use his Leadership value. Immune to Psychology: Mad Scientists are not affected by psychology (such as fear) due to the shattered state of their minds.",
+     "noWbSkills": true
     },
     {
      "id": "thrall",
@@ -9757,7 +9810,7 @@
       "combat",
       "strength",
       "speed",
-      "mhSkills"
+      "mhLunatic"
      ],
      "sp": "Cause Fear: Vampires are terrifying Undead creatures and therefore cause Fear. Immune to Psychology: Vampires are not affected by psychology (such as fear) and never leave combat. Immune to Poison: Vampires are not affected by any poison. No Pain: Vampires treat a Stunned result on the Injury chart as Knocked Down."
     },
@@ -9780,7 +9833,13 @@
       "Ld": 7
      },
      "eq": null,
-     "sp": "A werewolf cannot bear equipment. They attack with tooth and claw,and suffer no penalties for doing so."
+     "sp": "A werewolf cannot bear equipment. They attack with tooth and claw,and suffer no penalties for doing so.",
+     "sk": [
+      "combat",
+      "strength",
+      "speed",
+      "mhLunatic"
+     ]
     },
     {
      "id": "hunchback",
@@ -9805,7 +9864,7 @@
       "combat",
       "strength",
       "speed",
-      "mhSkills"
+      "mhLunatic"
      ]
     },
     {
@@ -9909,7 +9968,7 @@
       "strength",
       "speed"
      ],
-     "sp": "Weapons/armour: a Wandering knight may be equipped with weapons and armour chosen from the Wandering knight Equipment list. SPECIAL RULES Leader: Any models in the warband within 6\" of the Wandering knight may use the Wandering knight's Leadership instead of their own. Riding (horse): The Wandering knight has the Riding (horses) skill. Commands: the Wandering knight can issue Commands to his comrades; he knows one at creation and can acquire others the same way new spells are learned. Animals, allies, dramatis personae, and hired swords cannot be targeted by Commands. Unless explicitly specified, the Wandering knight is not affected by the Commands. The Wandering knight does not count as a wizard and Commands do not count as spells but are cast following the rules for Magic. If the Wandering knight dies, the new warband Captain gains the Commands ability starting with a random Command."
+     "sp": "Leader: Any models in the warband within 6\" of the Wandering knight may use the Wandering knight's Leadership instead of their own. Riding (horse): The Wandering knight has the Riding (horses) skill. Commands: the Wandering knight can issue Commands to his comrades; he knows one at creation and can acquire others the same way new spells are learned. Animals, allies, dramatis personae, and hired swords cannot be targeted by Commands. Unless explicitly specified, the Wandering knight is not affected by the Commands. The Wandering knight does not count as a wizard and Commands do not count as spells but are cast following the rules for Magic. If the Wandering knight dies, the new warband Captain gains the Commands ability starting with a random Command."
     },
     {
      "id": "masteroffi",
@@ -9934,7 +9993,7 @@
       "shooting",
       "academic"
      ],
-     "sp": "Weapons/armour: a Master of finances may be equipped with weapons and armour chosen from the Master of finances Equipment list. SPECIAL RULES Corruption: Masters of finances are not good fighters but they are certainly skilled at convincing the enemy to leave them alone. When hit in close combat but before rolling to wound, the player controlling the Mazzalupo warband can give 5 gold crowns to the opponent for each model that hit the Master of finances. If it does, the corrupted model must reroll a successful attack roll. Each model cannot reroll more than one attack in this way, but multiple models can be bribed with 5 gold crowns each. Models immune to Psychology cannot be corrupted. Haggle: The Master of finances has made handling money his life's work and knows every trick to get the most profit from every trade. The Master of finances has the Haggle skill."
+     "sp": "Corruption: Masters of finances are not good fighters but they are certainly skilled at convincing the enemy to leave them alone. When hit in close combat but before rolling to wound, the player controlling the Mazzalupo warband can give 5 gold crowns to the opponent for each model that hit the Master of finances. If it does, the corrupted model must reroll a successful attack roll. Each model cannot reroll more than one attack in this way, but multiple models can be bribed with 5 gold crowns each. Models immune to Psychology cannot be corrupted. Haggle: The Master of finances has made handling money his life's work and knows every trick to get the most profit from every trade. The Master of finances has the Haggle skill."
     },
     {
      "id": "fallennobl",
@@ -9961,7 +10020,7 @@
       "strength",
       "speed"
      ],
-     "sp": "Weapons/armour: a Fallen noble may be equipped with weapons and armour chosen from the Fallen noble Equipment list. SPECIAL RULES Indolent: Fallen nobles are resistant to orders and consider themselves of higher rank than any Wandering knight, although they often follow them out of laziness. Fallen nobles can never be the target of a Wandering knight's Commands. Riding (horse): The Fallen nobles have the Riding (horses) skill. Ye give way: When the Fallen noble declares a charge against a Hero, they may challenge the target to yield the way. If the opponent refuses the challenge, the Fallen Noble cannot charge that model but may continue their turn normally, even declaring a new challenge; the warrior who refused the challenge suffers a −1 to hit in hand-to-hand combat, non-cumulative, until the end of the game. If the opponent accepts, the combat proceeds normally, but no other warrior may join the fight, although both models can still suffer area effects and be the target of spells. If the Fallen Noble manages to put the challenged opponent out of action, they gain a +1 to hit in hand-to-hand and a +1 S, non-cumulative, until the end of the game."
+     "sp": "Indolent: Fallen nobles are resistant to orders and consider themselves of higher rank than any Wandering knight, although they often follow them out of laziness. Fallen nobles can never be the target of a Wandering knight's Commands. Riding (horse): The Fallen nobles have the Riding (horses) skill. Ye give way: When the Fallen noble declares a charge against a Hero, they may challenge the target to yield the way. If the opponent refuses the challenge, the Fallen Noble cannot charge that model but may continue their turn normally, even declaring a new challenge; the warrior who refused the challenge suffers a −1 to hit in hand-to-hand combat, non-cumulative, until the end of the game. If the opponent accepts, the combat proceeds normally, but no other warrior may join the fight, although both models can still suffer area effects and be the target of spells. If the Fallen Noble manages to put the challenged opponent out of action, they gain a +1 to hit in hand-to-hand and a +1 S, non-cumulative, until the end of the game."
     },
     {
      "id": "squire",
@@ -9987,7 +10046,7 @@
       "shooting",
       "speed"
      ],
-     "sp": "Working as a Squire represents, for many boys and girls—often orphans or runaways—an alternative to a life on the streets often involving with petty thefts, brawls, and subterfuges. This way, as a Squire, they can instead be fully involved in petty thefts, brawls, and subterfuges. Weapons/armour: a Squire may be equipped with weapons and armour chosen from the Squire Equipment list. SPECIAL RULES Petty thief: Squires have a background that taught them to get by with thefts and scams. If, at the end of the game, the Squire was not taken out of action, roll 1d6. On a result of 5+, subtract one Wyrdstone shard from a randomly determined opposing warband and add it to your reserve."
+     "sp": "Petty thief: Squires have a background that taught them to get by with thefts and scams. If, at the end of the game, the Squire was not taken out of action, roll 1d6. On a result of 5+, subtract one Wyrdstone shard from a randomly determined opposing warband and add it to your reserve."
     },
     {
      "id": "sheepherde",
@@ -10007,8 +10066,7 @@
       "A": 1,
       "Ld": 7
      },
-     "eq": "mzSheepherdera",
-     "sp": "Weapons/armour: a Sheepherder may be equipped with weapons and armour chosen from the Sheepherder Equipment list."
+     "eq": "mzSheepherdera"
     },
     {
      "id": "churl",
@@ -10028,8 +10086,7 @@
       "A": 1,
       "Ld": 6
      },
-     "eq": "mzSheepherdera",
-     "sp": "Weapons/armour: a Churl may be equipped with weapons and armour chosen from the Churls Equipment list."
+     "eq": "mzSheepherdera"
     },
     {
      "id": "blacksheep",
@@ -10051,7 +10108,7 @@
      },
      "eq": null,
      "noxp": true,
-     "sp": "none. SPECIAL RULES Stupidity: a Black sheep is subject to stupidity unless a Sheepherder is within 6\" of it. Animals: Black sheep are animals and do not gain experience. Butcher's meat: Black sheep can be ignored by the opponent when determining the closest target in the Shooting phase. At the same time, the Mazzalupo warriors can shoot at enemy models if they are engaged in hand-to-hand combat exclusively against Black sheep, randomly determining which of all models engaged in combat is hit. Mountain animals: Black sheep can climb up and down following normal rules despite being animals."
+     "sp": "Stupidity: a Black sheep is subject to stupidity unless a Sheepherder is within 6\" of it. Animals: Black sheep are animals and do not gain experience. Butcher's meat: Black sheep can be ignored by the opponent when determining the closest target in the Shooting phase. At the same time, the Mazzalupo warriors can shoot at enemy models if they are engaged in hand-to-hand combat exclusively against Black sheep, randomly determining which of all models engaged in combat is hit. Mountain animals: Black sheep can climb up and down following normal rules despite being animals."
     }
    ],
    "rules": "<b>Choice:</b> Exactly 1 Wandering Knight, max. 1 Master of Finance, max. 2 Fallen Nobles, max. 1 Squire, max. 2 Sheepherders; any number of Churls, max. 5 Black Sheep.<br><b>Hired Swords:</b> May hire the Hired Swords of a Mercenary warband.<br><b>Commands:</b> During the recovery phase, if the Wandering knight is not knocked down, stunned, or out of action, he may shout a Command instead of running. Commands affect friendly models within 6\" that can hear him (not stunned or knocked down). Models may only benefit from one Command per turn. Raise our insignia! — Difficulty — 6 Encouraging the Squire to raise a handkerchief in the army's colours, the Mazzalupo regain courage, united under the same banner. This Command can only be issued to the Squire if it is within 12\" and is not fleeing, knocked down, stunned, or taken out of action. Until the beginning of the next Shooting phase, every model of the Mazzalupo warband, including the Wandering knight, who has line of sight to the Squire can reroll failed Leadership tests, including the warband's Rout test. Move, ye miscreant! — Difficulty — 6 The booming voice of the Knight Errant urges even the most slothful of the Mazzalupo to spring into action. A single Mazzalupo warrior within 6\" of the Wandering knight may immediately move again up to its maximum Movement distance. If this moves them into base contact with an enemy model, they count as charging. Follow me, mine pugnacious ones! — Difficulty: 8 With heroic demeanour, the Wandering knight rallies his men and bolsters their fighting spirit. Members of the Mazzalupo warband within 4\" of the Wandering knight gain a +1 bonus to hit in hand-to-hand combat until the end of the turn. Be on guard, my brave ones! — Difficulty: 7 A true commander knows the importance of caution and teaches his comrades that there is no shame in fleeing from a fight, only wisdom. Choose a member of the Mazzalupo warband within 12\" that is engaged in hand-to-hand combat. That model can immediately move away from the combat up to the maximum distance allowed by their Movement value but cannot come into contact with other enemy models. Pay them no heed! — Difficulty — 6 Ever watchful of battlefield developments, the Knight Errant issues orders on which targets are the highest priority. Choose a Mazzalupo model within 12\". Until the next Shooting phase, the model can target any enemy warrior even if they are not the closest. Art thou ready to die fighting? — Difficulty: 8 The Wandering knight appeals to the tenacity of his men to withstand the enemy's blows. Every Mazzalupo model within 4\", including the Wandering knight, can only be taken out of action on a roll of 6 until the next Mazzalupo turn.<br><b>Horses:</b> Fallen nobles may not ride a horse unless the Wandering Knight of the warband is riding a horse."
@@ -10207,7 +10264,8 @@
      },
      "eq": null,
      "noxp": true,
-     "sp": "Abominations do not employ weapons, and suffer no penalties for doing so. Cause Fear: Abominations are terrifying Undead creatures and thus cause Fear. Immune to Psychology: Abominations are not affected by psychology. Immune to Poison: Abominations are immune to poisons. No Pain: Abominations treat Stunned results as Knocked Down. No Brain: Abominations do not gain experience. Large Target: Abominations are Large Targets as defined in the shooting rules. Powered: A Necrarch has placed a shard of wyrdstone in the Abomination to bring it life. Should the Abomination be removed from combat, the model who took it down receives a shard of wyrdstone. A new shard is then needed to re-animate the Abomination. Spare Parts: Thanks to the dark magics of their lords and the manner of their construction, Abominations ignore rolls of 1&2 on the post battle Injury Table; they cannot be destroyed."
+     "sp": "Abominations do not employ weapons, and suffer no penalties for doing so. Cause Fear: Abominations are terrifying Undead creatures and thus cause Fear. Immune to Psychology: Abominations are not affected by psychology. Immune to Poison: Abominations are immune to poisons. No Pain: Abominations treat Stunned results as Knocked Down. No Brain: Abominations do not gain experience. Large Target: Abominations are Large Targets as defined in the shooting rules. Powered: A Necrarch has placed a shard of wyrdstone in the Abomination to bring it life. Should the Abomination be removed from combat, the model who took it down receives a shard of wyrdstone. A new shard is then needed to re-animate the Abomination. Spare Parts: Thanks to the dark magics of their lords and the manner of their construction, Abominations ignore rolls of 1&2 on the post battle Injury Table; they cannot be destroyed.",
+     "large": true
     },
     {
      "id": "waif",
@@ -10288,13 +10346,15 @@
       "A": 1,
       "Ld": 7
      },
-     "eq": null,
+     "eq": "npVimTo",
      "sk": [
       "academic",
       "speed",
       "npSkills"
      ],
-     "sp": "See Tenants of the Order Tenants of the Order: The Order of the Vim-To strictly enforces a vow of Poverty, meaning with the exception of a walking staff (club) and a dagger the Vim-To Mage may never have any equipment. Arcane Vim-Toist: This model is the spiritual and magical leader of the Nippon Warband, they can cast Vim-Toist Magic (Arabian Elemental Magic) and start the game with one spell from this discipline learned."
+     "sp": "Tenants of the Order: The Order of the Vim-To strictly enforces a vow of Poverty, meaning with the exception of a walking staff (club) and a dagger the Vim-To Mage may never have any equipment. Wizard (Arcane Vim-Toist): This model is the spiritual and magical leader of the Nippon Warband, they can cast Vim-Toist Magic (Arabian Elemental Magic) and start the game with one spell from this discipline learned.",
+     "noArmour": true,
+     "noMissile": true
     },
     {
      "id": "shinobi",
@@ -10413,7 +10473,7 @@
      "eq": "npWarriormonk"
     }
    ],
-   "rules": "<b>Choice:</b> Exactly 1 Hatamoto, max. 1 Vim-To Mage, max. 1 Shinobi, max. 2 Retainers; any number of Ashigaru, max. 2 Onnabushi, max. 3 Warrior Monks.<br><b>Hired Swords:</b> A Nippon warband is allowed the same selection of Hired Swords as Human Mercenary warbands.<br><b>Strategic Minded:</b> A Nipponese warband must rely on its battlefield experience so far from home. They may choose to rout after suffering 1 fewer casualty than normal.<br><b>Hired Swords:</b> May hire the Hired Swords of a Human Mercenary warband."
+   "rules": "<b>Choice:</b> Exactly 1 Hatamoto, max. 1 Vim-To Mage, max. 1 Shinobi, max. 2 Retainers; any number of Ashigaru, max. 2 Onnabushi, max. 3 Warrior Monks.<br><b>Hired Swords:</b> May hire the Hired Swords of a Human Mercenary warband.<br><b>Strategic Minded:</b> A Nipponese warband must rely on its battlefield experience so far from home. They may choose to rout after suffering 1 fewer casualty than normal."
   },
   "ogrehunters": {
    "name": "Ogre Hunting Party",
@@ -10446,10 +10506,11 @@
      "sk": [
       "combat",
       "strength",
-      "ohSkills"
+      "ohOgreSkills"
      ],
-     "sp": "A Ogre Hunter may be equipped with weapons and armour chosen from the Ogres equipment list. Unlike other models Ogres don't have free daggers, even though they might carry one reserved for eating, the most sacred activity in their life. Ogres never fight with daggers in close combat. Leader: Any warrior within 6\" of the Ogre Hunter may use his Leadership when taking Ld tests. Huuuuge: Ogres are big, massive and frightening creatures. All ogre models cause fear. All ogres are Large targets. Ogres also ignore all alone tests. An ogre can never have Ithilmar or Gromril or heavy armour - they don't make it in such sizes! All ogres have a warband rating of 20 plus experience (instead of 5). Slow Witted: Although Ogres are capable of earning experience and bettering themselves they are not the smartest of creatures. Ogres only improve at half the rate of everyone else. They must earn twice the usual number of experience points to gain an advance. Don't Fight with Eating Knives: Ogres don't use daggers for fighting, just for eating. They don't carry them on the battlefield. If forced to, by losing a weapon or not carrying any weapon, they will fight unarmed. But since their physical strength the −1S penalty does not apply, but the +1 enemy armour save still does. They may make more than one unarmed attack, depending on their Attacks value. Note that you cannot combine this unarmed attack with another weapon, so it doesn't count as an additional attack like the dagger would. It can only be made if the ogre doesn't have any other weapons at his disposal. Lazy: An Ogre Hunter is far too preoccupied with Hunting to worry about pretty stones—that's a Gnoblar's job! If any of your Gnoblar heroes are able to search for wyrdstone or Rare Items, the Ogre Hunter does not add an exploration dice or search; they may only explore and search if all other gnoblar heroes are unable to (ex. Taken out of action). Central Figure: The gnoblars flock around the Ogre Hunter, and take strength from his presence. If he is taken out of action during a game, the warband is automatically at Rout level, regardless of the number of casualties. Sabre Trainer: See Special Skills.",
-     "large": true
+     "sp": "A Ogre Hunter may be equipped with weapons and armour chosen from the Ogres equipment list. Unlike other models Ogres don't have free daggers, even though they might carry one reserved for eating, the most sacred activity in their life. Ogres never fight with daggers in close combat. Leader: Any warrior within 6\" of the Ogre Hunter may use his Leadership when taking Ld tests. Huuuuge: Ogres are big, massive and frightening creatures. All ogre models cause fear. All ogres are Large targets. Ogres also ignore all alone tests. An ogre can never have Ithilmar or Gromril or heavy armour - they don't make it in such sizes! All ogres have a warband rating of 20 plus experience (instead of 5). Slow Witted: Although Ogres are capable of earning experience and bettering themselves they are not the smartest of creatures. Ogres only improve at half the rate of everyone else. They must earn twice the usual number of experience points to gain an advance. Don't Fight with Eating Knives: Ogres don't use daggers for fighting, just for eating. They don't carry them on the battlefield. If forced to, by losing a weapon or not carrying any weapon, they will fight unarmed. But since their physical strength the −1S penalty does not apply, but the +1 enemy armour save still does. They may make more than one unarmed attack, depending on their Attacks value. Note that you cannot combine this unarmed attack with another weapon, so it doesn't count as an additional attack like the dagger would. It can only be made if the ogre doesn't have any other weapons at his disposal. Lazy: An Ogre Hunter is far too preoccupied with Hunting to worry about pretty stones—that's a Gnoblar's job! If any of your Gnoblar heroes are able to search for wyrdstone or Rare Items, the Ogre Hunter does not add an exploration dice or search; they may only explore and search if all other gnoblar heroes are unable to (ex. Taken out of action). Central Figure: The gnoblars flock around the Ogre Hunter, and take strength from his presence. If he is taken out of action during a game, the warband is automatically at Rout level, regardless of the number of casualties. Sabre Trainer: Whenever a Sabretusk cub rolls a 1 for Untamed, if it started the turn within 6\" of this hero, you may move the cub 3D6\" towards any model within 12\" of it that it can see (instead of towards the nearest model).",
+     "large": true,
+     "noWbSkills": true
     },
     {
      "id": "trapper",
@@ -10583,7 +10644,7 @@
      "id": "paragon",
      "t": "hero",
      "name": "Paragon",
-     "cost": 60,
+     "cost": 65,
      "exp": 20,
      "max": 1,
      "profile": {
@@ -10597,14 +10658,13 @@
       "A": 1,
       "Ld": 8
      },
-     "eq": "omParagon",
+     "eq": "omKnight",
      "sk": [
       "combat",
-      "academic",
       "strength",
       "speed"
      ],
-     "sp": "Leader: Any warrior within 6\" of the Questing knight may use his Leadership value when taking Leadership tests. Knight's virtue: The Paragon follows the rules of Knight's virtue. Vow of poverty: The Paragon may not use a Lance.",
+     "sp": "Leader: Any warrior within 6\" of the Paragon may use his Leadership value when taking Leadership tests. Knight's virtue: The Paragon follows the rules of Knight's virtue.",
      "req": true
     },
     {
@@ -10644,16 +10704,16 @@
      "max": 1,
      "profile": {
       "M": 4,
-      "WS": 4,
+      "WS": 3,
       "BS": 3,
-      "S": 3,
+      "S": 4,
       "T": 3,
       "W": 1,
       "I": 3,
       "A": 1,
       "Ld": 7
      },
-     "eq": "omFootmanRedeemedKn",
+     "eq": "omKnight",
      "sk": [
       "combat",
       "strength",
@@ -10682,7 +10742,7 @@
      "eq": "omArcherEsquiresse",
      "sk": [
       "combat",
-      "shooting",
+      "academic",
       "speed"
      ]
     },
@@ -10690,7 +10750,7 @@
      "id": "pilgrim",
      "t": "hen",
      "name": "Pilgrim",
-     "cost": 25,
+     "cost": 20,
      "exp": 0,
      "max": null,
      "profile": {
@@ -10745,7 +10805,7 @@
       "A": 1,
       "Ld": 7
      },
-     "eq": "omFootmanRedeemedKn",
+     "eq": "omKnight",
      "sp": "Knight's virtue: Redeemed knights follow the rules of Knight's virtue."
     },
     {
@@ -10771,7 +10831,7 @@
      "sp": "The Filly fights with its hooves, and suffers no penalty for fighting unarmed. It is clad in odd-looking covering like were they from bygone times, yet it shimmers with a spectral gleam. The covering provides the beast with a 5+ save that cannot be modified, but doesn't work against magical attacks. The filly may never take any equipment, except for the covering it already carries. Horse: The filly is an animal and thus does not gain any experience. Additionally it follows the movement rules for mounted warriors."
     }
    ],
-   "rules": "<b>Choice:</b> Exactly 1 Paragon. Exactly 1 Dame of the Mare, max. 1 Gallant, max. 2 Esquiresses; any number of Pilgrims, max. 7 Bowmen, max. 5 Redeemed Knights, max. 1 Companion Filly.<br><b>Knight’s virtue:</b> A knight is a chivalrous warrior who is superior to ordinary warriors. He will never panic and break from combat and so does not have to pass a Leadership test for being all alone.<br><b>Hired Swords:</b> Order of the Mare warbands have access to the same hired swords as a mercenary warband would.<br><b>Horse and rider:</b> Because the knights of Bretonnia are typically mounted on horseback, the Paragon and the Gallant may buy a single horse or warhorse each at half the normal price upon recruitment.<br><b>Blessings of the Mare (list):</b> 1. Unnerving gaze Difficulty — 7 The Dame of the Mare, with her daunting gaze, petrifies her adversaries and renders them hesitant to act against her. All attacks targeting the Dame in hand-to-hand combat are at −1 to hit. Furthermore, all enemy models that are in base contact with the Dame must strike last, no matter their target. The effects of the spell lasts until the beginning of the Order of the Mare player's next Shooting phase. 2. Phantom hoof Difficulty — 9 The Dame channels a spectral force to deliver a distant and impactful strike, akin to a horse's kick. Target any enemy warrior within 6\" of the Dame, that model suffers a Strength 5 hit with the concussion special rule. 3. Dame's inspiration Difficulty — 7 Infused with equine fervour, the Dame enhances her striking power and agility, allowing a relentless onslaught in the heat of battle. The Dame's attacks in combat gain +1 to hit and +1 to their Strength. The Dame must test, by rolling the prayer's difficulty or greater on 2D6, at the start of each of her turns to see if the effect remains in play. 4. Thirst for valour Difficulty — 8 The Dame ignites one of her allies (it can't be herself) within 12\" with inspiration and an insatiable thirst for glory and honour in the name of the Prophetess of the Mare. The target warrior is now frenzied. Only one warrior can be affected by this spell at a time, if the Dame chooses a new warrior the former target loses their frenzy. 5. Aura of dauntlessness Difficulty — 10 The Dame says a prayer to bestow unwavering courage upon her entire retinue, empowering them to face adversity with resolute bravery and unyielding determination on the battlefield. For the duration of the battle, the save provided by Dame's and friendly Companion fillies' special armour save is increased by 1. The rest of the warband gains a special unmodifiable 6+ save against all non-magical attacks, this save is in addition to (and taken after) any other saves they may have. 6. The Dame's charger Difficulty — 8 Eerie lights engulf the Dame who suddenly sits upon a spectral steed from ancient history: this counts as her becoming mounted on a warhorse with a modified statline. It will remain in play until the end of the game or until the Dame is dismounted. The Spectral charger offers no armour save like other mounts, but increases the special save from the Dame's own armour by 1. In addition, the Spectral charger is such a ghastly apparition that it and its rider cause fear. 8: WS 4, BS 0, S 4, T 4, W 1, I 4, A 2, Ld 7.<br><b>Hired Swords:</b> May hire the Hired Swords of a Mercenary warband."
+   "rules": "<b>Choice:</b> Exactly 1 Paragon. Exactly 1 Dame of the Mare, max. 1 Gallant, max. 2 Esquiresses; any number of Pilgrims, max. 7 Bowmen, max. 5 Redeemed Knights, max. 1 Companion Filly.<br><b>Knight’s virtue:</b> A knight is a chivalrous warrior who is superior to ordinary warriors. He will never panic and break from combat and so does not have to pass a Leadership test for being all alone.<br><b>Hired Swords:</b> May hire the Hired Swords of a Mercenary warband.<br><b>Knightly gear:</b> When the warband is first created, its knights (Paragon, Gallant, Redeemed Knights) pay special prices for a Lance (20 gc), Barding (20 gc), a Horse (20 gc) and a Warhorse (40 gc), without a roll to find them. Later they pay the same prices as other warbands and must roll to find them as normal.<br><b>Blessings of the Mare (list):</b> 1. Unnerving gaze Difficulty — 7 The Dame of the Mare, with her daunting gaze, petrifies her adversaries and renders them hesitant to act against her. All attacks targeting the Dame in hand-to-hand combat are at −1 to hit. Furthermore, all enemy models that are in base contact with the Dame must strike last, no matter their target. The effects of the spell lasts until the beginning of the Order of the Mare player's next Shooting phase. 2. Phantom hoof Difficulty — 9 The Dame channels a spectral force to deliver a distant and impactful strike, akin to a horse's kick. Target any enemy warrior within 6\" of the Dame, that model suffers a Strength 5 hit with the concussion special rule. 3. Dame's inspiration Difficulty — 7 Infused with equine fervour, the Dame enhances her striking power and agility, allowing a relentless onslaught in the heat of battle. The Dame's attacks in combat gain +1 to hit, +1 to their Strength and Injury rolls from her attacks are at +1. The Dame must test, by rolling the prayer's difficulty or greater on 2D6, at the start of each of her turns to see if the effect remains in play. 4. Thirst for valour Difficulty — 8 The Dame ignites one of her allies (it can't be herself) within 12\" with inspiration and an insatiable thirst for glory and honour in the name of the Prophetess of the Mare. The target warrior is now frenzied. Only one warrior can be affected by this spell at a time, if the Dame chooses a new warrior the former target loses their frenzy. 5. Aura of dauntlessness Difficulty — 10 The Dame says a prayer to bestow unwavering courage upon her entire retinue, empowering them to face adversity with resolute bravery and unyielding determination on the battlefield. For the duration of the battle, the save provided by Dame's and friendly Companion fillies' special armour save is increased by 1. The rest of the warband gains a special unmodifiable 6+ save against all non-magical attacks, this save is in addition to (and taken after) any other saves they may have. 6. The Dame's charger Difficulty — 8 Eerie lights engulf the Dame who suddenly sits upon a spectral steed from ancient history: this counts as her becoming mounted on a warhorse with a modified statline. It will remain in play until the end of the game or until the Dame is dismounted. The Spectral charger offers no armour save like other mounts, but increases the special save from the Dame's own armour by 1. In addition, the Spectral charger is such a ghastly apparition that it and its rider cause fear. The Spectral charger has M 8, WS 4, BS 0, S 4, T 4, W 1, I 4, A 2, Ld 7."
   },
   "stirwood": {
    "name": "Outlaws of Stirwood Forest (Redux)",
@@ -10833,7 +10893,14 @@
       "combat",
       "shooting",
       "strength"
-     ]
+     ],
+     "maxWith": {
+      "max": 4,
+      "of": [
+       "cleric",
+       "pettythiev"
+      ]
+     }
     },
     {
      "id": "cleric",
@@ -10858,7 +10925,14 @@
       "academic",
       "speed"
      ],
-     "sp": "A Warrior Priest may be equipped with weapons chosen from the Outlaws equipment list. As Prayers are not considered to be Spells, a Cleric may wear armour, if he wishes. Disciple of Sigmar: The Cleric has devoted his life in the constant service to Sigmar and as such he would start a campaign knowing one of the Prayers of Sigmar (see Mordheim rulebook page 57). As with a Witch-Hunter's Warrior Priest, he is also subject to some of the restrictions of being a follower of the Lord Sigmar and may learn neither Sorcery nor Arcane Lore."
+     "sp": "A Warrior Priest may be equipped with weapons chosen from the Outlaws equipment list. As Prayers are not considered to be Spells, a Cleric may wear armour, if he wishes. Disciple of Sigmar: The Cleric has devoted his life in the constant service to Sigmar and as such he would start a campaign knowing one of the Prayers of Sigmar (see Mordheim rulebook page 57). As with a Witch-Hunter's Warrior Priest, he is also subject to some of the restrictions of being a follower of the Lord Sigmar and may learn neither Sorcery nor Arcane Lore.",
+     "maxWith": {
+      "max": 4,
+      "of": [
+       "champion",
+       "pettythiev"
+      ]
+     }
     },
     {
      "id": "pettythiev",
@@ -10882,7 +10956,14 @@
      "sk": [
       "combat",
       "shooting"
-     ]
+     ],
+     "maxWith": {
+      "max": 4,
+      "of": [
+       "champion",
+       "cleric"
+      ]
+     }
     },
     {
      "id": "outlaw",
@@ -10925,7 +11006,7 @@
      "eq": "swOutlaws"
     }
    ],
-   "rules": "<b>Choice:</b> Exactly 1 Bandit Leader, max. 2 Champions, max. 1 Cleric, max. 2 Petty Thieves; any number of Outlaws, max. 7 Marksmen.<br><b>Missile weapons:</b> All warriors in an Outlaws warband may be equipped with only one missile weapon at any time. All warriors must carry a type of bow, but not crossbows, as part of their equipment. So, even if an Outlaw acquires skills that allow him to use additional ballistic weaponry, he cannot do so. The only exception to this is the Cleric who may choose to carry a bow, but is not compelled to do so.<br><b>A little background:</b> I believe it was back in 2003 that my dad was looking at one of the maps of the Empire and noticed the river Stir had a little bit of woodland besides it that was separated from the rest. That random thought became the start of his Robin Hood style warband the Outlaws of Stirwood Forest, which he then wrote up and submitted to GW, only for it to end up printed in Town Cryer. Now in 2023, he hasn't played since selling most of his collection a numbers of years back, so as it was his birthday recently I decided to build him a warband based on his original list and dragged him down to a local gaming store for a game. Three games later the Outlaws had solidified a trilogy of defeats but yet suffered no permanent losses and even grew to 9 models by the end (which we had to proxy as I had not foreseen a campaign leading to the warband growing beyond my modelling ambitions). Needless to say much fun was had and we were both left agreeing we should probably try not to leave it another decade before playing again. I also revamped these rules (just the pictures, layout, and correcting typos) to try to match the style of the original rulebook a little more closely, whilst leaving the rules and content largely the same — hopefully you like it. As I was doing this as a surprise, I didn't check if he still had any of his old models (I thought he'd sold the lot), but it turns out he kept a few including that old warband, so here's pictures of his new warband and his original one from twenty years ago. There is a little extra info on the Outlaws warband written by Jon Davis and featured in Town Cryer issue 29. Hopefully you will all have as much fun with them as he does, and may all your arrows find their targets."
+   "rules": "<b>Choice:</b> Exactly 1 Bandit Leader, max. 2 Champions, max. 1 Cleric (only instead of either a Champion or a Petty Thief), max. 2 Petty Thieves; any number of Outlaws, max. 7 Marksmen.<br><b>Missile weapons:</b> All warriors in an Outlaws warband may be equipped with only one missile weapon at any time. All warriors must carry a type of bow, but not crossbows, as part of their equipment. So, even if an Outlaw acquires skills that allow him to use additional ballistic weaponry, he cannot do so. The only exception to this is the Cleric who may choose to carry a bow, but is not compelled to do so."
   },
   "protectorate": {
    "name": "Protectorate of Sigmar",
@@ -10961,7 +11042,7 @@
       "strength",
       "speed"
      ],
-     "sp": "Leader: Any models in the warband within 6\" of the Warrior Priest may use his Leadership instead of their own. Prayers of Sigmar: The Warrior Priest has studied the Prayers of Sigmar , and as such begins with one randomly generated prayer. See the Magic section."
+     "sp": "Leader: Any models in the warband within 6\" of the Warrior Priest may use his Leadership instead of their own. Prayers of Sigmar: The Warrior Priest has studied the Prayers of Sigmar, and as such begins with one randomly generated prayer."
     },
     {
      "id": "templar",
@@ -10987,7 +11068,13 @@
       "strength",
       "speed"
      ],
-     "sp": "Zealous: Strong is the devotion of the Templar. The model hates any model belonging to a chaotic warband. This includes Skaven, Possessed, Carnival of Chaos, Beastmen and any warband that has a Daemon in it."
+     "sp": "Zealous: Strong is the devotion of the Templar. The model hates any model belonging to a chaotic warband. This includes Skaven, Possessed, Carnival of Chaos, Beastmen and any warband that has a Daemon in it.",
+     "maxWith": {
+      "max": 2,
+      "of": [
+       "huntsman"
+      ]
+     }
     },
     {
      "id": "acolyte",
@@ -11038,7 +11125,13 @@
       "combat",
       "shooting"
      ],
-     "sp": "(Takes place of one Templar) Beastmaster: A Huntsman is naturally attuned to the earth and beasts around him. Any animal in the warband may use the Huntsman Leadership characteristic if it is within 6\" of him. Any hostile beast must make a successful Ld Test to charge the Huntsman."
+     "sp": "(Takes place of one Templar) Beastmaster: A Huntsman is naturally attuned to the earth and beasts around him. Any animal in the warband may use the Huntsman Leadership characteristic if it is within 6\" of him. Any hostile beast must make a successful Ld Test to charge the Huntsman.",
+     "maxWith": {
+      "max": 2,
+      "of": [
+       "templar"
+      ]
+     }
     },
     {
      "id": "archer",
@@ -11103,7 +11196,7 @@
      "sp": "Jaws and Brutality. A Hound never uses nor needs weapons or armour, and suffers no penalty for doing so. Animals: Hounds are animals, and thus gain no experience. Devoted: Trained since pups, these Hounds are devoted beyond what a typical master could expect. A Hound may re-roll a failed Leadership check if within 12\" of the Warrior Priest."
     }
    ],
-   "rules": "<b>Choice:</b> Exactly 1 Warrior Priest, max. 2 Templars, max. 2 Acolytes, max. 1 Huntsman, max. 5 Archers, max. 5 Crusaders, max. 5 Hounds.<br><b>Death of a Leader:</b> Should the Warrior Priest fall, the Acolyte with the most experience takes up the Mantle of Leader. Transfer all benefits of the Warrior Priest class to the Acolyte, and change his title accordingly. He does not immediately gain a Prayer, as that requires study and experience. With his next advance, he may choose to either take a prayer from the list, or roll for an advancement. All subsequent advancements are done as per the regular rules. Once promoted, the Acolyte becomes a Warrior Priest, thus freeing the Warband to hire another Acolyte."
+   "rules": "<b>Choice:</b> Exactly 1 Warrior Priest, max. 2 Templars, max. 2 Acolytes, max. 1 Huntsman (in place of one Templar), max. 5 Archers, max. 5 Crusaders, max. 5 Hounds.<br><b>Death of a Leader:</b> Should the Warrior Priest fall, the Acolyte with the most experience takes up the Mantle of Leader. Transfer all benefits of the Warrior Priest class to the Acolyte, and change his title accordingly. He does not immediately gain a Prayer, as that requires study and experience. With his next advance, he may choose to either take a prayer from the list, or roll for an advancement. All subsequent advancements are done as per the regular rules. Once promoted, the Acolyte becomes a Warrior Priest, thus freeing the Warband to hire another Acolyte."
   },
   "moulder": {
    "name": "Skaven of Clan Moulder",
@@ -11281,10 +11374,12 @@
      "eq": null,
      "noxp": true,
      "sp": "Jaws, claws, and brute force! Rat Ogres can never use weapons or armour. Fear: Rat Ogres are so terrifying they cause Fear. Stupidity: A Rat Ogre is subject to Stupidity unless a Clan Moulder Hero is within 6\" of it. Experience: Rat Ogres do not gain experience. Large Target: Rat Ogres are Large Targets as defined in the Shooting rules. It's Alive!: Moulder Rat Ogres are twisted creatures ever subject to the cruel curiosity of their masters. When hired each Rat Ogre must purchase a single Mutation from the list in the Mordheim Rulebook at the listed price (see Possessed Warband section). Hard to handle: Rat Ogres can only be bought individually, they never form a Henchmen Group even if you hire more than one.",
-     "large": true
+     "large": true,
+     "mut": "chaos",
+     "mutReq": true
     }
    ],
-   "rules": "<b>Choice:</b> Exactly 1 Packmaster, max. 2 Stormvermin, max. 2 Apprentices, max. 5 Clanrats; any number of Giant Rats, max. 3 Wolf Rats, max. 2 Rat Ogres.<br><b>Packmasters and Goading:</b> Clan Moulder Packmasters and Apprentices have access to a unique system known as \"Goading,\" allowing them to whip their beasts into a frenzy with special effects based on success. See the Goading section for details.<br><b>Mutations:</b> Certain models may purchase Mutations from the Possessed Warband list in the Mordheim Rulebook.<br><b>Animal Limitations:</b> Giant Rats, Wolf Rats, and Rat Ogres do not gain Experience unless otherwise stated.<br><b>Clan Moulder Only:</b> Equipment and certain skills marked as \"Clan Moulder only\" may not be used by any other warbands.<br><b>Goading:</b> With the right combination of knowledge, equipment and, unusually for Skaven, courage, the twisted creations of Clan Moulder can be driven to even greater heights than even their twisted biological alchemy can achieve. Goading shares some similarities with Spellcasting, but does not function in quite the same way. Goading attempts are made at the very beginning of the Moulder turn, before any movement takes place. The Packmaster and his Apprentices can each attempt to Goad any single model or henchman group of beasts — those being Giant Rats, Wolf Rats, or Rat Ogres — from their own Warband who are within 6\" of them when the turn begins. Note that in order to Goad a henchman group, at least half of its members must be within 6\". To do so, they must pass a difficulty check in the same manner as if they were attempting to cast a spell or prayer, i.e., they must roll equal to or greater than the Difficulty rating on 2D6 to succeed, the difference being that the level of difficulty is determined by what type of creature they are attempting to Goad: If the test is successful, roll a D6 and consult the table below — note that in the event the test is passed with a roll of double 6s, you may instead select which effect is applied rather than rolling. If the Difficulty check is failed however, the beast or group which was the target of the Goading attempt has become confused and must immediately take a Stupidity test as described in the Mordheim Rulebook — in the event that the test is failed with a roll of double 1s, the beast or group instead become enraged and turn on their erstwhile master, immediately move them into base contact with the character who attempted to Goad and resolve a single attack against him from each of however many beasts he was targeting — the beast or group returns to the Moulder player's control at the beginning of his next turn. • Giant Rat — Difficulty 6 • Wolf Rat — Difficulty 8 • Rat Ogre — Difficulty 10 Goading Results Chart: 1-2 \"Yelp\" — The beast has been struck in some tender parts of its nethers and lets out a strangled cry before rushing forward. The beast or group must run during the Movement phase, may do so at up to triple normal movement rather than double, and will do so even if there are enemy models within 8\" when they begin the move. 3-4 \"Growl\" — The pain of the lash angers the beast and it seeks a target on which to vent its rage. If an enemy is within Line of Sight of the beast or group, they must attempt to Charge it (if there are multiple enemies in LoS, the Moulder player may choose which is the target/s), and will do so at triple their normal movement rather than double. All the normal rules for charges apply, save that the beast/s are moving so rapidly they cannot be Intercepted. 5-6 \"Roar!\" — Whatever you did, it worked! The beast or group are considered subject to Frenzy and Hatred (of all models in the opposing warband) until the beginning of the next Moulder turn."
+   "rules": "<b>Choice:</b> Exactly 1 Packmaster, max. 2 Stormvermin, max. 2 Apprentices, max. 5 Clanrats; any number of Giant Rats, max. 3 Wolf Rats, max. 2 Rat Ogres.<br><b>Packmasters and Goading:</b> Clan Moulder Packmasters and Apprentices have access to a unique system known as \"Goading,\" allowing them to whip their beasts into a frenzy with special effects based on success. See the Goading section for details.<br><b>Mutations:</b> Certain models may purchase Mutations from the Possessed Warband list in the Mordheim Rulebook.<br><b>Animal Limitations:</b> Giant Rats, Wolf Rats, and Rat Ogres do not gain Experience unless otherwise stated.<br><b>Clan Moulder Only:</b> Equipment and certain skills marked as \"Clan Moulder only\" may not be used by any other warbands.<br><b>Goading:</b> With the right combination of knowledge, equipment and, unusually for Skaven, courage, the twisted creations of Clan Moulder can be driven to even greater heights than even their twisted biological alchemy can achieve. Goading shares some similarities with Spellcasting, but does not function in quite the same way. Goading attempts are made at the very beginning of the Moulder turn, before any movement takes place. The Packmaster and his Apprentices can each attempt to Goad any single model or henchman group of beasts — those being Giant Rats, Wolf Rats, or Rat Ogres — from their own Warband who are within 6\" of them when the turn begins. Note that in order to Goad a henchman group, at least half of its members must be within 6\". To do so, they must pass a difficulty check in the same manner as if they were attempting to cast a spell or prayer, i.e., they must roll equal to or greater than the Difficulty rating on 2D6 to succeed, the difference being that the level of difficulty is determined by what type of creature they are attempting to Goad: Giant Rat — Difficulty 6, Wolf Rat — Difficulty 8, Rat Ogre — Difficulty 10. If the test is successful, roll a D6 and consult the table below — note that in the event the test is passed with a roll of double 6s, you may instead select which effect is applied rather than rolling. If the Difficulty check is failed however, the beast or group which was the target of the Goading attempt has become confused and must immediately take a Stupidity test as described in the Mordheim Rulebook — in the event that the test is failed with a roll of double 1s, the beast or group instead become enraged and turn on their erstwhile master, immediately move them into base contact with the character who attempted to Goad and resolve a single attack against him from each of however many beasts he was targeting — the beast or group returns to the Moulder player's control at the beginning of his next turn. Goading Results Chart — 1-2 \"Yelp\" — The beast has been struck in some tender parts of its nethers and lets out a strangled cry before rushing forward. The beast or group must run during the Movement phase, may do so at up to triple normal movement rather than double, and will do so even if there are enemy models within 8\" when they begin the move. 3-4 \"Growl\" — The pain of the lash angers the beast and it seeks a target on which to vent its rage. If an enemy is within Line of Sight of the beast or group, they must attempt to Charge it (if there are multiple enemies in LoS, the Moulder player may choose which is the target/s), and will do so at triple their normal movement rather than double. All the normal rules for charges apply, save that the beast/s are moving so rapidly they cannot be Intercepted. 5-6 \"Roar!\" — Whatever you did, it worked! The beast or group are considered subject to Frenzy and Hatred (of all models in the opposing warband) until the beginning of the next Moulder turn."
   },
   "snotlings": {
    "name": "Snotling Warband",
@@ -11460,7 +11555,7 @@
       "A": 2,
       "Ld": 6
      },
-     "eq": "snSnotling",
+     "eq": null,
      "sp": "Base: The Wheelo uses a 40mm base. Weapons: The Crew of the Wheelo are armed with a Dagger and 1 Pebble. Movement: A Wheelo's movement is entirely dependent upon the efforts of the Snotling crew to give it enough speed to move. As such, a number of movement rules stand. Walking — When walking, a Wheelo has a move of 1D6 inches — roll each turn that he walks. Furthermore, a Wheelo may only ever move in a straight line forwards or backwards, but it may pivot up to 90 degrees on the spot before moving. This pivot move can only take place at the beginning of the turn before you roll to see how far the Wheelo moves. Also, if the Wheelo collides into any form of terrain other than open terrain for any reason, or when it comes into base-to-base contact with a buildings' wall, the machine immediately stops and moves no further this turn. (Note: this enables climbing to take place — though it's still random climbing so if you get halfway up the wall only, you fall as normal). If the 1D6\" move brings the Wheelo into another model, it deals Impact Hits to it (see below) — if the model was an enemy, it counts as a charge. Running/Charging — Instead of only moving 1D6\", a Wheelo may instead run or charge 2D6\". If this brings it into contact with an enemy, it counts as a charge — if the Wheelo's move falls short, the Wheelo's move is NOT halved, like normal failed charges. If the Wheelo moves into another model, it deals Impact Hits (see below). However, a running/charging Wheelo has one major drawback. They are prone to smashing off vital pieces of the engine, track or weapons attachments — some of which could cause considerable damage to the machine if removed. To represent this, every time a running/charging Wheelo moves over/through a different piece of terrain (Open terrain such as streets etc. has no penalties, but moving over difficult terrain such as rubble, barricades, and into houses etc. would incur the Damage rolls), the Wheelo takes an automatic Strength 5 hit. This hit and any subsequent injury rolls that may occur are worked out immediately when the Wheelo contacts the piece of terrain. If it survives, it may complete any remaining movement, but will take further damage if this movement takes it through a new piece of terrain. Impact Hits: Whenever a Wheelo moves into a model, that model automatically suffers 1D3 Strength 4 hits, which are worked out before any blows are struck, in the same way as a crossbow pistol. These represent the Impact Hits of the Wheelo as it comes to a sudden stop against an unsolid object. These are only dealt in the first round of combat, and only if the Wheelo \"charged\" this turn. Models that charge a Wheelo during his or her turn do NOT suffer Impact Hits. If a Wheelo rolls into a friendly model, that model still suffers Impact Hits as normal. An Impact Hit does not reflect the strength of the Wheelo crew, and thus the attack will remain S4, even if the crew gains a Strength Upgrade. Multiple Charges: If the Wheelo charged two models simultaneously, they each suffer 1D3-1 Impact Hits, to a minimum of 1 hit each (roll the dice once; both models receive that same number of hits). If a Wheelo charged 3 or more models, they each suffer 1 Impact Hit. Combat: The statline above represents the stats of the Wheelo's Crew members, who pull out built-in weapons and hide behind wooden armour. If the Wheelo rolls into an opponent, it counts as a charge, and the crew will fight in each hand-to-hand combat phase as normal. If the Wheelo is charged by an opponent, they will likewise fight, although without the Impact Hit bonus. If the Wheelo accidentally rolls into a friendly model, that model suffers Impact Hits (see above), but the crew will not attack the model. If the Wheelo rolls into a Fear-causing opponent, it still counts as a charge (and the model still suffers Impact Hits), but the crew must pass a Leadership Test, otherwise they will not hit on anything but 6s. Tough Machine: The Snotling Special Rules of \"Not So Tough Gits\", \"Small\", and \"Dodgy\" do not apply to Wheelos. Also, if the Wheelo is out of action, do not roll on the normal Injury Chart to see if it dies. Instead, roll 1D6 on the following chart: 1 - The Wheelo is permanently Destroyed, remove it from the roster. 2 - The Wheelo must miss the next 1D3 games as it is taken back to the warband's encampment and fixed/repaired. 3-6 - The Wheelo has survived the game relatively unscathed and can participate in the next battle as normal. Upgrades: Wheelos count as henchmen, but whenever they earn an advancement, they instead roll on the Hero's Advancement Table (in that regard, they're very much like Hired Swords). However, they may never learn \"That Lad's Got Talent\", and like normal henchmen, may not have any stat increased more than once. The Wheelo ignores the normal max stats for Snotlings, as the stat line reflects the power of the weapons on board and the toughness of the armour. If a Wheelo rolls \"Skill\" as an advance, they may learn Combat, Strength, and Speed Skills. These 'Skills' do not represent actual knowledge (as mechanized barrels don't learn much), but take into account any upgrade we can think of, be it a rocket motor ( Sprint or Leap ), blades and saws ( Strike to Injure and Web of Steel ), or even such things as a Parachute ( Acrobat ) or Wallo Gripping Tyres and Grapnels ( Scale Sheer Surfaces )! Special Skill Modifications: Weapons Training: As Wheelos do not carry weapons as such (any blades etc. on the Wheelo itself count as the instruments for the actual Impact Hits themselves). However, a Wheelo who gains 'Weapons Training' may have one of the following weapons fitted to its body. This will boost the Impact Hits in the following way: • Axe — Impact Hits deal −1 Armour save. • Club — Impact Hits deal Concussion . • Spear — If charged, the Wheelo still deals a single Impact Hit to the charger before attacks are made. • Morning Star — The first round of Impact Hits dealt each game are at S5 instead of S4. All Impact Hits after are at normal Strength. Sprint: Instead of rolling 2D6\" to run/charge, the Snotling player may choose to move the Wheelo 3D6\" instead. Mighty Blow: The crew gains +1 to wound in combat. Has no effect on Impact Hits."
     },
     {
@@ -11481,7 +11576,7 @@
       "A": 1,
       "Ld": 3
      },
-     "eq": "snSnotling",
+     "eq": "snRunt",
      "sp": "Weapons & Armour: Runts may use items from the Snotling equipment table, with a few restrictions (see \"Small Hands\" below for rules). Teeny Hands: Runts can use Missile Weapons as normal. However, Runt Henchmen can only use a single One-Handed Weapon at a time (ex. if a Snotling with a Pointed Stick buys a Club, he must 'holster' his Pointy Stick—he may not use them both to gain a second-hand attack!) Likewise, Runt henchmen are not allowed to take any types of armour. A Runt that rolls \"That Lad's Got Talent\" loses the \"Teeny Hands\" rule and may take weapons and armour as normal. Smallest of the Small: Due to their incredibly small size, opponents are at an additional −1 to hit them at range with missile weapon attacks (for a total of −2 to hit). They are hit as normal in combat. Also, when taken out of action, after a game, Runt henchmen die on an injury roll of 1-4 instead of 1-3. Experience: Runts can earn experience as normal. However, Each Enemy Hero or Henchmen Group that knocks a Runt out of action must, after the battle roll a D6, on a result of a 5+ the warrior who killed the Runt gains one experience point as per the normal rules for gaining experience. On a roll of 1-4, the warrior gains nothing. Swarm Size: Runts are brought in henchmen groups of 1+. There is no limit to how many Runts can be included in a single Henchman group."
     }
    ],
@@ -11615,7 +11710,7 @@
      "sp": "Prove that Talent!: If \"Lads Got Talent\" is rolled the individual Grunt can either become a mundane Hero or may choose to become a \"Grunt Untrained\" instead. Therefore, a Grunt who rolls two \"Lads got Talent\" may become a wizard."
     }
    ],
-   "rules": "<b>Choice:</b> Exactly 1 Magus, max. 2 Companions, max. 2 Mages, max. 5 Untrained; any number of Grunts.<br><b>Keep it secret, keep it safe!:</b> A Sorcerous Society warband may never have a Hired Sword or Dramatis Personae with the Wizard ability save for the High Elf Mage. Otherwise they may use any other Hired Sword as a Human Mercenary Warband.<br><b>The Vagaries of Magic:</b> Members of the Sorcerous Society are using powerful and sometimes little known spells. As a result they are susceptible to the chaotic lure of magic. If a Wizard in the Sorcerous Society Warband rolls a natural 2 (two 1's) when rolling for a spell than they must roll on the Magical Failure Table. Table used with permission from the Border Town Burning Suppliment. 2: Result Aaarrgh! The powers of Chaos take over the helpless wizard as he horribly mutates to a Spawn of Chaos. Remove the wizard from your roster.; 3: Result Gglbddlh: The wizard is now stupid. Roll a D6 after the battle — on a score of 2+ the effect ends.; 4: Result Magical Shutdown: The wizard cannot cast any spells for the duration of this battle.; 5-6: Result Uh-oh! The spell has been cast successfully — upon the wizard himself! Any additional decisions are made by the wizard's left player.; 7: Result Pooh, nothing at all! Except for the spell's failure there are no further consequences.; 8-9: Result Magical Explosion: The wizard is thrown D6\" in a random direction and then lands knocked down.; 10 — 11: Result Magical jam: The wizard cannot cast a spell in his next shooting phase. Missile weapons may be used as normal, of course.; 12: Result Wait, what's that? The uncontrollable powers of Chaos cause the wizard to mutate. After a moment of horror the transmutation ends. You may choose a free Mutation for the wizard chosen from the Possessed's Mutations chart (Mordheim Rulebook page 76)."
+   "rules": "<b>Choice:</b> Exactly 1 Magus, max. 2 Companions, max. 2 Mages, max. 5 Untrained; any number of Grunts.<br><b>Keep it secret, keep it safe!:</b> A Sorcerous Society warband may never have a Hired Sword or Dramatis Personae with the Wizard ability save for the High Elf Mage. Otherwise they may use any other Hired Sword as a Human Mercenary Warband.<br><b>The Vagaries of Magic:</b> Members of the Sorcerous Society are using powerful and sometimes little known spells. As a result they are susceptible to the chaotic lure of magic. If a Wizard in the Sorcerous Society Warband rolls a natural 2 (two 1's) when rolling for a spell than they must roll on the Magical Failure Table (2D6). 2 — Aaarrgh! The powers of Chaos take over the helpless wizard as he horribly mutates to a Spawn of Chaos. Remove the wizard from your roster.; 3 — Gglbddlh. The wizard is now stupid. Roll a D6 after the battle — on a score of 2+ the effect ends.; 4 — Magical Shutdown. The wizard cannot cast any spells for the duration of this battle.; 5-6 — Uh-oh! The spell has been cast successfully — upon the wizard himself! Any additional decisions are made by the wizard's left player.; 7 — Pooh, nothing at all! Except for the spell's failure there are no further consequences.; 8-9 — Magical Explosion. The wizard is thrown D6\" in a random direction and then lands knocked down.; 10-11 — Magical jam. The wizard cannot cast a spell in his next shooting phase. Missile weapons may be used as normal, of course.; 12 — Wait, what's that? The uncontrollable powers of Chaos cause the wizard to mutate. After a moment of horror the transmutation ends. You may choose a free Mutation for the wizard chosen from the Possessed's Mutations chart (Mordheim Rulebook page 76)."
   },
   "strigos": {
    "name": "Survivors of Strigos",
@@ -11649,9 +11744,10 @@
       "combat",
       "strength",
       "speed",
-      "stSkills"
+      "stVampireSkills"
      ],
-     "sp": "A Strigoi Vampire may not wield any weapons, as it relies upon brute strength, tooth and claw. They do not suffer from any penalties for fighting unarmed. Leader: Any models in the warband within 6\" of the Strigoi Vampire may use his Leadership instead of their own. Kindred Hatred: A Strigoi Vampire Hates vampires of other blood-lines. Cause Fear: Vampires are terrifying Undead creatures and therefore cause Fear. Immune to Psychology: Vampires are not affected by psychology (such as fear) and never leave combat. Immune to Poison: Vampires are not affected by any poison. No Pain: Vampires treat a Stunned result on the Injury chart as Knocked Down."
+     "sp": "A Strigoi Vampire may not wield any weapons, as it relies upon brute strength, tooth and claw. They do not suffer from any penalties for fighting unarmed. Leader: Any models in the warband within 6\" of the Strigoi Vampire may use his Leadership instead of their own. Kindred Hatred: A Strigoi Vampire Hates vampires of other blood-lines. Cause Fear: Vampires are terrifying Undead creatures and therefore cause Fear. Immune to Psychology: Vampires are not affected by psychology (such as fear) and never leave combat. Immune to Poison: Vampires are not affected by any poison. No Pain: Vampires treat a Stunned result on the Injury chart as Knocked Down.",
+     "noWbSkills": true
     },
     {
      "id": "seer",
@@ -11832,9 +11928,9 @@
      "sk": [
       "academic",
       "speed",
-      "vhSkills"
+      "vhPriestSkills"
      ],
-     "sp": "Prayers of Morr: May perform the Funerary Rites, using the rules for Magic. As priests of Morr seldom engage in martial activities, they may only be armed with a Dagger and a Scythe as weapons. Priests of Morr may never wear Armour. Loner: Few people care to spend any length of time in the company of a priest of Morr — even when it is their duty to do so. As such, a priest of Morr is used to being alone and probably prefers it that way. Priests of Morr do not suffer from the All Alone rules. Funerary Rites: Priests of Morr are not wizards, however they do have numerous Funerary Rites which they may perform. As such, priests of Morr may randomly choose a Funerary Rite listed on the following page.",
+     "sp": "Prayers of Morr: May perform the Funerary Rites, using the rules for Magic. As priests of Morr seldom engage in martial activities, they may only be armed with a Dagger and a Scythe as weapons. Priests of Morr may never wear Armour. Loner: Few people care to spend any length of time in the company of a priest of Morr — even when it is their duty to do so. As such, a priest of Morr is used to being alone and probably prefers it that way. Priests of Morr do not suffer from the All Alone rules. Funerary Rites: Priests of Morr are not wizards, however they do have numerous Funerary Rites which they may perform. As such, priests of Morr may randomly choose a Funerary Rite from the Funerary Rites of the Vampire Hunters.",
      "noArmour": true
     },
     {
@@ -12090,14 +12186,15 @@
    "skills": "hfSkills"
   },
   "mastersofhorror": {
-   "skills": "mhSkills"
+   "skills": "mhLunatic"
   },
   "necrarchs": {
    "skills": "ncSkills",
    "magic": "necrarchMagic"
   },
   "nippon": {
-   "skills": "npSkills"
+   "skills": "npSkills",
+   "magic": "elementalMagic"
   },
   "ogrehunters": {
    "skills": "ohSkills"
@@ -12127,8 +12224,7 @@
    "magic": "strigosMagic"
   },
   "vampirehunters": {
-   "skills": "vhSkills",
-   "magic": "funeraryRites"
+   "magic": "funeraryRitesSylvania"
   }
  },
  "WBRACE": {
@@ -12255,6 +12351,9 @@
    "align": "evil",
    "tags": [
     "carnival"
+   ],
+   "only": [
+    "chaosfury"
    ]
   },
   "dwarftreasure": {
@@ -12285,6 +12384,9 @@
    "align": "evil",
    "tags": [
     "beastmen"
+   ],
+   "only": [
+    "chaosfury"
    ]
   },
   "maraudersofchaos": {
@@ -12373,10 +12475,12 @@
    ]
   },
   "hornedhunters": {
-   "align": "evil",
+   "align": "good",
    "tags": [
-    "beastmen"
-   ]
+    "merc",
+    "hornedhunters"
+   ],
+   "human": true
   },
   "outriders": {
    "align": "good",
@@ -12416,6 +12520,12 @@
    "align": "good",
    "tags": [
     "merc"
+   ],
+   "except": [
+    "bountyhunter",
+    "wolfpriest",
+    "norseshaman",
+    "darkelfassassin"
    ]
   },
   "pirates": {
@@ -12428,6 +12538,9 @@
    "align": "neutral",
    "except": [
     "elfranger"
+   ],
+   "tags": [
+    "merc"
    ]
   },
   "skavenpest": {
@@ -12458,7 +12571,11 @@
    "tags": [
     "goodElves"
    ],
-   "noChaosHS": true
+   "noChaosHS": true,
+   "except": [
+    "imperialassassin",
+    "darkelfassassin"
+   ]
   },
   "sonsofhashut": {
    "align": "evil",
@@ -12468,7 +12585,21 @@
     "pitfighter",
     "warlock",
     "imperialassassin",
-    "hobgoblinscout"
+    "hobgoblinscout",
+    "nomadscout",
+    "pathfinder",
+    "beggar",
+    "blackorcoverseer",
+    "goblinlanternbearer",
+    "chaosfury",
+    "chaoscentaur",
+    "cursedhillman",
+    "emissary",
+    "ogreslavemaster",
+    "ungortrapper",
+    "slaver",
+    "norseshaman",
+    "witch"
    ],
    "noElfHS": true
   },
@@ -12480,7 +12611,21 @@
     "pitfighter",
     "warlock",
     "imperialassassin",
-    "hobgoblinscout"
+    "hobgoblinscout",
+    "nomadscout",
+    "pathfinder",
+    "beggar",
+    "blackorcoverseer",
+    "goblinlanternbearer",
+    "chaosfury",
+    "chaoscentaur",
+    "cursedhillman",
+    "emissary",
+    "ogreslavemaster",
+    "ungortrapper",
+    "slaver",
+    "norseshaman",
+    "witch"
    ],
    "noElfHS": true
   },
@@ -12501,7 +12646,9 @@
   },
   "cppleasures": {
    "align": "evil",
-   "none": true
+   "tags": [
+    "possessed"
+   ]
   },
   "cavalcade": {
    "align": "evil",
@@ -12513,7 +12660,7 @@
     "ogre",
     "trollslayer",
     "tileanmarksman",
-    "beasthunter"
+    "biggamehunter"
    ]
   },
   "maneaters": {
@@ -12523,7 +12670,8 @@
     "halflingthief",
     "ogre",
     "chaoscentaur",
-    "hobgoblinscout"
+    "hobgoblinscout",
+    "halflingknight"
    ]
   },
   "caravans": {
@@ -12561,7 +12709,8 @@
     "merc",
     "wh",
     "sos"
-   ]
+   ],
+   "human": true
   },
   "druchii": {
    "align": "evil",
@@ -12585,14 +12734,17 @@
    "except": [
     "bountyhunter",
     "roadwarden",
-    "priestofmorr"
-   ]
+    "priestofmorr",
+    "warriorpriest"
+   ],
+   "human": true
   },
   "halflings": {
    "align": "good",
    "tags": [
     "merc"
-   ]
+   ],
+   "human": true
   },
   "mastersofhorror": {
    "align": "evil",
@@ -12604,7 +12756,8 @@
    "align": "good",
    "tags": [
     "merc"
-   ]
+   ],
+   "human": true
   },
   "necrarchs": {
    "align": "evil",
@@ -12616,7 +12769,8 @@
    "align": "good",
    "tags": [
     "merc"
-   ]
+   ],
+   "human": true
   },
   "ogrehunters": {
    "align": "neutral",
@@ -12629,19 +12783,22 @@
    "align": "good",
    "tags": [
     "merc"
-   ]
+   ],
+   "human": true
   },
   "stirwood": {
    "align": "good",
    "tags": [
     "merc"
-   ]
+   ],
+   "human": true
   },
   "protectorate": {
    "align": "good",
    "tags": [
     "wh"
-   ]
+   ],
+   "human": true
   },
   "moulder": {
    "align": "evil",
@@ -12663,7 +12820,8 @@
     "witch",
     "darkmage",
     "fallensister"
-   ]
+   ],
+   "human": true
   },
   "strigos": {
    "align": "evil",
@@ -12675,7 +12833,8 @@
    "align": "good",
    "tags": [
     "merc"
-   ]
+   ],
+   "human": true
   }
  },
  "LISTS": {
@@ -13643,6 +13802,33 @@
     [
      "Schwert",
      10
+    ],
+    [
+     "Ithilmar-Knüppel",
+     6,
+     {
+      "heroes": true,
+      "start": true,
+      "later": "Ithilmar-Waffe"
+     }
+    ],
+    [
+     "Ithilmar-Axt",
+     10,
+     {
+      "heroes": true,
+      "start": true,
+      "later": "Ithilmar-Waffe"
+     }
+    ],
+    [
+     "Ithilmar-Schwert",
+     20,
+     {
+      "heroes": true,
+      "start": true,
+      "later": "Ithilmar-Waffe"
+     }
     ]
    ],
    "Fernkampf": [
@@ -13668,6 +13854,7 @@
      "Ithilmar-Rüstung",
      60,
      {
+      "heroes": true,
       "start": true
      }
     ]
@@ -14855,7 +15042,7 @@
    "Rüstung": [
     [
      "Leichte Rüstung",
-     50
+     20
     ],
     [
      "Schild",
@@ -19942,6 +20129,10 @@
     [
      "Helm",
      10
+    ],
+    [
+     "Kathay-Seidenpanzer",
+     15
     ]
    ],
    "Besonderes": [
@@ -20000,6 +20191,10 @@
     [
      "Helm",
      10
+    ],
+    [
+     "Kathay-Seidenpanzer",
+     15
     ]
    ]
   },
@@ -21769,7 +21964,10 @@
     ],
     [
      "Pistole",
-     25
+     25,
+     {
+      "brace": 40
+     }
     ],
     [
      "Wurfmesser",
@@ -21839,6 +22037,13 @@
   },
   "hfElder": {
    "Nahkampf": [
+    [
+     "Dolch (1. gratis)",
+     2,
+     {
+      "freeOnly": true
+     }
+    ],
     [
      "Zweihandwaffe",
      15
@@ -21936,6 +22141,13 @@
   "hfYouth": {
    "Nahkampf": [
     [
+     "Dolch (1. gratis)",
+     2,
+     {
+      "freeOnly": true
+     }
+    ],
+    [
      "Zweihandwaffe",
      15
     ],
@@ -21966,6 +22178,15 @@
    ]
   },
   "hfScout": {
+   "Nahkampf": [
+    [
+     "Dolch (1. gratis)",
+     2,
+     {
+      "freeOnly": true
+     }
+    ]
+   ],
    "Fernkampf": [
     [
      "Kurzbogen",
@@ -21995,6 +22216,13 @@
   },
   "hfWarrior": {
    "Nahkampf": [
+    [
+     "Dolch (1. gratis)",
+     2,
+     {
+      "freeOnly": true
+     }
+    ],
     [
      "Zweihandwaffe",
      15
@@ -22714,6 +22942,18 @@
     ]
    ]
   },
+  "npVimTo": {
+   "Nahkampf": [
+    [
+     "Dolch (1. gratis)",
+     2
+    ],
+    [
+     "Knüppel",
+     3
+    ]
+   ]
+  },
   "ohOgre": {
    "Nahkampf": [
     [
@@ -22928,7 +23168,7 @@
     ]
    ]
   },
-  "omFootman": {
+  "omKnight": {
    "Nahkampf": [
     [
      "Dolch (1. gratis)",
@@ -22944,6 +23184,14 @@
     ],
     [
      "Schwert",
+     10
+    ],
+    [
+     "Speer",
+     10
+    ],
+    [
+     "Hellebarde",
      10
     ],
     [
@@ -22957,6 +23205,13 @@
     [
      "Morgenstern",
      15
+    ],
+    [
+     "Lanze",
+     20,
+     {
+      "start": true
+     }
     ]
    ],
    "Rüstung": [
@@ -22971,70 +23226,33 @@
     [
      "Leichte Rüstung",
      20
-    ]
-   ]
-  },
-  "omArcher": {
-   "Nahkampf": [
-    [
-     "Dolch (1. gratis)",
-     2
     ],
     [
-     "Streitkolben",
-     3
-    ],
-    [
-     "Axt",
-     5
-    ],
-    [
-     "Schwert",
-     10
+     "Schwere Rüstung",
+     50
     ]
    ],
-   "Fernkampf": [
+   "Besonderes": [
     [
-     "Bogen",
-     10
+     "Rossharnisch (Barding)",
+     20,
+     {
+      "start": true
+     }
     ],
     [
-     "Langbogen",
-     15
-    ]
-   ],
-   "Rüstung": [
-    [
-     "Schild",
-     5
+     "Riding/Draft Horse",
+     20,
+     {
+      "start": true
+     }
     ],
     [
-     "Helm",
-     10
-    ],
-    [
-     "Leichte Rüstung",
-     20
-    ]
-   ]
-  },
-  "omDame": {
-   "Nahkampf": [
-    [
-     "Dolch (1. gratis)",
-     2
-    ],
-    [
-     "Streitkolben",
-     3
-    ],
-    [
-     "Schwert",
-     10
-    ],
-    [
-     "Morgenstern",
-     15
+     "Warhorse",
+     40,
+     {
+      "start": true
+     }
     ]
    ]
   },
@@ -23095,10 +23313,14 @@
     [
      "Leichte Rüstung",
      20
+    ],
+    [
+     "Schwere Rüstung",
+     50
     ]
    ]
   },
-  "omFootmanRedeemedKn": {
+  "omArcher": {
    "Nahkampf": [
     [
      "Dolch (1. gratis)",
@@ -23115,27 +23337,25 @@
     [
      "Schwert",
      10
+    ]
+   ],
+   "Fernkampf": [
+    [
+     "Bogen",
+     10
     ],
     [
-     "Zweihandwaffe",
+     "Langbogen",
      15
-    ],
-    [
-     "Flegel",
-     15
-    ],
-    [
-     "Morgenstern",
-     15
-    ],
-    [
-     "Lanze",
-     20
     ]
    ],
    "Rüstung": [
     [
      "Schild",
+     5
+    ],
+    [
+     "Buckler",
      5
     ],
     [
@@ -23145,20 +23365,6 @@
     [
      "Leichte Rüstung",
      20
-    ],
-    [
-     "Schwere Rüstung",
-     50
-    ]
-   ],
-   "Besonderes": [
-    [
-     "Rossharnisch (Barding)",
-     30
-    ],
-    [
-     "Warhorse",
-     80
     ]
    ]
   },
@@ -23201,6 +23407,10 @@
      5
     ],
     [
+     "Buckler",
+     5
+    ],
+    [
      "Helm",
      10
     ],
@@ -23216,7 +23426,7 @@
     ]
    ]
   },
-  "omParagon": {
+  "omDame": {
    "Nahkampf": [
     [
      "Dolch (1. gratis)",
@@ -23235,40 +23445,14 @@
      10
     ],
     [
-     "Zweihandwaffe",
-     15
-    ],
-    [
-     "Flegel",
-     15
-    ],
-    [
      "Morgenstern",
      15
     ]
    ],
-   "Rüstung": [
-    [
-     "Schild",
-     5
-    ],
-    [
-     "Helm",
-     10
-    ],
-    [
-     "Leichte Rüstung",
-     20
-    ],
-    [
-     "Schwere Rüstung",
-     50
-    ]
-   ],
    "Besonderes": [
     [
-     "Rossharnisch (Barding)",
-     30
+     "Riding/Draft Horse",
+     40
     ],
     [
      "Warhorse",
@@ -23318,7 +23502,10 @@
     ],
     [
      "Langbogen",
-     15
+     15,
+     {
+      "heroes": true
+     }
     ]
    ],
    "Rüstung": [
@@ -23338,11 +23525,17 @@
    "Besonderes": [
     [
      "Forest Cloak",
-     45
+     45,
+     {
+      "heroes": true
+     }
     ],
     [
      "Jagdpfeile",
-     30
+     30,
+     {
+      "heroes": true
+     }
     ]
    ]
   },
@@ -23865,6 +24058,60 @@
     [
      "Helm",
      10
+    ]
+   ]
+  },
+  "snRunt": {
+   "Nahkampf": [
+    [
+     "Dolch (1. gratis)",
+     2
+    ],
+    [
+     "Pointy Stick",
+     2
+    ],
+    [
+     "Knüppel",
+     3
+    ],
+    [
+     "Axt",
+     5
+    ],
+    [
+     "Schwert",
+     10
+    ],
+    [
+     "Zweihandwaffe",
+     15
+    ]
+   ],
+   "Fernkampf": [
+    [
+     "Small Pebble",
+     0
+    ],
+    [
+     "Slingshot",
+     2
+    ]
+   ],
+   "Rüstung": [
+    [
+     "Schild",
+     5,
+     {
+      "heroes": true
+     }
+    ],
+    [
+     "Helm",
+     10,
+     {
+      "heroes": true
+     }
     ]
    ]
   },
@@ -24948,11 +25195,11 @@
     ],
     [
      "Torturer",
-     "Any model wounded (and not saved) in close combat by this Hero loses 1 point of Strength permanently for the rest of the battle."
+     "Any model wounded (and not saved) in close combat by this Hero loses 1 point of Strength permanently for the rest of the battle. The effect is cumulative and can reduce the target's Strength to a minimum of 1. The Undead are immune to it."
     ],
     [
      "Duelist",
-     "At the end of each close combat phase, the Duelist may force a non-large opponent he fights one-on-one to pass a Strength test or be pushed 2\" in a direction of the Duelist’s choice."
+     "At the end of each close combat phase, the Duelist may force a non-large opponent he fights one-on-one to pass a Strength test or be pushed 2\" in a direction of the Duelist’s choice. If this brings the target into contact with another model, both suffer an automatic Strength 2 hit. If it pushes the opponent off a high place, he falls and takes damage as normal; the Duelist stays on the elevated area."
     ]
    ]
   },
@@ -25008,7 +25255,7 @@
     ],
     [
      "Connected",
-     "Instead of searching for rare items, the Merchant may visit the black market for special items (Dispel Scroll, Lesser Artefact, Magical Artefact, Magical Scroll); such items can never be sold back."
+     "Instead of searching for rare items, the Merchant may visit the black market for the following items, applying the normal rules for rare items: Dispel Scroll — 50 + 4D6 gc, Rare 12; Lesser Artefact — 200 + D6x15 gc, Rare 16 (roll on the Lesser Artefacts table); Magical Artefact — 350 + D6x25 gc, Rare 18 (roll on the Magical Artefact table); Magical Scroll — 100 gc, Rare 14 (roll on the Magical Scroll Artefact table); such items can never be sold back."
     ]
    ]
   },
@@ -25030,7 +25277,7 @@
     ],
     [
      "Netter",
-     "'Chuck and charge': Declare a net charge and throw a net at the target. If it hits and the target fails to escape, the target counts as knocked down and the Goblin completes the charge; otherwise it is a failed charge (stop 1\" away)."
+     "'Chuck and charge': Declare a net charge and throw a net at the target. If it hits and the target fails to escape, the target counts as knocked down and the Goblin completes the charge; otherwise it is a failed charge (stop 1\" away). A warrior caught in a net is automatically hit in combat (still roll to wound, as with a knocked down enemy). In his next recovery phase, unless he is stunned or out of action, he cuts himself out of the net but can do nothing else and goes last in combat."
     ]
    ]
   },
@@ -25228,7 +25475,7 @@
   },
   "mhSkills": {
    "name": "Masters of Horror Special Skills",
-   "note": "The following skill list may be used by the Mad Scientist instead of the standard skill lists. Lunatic is available to all Heroes.",
+   "note": "The following skill list may be used by the Mad Scientist instead of the standard skill lists.",
    "skills": [
     [
      "Surgeon",
@@ -25236,12 +25483,22 @@
     ],
     [
      "Alchemist",
-     "The Mad Scientist fancies himself an alchemist and brews all sorts of concoctions and potions to guzzle down prior to battle. Roll a D6 at game-start and consult the following table"
+     "The Mad Scientist fancies himself an alchemist and brews all sorts of concoctions and potions to guzzle down prior to battle. Roll a D6 at game-start and consult the following table: 1 Potion of Resilience — +1 Toughness for the duration of the game. 2 Brew of Strength — +1 Strength for the duration of the game. 3-4 Quicksilver — +1 Movement for the duration of the game. 5 Backley's Brew — −1 Strength and −1 Initiative until a Toughness test is passed. 6 Aberrantius Vigortia — +1 Strength and +1 Toughness, but highly addictive: roll a D6 after the battle; on a 5+ the Scientist becomes addicted and will not engage in any other activity during a game until he has had his Aberrantius Vigortia potion. He will stand and brew potions until a 6 is rolled."
     ],
     [
      "Apt Revitalist",
      "The Mad Scientist has gone above and beyond the understanding of most men, and has gained the ability to recreate life from death. Simply animating meat-puppets who parody life has bored him; he has moved on to reanimating dead cells. Any zombies within the warband now gain exp as normal human henchmen."
     ],
+    [
+     "Lunatic",
+     "Giving in to ones insanity is quite rewarding. The model causes Fear and may reroll any Leadership Test."
+    ]
+   ]
+  },
+  "mhLunatic": {
+   "name": "Masters of Horror Special Skills (all Heroes)",
+   "note": "Lunatic is available to all Heroes.",
+   "skills": [
     [
      "Lunatic",
      "Giving in to ones insanity is quite rewarding. The model causes Fear and may reroll any Leadership Test."
@@ -25297,9 +25554,64 @@
    ]
   },
   "ohSkills": {
-   "name": "Ogre Hunting Party Special Skills",
-   "note": "Crude Belch: Ogres and Gnoblars eat almost anything. Consequences are to be expected from those inconsiderate enough to consume a rich meal before battle. A Hero with this 'condition' may unleash his noxious fumes on all enemies engaged in close combat. Those that do not pass a Ld test suffer a −1 'to hit' modifier for the turn. The Hero must wait until a new enemy engages him in combat before he relieves himself again. Scent Hound: The Ogre or Gnoblar has the keen nose of an expert tracker. The hero spots Hidden enemies from two times as far away as other warriors (ie, twice his Initiative value in inches). Sabre Trainer: Whenever a Sabretusk cub rolls a 1 for Untamed, if it started the turn within 6\" of this hero, you may move the cub 3D6\" towards any model within 12\" of it that it can see (instead of towards the nearest model). Maneater (Ogres only): Ogre Hunters shun the companies of others, but they do travel far and wide, observing other the customs and skills of other cultures from afar . This Ogre may immediately learn one skill from the Shooting or Academic skill lists. This skill may be taken only once. Ogres only. Bull Charge (Ogres only): Ogres learn to use their vast bulk in a charge, trampling the enemy to the ground. When charging, an Ogre with this skill may attempt a single attack with a +1 'to hit' modifier rather than making his normal attacks. If successful the enemy model is automatically knocked down. Ogres only. Bellowing Roar (Leader only): An Ogre leader expects challenges to his authority. One of the best ways to suppress a mutineer in the ranks is to give his ear drums a good pounding. This skill may only be taken by the warband leader, allowing him to reroll the first failed Rout test. Ogres only. Set Traps (Gnoblars only): Trappers are experts at dropping snares. A Trapper may set a trap if he spends a turn doing nothing else (he may not set traps if he's just recovered from being Knocked Down). Place a marker in base contact with the Trapper. When another model, friend or foe, moves within 2\" of the marker he risks setting off the trap: roll a D6. On a score of 3+ he has triggered the trap and suffers a S4 hit (note that the Trapper won't trigger his own traps). If the trap did not wound the model, the injured model has multiple wounds, or it didn't trigger, the 'victim' may finish his move- However, if the model was knocked Down or Stunned, place him 2\" from the marker. Regardless whether the trap was triggered or not, the marker is removed. Gnoblar only. Infiltration (Gnoblars only): A Gnoblar with this skill is always placed on the battlefield after the opposing warband and can be placed anywhere on the table as long as it is out of sight of the opposing warband and more than 12\" away from any enemy model. If both players have models which infiltrate, roll a D6 for each, and the lowest roll sets up first. Gnoblar only. Netter (Gnoblars only): Each game, the hero starts with 3 Nets. These may not be sold, traded, or given to another warrior- if not used during the game, they assumed to be stashed away or fallen apart. The next game, the hero will start with 3 nets, without penalty or cost. Gnoblar only.",
-   "skills": []
+   "name": "Gnoblar Special Skills",
+   "note": "The special skills of the Ogre Hunting Party that Gnoblars may choose.",
+   "skills": [
+    [
+     "Crude Belch",
+     "Ogres and Gnoblars eat almost anything. Consequences are to be expected from those inconsiderate enough to consume a rich meal before battle. A Hero with this 'condition' may unleash his noxious fumes on all enemies engaged in close combat. Those that do not pass a Ld test suffer a −1 'to hit' modifier for the turn. The Hero must wait until a new enemy engages him in combat before he relieves himself again."
+    ],
+    [
+     "Scent Hound",
+     "The Ogre or Gnoblar has the keen nose of an expert tracker. The hero spots Hidden enemies from two times as far away as other warriors (ie, twice his Initiative value in inches)."
+    ],
+    [
+     "Sabre Trainer",
+     "Whenever a Sabretusk cub rolls a 1 for Untamed, if it started the turn within 6\" of this hero, you may move the cub 3D6\" towards any model within 12\" of it that it can see (instead of towards the nearest model)."
+    ],
+    [
+     "Set Traps",
+     "Trappers are experts at dropping snares. A Trapper may set a trap if he spends a turn doing nothing else (he may not set traps if he's just recovered from being Knocked Down). Place a marker in base contact with the Trapper. When another model, friend or foe, moves within 2\" of the marker he risks setting off the trap: roll a D6. On a score of 3+ he has triggered the trap and suffers a S4 hit (note that the Trapper won't trigger his own traps). If the trap did not wound the model, the injured model has multiple wounds, or it didn't trigger, the 'victim' may finish his move. However, if the model was Knocked Down or Stunned, place him 2\" from the marker. Regardless whether the trap was triggered or not, the marker is removed."
+    ],
+    [
+     "Infiltration",
+     "A Gnoblar with this skill is always placed on the battlefield after the opposing warband and can be placed anywhere on the table as long as it is out of sight of the opposing warband and more than 12\" away from any enemy model. If both players have models which infiltrate, roll a D6 for each, and the lowest roll sets up first."
+    ],
+    [
+     "Netter",
+     "Each game, the hero starts with 3 Nets. These may not be sold, traded, or given to another warrior- if not used during the game, they assumed to be stashed away or fallen apart. The next game, the hero will start with 3 nets, without penalty or cost."
+    ]
+   ]
+  },
+  "ohOgreSkills": {
+   "name": "Ogre Special Skills",
+   "note": "The special skills of the Ogre Hunting Party that Ogres may choose.",
+   "skills": [
+    [
+     "Crude Belch",
+     "Ogres and Gnoblars eat almost anything. Consequences are to be expected from those inconsiderate enough to consume a rich meal before battle. A Hero with this 'condition' may unleash his noxious fumes on all enemies engaged in close combat. Those that do not pass a Ld test suffer a −1 'to hit' modifier for the turn. The Hero must wait until a new enemy engages him in combat before he relieves himself again."
+    ],
+    [
+     "Scent Hound",
+     "The Ogre or Gnoblar has the keen nose of an expert tracker. The hero spots Hidden enemies from two times as far away as other warriors (ie, twice his Initiative value in inches)."
+    ],
+    [
+     "Sabre Trainer",
+     "Whenever a Sabretusk cub rolls a 1 for Untamed, if it started the turn within 6\" of this hero, you may move the cub 3D6\" towards any model within 12\" of it that it can see (instead of towards the nearest model)."
+    ],
+    [
+     "Maneater",
+     "Ogre Hunters shun the companies of others, but they do travel far and wide, observing other the customs and skills of other cultures from afar. This Ogre may immediately learn one skill from the Shooting or Academic skill lists. This skill may be taken only once."
+    ],
+    [
+     "Bull Charge",
+     "Ogres learn to use their vast bulk in a charge, trampling the enemy to the ground. When charging, an Ogre with this skill may attempt a single attack with a +1 'to hit' modifier rather than making his normal attacks. If successful the enemy model is automatically knocked down."
+    ],
+    [
+     "Bellowing Roar",
+     "(Leader only) An Ogre leader expects challenges to his authority. One of the best ways to suppress a mutineer in the ranks is to give his ear drums a good pounding. This skill may only be taken by the warband leader, allowing him to reroll the first failed Rout test."
+    ]
+   ]
   },
   "psSkills": {
    "name": "Protectorate of Sigmar Special Skills",
@@ -25384,23 +25696,80 @@
    ]
   },
   "stSkills": {
-   "name": "Survivors of Strigos Special Skills",
-   "note": "Heroes with access to Special Skills may choose from the following lists:",
+   "name": "Strigany Special Skills",
+   "note": "The following skill list may be used by Strigany Heroes instead of the standard lists. Strigoi Vampires may not use this list.",
    "skills": [
     [
-     "Strigoi Vampire Only",
-     "The following skill list may be used by the Strigoi Vampire instead of the standard lists. Iron Sinews: After death the Vampire's muscles grow far greater than they ever could have in his mortal life. The Strigoi becomes a beast of pure muscular power. Add +1S to the Vampire's profile. Great Thirster: Such is the appetite of this beast that he must feed almost constantly. Once the taste of blood has touched his lips, there is little that can stop the Vampire from drinking again. Once the Vampire takes a model Out of Action, treat him as Frenzied. This effect remains until he is Knocked Down, Stunned, or taken Out of Action. Curse of the Revenant: So strong is the desire for some to continue living that they defy death. Once a Vampire has taken the Great Thirster special skill, he may choose the Curse of the Revenant. This skill allows the Vampire to regenerate lost wounds on a D6 roll of 5+. Only one wound may be recovered in this fashion per turn. Dark Arts: The Strigoi has retained some of its former magical aptitude. He may choose Arcane Lore as an advance, and immediately roll for a spell on the Dark Arts table below. Subsequent spells may be chosen instead of skills."
+     "Light Fingers",
+     "Gypsies are apt to find things that others have lost. Should a Hero with this skill take an enemy model Out of Action, they will find an extra piece of Wyrdstone. Only one piece of treasure may be found in this manner per game."
     ],
     [
-     "Strigany Heroes Only",
-     "The following skill list may be used by Strigany Heroes instead of the standard lists. Strigoi Vampires may not use this list. Light Fingers: Gypsies are apt to find things that others have lost. Should a Hero with this skill take an enemy model Out of Action, they will find an extra piece of Wyrdstone. Only one piece of treasure may be found in this manner per game. Practiced Arm: Such is the skill with which the Gypsy can launch throwing knives that he can throw two of them per turn. These missiles must be at the same target and gain +1 to their injury rolls to represent the skill with which they were aimed."
+     "Practiced Arm",
+     "Such is the skill with which the Gypsy can launch throwing knives that he can throw two of them per turn. These missiles must be at the same target and gain +1 to their injury rolls to represent the skill with which they were aimed."
+    ]
+   ]
+  },
+  "stVampireSkills": {
+   "name": "Strigoi Vampire Special Skills",
+   "note": "The following skill list may be used by the Strigoi Vampire instead of the standard lists.",
+   "skills": [
+    [
+     "Iron Sinews",
+     "After death the Vampire's muscles grow far greater than they ever could have in his mortal life. The Strigoi becomes a beast of pure muscular power. Add +1S to the Vampire's profile."
+    ],
+    [
+     "Great Thirster",
+     "Such is the appetite of this beast that he must feed almost constantly. Once the taste of blood has touched his lips, there is little that can stop the Vampire from drinking again. Once the Vampire takes a model Out of Action, treat him as Frenzied. This effect remains until he is Knocked Down, Stunned, or taken Out of Action."
+    ],
+    [
+     "Curse of the Revenant",
+     "So strong is the desire for some to continue living that they defy death. Once a Vampire has taken the Great Thirster special skill, he may choose the Curse of the Revenant. This skill allows the Vampire to regenerate lost wounds on a D6 roll of 5+. Only one wound may be recovered in this fashion per turn."
+    ],
+    [
+     "Dark Arts",
+     "The Strigoi has retained some of its former magical aptitude. He may choose Arcane Lore as an advance, and immediately roll for a spell on the Dark Arts table. Subsequent spells may be chosen instead of skills."
     ]
    ]
   },
   "vhSkills": {
    "name": "Vampire Hunters of Sylvania Special Skills",
-   "note": "Vampire Hunters and Slayers may use the following skill list instead of the standard skill lists. The Priest of Morr may choose Blessing of Morr and Thirst for Vengeance as well as his normal skills. Iron Will: Such is the work of Slayers that there is little room for hesitation. When the opportunity arises, one must be able to strike! As such, the warrior is hardened and immune to Fear. Righteous Aura: Carrying many talismans from various gods, the warrior heads into battle assured of victory. Possessed or Undead opponents lose their first attack against the warrior in the first round of hand-to-hand combat (down to a minimum of 1). Thirst for Vengeance: The warrior Hates all undead. In his quest for revenge, he gains +1 attack in a turn where he has charged. Blessing of Morr: The warrior has the Death god's blessing in his work. Add +1 to all injury rolls against the undead. Touch of Darkness: Long has the Slayer been dealing in death. Perhaps too long. Due to his heightened intuition, he ignores darkness penalties.",
-   "skills": []
+   "note": "Vampire Hunters and Slayers may use the following skill list instead of the standard skill lists.",
+   "skills": [
+    [
+     "Iron Will",
+     "Such is the work of Slayers that there is little room for hesitation. When the opportunity arises, one must be able to strike! As such, the warrior is hardened and immune to Fear."
+    ],
+    [
+     "Righteous Aura",
+     "Carrying many talismans from various gods, the warrior heads into battle assured of victory. Possessed or Undead opponents lose their first attack against the warrior in the first round of hand-to-hand combat (down to a minimum of 1)."
+    ],
+    [
+     "Thirst for Vengeance",
+     "The warrior Hates all undead. In his quest for revenge, he gains +1 attack in a turn where he has charged."
+    ],
+    [
+     "Blessing of Morr",
+     "The warrior has the Death god's blessing in his work. Add +1 to all injury rolls against the undead."
+    ],
+    [
+     "Touch of Darkness",
+     "Long has the Slayer been dealing in death. Perhaps too long. Due to his heightened intuition, he ignores darkness penalties."
+    ]
+   ]
+  },
+  "vhPriestSkills": {
+   "name": "Priest of Morr Special Skills",
+   "note": "The Priest of Morr may choose Blessing of Morr and Thirst for Vengeance as well as his normal skills.",
+   "skills": [
+    [
+     "Thirst for Vengeance",
+     "The warrior Hates all undead. In his quest for revenge, he gains +1 attack in a turn where he has charged."
+    ],
+    [
+     "Blessing of Morr",
+     "The warrior has the Death god's blessing in his work. Add +1 to all injury rolls against the undead."
+    ]
+   ]
   }
  }
 }

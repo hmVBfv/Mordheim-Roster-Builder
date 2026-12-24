@@ -699,7 +699,8 @@
     "type": "onlyWb",
     "wbs": [
      "skaven",
-     "skavenpest"
+     "skavenpest",
+     "moulder"
     ]
    },
    "faq": "Rat Ogre Large Target redefined = shooting rules (Ultimate FAQ, ERRATA p.95)."
@@ -1631,7 +1632,6 @@
     "type": "onlyWb",
     "wbs": [
      "beastmen",
-     "hornedhunters",
      "maraudersofchaos",
      "maneaters",
      "norse"
@@ -1701,7 +1701,10 @@
     "wbs": [
      "undead",
      "restless",
-     "tombguardians"
+     "tombguardians",
+     "mastersofhorror",
+     "necrarchs",
+     "strigos"
     ]
    }
   },
@@ -1987,8 +1990,11 @@
      "restless",
      "tombguardians",
      "beastmen",
-     "hornedhunters",
-     "possessed"
+     "possessed",
+     "cppleasures",
+     "mastersofhorror",
+     "necrarchs",
+     "strigos"
     ]
    }
   },
@@ -2141,10 +2147,10 @@
     "wbs": [
      "darkelves",
      "possessed",
+     "cppleasures",
      "carnival",
      "norse",
-     "beastmen",
-     "hornedhunters"
+     "beastmen"
     ]
    }
   },
@@ -2184,8 +2190,7 @@
     ],
     "wbs": [
      "tileans",
-     "ostlander",
-     "hornedhunters"
+     "ostlander"
     ]
    }
   },
@@ -2465,9 +2470,9 @@
     "type": "onlyWb",
     "wbs": [
      "possessed",
+     "cppleasures",
      "carnival",
-     "beastmen",
-     "hornedhunters"
+     "beastmen"
     ]
    }
   },
@@ -2573,8 +2578,8 @@
     "type": "onlyWb",
     "wbs": [
      "beastmen",
-     "hornedhunters",
      "possessed",
+     "cppleasures",
      "norse",
      "maraudersofchaos"
     ]

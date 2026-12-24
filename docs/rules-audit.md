@@ -132,7 +132,7 @@ Test für alle Korrekturen: `core/test/data-audit.test.ts`.
 | Mercenaries (Middenheim) | Captain, Champions | S3 (Stadtregel nicht angewendet) | S4 |
 | Mercenaries | Expert Swordsmen | immer | nur beim Angriff, nur mit normalem Schwert |
 | Witch Hunters | Warrior Priest | „Burn the Witch!“ | nur Prayers of Sigmar |
-| Ostlanders | Ruffian, Ogre | Ld 7 | Ld 10 |
+| Ostlanders | Ruffian | Ld 7 | Ld 10 |
 | Averlanders | Set Traps | Treffer S4 | eine Runde; Auslösen bei 3+ in 2″; Marker verschwindet |
 | Orc Mob, Black Orcs | 'Ere We Go! | Fear und Terror | nur Fear |
 | Orc Mob | Troll, Always Hungry | nur 15 gc | oder zwei Goblins/Squigs opfern |
@@ -437,3 +437,70 @@ Option zum Würfeln. Beim Rest gehe mit deinen Vorschlägen.“ Umgesetzt:
 - **P11 („zählt als“):** zurückgestellt bis zum Abschalten der alten App (P13). Beim Versuch am Captured Thrall (`noCount`, zählt nicht zur Höchstzahl)
   bricht die Parität bei der Cavalcade, weil die alte App ihn mitzählt; eine Ausnahme je Wanderung wäre breit. Ohne die alte App ist es ein kleines Feld
   ohne Ausnahme.
+
+## K. Zweiter Abgleich aller Warbands (24.12.2026)
+
+Rob wollte alle Regeln und Werte aller Warbands geprüft haben, die Funde danach noch einmal an der Quelle nachgelesen und die bestätigten in einem PR
+korrigiert. Quelle: die Warband-Seiten und die Hired-Swords-Seiten von mordheimer.net (Stand 24.12.2026). Tests: `core/test/data-audit.test.ts`, „check of
+24.12.2026“.
+
+### Korrigiert: Hired Swords
+
+| Warband | Vorher | Jetzt |
+| --- | --- | --- |
+| Dreamwalkers, Grave Robbers, Mazzalupo, Nipponese, Order of the Mare, Stirwood, Protectorate, Sorcerous Society, Vampire Hunters, Halflings | galten nicht als Menschen (`human` in `hire` fehlte): kein Big Game Hunter, Dwarf Pathfinder, Witch Hunter, Imperial Tactician usw. und kein Reittier „nur Menschen“ | `human`; Grave Robbers ohne Warrior Priest („Holy Man“) |
+| Outlaws of Stirwood Forest (1b) | Bounty Hunter und Norse Shaman erlaubt | Ausnahmen der Seite in den Daten |
+| Pit Fighters | alles, was „Mercenaries“ verlangt, gesperrt | jeder außer dem Elf Ranger |
+| Shadow Warriors | Imperial Assassin erlaubt | gesperrt (keine Assassins) |
+| Lustrian Reavers | Beast Hunter | Big Game Hunter |
+| Maneaters | Halfling Knight fehlte | erlaubt |
+| Sons of Hashut, Black Dwarfs | nur die fünf genannten | dazu, wen alle, Orks oder Chaos-Warbands anheuern dürfen |
+| Beastmen, Carnival of Chaos | rund 25 Hired Swords, obwohl der eigene Regeltext sie verbietet | nur die, deren Eintrag die Warband nennt |
+| Masters of Horror, Necrarchs, Strigos; Clan Moulder | Grave Robber, Cursed Hillman; Clan Skryre Rat Ogre fehlten | erlaubt (sie heuern wie Undead, Skaven an) |
+
+### Korrigiert: Werte, Kosten, Listen, Grenzen
+
+| Warband | Was | Vorher | Jetzt |
+| --- | --- | --- | --- |
+| Ostlanders | Ogre | Ld 10 (Fehler des ersten Abgleichs, Teil B) | Ld 7 |
+| Arabian Tomb Raiders | Light armour der Warriors | 50 gc | 20 gc |
+| Cavalcade | Cathayan Quilted Silk Armour | nur Aristocrat | alle Helden |
+| Necrarchs, Halflings | Abomination, Village Ogre | nicht Large | Large (20 Punkte Rating); Village Ogre lernt befördert Combat und Strength |
+| Halflings | zwei Pistolen des Thief | 50 gc | 40 gc |
+| Stirwood | Long Bow, Forest Cloak, Hunting Arrows | auch Henchmen | nur Helden |
+| Stirwood, Outlaws | Cleric | zusätzlich | statt eines Champion oder Petty Thief |
+| Protectorate | Huntsman | zusätzlich | statt eines Templar |
+| Snotlings | Runt, Wheelo | Rüstung bzw. Ausrüstung kaufbar | Runt erst nach der Beförderung, Wheelo nichts |
+| Marauders of Chaos | 0–3 Gors | fehlten | mit einem Seer of Chaos Undivided |
+| Clan Moulder | Rat Ogre | konnte keine Mutation kaufen | muss eine haben |
+| Nipponese | Vim-To Mage | keine Zauber, keine Waffen | Elemental Magic, Dagger und Club |
+| Order of the Mare | Profile, Preise, Fertigkeiten, Listen | Stand vor der Überarbeitung der Seite | Stand der Seite |
+| Vampire Hunters | Funerary Rites | die der Dreamwalkers | eigene (andere Schwierigkeiten und Texte) |
+
+### Korrigiert: Fertigkeiten und Texte
+
+- **Einzeln wählbar** sind jetzt die Special Skills der Vampire Hunters, Ogre Hunters und Survivors of Strigos (sie standen als ein Text da), getrennt danach,
+  wer sie lernen darf. Masters of Horror: Der Wolfman hat Fertigkeiten; Thrall, Wolfman und Hunchback lernen nur Lunatic, die übrige Liste nur der Mad Scientist.
+- **Fehlender Regeltext ergänzt:** Centigor (Drunken), Condemned (Experience), Connected (Preise), Torturer, Duelist, Netter, Goblin und Cave Squig des Orc Mob,
+  Goading, In the Pit, Kidnapped!, Stragglers und Prisoners, Skink Priest, Alchemist, Slavers. Die Pestilens-Skaven verwiesen auf die Listen von Clan Eshin; sie
+  haben eigene.
+- **Beschreibungen** von rund 20 Einheiten trugen den Text einer anderen Einheit oder fehlten.
+
+### Von Rob entschieden (24.12.2026)
+
+| Frage | Entscheidung | Umsetzung |
+| --- | --- | --- |
+| Sind die Horned Hunters Chaos? | Nein. Taal ist ein alter Gott der Menschen des Imperiums | Menschen, „good“; sie heuern an wie andere menschliche Warbands (Analogie, die Seite sagt dazu nichts). Raus sind Chaos Centaur, Chaos Fury, Cursed Hillman, Emissary, Ogre Slave Master, Slaver und Ungor Trapper. Maximilian bleibt gesperrt, sein Eintrag nennt sie |
+| Dürfen Norse, Mootlanders, Lizardmen, Bretonnian und Averland weiter „per Analogie“ anheuern? | Ja | unverändert. Dieselbe Analogie gilt für den Court of the Profane Pleasures: Er heuert an wie der Cult of the Possessed (vorher niemanden) |
+| Halflings ohne Dolch, Wood-Elf-Scouts ohne Ithilmar-Waffen | ergänzen | Elder, Youth, Scout und Warrior haben den Gratis-Dolch, aber keinen weiteren zu kaufen (`freeOnly` in ihrer Liste); Cook, Thief und Village Ogre kaufen wie auf der Seite. Ithilmar Club 6, Axe 10, Sword 20 gc in der Liste der Scouts; nach der Fußnote der Seite („Heroes only“, Preise nur bei der Gründung) nur für beförderte Scouts. Das gilt jetzt auch für ihre Ithilmar armour |
+| Silver-tip Stake: 10 oder 15 gc? | wie auf mordheimer.net | 10 gc überall. Beide Ausrüstungslisten nennen 10, nur der Text des Gegenstands 15; Tabellen gehen vor Text |
+
+### Beim Nachprüfen verworfen
+
+- Lustrian Reavers: Das Lizardman Sword des Saurus Slayer gibt es als Aufwertung.
+- Ogre Hunters: Den „Gnoblar Botcher“ gibt es auf keiner Hired-Swords-Seite.
+- Snotlings (Pointy Stick) und Druchii (Hired Swords): schon entschieden, siehe J.
+
+### Offen
+
+- Nicht abgebildet: das erste Sharp Stuff der Gnoblars ist gratis (3 gc), Twistkin des Clan Moulder (Mutation zum halben Preis), die Bretonnian Grail Companions.

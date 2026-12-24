@@ -173,7 +173,7 @@
           "A": 2,
           "Ld": 6
         },
-        "eq": "snSnotling",
+        "eq": null,
         "sp": "Base: The Wheelo uses a 40mm base. Weapons: The Crew of the Wheelo are armed with a Dagger and 1 Pebble. Movement: A Wheelo's movement is entirely dependent upon the efforts of the Snotling crew to give it enough speed to move. As such, a number of movement rules stand. Walking — When walking, a Wheelo has a move of 1D6 inches — roll each turn that he walks. Furthermore, a Wheelo may only ever move in a straight line forwards or backwards, but it may pivot up to 90 degrees on the spot before moving. This pivot move can only take place at the beginning of the turn before you roll to see how far the Wheelo moves. Also, if the Wheelo collides into any form of terrain other than open terrain for any reason, or when it comes into base-to-base contact with a buildings' wall, the machine immediately stops and moves no further this turn. (Note: this enables climbing to take place — though it's still random climbing so if you get halfway up the wall only, you fall as normal). If the 1D6\" move brings the Wheelo into another model, it deals Impact Hits to it (see below) — if the model was an enemy, it counts as a charge. Running/Charging — Instead of only moving 1D6\", a Wheelo may instead run or charge 2D6\". If this brings it into contact with an enemy, it counts as a charge — if the Wheelo's move falls short, the Wheelo's move is NOT halved, like normal failed charges. If the Wheelo moves into another model, it deals Impact Hits (see below). However, a running/charging Wheelo has one major drawback. They are prone to smashing off vital pieces of the engine, track or weapons attachments — some of which could cause considerable damage to the machine if removed. To represent this, every time a running/charging Wheelo moves over/through a different piece of terrain (Open terrain such as streets etc. has no penalties, but moving over difficult terrain such as rubble, barricades, and into houses etc. would incur the Damage rolls), the Wheelo takes an automatic Strength 5 hit. This hit and any subsequent injury rolls that may occur are worked out immediately when the Wheelo contacts the piece of terrain. If it survives, it may complete any remaining movement, but will take further damage if this movement takes it through a new piece of terrain. Impact Hits: Whenever a Wheelo moves into a model, that model automatically suffers 1D3 Strength 4 hits, which are worked out before any blows are struck, in the same way as a crossbow pistol. These represent the Impact Hits of the Wheelo as it comes to a sudden stop against an unsolid object. These are only dealt in the first round of combat, and only if the Wheelo \"charged\" this turn. Models that charge a Wheelo during his or her turn do NOT suffer Impact Hits. If a Wheelo rolls into a friendly model, that model still suffers Impact Hits as normal. An Impact Hit does not reflect the strength of the Wheelo crew, and thus the attack will remain S4, even if the crew gains a Strength Upgrade. Multiple Charges: If the Wheelo charged two models simultaneously, they each suffer 1D3-1 Impact Hits, to a minimum of 1 hit each (roll the dice once; both models receive that same number of hits). If a Wheelo charged 3 or more models, they each suffer 1 Impact Hit. Combat: The statline above represents the stats of the Wheelo's Crew members, who pull out built-in weapons and hide behind wooden armour. If the Wheelo rolls into an opponent, it counts as a charge, and the crew will fight in each hand-to-hand combat phase as normal. If the Wheelo is charged by an opponent, they will likewise fight, although without the Impact Hit bonus. If the Wheelo accidentally rolls into a friendly model, that model suffers Impact Hits (see above), but the crew will not attack the model. If the Wheelo rolls into a Fear-causing opponent, it still counts as a charge (and the model still suffers Impact Hits), but the crew must pass a Leadership Test, otherwise they will not hit on anything but 6s. Tough Machine: The Snotling Special Rules of \"Not So Tough Gits\", \"Small\", and \"Dodgy\" do not apply to Wheelos. Also, if the Wheelo is out of action, do not roll on the normal Injury Chart to see if it dies. Instead, roll 1D6 on the following chart: 1 - The Wheelo is permanently Destroyed, remove it from the roster. 2 - The Wheelo must miss the next 1D3 games as it is taken back to the warband's encampment and fixed/repaired. 3-6 - The Wheelo has survived the game relatively unscathed and can participate in the next battle as normal. Upgrades: Wheelos count as henchmen, but whenever they earn an advancement, they instead roll on the Hero's Advancement Table (in that regard, they're very much like Hired Swords). However, they may never learn \"That Lad's Got Talent\", and like normal henchmen, may not have any stat increased more than once. The Wheelo ignores the normal max stats for Snotlings, as the stat line reflects the power of the weapons on board and the toughness of the armour. If a Wheelo rolls \"Skill\" as an advance, they may learn Combat, Strength, and Speed Skills. These 'Skills' do not represent actual knowledge (as mechanized barrels don't learn much), but take into account any upgrade we can think of, be it a rocket motor ( Sprint or Leap ), blades and saws ( Strike to Injure and Web of Steel ), or even such things as a Parachute ( Acrobat ) or Wallo Gripping Tyres and Grapnels ( Scale Sheer Surfaces )! Special Skill Modifications: Weapons Training: As Wheelos do not carry weapons as such (any blades etc. on the Wheelo itself count as the instruments for the actual Impact Hits themselves). However, a Wheelo who gains 'Weapons Training' may have one of the following weapons fitted to its body. This will boost the Impact Hits in the following way: • Axe — Impact Hits deal −1 Armour save. • Club — Impact Hits deal Concussion . • Spear — If charged, the Wheelo still deals a single Impact Hit to the charger before attacks are made. • Morning Star — The first round of Impact Hits dealt each game are at S5 instead of S4. All Impact Hits after are at normal Strength. Sprint: Instead of rolling 2D6\" to run/charge, the Snotling player may choose to move the Wheelo 3D6\" instead. Mighty Blow: The crew gains +1 to wound in combat. Has no effect on Impact Hits."
       },
       {
@@ -194,7 +194,7 @@
           "A": 1,
           "Ld": 3
         },
-        "eq": "snSnotling",
+        "eq": "snRunt",
         "sp": "Weapons & Armour: Runts may use items from the Snotling equipment table, with a few restrictions (see \"Small Hands\" below for rules). Teeny Hands: Runts can use Missile Weapons as normal. However, Runt Henchmen can only use a single One-Handed Weapon at a time (ex. if a Snotling with a Pointed Stick buys a Club, he must 'holster' his Pointy Stick—he may not use them both to gain a second-hand attack!) Likewise, Runt henchmen are not allowed to take any types of armour. A Runt that rolls \"That Lad's Got Talent\" loses the \"Teeny Hands\" rule and may take weapons and armour as normal. Smallest of the Small: Due to their incredibly small size, opponents are at an additional −1 to hit them at range with missile weapon attacks (for a total of −2 to hit). They are hit as normal in combat. Also, when taken out of action, after a game, Runt henchmen die on an injury roll of 1-4 instead of 1-3. Experience: Runts can earn experience as normal. However, Each Enemy Hero or Henchmen Group that knocks a Runt out of action must, after the battle roll a D6, on a result of a 5+ the warrior who killed the Runt gains one experience point as per the normal rules for gaining experience. On a roll of 1-4, the warrior gains nothing. Swarm Size: Runts are brought in henchmen groups of 1+. There is no limit to how many Runts can be included in a single Henchman group."
       }
     ],
@@ -383,6 +383,60 @@
         [
           "Helm",
           10
+        ]
+      ]
+    },
+    "snRunt": {
+      "Nahkampf": [
+        [
+          "Dolch (1. gratis)",
+          2
+        ],
+        [
+          "Pointy Stick",
+          2
+        ],
+        [
+          "Knüppel",
+          3
+        ],
+        [
+          "Axt",
+          5
+        ],
+        [
+          "Schwert",
+          10
+        ],
+        [
+          "Zweihandwaffe",
+          15
+        ]
+      ],
+      "Fernkampf": [
+        [
+          "Small Pebble",
+          0
+        ],
+        [
+          "Slingshot",
+          2
+        ]
+      ],
+      "Rüstung": [
+        [
+          "Schild",
+          5,
+          {
+            "heroes": true
+          }
+        ],
+        [
+          "Helm",
+          10,
+          {
+            "heroes": true
+          }
         ]
       ]
     }

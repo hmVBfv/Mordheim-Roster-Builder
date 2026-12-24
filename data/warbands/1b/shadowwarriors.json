@@ -143,7 +143,11 @@
     "tags": [
       "goodElves"
     ],
-    "noChaosHS": true
+    "noChaosHS": true,
+    "except": [
+      "imperialassassin",
+      "darkelfassassin"
+    ]
   },
   "lists": {
     "swHero": {
@@ -323,6 +327,6 @@
     "shadowwalker": "One step down from the title of Shadow Master is Shadow Walker. A walker in the shadows is considered to have made friends with the darkness, and while he does not command it, it gives him aid when asked. Shadow Walkers are seasoned veterans in the war against the Dark Elves. They are skilled trackers and hunters, and the most trusted lieutenants of the Warband’s captain, the Shadow Master.",
     "shadowweaver": "All High Elves have some aptitude for magic, and those with the greatest aptitude are taught how to bend the Winds of Magic to their will. Shadow Weavers are the mages of Nagarythe. Due to the nature of their unending war against the Dark Elves, the mages of Nagarythe tend to specialise in magics that use shadows to conceal their presence and confound their enemies. In fact the title Shadow Weaver comes from the nature of their magic… like a talented tailor, the Shadow Weaver takes the threads of shadow and fashions them into shapes and forms of his choosing.",
     "shadowwarrior": "Most of the warriors in the Shadow Warrior Warband are veterans of at least one battle, and all have lost loved ones to the depravity of the Dark Elves.",
-    "shadownovice": "Most of the warriors in the Shadow Warrior Warband are veterans of at least one battle, and all have lost loved ones to the depravity of the Dark Elves."
+    "shadownovice": "These are untested Shadow Elves, newly inducted into the warband. Often these warriors are younger cousins who are setting out from Ulthuan for the first time. Due to their hard existence, it is often a quick progression from Novice to full Warrior, however."
   }
 }
