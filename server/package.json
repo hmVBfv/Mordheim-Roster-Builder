@@ -12,17 +12,17 @@
   },
   "dependencies": {
     "@mordheim/core": "*",
-    "better-sqlite3": "^13.0.3",
-    "fastify": "^5.12.5",
-    "immer": "^11.1.18",
+    "better-sqlite3": "^13.2.0",
+    "fastify": "^5.12.10",
+    "immer": "^11.2.26",
     "maxmind": "5.0.7",
-    "pino": "^10.3.1",
+    "pino": "^10.4.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^24.0.0",
-    "rolldown": "^1.2.11",
-    "vitest": "^5.0.2"
+    "@types/node": "^24.19.5",
+    "rolldown": "^1.6.0",
+    "vitest": "^5.1.2"
   }
 }
