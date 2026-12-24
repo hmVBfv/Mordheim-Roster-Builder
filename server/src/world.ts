@@ -14,6 +14,7 @@ import { battleById } from './battles.ts';
 import type { DB } from './db.ts';
 import { nameTaken } from './names.ts';
 import { NpcProfileBody, type NpcProfileInput } from './opponents.ts';
+import { CAMPAIGN_VOLUME, overProblem, overVolume } from './volume-limits.ts';
 
 const iso = (d: Date) => d.toISOString();
 
@@ -155,14 +156,18 @@ export function putNpc(db: DB, campaignId: string, id: string, input: NpcInput, 
       if (!f || f.campaign_id !== campaignId || f.deleted_at) return invalid('no such faction in this campaign');
     }
     if (nameTaken(db, 'npcs', campaignId, ['name_en', 'name_de'], [input.nameEn, input.nameDe], id)) return invalid('an NPC of this name exists already');
+    const tooMuch = () => overVolume(db, { table: 'npcs', text: 'profile || statline_tts', where: 'campaign_id = ? AND deleted_at IS NULL', args: [campaignId] }, id, profile + input.statlineTts, CAMPAIGN_VOLUME);
+    const refused = overProblem('the NPCs of a campaign hold', CAMPAIGN_VOLUME);
     if (!cur) {
       if (count(db, 'npcs', campaignId) >= MAX_NPCS) return invalid(`a campaign holds at most ${MAX_NPCS} NPCs`);
+      if (tooMuch()) return invalid(refused);
       const seq = audit(db, { actorId: by.id, action: 'world.npc.create', targetType: 'npc', targetId: id, campaignId, visibility: 'public' }, now);
       db.prepare('INSERT INTO npcs (id, campaign_id, faction_id, name_de, name_en, public_status, statline_tts, named, profile, created_by, created_at, updated_at, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .run(id, campaignId, input.factionId, input.nameDe, input.nameEn, input.publicStatus, input.statlineTts, named01, profile, by.id, iso(now), iso(now), seq);
       return { ok: true, row: npcById(db, id)! };
     }
     if (cur.faction_id === input.factionId && cur.name_de === input.nameDe && cur.name_en === input.nameEn && cur.public_status === input.publicStatus && cur.statline_tts === input.statlineTts && cur.named === named01 && cur.profile === profile) return { ok: true, row: cur };
+    if (tooMuch()) return invalid(refused);
     const seq = audit(db, { actorId: by.id, action: 'world.npc.edit', targetType: 'npc', targetId: id, campaignId, visibility: 'public' }, now);
     db.prepare('UPDATE npcs SET faction_id = ?, name_de = ?, name_en = ?, public_status = ?, statline_tts = ?, named = ?, profile = ?, updated_at = ?, seq = ? WHERE id = ?')
       .run(input.factionId, input.nameDe, input.nameEn, input.publicStatus, input.statlineTts, named01, profile, iso(now), seq, id);

@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { audit } from './accounts.ts';
 import type { DB } from './db.ts';
+import { CAMPAIGN_VOLUME, overProblem, overVolume } from './volume-limits.ts';
 
 const iso = (d: Date) => d.toISOString();
 const STAT = z.string().trim().max(12);
@@ -84,7 +85,7 @@ export function listOpponents(db: DB, campaignId: string): { groups: Group[]; sk
   return { groups, skills, seq };
 }
 
-type Wrong = { ok: false; status: 404 | 409; error: string; current?: Group | OwnSkill };
+type Wrong = { ok: false; status: 400 | 404 | 409; error: string; problem?: string; current?: Group | OwnSkill };
 
 export function putGroup(db: DB, campaignId: string, id: string, input: GroupInput, by: string, now: Date): { ok: true; group: Group } | Wrong {
   return db.transaction((): { ok: true; group: Group } | Wrong => {
@@ -92,10 +93,13 @@ export function putGroup(db: DB, campaignId: string, id: string, input: GroupInp
     if (cur && cur.campaign_id !== campaignId) return { ok: false, status: 409, error: 'exists' };
     if (cur?.deleted_at) return { ok: false, status: 404, error: 'not_found' };
     const body = JSON.stringify({ note: input.note, profiles: input.profiles });
+    const tooMuch = () => overVolume(db, { table: 'opponent_groups', text: 'body', where: 'campaign_id = ? AND deleted_at IS NULL', args: [campaignId] }, id, body, CAMPAIGN_VOLUME);
+    const refused = { ok: false, status: 400, error: 'invalid', problem: overProblem('the opponent groups of a campaign hold', CAMPAIGN_VOLUME) } as const;
     if (!cur) {
       const n = (db.prepare('SELECT count(*) AS n FROM opponent_groups WHERE campaign_id = ? AND deleted_at IS NULL').get(campaignId) as { n: number }).n;
       if (n >= MAX_GROUPS) return { ok: false, status: 409, error: 'too_many' };
       if (input.baseSeq !== 0) return { ok: false, status: 404, error: 'not_found' };
+      if (tooMuch()) return refused;
       const seq = audit(db, { actorId: by, action: 'opponents.group.create', targetType: 'opponent_group', targetId: id, campaignId, visibility: 'leader', payload: { profiles: input.profiles.length } }, now);
       db.prepare('INSERT INTO opponent_groups (id, campaign_id, name, body, created_by, updated_by, created_at, updated_at, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .run(id, campaignId, input.name, body, by, by, iso(now), iso(now), seq);
@@ -103,6 +107,7 @@ export function putGroup(db: DB, campaignId: string, id: string, input: GroupInp
     }
     if (cur.name === input.name && cur.body === body) return { ok: true, group: toGroup(cur) };
     if (cur.seq !== input.baseSeq) return { ok: false, status: 409, error: 'stale', current: toGroup(cur) };
+    if (tooMuch()) return refused;
     const seq = audit(db, { actorId: by, action: 'opponents.group.edit', targetType: 'opponent_group', targetId: id, campaignId, visibility: 'leader', payload: { profiles: input.profiles.length } }, now);
     db.prepare('UPDATE opponent_groups SET name = ?, body = ?, updated_by = ?, updated_at = ?, seq = ? WHERE id = ?').run(input.name, body, by, iso(now), seq, id);
     return { ok: true, group: toGroup(groupRow(db, id)!) };
