@@ -58,7 +58,7 @@ for (const theme of THEMES) {
     await shot(page, `${theme}-roster-open`);
 
     await page.getByRole('link', { name: test.info().project.name === 'quickbuild' ? 'Settings' : 'Account' }).click();
-    await expect(page.getByRole('radio', { name: /Parchment/ })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /^Parchment/ })).toBeVisible();
     await noSideScroll(page); await tapTargets(page);
     await shot(page, `${theme}-more`);
     // wish #154: what the updates changed, newest first, in a sheet

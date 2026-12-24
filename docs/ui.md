@@ -547,8 +547,10 @@ nutzen, bei vielen Einträgen Zeilen mit Aufklappen statt Fließtext.
 
 ## 4. Themes und Gestaltung
 
-**Entschieden (27.09.2026):** ein gemeinsamer Satz Design-Variablen mit zwei
-Themes, beide wählbar. **Standard ist „Chronicle“ (dunkel).**
+**Entschieden (27.09.2026):** ein gemeinsamer Satz Design-Variablen, alle
+Themes wählbar. **Standard ist „Chronicle“ (dunkel).** Seit dem 23.12.2026
+sind es zwei Paare: das allgemeine (Chronicle, Parchment) und das von Mordheim
+(Ashes, Codex; siehe unten).
 
 | | Hell: „Parchment“ | Dunkel: „Chronicle“ |
 | --- | --- | --- |
@@ -557,13 +559,36 @@ Themes, beide wählbar. **Standard ist „Chronicle“ (dunkel).**
 | Schriften | Pirata One (Titel), EB Garamond | Cinzel (Titel), EB Garamond |
 | Gut für | Druck, Tageslicht | Spielabend, Handy, dunkle Räume |
 
-- Standard ist „Chronicle“; im Profil wählbar: Chronicle, Parchment oder
-  „wie System“.
+- Standard ist „Chronicle“; im Profil wählbar: jedes der vier Themes oder eines
+  der beiden Paare „wie System“.
 - Druck und PDF-Export verwenden immer „Parchment“.
 - Schriften werden selbst ausgeliefert (strenge CSP, offline).
 - Zierschriften nur für Titel; Fließtext und Werte in einer gut lesbaren
   Schrift, Zahlen tabellarisch ausgerichtet.
-- Kontrast mindestens WCAG AA in beiden Themes.
+- Kontrast mindestens WCAG AA in jedem Theme (`contrast.test.ts`).
+
+**Das Paar von Mordheim (Rob, 23.12.2026):** aus zehn Entwürfen gewählt, weil
+Chronicle und Parchment „eher generisch“ sind.
+
+| | Hell: „Burnt codex“ (`codex`) | Dunkel: „Ashes of Mordheim“ (`ashes`) |
+| --- | --- | --- |
+| Vorbild | angesengtes Buch, gedruckter Anschlag | verbrannte Stadt, Kloster auf dem Fels |
+| Grundfarben | altes Papier, Druckerschwärze, ein Rot | Ruß, Asche, Glut |
+| Form | wie vom Holzstock: Rahmen mit Innenlinie, dicke und feine Linie statt Kasten, erreichte Schritte durchgestrichen | Steinblöcke mit Unterkante, die beim Drücken einsinken, Werte in Bogenfenstern |
+| Schriften | UnifrakturCook (Titel), Libre Caslon Text | dieselben |
+
+- Die Formen stehen am Ende von `ui.module.css` und `Board.module.css`, mit
+  `:where()`, damit sie nie stärker sind als eine Regel darüber; im Druck
+  gelten sie nicht.
+- Beide Schriften sind in `base.css` mit `size-adjust` auf die Laufweite von
+  EB Garamond gebracht: ein Theme braucht keine eigenen Maße.
+
+**Bündig (Rob, 23.12.2026), in jedem Theme:** Zeilen mit gleich vielen Teilen
+teilen sich dieselben Spalten – Kacheln, Knöpfe und Leiste am Handy, die
+Stepper und Knöpfe einer Kriegerkarte, die Schritte der Erfahrung, jede
+Reihe aus zwei oder mehr Knöpfen am Handy (`.row`). Dafür ein
+Raster mit gleich breiten Spalten, nie Breiten nach dem Wort.
+`app/e2e/themes.spec.ts` misst das in allen vier Themes.
 
 ### Bilder (Pixelart)
 

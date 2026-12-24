@@ -1,7 +1,10 @@
-/* Design tokens: one set of variables, two themes (docs/ui.md §4).
+/* Design tokens: one set of variables, four themes (docs/ui.md §4).
    "Chronicle" (dark) is the default; "Parchment" (light) follows the old
-   Roster Builder and is always used for printing. contrast.test.ts checks
-   every text/background pair against WCAG AA in both themes. */
+   Roster Builder and is always used for printing. "Ashes" (dark) and "Codex"
+   (light) belong to Mordheim: they also change the shape of buttons, cards
+   and tiles (the blocks named after them in ui.module.css and
+   Board.module.css). contrast.test.ts checks every text/background pair
+   against WCAG AA in every theme. */
 
 :root,
 :root[data-theme='chronicle'] {
@@ -42,6 +45,44 @@
   color-scheme: light;
 }
 
+/* the burnt city: soot, ash and embers; buttons are blocks of stone, figures stand in arched windows */
+:root[data-theme='ashes'] {
+  --bg: #14110f;
+  --surface: #1d1916;
+  --surface-2: #28221e;
+  --border: #4a3b2f;
+  --text: #e6dccb;
+  --text-muted: #a99c8a;
+  --accent: #d8742a;
+  --accent-ink: #1a0e05;
+  --good: #9bc46f;
+  --danger: #ec8a78;
+  --gold: #cfa24e;
+  --hidden-bg: #2d2415;
+  --focus: #d8742a;
+  --shadow: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+/* a scorched book: old paper, printer's ink and one red; everything is ruled and framed as if cut in wood */
+:root[data-theme='codex'] {
+  --bg: #d4c096;
+  --surface: #e6d6b0;
+  --surface-2: #c6ae80;
+  --border: #7e6638;
+  --text: #1a120b;
+  --text-muted: #4a3925;
+  --accent: #821811;
+  --accent-ink: #f6ecd4;
+  --good: #294a1d;
+  --danger: #7d1510;
+  --gold: #573c08;
+  --hidden-bg: #bfa673;
+  --focus: #821811;
+  --shadow: rgba(40, 22, 5, 0.4);
+  color-scheme: light;
+}
+
 :root {
   --font-body: 'EB Garamond', Georgia, 'Times New Roman', serif;
   --space-1: 4px;
@@ -50,12 +91,31 @@
   --space-4: 16px;
   --space-5: 24px;
   --radius: 6px;
+  /* chips and other small round things */
+  --radius-pill: 999px;
   /* touch targets (docs/ui.md §5) */
   --tap: 44px;
   --nav-height: 60px;
   --sidebar-width: 220px;
   /* the size of a control's label: a little under the running text (18 px) */
   --control-font: 1.0625rem;
+}
+
+/* what the two themes of Mordheim share: blackletter titles over a bookish text face */
+:root[data-theme='ashes'],
+:root[data-theme='codex'] {
+  --font-title: 'UnifrakturCook', 'Pirata One', 'EB Garamond', Georgia, serif;
+  --font-body: 'Libre Caslon Text', 'EB Garamond', Georgia, 'Times New Roman', serif;
+}
+
+:root[data-theme='ashes'] {
+  --radius: 3px;
+  --radius-pill: 3px;
+}
+
+:root[data-theme='codex'] {
+  --radius: 0px;
+  --radius-pill: 0px;
 }
 
 /* with a mouse or a trackpad (no finger) controls are smaller and calmer:
@@ -84,6 +144,9 @@
     --danger: #8e1a14;
     --gold: #6e5520;
     --font-title: 'Pirata One', 'EB Garamond', Georgia, serif;
+    --font-body: 'EB Garamond', Georgia, 'Times New Roman', serif;
+    --radius: 6px;
+    --radius-pill: 999px;
     color-scheme: light;
   }
 }

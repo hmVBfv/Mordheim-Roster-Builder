@@ -1,5 +1,5 @@
 .chapters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.chapter { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--line, #8885); border-radius: 999px; color: inherit; text-decoration: none; }
+.chapter { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--line, #8885); border-radius: var(--radius-pill); color: inherit; text-decoration: none; }
 .on { background: var(--accent, #8884); font-weight: 600; }
 .chapterText h3, .chapterText h4, .chapterText h5 { margin-top: 1.25rem; }
 .chapterText p, .hits p { line-height: 1.5; }

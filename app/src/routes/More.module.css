@@ -20,6 +20,8 @@
 .option input {
   width: 22px;
   height: 22px;
+  /* a label on two lines does not squeeze it out of line */
+  flex: none;
   accent-color: var(--accent);
 }
 

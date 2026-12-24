@@ -17,7 +17,7 @@
 .npc { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
 .npcHidden { border-style: dashed; }
 .npcHead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.eye { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: inherit; font: inherit; font-size: 0.9rem; cursor: pointer; }
+.eye { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg); color: inherit; font: inherit; font-size: 0.9rem; cursor: pointer; }
 .eye:hover { background: var(--surface-2); }
 .eyeOn { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--bg)); font-weight: 700; }
 .statsWrap { overflow-x: auto; }
@@ -54,7 +54,7 @@
 .hide legend { padding: 0 var(--space-1); font-weight: 700; }
 .hide p { margin: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: 999px; background: var(--bg); cursor: pointer; }
+.chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg); cursor: pointer; }
 .chip input { width: 1.25rem; height: 1.25rem; flex: none; }
 .chipOn { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--bg)); font-weight: 700; }
 .chipOff { color: var(--text-muted); cursor: not-allowed; }

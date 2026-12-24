@@ -106,13 +106,20 @@
   top: var(--bars);
   z-index: 1;
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+  /* the four buttons stand under the four tiles: same columns, same gap */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   margin-inline: calc(-1 * var(--space-4));
   padding: var(--space-2) var(--space-4);
   background: color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--border);
+}
+
+/* on a phone a button is as wide as its tile, so its word gets the room */
+.toolbar > .btn {
+  padding-inline: 2px;
+  font-size: 1rem;
 }
 
 /* with Share…: Recruit, Hire and Trade above, Share… and Export side by side */
@@ -139,7 +146,7 @@
 .badge {
   min-width: 1.4em;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--gold);
   color: var(--bg);
   font-size: 0.78rem;
@@ -183,6 +190,11 @@
     border: 0;
     background: none;
     backdrop-filter: none;
+  }
+
+  .toolbar > .btn {
+    padding-inline: calc(var(--space-3) + 2px);
+    font-size: var(--control-font);
   }
 
   .toolbarShare {
@@ -388,6 +400,11 @@
 }
 
 .who {
+  /* what he is stands beside his name or, where that is too long, under it – at the same left edge */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
   min-width: 0;
 }
 
@@ -403,8 +420,6 @@
 }
 
 .ty {
-  display: inline-block;
-  margin-left: 6px;
   font-size: 0.88rem;
   color: var(--text-muted);
   white-space: nowrap;
@@ -450,7 +465,7 @@
   overflow: hidden;
 }
 
-.row[data-open='true'] .xpBar i {
+.row[data-open='true'] .xpBar i:not(.on, .due) {
   background: var(--border);
 }
 
@@ -565,7 +580,7 @@
   min-height: 22px;
   padding: 0 8px;
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text);
   font-size: 0.78rem;
@@ -598,10 +613,6 @@
     grid-column: 1;
     grid-row: 1;
     display: grid;
-  }
-
-  .ty {
-    margin: 0;
   }
 
   .xpc {
@@ -819,8 +830,9 @@
 
 /* the steps of the track, framed with their numbers */
 .steps {
-  display: flex;
-  flex-wrap: wrap;
+  /* the same columns in every line, the last one at the edge of the card */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.2em, 1fr));
   gap: 3px;
   margin: 0;
   padding: 0;
@@ -828,8 +840,7 @@
 }
 
 .steps li {
-  min-width: 2.2em;
-  padding: 0 4px;
+  padding: 0 2px;
   text-align: center;
   font-size: 0.8rem;
   border: 1px solid var(--border);
@@ -888,6 +899,32 @@
   cursor: pointer;
 }
 
+.stepper > b {
+  align-self: center;
+  flex: 1;
+  min-width: 2.2ch;
+  color: var(--text);
+  text-align: center;
+}
+
+/* experience and battles: two steppers of one width, one under the other */
+.xpLine > .stepper,
+.battlesLine > .stepper {
+  width: 12.5rem;
+}
+
+.xpLine .xpValue {
+  flex: 1;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+/* the label goes behind its stepper, so both steppers stand at the left edge */
+.battlesLine:has(> .stepper) {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+
 .stepper button:disabled {
   opacity: 0.4;
   cursor: default;
@@ -902,10 +939,24 @@
   white-space: nowrap;
 }
 
+/* buttons in columns of one width, so those of a second line stand under those of the first */
 .acts {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
   gap: 6px;
+}
+
+.acts > .btn {
+  white-space: normal;
+}
+
+.acts > :only-child {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.acts > .actWith {
+  grid-column: 1 / -1;
 }
 
 .why,
@@ -942,7 +993,7 @@
   min-height: 28px;
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
 }
 
@@ -973,7 +1024,7 @@
   min-height: var(--tap);
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
@@ -1499,6 +1550,7 @@
   font-size: 0.85rem;
   line-height: 1.15;
   text-align: center;
+  white-space: normal;
   background: transparent;
   color: var(--text-muted);
 }
@@ -1539,4 +1591,163 @@
 .printHead h1,
 .printHead p {
   margin: 0;
+}
+
+/* ---------- the shapes of the two themes of Mordheim (docs/ui.md §4; the same as in ui.module.css) ---------- */
+@media screen {
+  /* Ashes: blocks of stone and arched windows */
+  :where(:root[data-theme='ashes']) .btn {
+    --ledge: color-mix(in srgb, var(--border), var(--text) 25%);
+    padding-bottom: 3px;
+    box-shadow: inset 0 -3px var(--ledge);
+  }
+
+  :where(:root[data-theme='ashes']) .primary {
+    --ledge: color-mix(in srgb, var(--accent), #000 45%);
+  }
+
+  :where(:root[data-theme='ashes']) .btn.gold {
+    --ledge: color-mix(in srgb, var(--gold), #000 45%);
+  }
+
+  :where(:root[data-theme='ashes']) .btn.danger {
+    --ledge: color-mix(in srgb, var(--danger), #000 45%);
+  }
+
+  :where(:root[data-theme='ashes']) .btn:disabled {
+    --ledge: var(--border);
+  }
+
+  :where(:root[data-theme='ashes']) .btn:active:not(:disabled) {
+    padding-top: 3px;
+    padding-bottom: 0;
+    box-shadow: inset 0 3px color-mix(in srgb, var(--bg), #000 40%);
+  }
+
+  :where(:root[data-theme='ashes']) .tile {
+    padding: 15px 4px 7px;
+    border-width: 2px;
+    border-radius: 50% 50% 3px 3px / 32px 32px 3px 3px;
+    text-align: center;
+  }
+
+  :where(:root[data-theme='ashes']) .tile .meter {
+    margin-inline: 8px;
+  }
+
+  :where(:root[data-theme='ashes']) .row {
+    border-left-width: 1px;
+    border-left-color: var(--border);
+    border-bottom: 4px solid color-mix(in srgb, var(--kind) 60%, var(--border));
+  }
+
+  :where(:root[data-theme='ashes']) .chip {
+    border-bottom-width: 3px;
+  }
+
+  :where(:root[data-theme='ashes']) .steps li {
+    border-radius: 9px 9px 2px 2px;
+  }
+
+  /* Codex: ink on paper, heavy and fine rules, no boxes */
+  :where(:root[data-theme='codex']) .btn {
+    border: 2px solid var(--text);
+    box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px var(--text);
+  }
+
+  :where(:root[data-theme='codex']) .primary {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent), inset 0 0 0 2px var(--accent-ink);
+  }
+
+  :where(:root[data-theme='codex']) .btn.gold {
+    border-color: var(--gold);
+    box-shadow: inset 0 0 0 1px var(--gold), inset 0 0 0 2px var(--bg);
+  }
+
+  :where(:root[data-theme='codex']) .btn.danger {
+    background: var(--surface);
+    border-color: var(--danger);
+    box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px var(--danger);
+  }
+
+  :where(:root[data-theme='codex']) .btn:disabled {
+    border-color: var(--text-muted);
+    box-shadow: none;
+  }
+
+  :where(:root[data-theme='codex']) .btn:active:not(:disabled) {
+    transform: translateY(2px);
+  }
+
+  :where(:root[data-theme='codex']) .partRow .btn {
+    box-shadow: none;
+  }
+
+  :where(:root[data-theme='codex']) .tile {
+    border: 0;
+    border-top: 6px double var(--text);
+    border-bottom: 1px solid var(--text);
+    background: none;
+  }
+
+  :where(:root[data-theme='codex']) .row {
+    border: 0;
+    border-top: 6px double var(--text);
+    background: none;
+  }
+
+  :where(:root[data-theme='codex']) .row[data-open='true'] {
+    background: var(--surface);
+  }
+
+  :where(:root[data-theme='codex']) .chip {
+    border-color: var(--text);
+  }
+
+  :where(:root[data-theme='codex']) .chip.danger {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: var(--accent-ink);
+  }
+
+  :where(:root[data-theme='codex']) .chip.gold {
+    border-color: var(--text);
+    background: var(--text);
+    color: var(--surface);
+  }
+
+  :where(:root[data-theme='codex']) .tabs,
+  :where(:root[data-theme='codex']) .stepper,
+  :where(:root[data-theme='codex']) .rowLink,
+  :where(:root[data-theme='codex']) .field input {
+    border: 2px solid var(--text);
+  }
+
+  :where(:root[data-theme='codex']) .tabs button[aria-selected='true'] {
+    background: var(--text);
+    color: var(--surface);
+  }
+
+  /* a step taken is struck through, as on the paper roster */
+  :where(:root[data-theme='codex']) .steps li {
+    border-color: var(--text);
+    border-radius: 0;
+  }
+
+  :where(:root[data-theme='codex']) .steps .stepOn {
+    background:
+      linear-gradient(to top right, transparent calc(50% - 1px), color-mix(in srgb, var(--text) 45%, transparent) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+      linear-gradient(to bottom right, transparent calc(50% - 1px), color-mix(in srgb, var(--text) 45%, transparent) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+    color: var(--text);
+  }
+
+  @media (hover: hover) {
+    :where(:root[data-theme='codex']) .btn:not(.primary, .gold, .danger, :disabled):hover {
+      background: var(--text);
+      border-color: var(--text);
+      color: var(--surface);
+      box-shadow: none;
+    }
+  }
 }
