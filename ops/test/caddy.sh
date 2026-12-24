@@ -134,6 +134,10 @@ if [ "$failures" -gt 0 ]; then
   echo "$failures check(s) failed"
   [ -z "${GITHUB_ACTIONS:-}" ] || echo "::error title=caddy.sh log::$(compose logs caddy 2>&1 | tail -n 8 | tr '\n' ' ' | cut -c1-900)"
   compose logs caddy | tail -n 30 || true
+  # twice on 24.12.2026 Caddy could not start because 443 was taken on the runner: say by whom
+  holder=$(ss -Hltnp 'sport = :443' 2>&1 || true)
+  echo "listening on 443: ${holder:-nothing now}"
+  [ -z "${GITHUB_ACTIONS:-}" ] || echo "::error title=caddy.sh port 443::$(echo "${holder:-nothing now}" | tr '\n' ' ' | cut -c1-900)"
   exit 1
 fi
 echo "Caddy: all checks passed"
