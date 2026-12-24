@@ -3,8 +3,8 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useEffect, useState } from 'react';
 import { ChangelogSheet } from '../changelog/ChangelogSheet.tsx';
-import { ENTRIES } from '../changelog/entries.ts';
 import { notIn, readJson, type Entry } from '../changelog/parse.ts';
+import { loadEntries } from '../changelog/useEntries.ts';
 import { useSheet } from '../ui/useSheet.ts';
 import styles from './Shell.module.css';
 
@@ -18,7 +18,7 @@ export function UpdateBanner() {
     let live = true;
     fetch(`${import.meta.env.BASE_URL}changelog.json`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : []))
-      .then((raw: unknown) => { if (live) setNews(notIn(readJson(raw), ENTRIES)); })
+      .then(async (raw: unknown) => { const have = await loadEntries(); if (live) setNews(notIn(readJson(raw), have)); })
       .catch(() => {}); // offline, or an older server: no "What's new", the notice is as it was
     return () => { live = false; };
   }, [needRefresh]);
