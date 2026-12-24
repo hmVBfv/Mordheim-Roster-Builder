@@ -6,6 +6,45 @@
 @import '@fontsource/pirata-one/latin-400.css';
 @import './tokens.css';
 
+/* The faces of Ashes and Codex. Named here and not imported, for size-adjust: Libre Caslon Text runs much wider than EB Garamond and
+   UnifrakturCook smaller than Cinzel; adjusted, all themes fill the same lines and no layout needs a size of its own. The browser
+   fetches them only when one of the two themes is on. */
+@font-face {
+  font-family: 'Libre Caslon Text';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 84%;
+  src: url('@fontsource/libre-caslon-text/files/libre-caslon-text-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Libre Caslon Text';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 84%;
+  src: url('@fontsource/libre-caslon-text/files/libre-caslon-text-latin-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Libre Caslon Text';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 84%;
+  src: url('@fontsource/libre-caslon-text/files/libre-caslon-text-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'UnifrakturCook';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 116%;
+  src: url('@fontsource/unifrakturcook/files/unifrakturcook-latin-700-normal.woff2') format('woff2');
+}
+
 *,
 *::before,
 *::after {
