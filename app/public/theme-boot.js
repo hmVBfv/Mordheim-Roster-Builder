@@ -5,10 +5,10 @@
   var choice = 'chronicle';
   try {
     var v = localStorage.getItem('mordheim-theme');
-    if (v === 'chronicle' || v === 'parchment' || v === 'system') choice = v;
+    if (['chronicle', 'parchment', 'ashes', 'codex', 'system', 'system-mordheim'].indexOf(v) >= 0) choice = v;
   } catch (e) { /* storage blocked */ }
-  if (choice === 'system') {
-    choice = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'parchment' : 'chronicle';
-  }
+  var light = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  if (choice === 'system') choice = light ? 'parchment' : 'chronicle';
+  if (choice === 'system-mordheim') choice = light ? 'codex' : 'ashes';
   document.documentElement.setAttribute('data-theme', choice);
 })();

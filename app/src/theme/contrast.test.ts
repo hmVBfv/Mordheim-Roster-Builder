@@ -1,4 +1,4 @@
-/* Both themes meet WCAG AA (docs/ui.md §4): 4.5:1 for text, 3:1 for the
+/* Every theme meets WCAG AA (docs/ui.md §4): 4.5:1 for text, 3:1 for the
    focus ring and other non-text marks. */
 import { describe, expect, it } from 'vitest';
 import css from './tokens.css?raw';
@@ -28,7 +28,7 @@ const MARKS: [string, string][] = [['focus', 'bg'], ['focus', 'surface'], ['bord
 
 it('reads the tokens', () => { expect(css.length).toBeGreaterThan(500); });
 
-describe.each(['chronicle', 'parchment'])('theme %s', (name) => {
+describe.each(['chronicle', 'parchment', 'ashes', 'codex'])('theme %s', (name) => {
   const t = theme(name);
   it('defines every colour', () => {
     for (const [a, b] of [...TEXT, ...MARKS]) { expect(t[a], a).toMatch(/^#/); expect(t[b], b).toMatch(/^#/); }

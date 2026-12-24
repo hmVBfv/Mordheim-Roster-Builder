@@ -91,7 +91,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <ReportProblem />
       </header>
       <nav className={styles.nav} aria-label="Main">
-        <ul style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
+        <ul style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
           {items.map((it) => {
             const sub = it.section === 'warbands' ? groups.warbands : it.section === 'campaign' ? groups.campaign : it.section === 'admin' ? groups.admin : it.section === 'library' ? groups.library : it.section === 'account' ? groups.account : [];
             const open = sub.length > 0 && isOpen(it.section);

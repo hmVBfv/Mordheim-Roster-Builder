@@ -93,7 +93,9 @@
 .nav > ul {
   list-style: none;
   margin: 0;
-  padding: 0;
+  /* the page's own margin and the gap of its tiles: four entries stand under four tiles */
+  padding: 0 var(--space-4);
+  gap: 6px;
   display: grid;
 }
 
