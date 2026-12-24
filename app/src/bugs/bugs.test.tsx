@@ -110,7 +110,7 @@ describe('reporting a problem', () => {
     await user.click(within(form).getByText('What goes along'));
     const preview = within(form).getByText(/^# Problem report: The trading post does not open\./);
     expect(preview.textContent).toMatch(/Screen: \/account/);
-    expect(preview.textContent).toMatch(/theme chronicle · campaign · online/);
+    expect(preview.textContent).toMatch(/theme system \(ashes\) · campaign · online/);
     await user.click(send);
     expect(await screen.findByText('Sent')).toBeTruthy();
     expect(screen.getByText(/Rob will look at it/)).toBeTruthy();

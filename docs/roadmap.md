@@ -504,7 +504,7 @@ Diese offenen Punkte des Pi müssen vor Phase 2 erledigt sein:
 
 | | Frage | Vorschlag | Bis |
 | --- | --- | --- | --- |
-| ~~A~~ | ~~Optik~~ – entschieden: beide Themes wählbar, Standard „Chronicle“ (dunkel), siehe [ui.md](ui.md#4-themes-und-gestaltung) | – | – |
+| ~~A~~ | ~~Optik~~ – entschieden: Standard Ashes (dunkel) und Burnt codex (hell) wie System, Chronicle als Reserve (Rob, 24.12.2026), siehe [ui.md](ui.md#4-themes-und-gestaltung) | – | – |
 | ~~B~~ | ~~Git im Agenten-Container~~ – entschieden: Entwicklung in Cloud-Sitzungen, Betrieb auf dem Pi (ADR 0015); kein Agent auf dem Pi für dieses Projekt | – | – |
 | ~~C~~ | ~~Immer~~ – entschieden: ja, für alle Aktionen in `core/warband` (die Portierung bleibt 1:1 lesbar, Ergebnisse sind unveränderlich) | – | – |
 | **D** | Alte App nach der Umstellung: `dist/mordheim-roster.html` noch eine Kampagnenrunde lang als Download behalten? | ja, danach entfernen | Phase 3 |
@@ -533,4 +533,4 @@ Siehe [decisions/](decisions/). Kurzfassung:
 | 0014 | Leistungsgrenzen werden in der CI geprüft |
 | 0015 | Entwicklung in Cloud-Sitzungen, Betrieb auf dem Pi; Pi-Konfiguration als `ops/` im Repo |
 | 0019 | Bug-Token: ein eigener Zugang für Cloud-Sitzungen, nur `GET/PATCH /bugs` ([0019](decisions/0019-bug-token.md), ergänzt 0012) |
-| – | Themes: „Chronicle“ (dunkel, Standard) und „Parchment“ (hell) wählbar; Druck immer hell ([ui.md](ui.md#4-themes-und-gestaltung)) |
+| – | Themes: „Ashes of Mordheim“ (dunkel) und „Burnt codex“ (hell) sind Standard, wie System; „Chronicle“ als Reserve; Druck immer hell ([ui.md](ui.md#4-themes-und-gestaltung)) |

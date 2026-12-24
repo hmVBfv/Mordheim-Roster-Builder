@@ -549,28 +549,27 @@ nutzen, bei vielen Einträgen Zeilen mit Aufklappen statt Fließtext.
 
 ## 4. Themes und Gestaltung
 
-**Entschieden (27.09.2026):** ein gemeinsamer Satz Design-Variablen, alle
-Themes wählbar. **Standard ist „Chronicle“ (dunkel).** Seit dem 23.12.2026
-sind es zwei Paare: das allgemeine (Chronicle, Parchment) und das von Mordheim
-(Ashes, Codex; siehe unten).
+**Entschieden (Rob, 24.12.2026):** ein gemeinsamer Satz Design-Variablen, drei
+Themes. **Standard ist das Paar von Mordheim „wie System“:** hell „Burnt
+codex“, dunkel „Ashes of Mordheim“. „Chronicle“ (dunkel) bleibt vorerst als
+Reserve. „Parchment“ (hell) ist entfernt; wer es gewählt hatte, sieht „Burnt
+codex“, wer „wie System“ mit Chronicle und Parchment gewählt hatte, das neue
+Paar.
 
-| | Hell: „Parchment“ | Dunkel: „Chronicle“ |
-| --- | --- | --- |
-| Herkunft | heutiger Builder | Chronik-Seite |
-| Grundfarben | Pergament, Blutrot, Gold, Eisen | Knochenweiß auf Anthrazit, Wyrdstone-Grün |
-| Schriften | Pirata One (Titel), EB Garamond | Cinzel (Titel), EB Garamond |
-| Gut für | Druck, Tageslicht | Spielabend, Handy, dunkle Räume |
-
-- Standard ist „Chronicle“; im Profil wählbar: jedes der vier Themes oder eines
-  der beiden Paare „wie System“.
-- Druck und PDF-Export verwenden immer „Parchment“.
+- Reihenfolge unter Account/Settings: „As the system: Ashes or Codex“ (Standard),
+  Ashes, Burnt codex, Chronicle.
+- Druck und PDF-Export sind immer hell (eigene Werte in `tokens.css`, die
+  früheren von Parchment).
 - Schriften werden selbst ausgeliefert (strenge CSP, offline).
 - Zierschriften nur für Titel; Fließtext und Werte in einer gut lesbaren
   Schrift, Zahlen tabellarisch ausgerichtet.
 - Kontrast mindestens WCAG AA in jedem Theme (`contrast.test.ts`).
 
+„Chronicle“: Knochenweiß auf Anthrazit, Wyrdstone-Grün; Cinzel (Titel), EB
+Garamond.
+
 **Das Paar von Mordheim (Rob, 23.12.2026):** aus zehn Entwürfen gewählt, weil
-Chronicle und Parchment „eher generisch“ sind.
+die früheren Themes „eher generisch“ waren.
 
 | | Hell: „Burnt codex“ (`codex`) | Dunkel: „Ashes of Mordheim“ (`ashes`) |
 | --- | --- | --- |
@@ -590,7 +589,7 @@ teilen sich dieselben Spalten – Kacheln, Knöpfe und Leiste am Handy, die
 Stepper und Knöpfe einer Kriegerkarte, die Schritte der Erfahrung, jede
 Reihe aus zwei oder mehr Knöpfen am Handy (`.row`). Dafür ein
 Raster mit gleich breiten Spalten, nie Breiten nach dem Wort.
-`app/e2e/themes.spec.ts` misst das in allen vier Themes.
+`app/e2e/themes.spec.ts` misst das in allen drei Themes.
 
 ### Bilder (Pixelart)
 

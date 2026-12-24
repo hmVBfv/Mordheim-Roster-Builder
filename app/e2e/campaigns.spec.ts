@@ -25,7 +25,7 @@ const others = [
   { player: 'Ben', data: { ...SAVE, name: 'Clan Skrittle' }, pending: true },
 ];
 
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the overview, and another player's warband to read, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page);
@@ -53,7 +53,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 }
 
 /* The Warbands tab (Rob, 19.10.2026): every warband as a card for a quick overview – side by side on a desktop, one under the other on a phone. */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the Warbands tab: cards side by side on a desktop, stacked on a phone, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page);
@@ -240,7 +240,7 @@ test('a player files a campaign away in the list; a leader deletes one by its na
 });
 
 /* Rob, 19.10.2026: the side navigation opens into its entries; the account is a person, not three dots. */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the side navigation: warbands, campaigns and the open campaign's sections, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -275,7 +275,7 @@ const box = async (page: import('@playwright/test').Page, name: string | RegExp)
   return b;
 };
 
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`on a desktop the campaign overview has who on the left and what happened on the right, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -347,7 +347,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 }
 
 /* Plan P7: another player's warband shows its rating over the marks as a small line, readable in both themes, with the numbers behind it. */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`a warband in a campaign shows its rating over the battles, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -382,7 +382,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 }
 
 /* Plan P14: the Statistics tab – every warband over the marks in one chart, readable in both themes at 360 px, with the numbers behind it. */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the statistics tab draws all warbands in one chart, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -436,7 +436,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 }
 
 /* The game night (phase 4a2). */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the game night: a leader writes the protocol, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -525,7 +525,7 @@ test('a player at the game night sees the protocol and suggests a correction', a
 });
 
 /* Notes (phase 4a3). */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the Notes tab: who can read a note, chosen when writing, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -553,7 +553,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 }
 
 /* The background (phase 4b1): the leaders' side of the story, and what a player is sent of it. */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the Background tab: threads, the truth behind them, revealing a note, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -586,7 +586,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 }
 
 /* "Refers to" (Rob, 19.10.2026): a thread refers to a battle, a faction or a Named NPC – picked from tiles, not typed. */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the Background tab: a thread refers to a battle, a faction and a Named NPC, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -646,7 +646,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 }
 
 /* Questions to players (phase 4b3a): a leader asks, a player finds the question under "Open for you" and answers. */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`questions: a leader asks one player, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -710,7 +710,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 }
 
 /* The world (phase 4b3b): factions, the people around them and the reputation log – a leader writes, a player reads. */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the World tab: a leader adds a faction and records reputation, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -774,7 +774,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 
 /* An NPC is written as values – a grid for movement, weapon skill and the rest – and, when it is a monster of the game, copied from it
    (Rob, 19.10.2026: typing the Tabletop Simulator text by hand was too much work). */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the World tab: a leader writes an NPC as values, copied from a monster, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -839,7 +839,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 
 /* A sheet on a desktop is a window in the middle of the screen, wide, with its fields side by side – and the page behind it stays put
    (Rob, 19.10.2026: it hugged the bottom edge with room left above, and the page had to be scrolled down to reach its end). */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`a sheet on a desktop sits in the middle and is wide, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -868,7 +868,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 }
 
 /* Scenarios (phase 4b3c): a leaders' draft, released to a battle for everybody – a leader writes and releases, a player reads the played ones. */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the Scenarios section: a leader writes a draft and releases it to a battle, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -939,7 +939,7 @@ const brandt = (o: Partial<ScenarioNpc> = {}): ScenarioNpc => ({
   skills: [{ name: 'Step Aside', text: '' }], equipment: 'Sword', equipmentTips: [], rules: 'Cannot be ambushed', from: null, ...o,
 });
 
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the Scenarios section: a leader adds an NPC after the scenario exists and hides parts of it, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -1142,7 +1142,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 }
 
 /* Rob, 19.10.2026: use the width of a desktop. The factions, the people without one, the scenarios and the log sit side by side. */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the World tab on a desktop: factions, scenarios and the log sit side by side, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -1321,8 +1321,8 @@ test('after the battle: the leader closes it, the player takes it over, goes thr
   await shot(page, 'aftermath-desktop');
 });
 
-test('the aftermath in parchment', async ({ page }) => {
-  await useTheme(page, 'parchment');
+test('the aftermath in codex', async ({ page }) => {
+  await useTheme(page, 'codex');
   const { c, b, mine } = await battleFought(page);
   b.status = 'closed';
   await page.goto(`campaign/${c.id}`);
@@ -1331,7 +1331,7 @@ test('the aftermath in parchment', async ({ page }) => {
   await page.getByRole('button', { name: 'Take it over' }).click();
   await expect(page.getByRole('table', { name: 'Your casualties' })).toContainText('Magda');
   await noSideScroll(page);
-  await shot(page, 'parchment-aftermath');
+  await shot(page, 'codex-aftermath');
 });
 
 test('the campaign after the battle: open for each player, and a leader moves it on', async ({ page }) => {
@@ -1401,11 +1401,11 @@ test('the campaign’s house rules: a leader sets them; a warband whose file dif
 });
 
 test('the districts: set by hand beside the others’ footholds; the campaign’s map', async ({ page }) => {
-  await useTheme(page, 'parchment');
+  await useTheme(page, 'codex');
   const { c, mine } = await enteredCampaign(page);
   await page.goto(`campaign/${c.id}`);
   await expect(page.getByRole('list', { name: 'Districts held' })).toContainText('Artisan QuarterClan Skrittlecontrol');
-  await shot(page, 'parchment-campaign-map');
+  await shot(page, 'codex-campaign-map');
   await page.goto(`warbands/${mine}`);
   await page.getByRole('link', { name: 'Districts' }).click();
   const artisan = page.getByRole('group', { name: 'Artisan Quarter' });
@@ -1414,7 +1414,7 @@ test('the districts: set by hand beside the others’ footholds; the campaign’
   await expect(page.getByText('Also a foothold here: Clan Skrittle').first()).toBeVisible();
   await noSideScroll(page);
   await tapTargets(page);
-  await shot(page, 'parchment-warband-districts');
+  await shot(page, 'codex-warband-districts');
 });
 
 /* Pictures (phase 4a3, part 2): a real picture, made smaller by the browser. */
@@ -1475,7 +1475,7 @@ test('a picture at the game night and among the notes: made smaller here, shown 
 });
 
 /* The timeline (phase 4a3, part 2). */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the timeline: the story in its order, a block moved, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page);
@@ -1554,7 +1554,7 @@ const chapterFile = (name: string, front: string, body: string) => ({ name, mime
 const PROSE_DE = '### Am Kai\n\nQuayside war einst das schlagende Herz des Handels von Mordheim gewesen – jene lange Reihe von Kais und Lagerhäusern am Ufer des Stir. Nun lagen die Anlegestege gebrochen im Wasser, und über allem stand noch ein Ladekran aus schwarzem Eichenholz.\n\n**Ottilie**, Robbas Lehrling und alles andere als eine geübte Klinge, rang den Great Crest **Wonton** zu Boden, ehe sie selbst überwältigt wurde.\n\n---\n\nDie Kinder des Sotek zogen sich zurück in den Nebel, aus dem sie gekommen waren.';
 const PROSE_EN = '### At the Quay\n\nQuayside had once been the beating heart of Mordheim’s trade – the long row of quays and warehouses along the Stir. Now the landing stages lay broken in the water, and above it all still stood a crane of black oak.\n\n**Ottilie**, Robba’s apprentice and anything but a practised blade, wrestled the Great Crest **Wonton** to the ground before she was overwhelmed herself.';
 
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the chronicle's chapters: a leader imports them, everyone reads them, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const { srv, c } = await enteredCampaign(page, { totp: true });
@@ -1597,7 +1597,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 /* Chapters as drafts (phase 4b5b): a leader brings a chapter in, is warned of hidden words, publishes it. */
 const DRAFT_DE = 'Gerhard Voss wartete am Steg, die Münze mit dem Aal in der Hand.\n\nDie Aalmünze glänzte nass. Der Nebel stieg über der Stir, und niemand sprach ein Wort.';
 
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`chapter drafts: a leader brings one in, is warned of hidden words and publishes it, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -1659,7 +1659,7 @@ const BACKSTORY = [
   '## Battle 2 – the quay', 'A building collapsed on the quay; nobody was found.', '',
 ].join('\n');
 
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the backstory: a leader brings it in from a file, is warned of hidden words, and it is read as sections, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -1696,7 +1696,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 }
 
 /* Plans and opponents (leaders only): the red thread of the next battle, and a group of opponents copied from the game, changed, carded for TTS. */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`plans and opponents: a leader plans the next battle and builds a group of opponents, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -1801,7 +1801,7 @@ function packScene(srv: Awaited<ReturnType<typeof playServer>>) {
   return c;
 }
 
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the AI pack: a leader chooses the parts and the language and copies the prompt, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
@@ -1867,7 +1867,7 @@ for (const theme of ['chronicle', 'parchment'] as const) {
 }
 
 /* The Chronicle tab (phase 4b5a): the whole story as written, read chapter by chapter in either language, downloaded as one file. */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the Chronicle tab: a player reads the story and downloads it, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page);

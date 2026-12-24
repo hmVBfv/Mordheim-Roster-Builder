@@ -1,10 +1,10 @@
-/* Design tokens: one set of variables, four themes (docs/ui.md §4).
-   "Chronicle" (dark) is the default; "Parchment" (light) follows the old
-   Roster Builder and is always used for printing. "Ashes" (dark) and "Codex"
-   (light) belong to Mordheim: they also change the shape of buttons, cards
-   and tiles (the blocks named after them in ui.module.css and
-   Board.module.css). contrast.test.ts checks every text/background pair
-   against WCAG AA in every theme. */
+/* Design tokens: one set of variables, three themes (docs/ui.md §4).
+   "Ashes" (dark) and "Codex" (light) belong to Mordheim and are the default,
+   as the system is set; they also change the shape of buttons, cards and
+   tiles (the blocks named after them in ui.module.css and Board.module.css).
+   "Chronicle" (dark) is kept beside them. Printing is always light.
+   contrast.test.ts checks every text/background pair against WCAG AA in
+   every theme. */
 
 :root,
 :root[data-theme='chronicle'] {
@@ -24,25 +24,6 @@
   --shadow: rgba(0, 0, 0, 0.5);
   --font-title: 'Cinzel', 'EB Garamond', Georgia, serif;
   color-scheme: dark;
-}
-
-:root[data-theme='parchment'] {
-  --bg: #e9dcc0;
-  --surface: #f4ead3;
-  --surface-2: #ddcca6;
-  --border: #b9a473;
-  --text: #1d1916;
-  --text-muted: #5a4a38;
-  --accent: #7a1410;
-  --accent-ink: #fbf5e6;
-  --good: #245a20;
-  --danger: #8e1a14;
-  --gold: #6e5520;
-  --hidden-bg: #d8c9a3;
-  --focus: #7a1410;
-  --shadow: rgba(0, 0, 0, 0.25);
-  --font-title: 'Pirata One', 'EB Garamond', Georgia, serif;
-  color-scheme: light;
 }
 
 /* the burnt city: soot, ash and embers; buttons are blocks of stone, figures stand in arched windows */

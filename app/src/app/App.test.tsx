@@ -71,9 +71,9 @@ describe('the app', () => {
 
   it('the theme can be chosen', async () => {
     at('/account');
-    await userEvent.click(screen.getByRole('radio', { name: 'Parchment (light)' }));
-    expect(document.documentElement.dataset.theme).toBe('parchment');
-    expect(localStorage.getItem('mordheim-theme')).toBe('parchment');
+    await userEvent.click(screen.getByRole('radio', { name: 'Burnt codex (light)' }));
+    expect(document.documentElement.dataset.theme).toBe('codex');
+    expect(localStorage.getItem('mordheim-theme')).toBe('codex');
   });
 });
 

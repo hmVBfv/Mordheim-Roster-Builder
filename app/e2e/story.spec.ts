@@ -19,7 +19,7 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => { expect(errors, 'console errors').toEqual([]); });
 
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`the story page and a warrior's life, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page);

@@ -4990,3 +4990,10 @@ Rob saw that the banners still sat on a square of their own on the new themes: t
 
 - **Cut once, in the files.** The ground is noisy, so it was cut by distance to the border's colour: what connects to the edge, plus enclosed patches close to the outline (the gaps under the rods). Grey cloth is nearly the same colour; the two banners where this hit the design (Silent Brotherhood, Shadow Warriors) keep every enclosed patch.
 - **Devices keep pictures.** The crests are cached first-seen and never asked again, so the cache has a new name.
+
+## December 24, 2026 — the themes of Mordheim become the default
+
+Rob removed Parchment, so Burnt codex is the only light theme, and made Ashes and Codex the standard. The default is now "as the system": one dark and one light theme can only both be defaults that way. Chronicle stays as a backup.
+
+- **Stored choices.** A device with `parchment` gets `codex`; one with the old pair `system` (Chronicle or Parchment) falls to the new pair. Both the app and `theme-boot.js` map them, so the first paint already agrees. A stored `chronicle` stays: it may have been picked on purpose.
+- **Printing** keeps its own light tokens; they were Parchment's and are unchanged.
