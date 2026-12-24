@@ -4935,7 +4935,7 @@
    "de": "Silver-tip Stake",
    "en": "Silver-tip Stake",
    "cat": "cc",
-   "cost": 15,
+   "cost": 10,
    "rare": "Common",
    "wb": "",
    "only": {
@@ -5041,6 +5041,8 @@
   "Klageklingen (Paar)": "Weeping blades (pair)",
   "Kampfklauen (Paar)": "Fighting claws (pair)",
   "Sonnenhandschuh": "Sun gauntlet",
+  "Ithilmar-Axt": "Ithilmar axe",
+  "Ithilmar-Knüppel": "Ithilmar club",
   "Ithilmar-Schwert": "Ithilmar sword",
   "Ithilmar-Speer": "Ithilmar spear",
   "Ithilmar-Waffe": "Ithilmar weapon",
@@ -5890,8 +5892,8 @@
    },
    {
     "name": "Silver-tip Stake",
-    "line": "Close combat · 15 gc · Common",
-    "text": "Strength as user. Heart-seeker: +1 to the injury roll when it causes a wound (against Vampires). The equipment list says 10 gc, the item block 15 gc."
+    "line": "Close combat · 10 gc · Common",
+    "text": "Strength as user. Heart-seeker: +1 to the injury roll when it causes a wound (against Vampires)."
    }
   ],
   [

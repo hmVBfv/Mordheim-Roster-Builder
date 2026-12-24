@@ -12475,10 +12475,12 @@
    ]
   },
   "hornedhunters": {
-   "align": "evil",
+   "align": "good",
    "tags": [
-    "beastmen"
-   ]
+    "merc",
+    "hornedhunters"
+   ],
+   "human": true
   },
   "outriders": {
    "align": "good",
@@ -12644,7 +12646,9 @@
   },
   "cppleasures": {
    "align": "evil",
-   "none": true
+   "tags": [
+    "possessed"
+   ]
   },
   "cavalcade": {
    "align": "evil",
@@ -13798,6 +13802,33 @@
     [
      "Schwert",
      10
+    ],
+    [
+     "Ithilmar-Knüppel",
+     6,
+     {
+      "heroes": true,
+      "start": true,
+      "later": "Ithilmar-Waffe"
+     }
+    ],
+    [
+     "Ithilmar-Axt",
+     10,
+     {
+      "heroes": true,
+      "start": true,
+      "later": "Ithilmar-Waffe"
+     }
+    ],
+    [
+     "Ithilmar-Schwert",
+     20,
+     {
+      "heroes": true,
+      "start": true,
+      "later": "Ithilmar-Waffe"
+     }
     ]
    ],
    "Fernkampf": [
@@ -13823,6 +13854,7 @@
      "Ithilmar-Rüstung",
      60,
      {
+      "heroes": true,
       "start": true
      }
     ]
@@ -22006,6 +22038,10 @@
   "hfElder": {
    "Nahkampf": [
     [
+     "Dolch (1. gratis)",
+     2
+    ],
+    [
      "Zweihandwaffe",
      15
     ],
@@ -22102,6 +22138,10 @@
   "hfYouth": {
    "Nahkampf": [
     [
+     "Dolch (1. gratis)",
+     2
+    ],
+    [
      "Zweihandwaffe",
      15
     ],
@@ -22132,6 +22172,12 @@
    ]
   },
   "hfScout": {
+   "Nahkampf": [
+    [
+     "Dolch (1. gratis)",
+     2
+    ]
+   ],
    "Fernkampf": [
     [
      "Kurzbogen",
@@ -22161,6 +22207,10 @@
   },
   "hfWarrior": {
    "Nahkampf": [
+    [
+     "Dolch (1. gratis)",
+     2
+    ],
     [
      "Zweihandwaffe",
      15

@@ -486,14 +486,21 @@ korrigiert. Quelle: die Warband-Seiten und die Hired-Swords-Seiten von mordheime
   haben eigene.
 - **Beschreibungen** von rund 20 Einheiten trugen den Text einer anderen Einheit oder fehlten.
 
+### Von Rob entschieden (24.12.2026)
+
+| Frage | Entscheidung | Umsetzung |
+| --- | --- | --- |
+| Sind die Horned Hunters Chaos? | Nein. Taal ist ein alter Gott der Menschen des Imperiums | Menschen, „good“; sie heuern an wie andere menschliche Warbands (Analogie, die Seite sagt dazu nichts). Raus sind Chaos Centaur, Chaos Fury, Cursed Hillman, Emissary, Ogre Slave Master, Slaver und Ungor Trapper. Maximilian bleibt gesperrt, sein Eintrag nennt sie |
+| Dürfen Norse, Mootlanders, Lizardmen, Bretonnian und Averland weiter „per Analogie“ anheuern? | Ja | unverändert. Dieselbe Analogie gilt für den Court of the Profane Pleasures: Er heuert an wie der Cult of the Possessed (vorher niemanden) |
+| Halflings ohne Dolch, Wood-Elf-Scouts ohne Ithilmar-Waffen | ergänzen | Dolch (erster gratis, sonst 2 gc) für Elder, Youth, Scout, Warrior. Ithilmar Club 6, Axe 10, Sword 20 gc in der Liste der Scouts; nach der Fußnote der Seite („Heroes only“, Preise nur bei der Gründung) nur für beförderte Scouts. Das gilt jetzt auch für ihre Ithilmar armour |
+| Silver-tip Stake: 10 oder 15 gc? | wie auf mordheimer.net | 10 gc überall. Beide Ausrüstungslisten nennen 10, nur der Text des Gegenstands 15; Tabellen gehen vor Text |
+
 ### Beim Nachprüfen verworfen
 
 - Lustrian Reavers: Das Lizardman Sword des Saurus Slayer gibt es als Aufwertung.
-- Halflings: Die fehlenden Dolche bei Scout, Youth und Elder stehen so auf der Seite.
 - Ogre Hunters: Den „Gnoblar Botcher“ gibt es auf keiner Hired-Swords-Seite.
 - Snotlings (Pointy Stick) und Druchii (Hired Swords): schon entschieden, siehe J.
 
 ### Offen
 
-- Horned Hunters gelten in den Daten als Chaos. Die Seite nennt sie Anhänger von Taal und sagt zur Gesinnung nichts.
 - Nicht abgebildet: das erste Sharp Stuff der Gnoblars ist gratis (3 gc), Twistkin des Clan Moulder (Mutation zum halben Preis), die Bretonnian Grail Companions.

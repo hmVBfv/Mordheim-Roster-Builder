@@ -369,6 +369,31 @@ describe('check of 24.12.2026', () => {
     expect(hires('beastmen').sort()).toEqual(['chaoscentaur', 'chaosfury', 'cursedhillman', 'emissary', 'ogreslavemaster', 'ungortrapper']);
     expect(hires('carnival').sort()).toEqual(['chaosfury', 'emissary', 'ogreslavemaster']);
   });
+  it('Horned Hunters follow Taal and are no Chaos warband (Rob)', () => {
+    expect(data.WBHIRE.hornedhunters).toMatchObject({ align: 'good', human: true });
+    expect(data.WBHIRE.hornedhunters!.chaos).toBeUndefined();
+    expect(hires('hornedhunters').sort()).toEqual(hires('vampirehunters').sort());
+    for (const k of ['chaosfury', 'chaoscentaur', 'cursedhillman', 'emissary', 'ogreslavemaster', 'slaver', 'ungortrapper']) expect(hires('hornedhunters'), k).not.toContain(k);
+    const personae = core.dpEligibility(ctxOf('hornedhunters'), 'hornedhunters').allowed.map((d) => d.key);
+    expect(personae).toContain('truthsayer');
+    for (const k of ['maximilian', 'akshoakhash', 'darkemissary']) expect(personae, k).not.toContain(k); // Mad Max's entry names them
+  });
+  it('the Court of the Profane Pleasures hires like the Cult of the Possessed (Rob)', () => {
+    expect(hires('cppleasures')).toEqual(hires('possessed'));
+    const personae = (wb: string) => core.dpEligibility(ctxOf(wb), wb).allowed.map((d) => d.key);
+    expect(personae('cppleasures')).toEqual(personae('possessed'));
+  });
+  it('every Halfling has a dagger, the first one free (Rob)', () => {
+    for (const k of ['hfElder', 'hfCook', 'hfHalflingthie', 'hfYouth', 'hfScout', 'hfWarrior', 'hfVillageogre']) expect(row(k, 'Dolch (1. gratis)')?.[1], k).toBe(2);
+  });
+  it('Ithilmar in the list of the Wood Elf scouts, for Heroes only', () => {
+    for (const [nm, price] of [['Ithilmar-Knüppel', 6], ['Ithilmar-Axt', 10], ['Ithilmar-Schwert', 20]] as const) expect(row('weScout', nm), nm).toEqual([nm, price, { heroes: true, start: true, later: 'Ithilmar-Waffe' }]);
+    expect(row('weScout', 'Ithilmar-Rüstung')).toEqual(['Ithilmar-Rüstung', 60, { heroes: true, start: true }]);
+  });
+  it('the Silver-tip Stake costs the 10 gc of the equipment lists everywhere', () => {
+    expect(data.CATALOG.find((x) => x.de === 'Silver-tip Stake')?.cost).toBe(10);
+    for (const k of ['vhHero', 'vhPilgrim']) expect(row(k, 'Silver-tip Stake')?.[1], k).toBe(10);
+  });
   it('Undead and Skaven of grade 2a hire the Hired Swords of Undead and Skaven', () => {
     for (const wb of ['mastersofhorror', 'necrarchs', 'strigos']) expect(hires(wb), wb).toEqual(expect.arrayContaining(['graverobber', 'cursedhillman']));
     expect(hires('moulder')).toContain('clanskryreratogre');

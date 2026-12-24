@@ -317,6 +317,10 @@
     "hfElder": {
       "Nahkampf": [
         [
+          "Dolch (1. gratis)",
+          2
+        ],
+        [
           "Zweihandwaffe",
           15
         ],
@@ -413,6 +417,10 @@
     "hfYouth": {
       "Nahkampf": [
         [
+          "Dolch (1. gratis)",
+          2
+        ],
+        [
           "Zweihandwaffe",
           15
         ],
@@ -443,6 +451,12 @@
       ]
     },
     "hfScout": {
+      "Nahkampf": [
+        [
+          "Dolch (1. gratis)",
+          2
+        ]
+      ],
       "Fernkampf": [
         [
           "Kurzbogen",
@@ -472,6 +486,10 @@
     },
     "hfWarrior": {
       "Nahkampf": [
+        [
+          "Dolch (1. gratis)",
+          2
+        ],
         [
           "Zweihandwaffe",
           15

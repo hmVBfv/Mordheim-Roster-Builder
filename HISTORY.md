@@ -5004,9 +5004,10 @@ A second check for security and speed. Several lists were bounded by the number 
 
 ## December 24, 2026 — every warband against its page, twice
 
-Rob asked for all rules and values of all warbands, then whether the findings had been read correctly, and to correct those that had. The second reading was worth it: a handful fell away (the Saurus Slayer's Lizardman Sword exists as an upgrade, the Halflings' missing daggers are what the page says, the Gnoblar Botcher has no entry anywhere) and two new ones turned up (Beastmen and the Carnival were offered some 25 Hired Swords their own rule forbids).
+Rob asked for all rules and values of all warbands, then whether the findings had been read correctly, and to correct those that had. The second reading was worth it: a handful fell away (the Saurus Slayer's Lizardman Sword exists as an upgrade, the Gnoblar Botcher has no entry anywhere) and two new ones turned up (Beastmen and the Carnival were offered some 25 Hired Swords their own rule forbids).
 
 - **The first audit was wrong once.** It gave the Ostlander Ogre the Ruffians' Leadership of 10, and a test held it there. A test proves only that a value is what somebody read.
 - **The biggest error was a list in code.** `HUMAN_WARBANDS` predates the warbands of grade 2a, so none of them counted as human. New ones say `human` in their own file; the list stays for the old ones because the legacy app has the same.
 - **Limits that hang on others.** A Cleric taken instead of a Champion or a Petty Thief needed a shared limit (`maxWith`), the Gors a Mark (`needsMark`). The frozen app does not know them, so the parity data leaves the keys out by name, as with the War Beasts.
 - **Pages change.** The Order of the Mare had been entered correctly and was revised by its author since.
+- **What the page does not say, Rob decides.** The Horned Hunters follow Taal and are not Chaos; the flag sat in a list in code that the frozen app shares, so the parity data keeps it for that one warband. The Halflings' daggers, missing on the page, were added.

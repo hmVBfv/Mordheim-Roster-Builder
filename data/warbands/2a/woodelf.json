@@ -254,6 +254,33 @@
         [
           "Schwert",
           10
+        ],
+        [
+          "Ithilmar-Knüppel",
+          6,
+          {
+            "heroes": true,
+            "start": true,
+            "later": "Ithilmar-Waffe"
+          }
+        ],
+        [
+          "Ithilmar-Axt",
+          10,
+          {
+            "heroes": true,
+            "start": true,
+            "later": "Ithilmar-Waffe"
+          }
+        ],
+        [
+          "Ithilmar-Schwert",
+          20,
+          {
+            "heroes": true,
+            "start": true,
+            "later": "Ithilmar-Waffe"
+          }
         ]
       ],
       "Fernkampf": [
@@ -279,6 +306,7 @@
           "Ithilmar-Rüstung",
           60,
           {
+            "heroes": true,
             "start": true
           }
         ]

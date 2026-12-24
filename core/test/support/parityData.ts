@@ -17,5 +17,7 @@ export function loadParityData(): GameData {
   for (const w of Object.values(wbs)) for (const u of w.units ?? []) { delete u.beasts; delete u.beastMax; delete u.wizardOption; delete u.upgradeOption; delete u.maxWith; delete u.needsMark; }
   const lists = (raw.warbands as { LISTS: Record<string, Record<string, unknown[][]>> }).LISTS;
   for (const l of Object.values(lists)) for (const rows of Object.values(l)) for (const r of rows) if ((r[2] as { brace?: number } | undefined)?.brace) r.length = 2;
+  // Legacy counts the Horned Hunters as Chaos in its code (js/app.js); core does not (Rob, 24.12.2026; docs/behaviour-changes.md).
+  (raw.warbands as { WBHIRE: Record<string, { chaos?: boolean }> }).WBHIRE.hornedhunters!.chaos = true;
   return createGameData(raw);
 }
