@@ -77,7 +77,7 @@ export function readSettings(role: string | null): ReportSettings {
   const choice = readChoice();
   const resolved = document.documentElement.dataset.theme ?? resolveTheme(choice, false);
   return {
-    theme: choice === 'system' || choice === 'system-mordheim' ? `system (${resolved})` : choice,
+    theme: choice === 'system-mordheim' ? `system (${resolved})` : choice,
     flavour: FLAVOUR,
     online: navigator.onLine,
     sync: syncLine(getSyncStatus()),

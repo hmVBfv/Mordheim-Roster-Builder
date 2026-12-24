@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { noSideScroll, boxOf, shot, tapTargets, useTheme } from './helpers.ts';
 import { playServer, serverWarband } from './play.ts';
 
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`an idea is written in the Library and read again, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page);

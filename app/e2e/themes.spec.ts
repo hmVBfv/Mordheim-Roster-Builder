@@ -22,7 +22,7 @@ async function roster(page: Page, theme: string) {
 
 const edges = (l: Locator) => l.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right) }; }));
 
-for (const theme of ['chronicle', 'parchment', 'ashes', 'codex']) {
+for (const theme of ['chronicle', 'ashes', 'codex']) {
   test(`tiles, buttons and navigation stand in the same columns in ${theme}`, async ({ page }) => {
     await roster(page, theme);
     const tiles = await edges(page.locator('dl > div:has(> dt)').filter({ has: page.locator('dd') }).filter({ hasText: /^(Gold|Rating|Models|Worth)/ }));
@@ -59,7 +59,7 @@ for (const theme of ['chronicle', 'parchment', 'ashes', 'codex']) {
 
     // the choices of the theme: every circle in one column
     await page.getByRole('link', { name: test.info().project.name === 'quickbuild' ? 'Settings' : 'Account' }).click();
-    await expect(page.locator('input[name=theme]')).toHaveCount(6);
+    await expect(page.locator('input[name=theme]')).toHaveCount(4);
     const radios = await edges(page.locator('input[name=theme]'));
     expect(new Set(radios.map((r) => `${r.left}-${r.right}`)).size).toBe(1);
   });

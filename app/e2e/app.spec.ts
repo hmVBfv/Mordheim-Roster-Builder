@@ -6,7 +6,7 @@ import { noSideScroll, boxOf, shot, tapTargets, unfoldGrades, unit, useTheme } f
 const SAVE = readFileSync(new URL('./fixtures/silver-caravan.json', import.meta.url), 'utf8');
 /* the same warband after its first battle: trading has begun (V4–V7) */
 const FOUGHT = JSON.stringify({ ...JSON.parse(SAVE) as Record<string, unknown>, campaign: { ...(JSON.parse(SAVE) as { campaign: object }).campaign, round: 1 } });
-const THEMES = ['chronicle', 'parchment'] as const;
+const THEMES = ['ashes', 'codex'] as const;
 
 /* No errors in the console, Content Security Policy violations included. */
 let errors: string[] = [];
@@ -58,7 +58,7 @@ for (const theme of THEMES) {
     await shot(page, `${theme}-roster-open`);
 
     await page.getByRole('link', { name: test.info().project.name === 'quickbuild' ? 'Settings' : 'Account' }).click();
-    await expect(page.getByRole('radio', { name: /^Parchment/ })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /^Burnt codex/ })).toBeVisible();
     await noSideScroll(page); await tapTargets(page);
     await shot(page, `${theme}-more`);
     // wish #154: what the updates changed, newest first, in a sheet
@@ -1359,9 +1359,9 @@ test.describe('start-up budgets', () => {
     expect(median(starts), `starts from the cache: ${starts.join(', ')} ms`).toBeLessThan(1000);
     await page.getByRole('link', { name: test.info().project.name === 'quickbuild' ? 'Settings' : 'Account' }).click();
     // the screen must be there before its reaction is timed
-    await expect(page.locator('input[value=parchment]')).toBeAttached();
+    await expect(page.locator('input[value=codex]')).toBeAttached();
     const reactions: number[] = [];
-    for (const theme of ['parchment', 'chronicle', 'parchment', 'chronicle', 'parchment', 'chronicle', 'parchment']) {
+    for (const theme of ['codex', 'ashes', 'codex', 'ashes', 'codex', 'ashes', 'codex']) {
       reactions.push(await page.evaluate(async (v) => {
         const radio = document.querySelector<HTMLInputElement>(`input[value=${v}]`)!;
         const t = performance.now();

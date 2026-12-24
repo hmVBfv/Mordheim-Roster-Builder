@@ -28,7 +28,7 @@ const MARKS: [string, string][] = [['focus', 'bg'], ['focus', 'surface'], ['bord
 
 it('reads the tokens', () => { expect(css.length).toBeGreaterThan(500); });
 
-describe.each(['chronicle', 'parchment', 'ashes', 'codex'])('theme %s', (name) => {
+describe.each(['chronicle', 'ashes', 'codex'])('theme %s', (name) => {
   const t = theme(name);
   it('defines every colour', () => {
     for (const [a, b] of [...TEXT, ...MARKS]) { expect(t[a], a).toMatch(/^#/); expect(t[b], b).toMatch(/^#/); }

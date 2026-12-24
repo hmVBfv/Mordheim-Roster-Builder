@@ -6,7 +6,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { noSideScroll, boxOf, shot, tapTargets, useTheme } from './helpers.ts';
 
-const THEMES = ['chronicle', 'parchment'] as const;
+const THEMES = ['ashes', 'codex'] as const;
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {

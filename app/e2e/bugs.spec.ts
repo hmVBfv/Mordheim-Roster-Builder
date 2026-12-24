@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { noSideScroll, boxOf, shot, tapTargets, useTheme } from './helpers.ts';
 import { playServer } from './play.ts';
 
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`a player reports a problem from the header and follows it under Account, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page);

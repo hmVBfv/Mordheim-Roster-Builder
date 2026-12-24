@@ -58,7 +58,7 @@ test('a new warband goes up; warbands made before signing in can join the accoun
   await expect(page.getByRole('link', { name: /Made offline/ })).not.toContainText('only on this device');
 });
 
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`changed on another device as well: the player decides, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page);
@@ -142,7 +142,7 @@ test('a warband sent from the Quick Build arrives through its link', async ({ pa
 
 /* Sharing (Rob, 05.10.2026): a copy straight to another player, or a short
    code – always a copy of their own. */
-for (const theme of ['chronicle', 'parchment'] as const) {
+for (const theme of ['ashes', 'codex'] as const) {
   test(`Share…: a copy to a player, or a share code, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page);

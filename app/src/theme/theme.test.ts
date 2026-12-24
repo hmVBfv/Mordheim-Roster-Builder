@@ -6,28 +6,30 @@ import css from './tokens.css?raw';
 beforeEach(() => { localStorage.clear(); document.documentElement.removeAttribute('data-theme'); });
 
 describe('theme', () => {
-  it('is Chronicle unless chosen otherwise', () => {
-    expect(readChoice()).toBe('chronicle');
-    expect(applyTheme()).toBe('chronicle');
-    expect(document.documentElement.dataset.theme).toBe('chronicle');
+  it('follows the system within the pair of Mordheim unless chosen otherwise', () => {
+    expect(readChoice()).toBe('system-mordheim');
+    expect(resolveTheme(readChoice(), true)).toBe('codex');
+    expect(resolveTheme(readChoice(), false)).toBe('ashes');
+    expect(applyTheme()).toBe('ashes');
+    expect(document.documentElement.dataset.theme).toBe('ashes');
+  });
+
+  it('offers the default first and Chronicle last, and no Parchment', () => {
+    expect(THEME_CHOICES.map((c) => c.value)).toEqual(['system-mordheim', 'ashes', 'codex', 'chronicle']);
   });
 
   it('keeps the choice on the device', () => {
-    setChoice('parchment');
-    expect(localStorage.getItem(THEME_KEY)).toBe('parchment');
-    expect(document.documentElement.dataset.theme).toBe('parchment');
-    expect(readChoice()).toBe('parchment');
+    setChoice('codex');
+    expect(localStorage.getItem(THEME_KEY)).toBe('codex');
+    expect(document.documentElement.dataset.theme).toBe('codex');
+    expect(readChoice()).toBe('codex');
   });
 
-  it('follows the system when asked to', () => {
-    expect(resolveTheme('system', true)).toBe('parchment');
-    expect(resolveTheme('system', false)).toBe('chronicle');
-    expect(resolveTheme('parchment', false)).toBe('parchment');
-  });
-
-  it('follows the system within the pair of Mordheim as well', () => {
-    expect(resolveTheme('system-mordheim', true)).toBe('codex');
-    expect(resolveTheme('system-mordheim', false)).toBe('ashes');
+  it.each([['parchment', 'codex'], ['system', 'system-mordheim']])('a stored %s, which is gone, becomes %s', (old, now) => {
+    localStorage.setItem(THEME_KEY, old);
+    expect(readChoice()).toBe(now);
+    new Function(boot)();
+    expect(document.documentElement.dataset.theme).toBe(resolveTheme(readChoice(), false));
   });
 
   it.each(THEME_CHOICES.map((c) => c.value))('%s is set before the first paint as the app sets it', (choice) => {
@@ -43,6 +45,6 @@ describe('theme', () => {
 
   it('ignores a stored value it does not know', () => {
     localStorage.setItem(THEME_KEY, 'neon');
-    expect(readChoice()).toBe('chronicle');
+    expect(readChoice()).toBe('system-mordheim');
   });
 });
