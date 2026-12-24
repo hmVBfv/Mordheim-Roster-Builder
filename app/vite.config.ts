@@ -81,12 +81,13 @@ export default defineConfig(({ mode, command }) => {
           // everything the app needs offline; fonts only in the Latin subsets
           // the roster sheet's template too, so a sheet can be made offline
           globPatterns: ['**/*.{js,css,html,svg,png,pdf}', '**/*-latin-*.woff2'],
-          // the warband crests (100 pictures, ~1.8 MB) are cached when first seen, not all at the install
+          // the warband crests (100 pictures, ~1.8 MB) are cached when first seen, not all at the install.
+          // Cache first: when the pictures of existing names change, the cache needs a new name
           globIgnores: ['crests/**'],
           runtimeCaching: [{
             urlPattern: ({ url }: { url: URL }) => /\/crests\/[a-z0-9-]+\.png$/.test(url.pathname),
             handler: 'CacheFirst',
-            options: { cacheName: 'crests', expiration: { maxEntries: 120 } },
+            options: { cacheName: 'crests-2', expiration: { maxEntries: 120 } },
           }],
           navigateFallback: 'index.html',
           // the API is never the app: a picture opened in its own tab is the picture

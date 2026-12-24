@@ -197,10 +197,9 @@
   }
 }
 
-/* a warband's crest: a square tile of pixel art */
+/* a warband's crest: a banner in pixel art on the ground of the theme (the file has no ground of its own) */
 .crest {
   flex: none;
   display: block;
   border-radius: var(--radius);
-  background: #303034;
 }

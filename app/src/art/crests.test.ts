@@ -1,13 +1,46 @@
 /* Every warband of the data has its crest, every crest is used, and every file exists. */
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { data } from '../test/data.ts';
 import { CRESTS, LORE_CRESTS, SPARE_CRESTS, SUBTYPE_CRESTS, crestFor } from './crests.ts';
 
 const dir = join(import.meta.dirname, '../../public/crests');
 
+/* The alpha of the four corners of a palette PNG (tRNS holds the alpha of each palette entry). */
+function cornerAlphas(file: string): number[] {
+  const png = readFileSync(file);
+  const chunks: Record<string, Buffer[]> = {};
+  for (let at = 8; at < png.length; at += png.readUInt32BE(at) + 12) {
+    (chunks[png.toString('latin1', at + 4, at + 8)] ??= []).push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
+  }
+  const head = chunks.IHDR![0]!;
+  const [width, height] = [head.readUInt32BE(0), head.readUInt32BE(4)];
+  expect([head[8], head[9], head[12]], `${file}: 8-bit palette, not interlaced`).toEqual([8, 3, 0]);
+  const raw = inflateSync(Buffer.concat(chunks.IDAT!));
+  const rows: Uint8Array[] = [];
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (width + 1)]!;
+    const row = new Uint8Array(width);
+    for (let x = 0; x < width; x++) {
+      const a = x ? row[x - 1]! : 0, b = y ? rows[y - 1]![x]! : 0, c = x && y ? rows[y - 1]![x - 1]! : 0;
+      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      const paeth = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      row[x] = raw[y * (width + 1) + 1 + x]! + [0, a, b, (a + b) >> 1, paeth][filter]!;
+    }
+    rows.push(row);
+  }
+  const alpha = chunks.tRNS?.[0];
+  return [rows[0]![0]!, rows[0]![width - 1]!, rows[height - 1]![0]!, rows[height - 1]![width - 1]!].map((i) => alpha?.[i] ?? 255);
+}
+
 describe('the warband crests', () => {
+  it('has no ground of its own: the card or page of the theme shows around the banner', () => {
+    const boxed = readdirSync(dir).filter((f) => cornerAlphas(join(dir, f)).some((a) => a !== 0));
+    expect(boxed).toEqual([]);
+  });
+
   it('has a crest for every warband of the data', () => {
     // a warband of cities has the crest of its city: every one of them must have one
     const bare = Object.keys(data.WARBANDS).filter((k) => !CRESTS[k]);
