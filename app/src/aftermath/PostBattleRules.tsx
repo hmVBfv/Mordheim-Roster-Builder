@@ -10,8 +10,7 @@ import trade from '../roster/Trade.module.css';
 import { RulesTable } from '../ui/RulesTable.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './PostBattleRules.module.css';
-import { experienceTables, injuryTables, locationGroups, sequenceTable, shardsTable } from './tables.ts';
-import { WyrdPrices } from './WyrdPrices.tsx';
+import { experienceTables, injuryTables, locationGroups, sequenceTable, shardsTable, wyrdPriceTable } from './tables.ts';
 
 function Step({ n, title, link, text, children }: { n: number; title: string; link: string; text: string; children?: React.ReactNode }) {
   return (
@@ -24,8 +23,17 @@ function Step({ n, title, link, text, children }: { n: number; title: string; li
   );
 }
 
-function T({ t }: { t: ReturnType<typeof shardsTable> }) {
+/* a table with more rows than this is folded until asked for (#270) */
+const LONG = 5;
+
+function Table({ t }: { t: ReturnType<typeof shardsTable> }) {
   return <RulesTable caption={t.title} head={t.head} rows={t.rows} note={t.note} link={t.link} rowHeads={false} />;
+}
+
+/** A table of the overview, folded when it is long. */
+function T({ t }: { t: ReturnType<typeof shardsTable> }) {
+  if (t.rows.length <= LONG) return <Table t={t} />;
+  return <details><summary className={ui.fold}>{t.title}</summary><Table t={t} /></details>;
 }
 
 function Overview({ data }: { data: GameData }) {
@@ -39,9 +47,9 @@ function Overview({ data }: { data: GameData }) {
       <Step {...step('experience')}><T t={xp.awards} /><T t={xp.underdog} /><T t={xp.hero} /><T t={xp.hench} /></Step>
       <Step {...step('exploration')}>
         <T t={shardsTable(data)} />
-        {places.map((g) => <details key={g.id}><summary className={ui.fold}>{g.title}</summary><T t={g.table} /></details>)}
+        {places.map((g) => <details key={g.id}><summary className={ui.fold}>{g.title}</summary><Table t={g.table} /></details>)}
       </Step>
-      <Step {...step('wyrdstone')}><WyrdPrices /></Step>
+      <Step {...step('wyrdstone')}><T t={wyrdPriceTable()} /></Step>
       {['veterans', 'rare', 'dramatis', 'recruits', 'equipment', 'rating'].map((k) => <Step key={k} {...step(k)} />)}
     </>
   );

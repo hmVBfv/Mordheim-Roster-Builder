@@ -1,9 +1,9 @@
 /* What only the Quick Build has (Quick Build project only, playwright.config.ts):
    the campaign server's address and "Send to campaign server". */
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { decodeSave } from '../src/share/link.ts';
-import { noSideScroll, boxOf, shot, tapTargets } from './helpers.ts';
+import { noSideScroll, boxOf, shot, tapTargets, useTheme } from './helpers.ts';
 
 const SAVE = readFileSync(new URL('./fixtures/silver-caravan.json', import.meta.url), 'utf8');
 
@@ -66,8 +66,11 @@ test('after the battle: the ten steps and their tables from the Rules, at 360 px
   const steps = page.getByRole('heading', { level: 2 });
   await expect(steps).toHaveCount(10);
   await expect(steps.nth(3)).toHaveText('4. Sell wyrdstone');
-  await expect(page.getByRole('table', { name: 'Underdog bonus (per fighter)' })).toBeVisible();
-  await expect(page.getByRole('table', { name: 'Wyrdstone prices (gold for the whole lot)' })).toBeVisible();
+  // the long tables are folded and open on a tap (#270)
+  for (const name of ['Underdog bonus (per fighter)', 'Wyrdstone prices (gold for the whole lot)']) {
+    await page.locator('summary', { hasText: name }).click();
+    await expect(page.getByRole('table', { name })).toBeVisible();
+  }
   await noSideScroll(page);
   await tapTargets(page);
   await shot(page, 'post-battle-rules');
@@ -127,3 +130,63 @@ test('a sheet one only reads closes with a click beside it, one one writes in do
   await page.mouse.click(8, 8);
   await expect(form).toBeVisible();
 });
+
+/* The words of every table on the page that are cut in two, and in columns of short entries (dice, numbers) every cell on more
+   than one line. */
+const broken = (page: Page) => page.locator('table').evaluateAll((tables) => tables.flatMap((table) => {
+  const lines = (node: Node, from: number, to: number) => {
+    const range = document.createRange();
+    range.setStart(node, from);
+    range.setEnd(node, to);
+    return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+  };
+  const rows = [...table.querySelectorAll('tbody tr')].map((tr) => [...tr.children] as HTMLElement[]);
+  const short = (rows[0] ?? []).map((_, j) => rows.every((r) => (r[j]?.textContent ?? '').length <= 8));
+  const out: string[] = [];
+  for (const cell of table.querySelectorAll<HTMLElement>('th, td')) {
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const word of node.textContent!.matchAll(/[\p{L}\p{N}]+/gu)) if (lines(node, word.index, word.index + word[0].length) > 1) out.push(word[0]);
+      if (cell.closest('tbody') && short[(cell as HTMLTableCellElement).cellIndex] && node.textContent && lines(node, 0, node.textContent.length) > 1) out.push(node.textContent);
+    }
+  }
+  return out;
+}));
+
+for (const width of [360, 468]) {
+  test(`after the battle: long tables are folded and no column breaks its numbers, at ${width} px (#270)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await useTheme(page, 'ashes');
+    await page.goto('#/rules/post-battle');
+    await expect(page.getByRole('heading', { level: 1, name: 'After the battle' })).toBeVisible();
+    // what stands open is short
+    const open = await page.locator('table').evaluateAll((tables) => tables.filter((t) => t.checkVisibility()).map((t) => t.querySelectorAll('tbody tr').length));
+    expect(open.filter((n) => n > 5)).toEqual([]);
+    expect(await page.locator('details[open]').count()).toBe(0);
+    await shot(page, `post-battle-folded-${width}`);
+    for (const summary of await page.locator('details > summary').all()) await summary.click();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.locator('table').count()).toBeGreaterThan(8);
+    expect(await broken(page)).toEqual([]);
+    await noSideScroll(page);
+    await shot(page, `post-battle-open-${width}`);
+  });
+
+  test(`no table of a rules chapter cuts a word or a number in two, at ${width} px (#270)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await useTheme(page, 'ashes');
+    await page.goto('#/rules');
+    const chapters = page.getByRole('navigation', { name: 'Chapters' }).getByRole('link');
+    await expect(chapters.first()).toBeVisible();
+    let tables = 0;
+    for (const chapter of await chapters.all()) {
+      const name = (await chapter.textContent())!;
+      await chapter.click();
+      await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
+      tables += await page.locator('table').count();
+      expect(await broken(page), name).toEqual([]);
+      await noSideScroll(page);
+    }
+    expect(tables).toBeGreaterThan(8);
+  });
+}
