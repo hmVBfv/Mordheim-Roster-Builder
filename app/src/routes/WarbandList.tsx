@@ -30,7 +30,8 @@ export function WarbandList({ warbands, marks = false, grid = false, groups, fav
           <Link to={`/warbands/${w.id}`} className={`${ui.listLink} ${ui.listLinkCrest}`}>
             {fav && <span className={`${ui.ribbon} ${ui.ribbonFavourite}`} aria-hidden="true"><CometIcon /></span>}
             {w.state.planner && <span className={`${ui.ribbon} ${fav ? ui.ribbonFurther : ''}`} aria-hidden="true">P</span>}
-            <Crest wb={w.wb} subtype={w.state.subtype as string | null | undefined} size={72} />
+            {/* the crest's column, as wide as the Favourite button under it (#269): the text then starts where the group choice does */}
+            <span className={ui.listCrest}><Crest wb={w.wb} subtype={w.state.subtype as string | null | undefined} size={72} /></span>
             <span className={ui.listBody}>
             <span>{w.name}</span>
             <small>
