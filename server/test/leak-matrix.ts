@@ -557,6 +557,11 @@ export const MATRIX: Record<Action, MatrixRow> = {
     },
     fields: { admin: ['group', 'skill', 'removed', 'seq'] },
   },
+  'rulebook.read': {
+    allowed: ['user', 'admin'],
+    fields: { user: ['ENTRIES'], admin: ['ENTRIES'] },
+    routes: { 'GET /api/v1/rulebook': () => ({ method: 'GET', url: '/api/v1/rulebook' }) },
+  },
   'style.read': {
     // the admin leads the campaign (the user role is a player there: 403); the style guide of the victim's campaign carries a marker no role may read
     allowed: ['admin'],

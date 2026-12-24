@@ -15,3 +15,13 @@ mark { background: var(--mark, #e8c34a88); color: inherit; border-radius: 2px; }
 .chapterText, .results, .hits, .hits li { min-width: 0; }
 .chapterText { overflow-wrap: anywhere; }
 .source { display: inline-flex; align-items: center; min-height: 44px; }
+.filter { background: transparent; font: inherit; cursor: pointer; }
+.filter.on { background: var(--accent, #8884); }
+.entry { min-width: 0; }
+.term { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.75rem; cursor: pointer; font-weight: 600; }
+.term .where { margin: 0; font-weight: 400; }
+.entryText { min-width: 0; overflow-wrap: anywhere; }
+.entryText p { line-height: 1.5; }
+.faq { border-left: 3px solid var(--accent, #8888); padding-left: 0.75rem; }
+/* a column of figures keeps its number whole and scrolls instead */
+.entryText table { overflow-wrap: normal; }

@@ -100,6 +100,8 @@ export const ACTIONS = {
   'share.answer': { who: 'user', target: 'owner' },
   /** Taking back one's share – its sender only. */
   'share.revoke': { who: 'user', target: 'owner' },
+  /** The rules index's texts (server/src/routes-rulebook.ts): anybody signed in, nobody else – they are Games Workshop's. */
+  'rulebook.read': { who: 'user' },
   /** One's campaigns. */
   'campaigns.list': { who: 'user' },
   /** Starting a campaign, as its first leader – anybody (ADR 0030, Rob, 30.10.2026: the authenticator is for the admin's things). */
