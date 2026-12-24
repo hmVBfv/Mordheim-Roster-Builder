@@ -423,6 +423,8 @@ Warband: **+ Recruit, Hire, Trade** (mit dem Lager als Zahl) und **Export**.
 Auf dem Handy bleibt die Leiste beim Scrollen oben stehen; am Desktop steht
 sie neben den Kacheln. Nichts davon liegt hinter einem Menü.
 
+**Kompakte Liste (Handy).** Ab vier Kriegern steht über den Gruppen der Knopf **„Compact list“** (nur im gestapelten Layout; am Desktop gibt es ihn nicht). Eine geschlossene Zeile zeigt dann nur Name, Erfahrung und Merkmale (Verletzungen, Leader); Profilleiste und Ausrüstung fehlen, der Pfeil sitzt rechts am Rand. Ein geöffneter Krieger zeigt wieder alles. Die Wahl bleibt auf dem Gerät (`roster-compact` im lokalen Speicher, wie das Theme).
+
 **Unit choice und Warband rules (#203, #207, #210).** Über den Gruppen der Krieger stehen, in der Breite der Liste und für jede Warband, zwei
 Abschnitte: **„Unit choice“** (die Zeile „Choice:“ der Warband-Seite – wen sie anwerben darf und wie viele –, keine Regel, die ein Krieger hat: eine Zeile je
 Einheit mit ihrer Grenze am Ende, in jeder Warband mit denselben Worten: „exactly 1“, „0–2“, „any number“, „1 or more“, dazu in Worten, woran die

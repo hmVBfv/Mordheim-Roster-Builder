@@ -71,6 +71,10 @@ for (const theme of ['ashes', 'codex']) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await noSideScroll(page); await tapTargets(page);
     await shot(page, `${theme}-roster`);
+    await page.getByRole('button', { name: 'Compact list' }).click();
+    await noSideScroll(page); await tapTargets(page);
+    await shot(page, `${theme}-roster-compact`);
+    await page.getByRole('button', { name: 'Show full profiles' }).click();
     await unit(page, 'Ulrich the Grey');
     await noSideScroll(page); await tapTargets(page);
     await shot(page, `${theme}-roster-open`);
