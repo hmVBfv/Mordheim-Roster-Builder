@@ -2,6 +2,7 @@
    where the warband stands on the chart. Wide tables scroll inside their own box and never widen the page. */
 import ui from './ui.module.css';
 import styles from './RulesTable.module.css';
+import { shortColumns } from './shortColumns.ts';
 
 export interface RulesTableProps {
   caption: string;
@@ -19,6 +20,8 @@ export interface RulesTableProps {
 }
 
 export function RulesTable({ caption, head, rows, row = null, col = null, note, link, rowHeads = true }: RulesTableProps) {
+  const short = shortColumns(rows);
+  const cls = (j: number, mine: boolean) => [mine && styles.mine, short[j] && styles.short].filter(Boolean).join(' ') || undefined;
   return (
     <figure className={styles.figure}>
       <div className={styles.scroll} tabIndex={0} role="region" aria-label={caption}>
@@ -31,8 +34,8 @@ export function RulesTable({ caption, head, rows, row = null, col = null, note, 
             {rows.map((r, i) => (
               <tr key={i} aria-current={row === i ? 'true' : undefined} className={row === i ? styles.mine : undefined}>
                 {r.map((c, j) => (j === 0 && rowHeads
-                  ? <th key={j} scope="row">{c}</th>
-                  : <td key={j} aria-current={col === j ? 'true' : undefined} className={col === j ? styles.mine : undefined}>{c}</td>))}
+                  ? <th key={j} scope="row" className={cls(j, false)}>{c}</th>
+                  : <td key={j} aria-current={col === j ? 'true' : undefined} className={cls(j, col === j)}>{c}</td>))}
               </tr>
             ))}
           </tbody>
