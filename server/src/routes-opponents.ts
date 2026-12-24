@@ -47,7 +47,7 @@ export function registerOpponentRoutes(app: FastifyInstance, deps: OpponentDeps)
     const parsed = GroupBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send(problem(parsed.error.issues, 'a group of opponents'));
     const r = putGroup(db(), t.c.id, (req.params as { gid: string }).gid.toLowerCase(), parsed.data, req.actor!.id, deps.now());
-    if (!r.ok) return reply.code(r.status).send({ error: r.error, ...(r.current ? { current: r.current } : {}) });
+    if (!r.ok) return reply.code(r.status).send({ error: r.error, ...(r.problem ? { problem: r.problem } : {}), ...(r.current ? { current: r.current } : {}) });
     return { group: r.group };
   });
 

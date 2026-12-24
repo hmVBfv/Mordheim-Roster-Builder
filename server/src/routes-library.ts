@@ -33,7 +33,7 @@ export function registerLibraryRoutes(app: FastifyInstance, deps: LibraryDeps): 
     const c = checkItem(b.kind, b.name, b.body, id);
     if (!c.ok) return reply.code(400).send({ error: 'invalid', problem: c.problem });
     const r = putItem(db(), req.actor!.id, { id, kind: b.kind, name: c.name, body: c.body, ...(b.baseSeq !== undefined ? { baseSeq: b.baseSeq } : {}) }, deps.now());
-    if (!r.ok) return reply.code(r.status).send(r.item ? { error: r.error, item: r.item } : { error: r.error });
+    if (!r.ok) return reply.code(r.status).send({ error: r.error, ...(r.item ? { item: r.item } : {}), ...(r.problem ? { problem: r.problem } : {}) });
     return reply.code(r.created ? 201 : 200).send({ item: r.item });
   });
 

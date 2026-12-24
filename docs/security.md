@@ -517,6 +517,14 @@ kommt mit Notizen und Hintergrund dazu.
     der Abgleich schickt sie auf einmal (413 `account_full`). Hausregeln
     einer Warband höchstens 16 KB – jede Kampagnenansicht liest sie von
     allen eingetragenen.
+  - Listen, die der Server in einem Stück beantwortet, haben neben der
+    Anzahl auch eine Obergrenze für die Menge (`volume-limits.ts`, je auch
+    200 000 Objekte und Listen): die Library eines Kontos 16 MB; je Kampagne
+    Gegnergruppen, Szenarien, NPCs der Welt und Kapitel je 8 MB; die Notizen
+    eines Mitglieds je Kampagne 4 MB; die offenen Kopien eines Kontos zum
+    Teilen höchstens 50 und 16 MB. Darüber 400 `invalid` mit dem Grund; eine
+    Änderung, die nicht wächst, geht immer durch. Ein herausgenommener
+    Library-Eintrag behält keinen Inhalt (Migration 49).
   - Bewusst offen: Ältere Versionen und entfernte Warbands wachsen auf der
     Platte ohne Grenze – nur eingeladene Mitglieder können das, und der
     Platz der SSD steht in `roster-alive`.

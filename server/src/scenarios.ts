@@ -14,6 +14,7 @@ import { battleById } from './battles.ts';
 import type { DB } from './db.ts';
 import { nameTaken } from './names.ts';
 import { NpcProfileBody } from './opponents.ts';
+import { CAMPAIGN_VOLUME, overProblem, overVolume } from './volume-limits.ts';
 
 const iso = (d: Date) => d.toISOString();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -124,9 +125,12 @@ export function putScenario(db: DB, campaignId: string, id: string, input: Scena
     const cur = scenarioById(db, id);
     if (cur && (cur.campaign_id !== campaignId || cur.deleted_at)) return { ok: false, status: 409, error: cur.deleted_at ? 'removed' : 'exists' };
     if (nameTaken(db, 'scenarios', campaignId, ['title'], [input.title], id)) return { ok: false, status: 400, error: 'invalid', problem: 'a scenario of this name exists already' };
+    const tooMuch = () => overVolume(db, { table: 'scenarios', text: 'body || npc_statlines || npcs', where: 'campaign_id = ? AND deleted_at IS NULL', args: [campaignId] }, id, input.body + input.npcStatlines + npcs, CAMPAIGN_VOLUME);
+    const refused = { ok: false, status: 400, error: 'invalid', problem: overProblem('the scenarios of a campaign hold', CAMPAIGN_VOLUME) } as const;
     if (!cur) {
       const n = (db.prepare('SELECT count(*) AS n FROM scenarios WHERE campaign_id = ? AND deleted_at IS NULL').get(campaignId) as { n: number }).n;
       if (n >= MAX_SCENARIOS) return { ok: false, status: 409, error: 'full', problem: `a campaign holds at most ${MAX_SCENARIOS} scenarios` };
+      if (tooMuch()) return refused;
       const seq = audit(db, { actorId: by, action: 'scenario.create', targetType: 'scenario', targetId: id, campaignId, visibility: 'leader' }, now);
       db.prepare(`INSERT INTO scenarios (id, campaign_id, title, body, npc_statlines, npcs, visibility, created_by, updated_by, created_at, updated_at, seq)
         VALUES (?, ?, ?, ?, ?, ?, 'leader', ?, ?, ?, ?, ?)`).run(id, campaignId, input.title, input.body, input.npcStatlines, npcs, by, by, iso(now), iso(now), seq);
@@ -140,6 +144,7 @@ export function putScenario(db: DB, campaignId: string, id: string, input: Scena
       const frozen = releasedChangeProblem(before, after);
       if (frozen) return { ok: false, status: 409, error: 'frozen', problem: frozen };
     }
+    if (tooMuch()) return refused;
     keepRevision(db, cur, by, now);
     // a reveal is logged as where it happened (which NPC, which parts), never as the value
     if (cur.visibility === 'public') {

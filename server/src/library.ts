@@ -3,6 +3,7 @@
    device's id, changed only from the state it was seen in (`baseSeq`), and taken out as a tombstone. */
 import { z } from 'zod';
 import type { DB } from './db.ts';
+import { LIBRARY_VOLUME, overProblem, overVolume } from './volume-limits.ts';
 import { MAX_PROFILES, NpcProfileBody, Profile } from './opponents.ts';
 import { ScenarioBody } from './scenarios.ts';
 
@@ -100,7 +101,10 @@ export function listItems(db: DB, owner: string, since = 0): { items: Item[]; se
   return { items: rows.map(view), seq: top };
 }
 
-export type Put = { ok: true; item: Item; created: boolean } | { ok: false; status: 409; error: 'stale' | 'removed' | 'exists' | 'full'; item?: Item };
+export type Put =
+  | { ok: true; item: Item; created: boolean }
+  | { ok: false; status: 409; error: 'stale' | 'removed' | 'exists' | 'full'; item?: Item; problem?: undefined }
+  | { ok: false; status: 400; error: 'invalid'; problem: string; item?: undefined };
 
 export function putItem(db: DB, owner: string, p: { id: string; kind: Kind; name: string; body: unknown; baseSeq?: number }, now: Date): Put {
   return db.transaction((): Put => {
@@ -109,9 +113,12 @@ export function putItem(db: DB, owner: string, p: { id: string; kind: Kind; name
     const at = now.toISOString();
     if (there && there.owner_id !== owner) return { ok: false, status: 409, error: 'exists' };
     if (there?.deleted_at) return { ok: false, status: 409, error: 'removed' };
+    const tooMuch = () => overVolume(db, { table: 'library_items', text: 'body', where: 'owner_id = ? AND deleted_at IS NULL', args: [owner] }, p.id, body, LIBRARY_VOLUME);
+    const refused = { ok: false, status: 400, error: 'invalid', problem: overProblem('your Library holds', LIBRARY_VOLUME) } as const;
     if (!there) {
       const n = (db.prepare('SELECT COUNT(*) AS n FROM library_items WHERE owner_id = ? AND deleted_at IS NULL').get(owner) as { n: number }).n;
       if (n >= MAX_ITEMS) return { ok: false, status: 409, error: 'full' };
+      if (tooMuch()) return refused;
       db.prepare('INSERT INTO library_items (id, owner_id, kind, name, body, created_at, updated_at, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
         .run(p.id, owner, p.kind, p.name, body, at, at, nextSeq(db, owner));
       return { ok: true, item: view(rowOf(db, p.id)!), created: true };
@@ -119,6 +126,7 @@ export function putItem(db: DB, owner: string, p: { id: string; kind: Kind; name
     // the same words again (an answer lost on the way): nothing changes
     if (there.kind === p.kind && there.name === p.name && there.body === body) return { ok: true, item: view(there), created: false };
     if (p.baseSeq !== there.seq) return { ok: false, status: 409, error: 'stale', item: view(there) };
+    if (tooMuch()) return refused;
     db.prepare('UPDATE library_items SET name = ?, body = ?, updated_at = ?, seq = ? WHERE id = ?').run(p.name, body, at, nextSeq(db, owner), p.id);
     return { ok: true, item: view(rowOf(db, p.id)!), created: false };
   })();
@@ -129,7 +137,7 @@ export function removeItem(db: DB, owner: string, id: string, now: Date): boolea
   return db.transaction(() => {
     const there = rowOf(db, id);
     if (!there || there.owner_id !== owner) return false;
-    if (!there.deleted_at) db.prepare('UPDATE library_items SET deleted_at = ?, updated_at = ?, seq = ? WHERE id = ?').run(now.toISOString(), now.toISOString(), nextSeq(db, owner), id);
+    if (!there.deleted_at) db.prepare("UPDATE library_items SET body = '{}', deleted_at = ?, updated_at = ?, seq = ? WHERE id = ?").run(now.toISOString(), now.toISOString(), nextSeq(db, owner), id);
     return true;
   })();
 }

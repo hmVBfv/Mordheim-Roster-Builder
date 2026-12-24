@@ -7,7 +7,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { DB } from './db.ts';
 import { can, type Action } from './policy.ts';
 import {
-  codeBraked, createShare, declineShare, isOpen, listPeople, listShares, revokeShare, shareByCode, shareById, showCode, takeShare, wrongCode,
+  codeBraked, createShare, declineShare, isOpen, listPeople, listShares, revokeShare, shareByCode, shareById, sharesFull, showCode, takeShare, wrongCode,
   type ShareRow,
 } from './shares.ts';
 import { userById } from './accounts.ts';
@@ -63,6 +63,8 @@ export function registerShareRoutes(app: FastifyInstance, deps: ShareDeps): void
       const to = userById(db(), b.to);
       if (!to || to.disabled_at || to.id === a.id) return reply.code(400).send({ error: 'invalid', problem: 'no such player to send it to' });
     }
+    const tooMuch = sharesFull(db(), a.id, c.json, now());
+    if (tooMuch) return reply.code(400).send({ error: 'invalid', problem: tooMuch });
     // which of one's own warbands it came from (for one's own list only)
     const from = b.warbandId ? warbandById(db(), b.warbandId.toLowerCase()) : undefined;
     const s = createShare(db(), {

@@ -4997,3 +4997,7 @@ Rob removed Parchment, so Burnt codex is the only light theme, and made Ashes an
 
 - **Stored choices.** A device with `parchment` gets `codex`; one with the old pair `system` (Chronicle or Parchment) falls to the new pair. Both the app and `theme-boot.js` map them, so the first paint already agrees. A stored `chronicle` stays: it may have been picked on purpose.
 - **Printing** keeps its own light tokens; they were Parchment's and are unchanged.
+
+## December 24, 2026 — size limits for the lists the server answers in one piece
+
+A second check for security and speed. Several lists were bounded by the number of entries only, which does not bound an answer in bytes, and a removed Library entry still carried its content. Each list now has a volume ceiling (`server/src/volume-limits.ts`); the counting that the warbands already used moved there. Refusals are 400 `invalid` with the reason, which the app already shows, so it needed no change.
