@@ -383,8 +383,18 @@ describe('check of 24.12.2026', () => {
     const personae = (wb: string) => core.dpEligibility(ctxOf(wb), wb).allowed.map((d) => d.key);
     expect(personae('cppleasures')).toEqual(personae('possessed'));
   });
-  it('every Halfling has a dagger, the first one free (Rob)', () => {
-    for (const k of ['hfElder', 'hfCook', 'hfHalflingthie', 'hfYouth', 'hfScout', 'hfWarrior', 'hfVillageogre']) expect(row(k, 'Dolch (1. gratis)')?.[1], k).toBe(2);
+  it('Halflings without a dagger on their list have the free one and may not take another (Rob)', () => {
+    const DAGGER = 'Dolch (1. gratis)';
+    for (const id of ['halflingel', 'halflingyo', 'halflingsc', 'halflingwa', 'halflingco', 'halflingth', 'villageogr']) {
+      const more = ['halflingco', 'halflingth', 'villageogr'].includes(id); // these three have daggers on their list
+      const c = core.ctxOf(data, start('halflings', id));
+      const m = c.s.models[0]!;
+      expect(m.eq?.[DAGGER], id).toBe(1);
+      expect(core.eqCost(c, m), id).toBe(0);
+      expect(core.listProblem(c, m.uid, DAGGER, 2), id).toBe(more ? '' : 'only the free dagger');
+      expect(core.setListQty(c, m.uid, DAGGER, 2).models[0]!.eq?.[DAGGER], id).toBe(more ? 2 : 1);
+      expect(core.canReceive(c, m.uid, { key: 'Dolch', rare: false }).ok, id).toBe(more);
+    }
   });
   it('Ithilmar in the list of the Wood Elf scouts, for Heroes only', () => {
     for (const [nm, price] of [['Ithilmar-Knüppel', 6], ['Ithilmar-Axt', 10], ['Ithilmar-Schwert', 20]] as const) expect(row('weScout', nm), nm).toEqual([nm, price, { heroes: true, start: true, later: 'Ithilmar-Waffe' }]);

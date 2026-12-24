@@ -22039,7 +22039,10 @@
    "Nahkampf": [
     [
      "Dolch (1. gratis)",
-     2
+     2,
+     {
+      "freeOnly": true
+     }
     ],
     [
      "Zweihandwaffe",
@@ -22139,7 +22142,10 @@
    "Nahkampf": [
     [
      "Dolch (1. gratis)",
-     2
+     2,
+     {
+      "freeOnly": true
+     }
     ],
     [
      "Zweihandwaffe",
@@ -22175,7 +22181,10 @@
    "Nahkampf": [
     [
      "Dolch (1. gratis)",
-     2
+     2,
+     {
+      "freeOnly": true
+     }
     ]
    ],
    "Fernkampf": [
@@ -22209,7 +22218,10 @@
    "Nahkampf": [
     [
      "Dolch (1. gratis)",
-     2
+     2,
+     {
+      "freeOnly": true
+     }
     ],
     [
      "Zweihandwaffe",

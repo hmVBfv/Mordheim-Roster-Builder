@@ -492,7 +492,7 @@ korrigiert. Quelle: die Warband-Seiten und die Hired-Swords-Seiten von mordheime
 | --- | --- | --- |
 | Sind die Horned Hunters Chaos? | Nein. Taal ist ein alter Gott der Menschen des Imperiums | Menschen, „good“; sie heuern an wie andere menschliche Warbands (Analogie, die Seite sagt dazu nichts). Raus sind Chaos Centaur, Chaos Fury, Cursed Hillman, Emissary, Ogre Slave Master, Slaver und Ungor Trapper. Maximilian bleibt gesperrt, sein Eintrag nennt sie |
 | Dürfen Norse, Mootlanders, Lizardmen, Bretonnian und Averland weiter „per Analogie“ anheuern? | Ja | unverändert. Dieselbe Analogie gilt für den Court of the Profane Pleasures: Er heuert an wie der Cult of the Possessed (vorher niemanden) |
-| Halflings ohne Dolch, Wood-Elf-Scouts ohne Ithilmar-Waffen | ergänzen | Dolch (erster gratis, sonst 2 gc) für Elder, Youth, Scout, Warrior. Ithilmar Club 6, Axe 10, Sword 20 gc in der Liste der Scouts; nach der Fußnote der Seite („Heroes only“, Preise nur bei der Gründung) nur für beförderte Scouts. Das gilt jetzt auch für ihre Ithilmar armour |
+| Halflings ohne Dolch, Wood-Elf-Scouts ohne Ithilmar-Waffen | ergänzen | Elder, Youth, Scout und Warrior haben den Gratis-Dolch, aber keinen weiteren zu kaufen (`freeOnly` in ihrer Liste); Cook, Thief und Village Ogre kaufen wie auf der Seite. Ithilmar Club 6, Axe 10, Sword 20 gc in der Liste der Scouts; nach der Fußnote der Seite („Heroes only“, Preise nur bei der Gründung) nur für beförderte Scouts. Das gilt jetzt auch für ihre Ithilmar armour |
 | Silver-tip Stake: 10 oder 15 gc? | wie auf mordheimer.net | 10 gc überall. Beide Ausrüstungslisten nennen 10, nur der Text des Gegenstands 15; Tabellen gehen vor Text |
 
 ### Beim Nachprüfen verworfen

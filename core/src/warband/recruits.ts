@@ -69,6 +69,13 @@ function isArmourRow(ctx: Ctx, m: Model, key: string): boolean {
   return !!list?.['Rüstung']?.some((row) => row[0] === key);
 }
 
+/** Has this warrior only the free dagger, with none to buy on his list? */
+function onlyFreeDagger(ctx: Ctx, m: Model, key: string): boolean {
+  const def = unitDef(ctx, m.uid_def);
+  const list = def && def.eq ? eqListFor(ctx, def) : undefined;
+  return !!list && Object.values(list).flat().some((row) => row[0] === key && row[2]?.freeOnly);
+}
+
 /** Why the list may not set `key` to `qty` for this warrior now, or ''. */
 export function listProblem(ctx: Ctx, uid: number, key: string, qty: number): string {
   const m = findModel(ctx.s, uid);
@@ -77,6 +84,7 @@ export function listProblem(ctx: Ctx, uid: number, key: string, qty: number): st
   // the free dagger is never given away or sold unless a rule says so outright (#117)
   if (qty < 1 && key.includes('1. gratis')) return 'the free dagger stays';
   const have = Number(m.eq?.[key]) || 0;
+  if (qty > 1 && qty > have && onlyFreeDagger(ctx, m, key)) return 'only the free dagger';
   // a unit that never wears armour (the Augur) is given none from its list
   if (qty > have && isArmourRow(ctx, m, key) && unitDef(ctx, m.uid_def)?.noArmour) return 'never wears armour';
   // one helmet, one shield, one suit: armour of the list is had once (#111)

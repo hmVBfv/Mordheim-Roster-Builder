@@ -15,7 +15,7 @@ export type Profile = Partial<Record<StatKey, number | string>>;
     (the catalogue item, by default the row's own name). `heroes`: only
     Heroes may take it, though the list is shared with Henchmen. `sub`: only
     for these variants of the warband (Middenheim, Hung …). */
-export interface EntryFlags { start?: boolean; later?: string; heroes?: boolean; sub?: string[]; /** the price of a pair, where the page gives one of its own (the Halfling Thief's pistols) */ brace?: number; /** a price with dice: "D6", "2D6", "3D6" (the row's price is the base; src/rules/dicePrice.ts) */ dice?: string }
+export interface EntryFlags { start?: boolean; later?: string; heroes?: boolean; sub?: string[]; /** only the free dagger, no further one: the unit's list has none to buy (Halflings; Rob, 24.12.2026) */ freeOnly?: boolean; /** the price of a pair, where the page gives one of its own (the Halfling Thief's pistols) */ brace?: number; /** a price with dice: "D6", "2D6", "3D6" (the row's price is the base; src/rules/dicePrice.ts) */ dice?: string }
 /** One entry of an equipment list: [German item name, price in gc, marks]. */
 export type EquipmentEntry = [name: string, price: number, flags?: EntryFlags];
 /** An equipment list by category: "Nahkampf", "Fernkampf", "Rüstung", "Besonderes", … */

@@ -206,6 +206,7 @@ export function canReceive(ctx: Ctx, to: Holder, g: Goods): Verdict {
     if (!e) return { ok: false, reason: `not in the equipment list of a ${def.name}` };
     // (entries of another variant are not in the list at all: eqListFor)
     if (e[2]?.heroes && !hero) return { ok: false, reason: 'for Heroes only' };
+    if (e[2]?.freeOnly) return { ok: false, reason: 'only the free dagger' };
     return { ok: true, reason: '' };
   }
   const it = catalogItem(ctx, g.key);
