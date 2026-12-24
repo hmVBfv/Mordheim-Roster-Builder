@@ -1599,7 +1599,7 @@ export function createFakeSync(opts: {
       }
       if (method === 'DELETE') {
         if (!there || there.owner !== me.id) return json(404, { error: 'not_found' });
-        Object.assign(there, { deletedAt: there.deletedAt ?? at(), seq: next() });
+        Object.assign(there, { body: {}, deletedAt: there.deletedAt ?? at(), seq: next() });
         return json(200, { removed: true });
       }
     }
