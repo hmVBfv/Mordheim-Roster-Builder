@@ -5001,3 +5001,12 @@ Rob removed Parchment, so Burnt codex is the only light theme, and made Ashes an
 ## December 24, 2026 — size limits for the lists the server answers in one piece
 
 A second check for security and speed. Several lists were bounded by the number of entries only, which does not bound an answer in bytes, and a removed Library entry still carried its content. Each list now has a volume ceiling (`server/src/volume-limits.ts`); the counting that the warbands already used moved there. Refusals are 400 `invalid` with the reason, which the app already shows, so it needed no change.
+
+## December 24, 2026 — every warband against its page, twice
+
+Rob asked for all rules and values of all warbands, then whether the findings had been read correctly, and to correct those that had. The second reading was worth it: a handful fell away (the Saurus Slayer's Lizardman Sword exists as an upgrade, the Halflings' missing daggers are what the page says, the Gnoblar Botcher has no entry anywhere) and two new ones turned up (Beastmen and the Carnival were offered some 25 Hired Swords their own rule forbids).
+
+- **The first audit was wrong once.** It gave the Ostlander Ogre the Ruffians' Leadership of 10, and a test held it there. A test proves only that a value is what somebody read.
+- **The biggest error was a list in code.** `HUMAN_WARBANDS` predates the warbands of grade 2a, so none of them counted as human. New ones say `human` in their own file; the list stays for the old ones because the legacy app has the same.
+- **Limits that hang on others.** A Cleric taken instead of a Champion or a Petty Thief needed a shared limit (`maxWith`), the Gors a Mark (`needsMark`). The frozen app does not know them, so the parity data leaves the keys out by name, as with the War Beasts.
+- **Pages change.** The Order of the Mare had been entered correctly and was revised by its author since.
