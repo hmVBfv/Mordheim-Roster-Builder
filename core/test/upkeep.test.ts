@@ -42,6 +42,43 @@ describe('what is due', () => {
   });
 });
 
+describe('who joined after the battle', () => {
+  /** The battle of round 1 taken over: the stage before it is closed with the roster as it stood. */
+  const fought = (hired: string[]) => {
+    const s = core.advanceRound(ctx({ ...band(hired), campaign: { on: true, round: 0, districts: {} } } as WarbandState), '2026-12-25');
+    return { ...s, campaign: { ...s.campaign, battles: [{ id: 1, round: 1 }] } } as WarbandState;
+  };
+  const uids = (s: WarbandState) => core.upkeepDue(ctx(s), 1).map((x) => x.uid);
+  const join = (s: WarbandState, rec: Record<string, unknown>) => ({ ...s, hired: [...(s.hired ?? []), rec] }) as WarbandState;
+
+  it('owes nothing for it: the upkeep is for a battle he fought', () => {
+    expect(uids(fought(['elfranger']))).toEqual(['hs0']);
+    expect(uids(join(fought([]), { key: 'elfranger', uid: 'hs1' }))).toEqual([]);
+    expect(uids(join(fought(['elfranger']), { key: 'beggar', uid: 'hs1' }))).toEqual(['hs0']);
+  });
+
+  it('stays free when the battle is counted for the warband later (experience granted after the hiring)', () => {
+    const s = core.countBattle(ctx(join(fought([]), { key: 'elfranger', uid: 'hs1' })), 1);
+    expect(uids(s)).toEqual([]);
+  });
+
+  it('is due again from the next battle on', () => {
+    const s = core.advanceRound(ctx(join(fought([]), { key: 'elfranger', uid: 'hs1' })), '2026-12-26');
+    expect(core.upkeepDue(ctx(s), 2).map((x) => x.uid)).toEqual(['hs1']);
+  });
+
+  it('sent away and hired anew in the same round, he owes nothing either', () => {
+    const gone = core.dismissUpkeep(ctx(fought(['elfranger'])), 1, 'hs0');
+    expect(uids(join(gone, { key: 'elfranger', uid: 'hs0' }))).toEqual([]);
+  });
+
+  it('in doubt he is due: the round has a second battle, or the stage before it was never closed', () => {
+    const s = join(fought([]), { key: 'elfranger', uid: 'hs1' });
+    expect(uids({ ...s, campaign: { ...s.campaign, battles: [{ id: 1, round: 1 }, { id: 2, round: 1 }] } } as WarbandState)).toEqual(['hs1']);
+    expect(uids({ ...s, campaign: { ...s.campaign, snapshots: {} } } as WarbandState)).toEqual(['hs1']);
+  });
+});
+
 describe('paying', () => {
   it('takes the gold of the ones paid and records each with a find of its origin', () => {
     const s = band(['elfranger', 'beggar']);

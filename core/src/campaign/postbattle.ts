@@ -116,6 +116,19 @@ export function pbActiveStep(ctx: Ctx, round?: number | null): number {
   return i;
 }
 
+/** Who joined only after the round's battle and so owes nothing for it (mordheimer.net: the upkeep is paid after each battle he fights): not on
+    the roster of the stage closed when the battle was taken over. In doubt – that stage was never closed, or the round has more than one
+    battle – nobody did. `key`: a hireling's, as his uid may be given again after he was sent away. */
+export function joinedAfterBattle(ctx: Ctx, round: number): (uid: number | string, key?: string) => boolean {
+  const c = camp(ctx);
+  const before = (c.snapshots?.[String(round - 1)] as { state?: Partial<WarbandState> } | undefined)?.state;
+  if (!before || (c.battles ?? []).filter((b) => Number(b.round) === round).length > 1) return () => false;
+  const models = new Set((before.models ?? []).map((m) => m.uid));
+  const hires = new Set([...(before.hired ?? []), ...(before.dp ?? [])].map((h) => `${h.uid}:${h.key}`));
+  const dismissed = new Set(postbattleState(ctx, round).upkeep?.dismissed ?? []);
+  return (uid, key) => (typeof uid === 'number' ? !models.has(uid) : !hires.has(`${uid}:${key}`) || dismissed.has(uid));
+}
+
 /** Did we win a battle this round? Our side (key 'me'), else the old single outcome. */
 export function pbWonThisRound(ctx: Ctx, round?: number | null): boolean {
   const r = round == null ? pbRound(ctx) : round;

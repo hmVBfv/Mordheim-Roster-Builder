@@ -8,7 +8,7 @@ import { hsUpkeepFor } from '../rules/hire.ts';
 import { dismissHire } from '../trade/market.ts';
 import { update } from '../warband/update.ts';
 import { bookGoldOn } from './locationApply.ts';
-import { postbattleOn, type Find, type PostBattleState } from './postbattle.ts';
+import { joinedAfterBattle, postbattleOn, type Find, type PostBattleState } from './postbattle.ts';
 
 export interface UpkeepLine {
   uid: string;
@@ -26,7 +26,7 @@ export interface UpkeepLine {
 const roundRec = (s: WarbandState, round: number): PostBattleState | undefined =>
   (s.campaign as { postbattle?: Record<string, PostBattleState> } | undefined)?.postbattle?.[round];
 
-/** Who is on the roster and owed upkeep this round. */
+/** Who is on the roster and owed upkeep this round; one hired after the battle is not. */
 export function upkeepDue(ctx: Ctx, round: number): UpkeepLine[] {
   const paid = new Set((roundRec(ctx.s, round)?.upkeep?.paid ?? []).map((p) => p.uid));
   const out: UpkeepLine[] = [];
@@ -39,7 +39,8 @@ export function upkeepDue(ctx: Ctx, round: number): UpkeepLine[] {
     const note = (e as { upkeepNote?: string } | undefined)?.upkeepNote;
     out.push({ uid: d.uid, key: d.key, kind: 'dp', name: d.name || e?.name || d.key, gc: Number(e?.upkeep) || 0, ...(note ? { note } : {}), paid: paid.has(d.uid) });
   }
-  return out;
+  const joined = joinedAfterBattle(ctx, round);
+  return out.filter((l) => l.paid || !joined(l.uid, l.key));
 }
 
 /** What is wrong with paying these (null if nothing): an unknown or already paid one. A treasury that cannot bear it is not a refusal – the

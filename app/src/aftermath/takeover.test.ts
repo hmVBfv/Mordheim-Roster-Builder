@@ -177,14 +177,13 @@ describe('the injuries of the aftermath as a table (N3)', () => {
 
 describe('the duties phase in the sequence (Rob, 14.11.2026)', () => {
   it('the upkeep of Hired Swords is in the same phase: a warband with only a hireling gets it, named for what it holds', () => {
-    const merc = { ...takeOverBattle(data, sampleSave(), battle(), ME, '2026-10-05'), dp: [] } as WarbandState;
-    const hired = { ...merc, hired: [{ key: 'elfranger', uid: 'hs0' }] } as WarbandState;
+    const hired = takeOverBattle(data, { ...sampleSave(), hired: [{ key: 'elfranger', uid: 'hs0' }], dp: [] } as WarbandState, battle(), ME, '2026-10-05');
     const step = aftermathView(data, hired, 'b-1')!.steps.find((x) => x.key === 'duties')!;
     expect(step).toMatchObject({ title: 'Upkeep', summary: 'upkeep 0 of 1 paid' });
     // a warband with both: one phase, both named
     let s = core.addUnit(ctx({ ...core.newWarband(data, 'blackorcs'), budget: 5000 } as WarbandState), 'bboss');
     s = core.addUnit(ctx(s), 'botroll');
-    s = { ...takeOverBattle(data, s, battle(), ME, '2026-10-05'), hired: [{ key: 'elfranger', uid: 'hs0' }] } as WarbandState;
+    s = takeOverBattle(data, { ...s, hired: [{ key: 'elfranger', uid: 'hs0' }] } as WarbandState, battle(), ME, '2026-10-05');
     expect(aftermathView(data, s, 'b-1')!.steps.find((x) => x.key === 'duties')).toMatchObject({ title: 'Upkeep and duties', summary: '0 of 1 duties settled · upkeep 0 of 1 paid' });
   });
 

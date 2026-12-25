@@ -11,7 +11,7 @@ import { memberCount } from '../rules/profile.ts';
 import { dismissMan, dismissWarrior } from '../trade/market.ts';
 import { update } from '../warband/update.ts';
 import { bookGoldOn } from './locationApply.ts';
-import { postbattleOn, type Find, type PostBattleState } from './postbattle.ts';
+import { joinedAfterBattle, postbattleOn, type Find, type PostBattleState } from './postbattle.ts';
 
 export interface DutyOption { id: 'pay' | 'double' | 'sacrifice' | 'leave'; label: string; gc: number; available: boolean; why?: string; units?: string[]; count?: number }
 export interface DutyLine {
@@ -41,14 +41,16 @@ export function sacrificeCandidates(ctx: Ctx, units: readonly string[]): { uid: 
 
 const defsFor = (ctx: Ctx): DutyDef[] => ctx.data.PB_DUTIES.filter((d) => d.wb === ctx.s.wb);
 
-/** The duties due after this battle: one for each rule of the warband whose unit is on the roster. */
+/** The duties due after this battle: one for each rule of the warband whose unit is on the roster – and was in the battle. */
 export function dutiesDue(ctx: Ctx, round: number): DutyLine[] {
   const resolved = roundRec(ctx.s, round)?.duties?.resolved ?? [];
+  const joined = joinedAfterBattle(ctx, round);
   const out: DutyLine[] = [];
   for (const d of defsFor(ctx)) {
     const m = ctx.s.models.find((x) => x.uid_def === d.unit);
     if (!m) continue;
     const res = resolved.find((r) => r.id === d.id) ?? null;
+    if (!res && joined(m.uid)) continue;
     out.push({
       id: d.id, title: d.title, text: d.text, uid: m.uid, resolved: res ? { option: res.option, gc: res.gc } : null,
       options: d.options.map((o) => {

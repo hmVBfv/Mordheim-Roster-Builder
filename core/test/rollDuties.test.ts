@@ -103,6 +103,13 @@ describe('Slick Operator', () => {
     expect(core.undoRollDuty(ctx(t), 1, 'slick-operator').models.find((m) => m.uid_def === 'huckster')!.miss ?? 0).toBe(0);
   });
 
+  it('is not due for a Huckster who joined after the battle', () => {
+    const s = huckster();
+    const he = s.models.find((m) => m.uid_def === 'huckster')!;
+    const fought = core.advanceRound(ctx({ ...s, models: s.models.filter((m) => m !== he), campaign: { on: true, round: 0, districts: {} } } as WarbandState), '2026-12-25');
+    expect(core.rollDutiesDue(ctx({ ...fought, models: [...fought.models, he] } as WarbandState), 1)).toEqual([]);
+  });
+
   it('asks for the gold dice on 2–6 and is due only with a Huckster', () => {
     const s = huckster();
     expect(core.rollDutyProblem(ctx(s), 1, 'slick-operator', { roll: dice(3) })).toMatch(/2D6/);

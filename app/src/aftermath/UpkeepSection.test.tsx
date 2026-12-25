@@ -21,8 +21,8 @@ const battle = (): BattleView => ({
 
 function Harness({ hired = ['elfranger', 'beggar'], poor = false }: { hired?: string[]; poor?: boolean }) {
   const [s, setS] = useState<WarbandState>(() => {
-    const base = takeOverBattle(data, sampleSave(), battle(), ME, '2026-10-05');
-    const withHires = { ...base, hired: hired.map((k, i) => ({ key: k, uid: `hs${i}` })) } as WarbandState;
+    // they were with the warband in the battle: who joins later owes nothing for it
+    const withHires = takeOverBattle(data, { ...sampleSave(), hired: hired.map((k, i) => ({ key: k, uid: `hs${i}` })) } as WarbandState, battle(), ME, '2026-10-05');
     return poor ? { ...withHires, stash: { ...withHires.stash, gold: core.goldTreasury(core.ctxOf(data, withHires)) - core.goldCurrent(core.ctxOf(data, withHires)) } } as WarbandState : withHires;
   });
   const ctx = core.ctxOf(data, s);
