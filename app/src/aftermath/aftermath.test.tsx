@@ -171,6 +171,12 @@ describe('the aftermath of one’s warband', () => {
     expect(start.textContent).toContain('writes the battle into your roster');
     expect(start.textContent).not.toContain('Roster Builder');
     await user.click(screen.getByRole('button', { name: 'Start the aftermath' }));
+    // the tables of a step do not link the page its head links already (#277)
+    await waitFor(() => expect(document.getElementById('am-step-injuries')?.querySelector('table')).toBeTruthy());
+    for (const step of document.querySelectorAll('li[id^="am-step-"]')) {
+      const head = step.querySelector('h3 ~ a[href]')!.getAttribute('href');
+      expect(step.querySelectorAll(`figure a[href="${head}"]`), step.id).toHaveLength(0);
+    }
     const casualties = await screen.findByRole('table', { name: 'Your casualties' });
     expect(casualties.textContent).toMatch(/Champion.*out of action by Clan Skrittle \(Mercenaries\)/);
     expect((await db.warbands.get(mine))!.state.campaign).toMatchObject({

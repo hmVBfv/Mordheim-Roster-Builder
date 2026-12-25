@@ -102,6 +102,30 @@ describe('tables.ts', () => {
   });
 });
 
+/** The links of a step's tables that lead where the step's own "Rules" already leads. */
+const repeated = (step: Element) => {
+  const own = [...step.querySelectorAll('a[href]')].filter((a) => !a.closest('figure'));
+  const under = [...step.querySelectorAll('figure a[href]')].map((a) => a.getAttribute('href'));
+  return own.map((a) => a.getAttribute('href')).filter((h) => under.includes(h));
+};
+
+describe('the overview of the steps', () => {
+  it('no table of a step links the page the step links already (#277)', async () => {
+    render(
+      <MemoryRouter initialEntries={[`${RULES}/post-battle`]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    await screen.findByRole('heading', { level: 1, name: 'After the battle' });
+    const steps = screen.getAllByRole('region', { name: /^\d+\. / });
+    expect(steps).toHaveLength(10);
+    expect(steps.flatMap(repeated)).toEqual([]);
+    // a table whose rule stands on another page than the step's keeps its own link
+    const experience = screen.getByRole('region', { name: '2. Experience' });
+    expect(experience.querySelector('a[href$="#underdogs"]')).toBeTruthy();
+  });
+});
+
 describe('WyrdPrices', () => {
   it('marks the column of the warband and the row of the lot, and keeps the whole table in a fold', async () => {
     render(<WyrdPrices size={8} shards={3} />);
