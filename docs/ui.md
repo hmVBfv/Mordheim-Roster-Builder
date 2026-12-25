@@ -82,7 +82,10 @@ Report a bug       überall erreichbar (Käfer mit dem Wort „Bug“ im Kopf je
   deutsch, „What the players may read“, die Lore) und **Lore**: ein schreibgeschützter
   Katalog aus `data/lore.json` (Regionen, Fraktionen, Gruppen der Welt, je mit
   eigener Zusammenfassung und Quelle auf mordheimer.net; nur Einträge mit mehr als
-  einem Nebensatz Lore). Filter All · Regions · Factions · Groups, dazu ein **Suchfeld** (Wunsch #176, Rob, 31.10.2026): jedes Suchwort steht im Namen, deutschen Namen, Status, Text oder in den **Schlagworten** des Eintrags, in jeder Wortform (die Stämme der Regelsuche), Treffer in Name oder Schlagwort zuerst; die Schlagworte (`TAGS` in `data/lore.json`, z. B. `chaos`, `undead`, `dwarfs`) bringen zusammen, was zusammengehört – „Chaos“ findet die Norse auch ohne das Wort im Namen –, und ein Tipp auf ein Schlagwort sucht danach; Filter, Ort und Suche wirken zusammen; „Add to Library“
+  einem Nebensatz Lore). Filter All · Regions · Factions · Groups, dazu ein **Suchfeld** (Wunsch #176, Rob, 31.10.2026): jedes Suchwort steht im Namen, deutschen Namen, Status, Text oder in den **Schlagworten** des Eintrags, in jeder Wortform (die Stämme der Regelsuche), Treffer in Name oder Schlagwort zuerst; die Schlagworte (`TAGS` in `data/lore.json`, z. B. `chaos`, `undead`, `dwarfs`) bringen zusammen, was zusammengehört – „Chaos“ findet die Norse auch ohne das Wort im Namen –, und ein Tipp auf ein Schlagwort sucht danach; Filter, Ort und Suche wirken zusammen.
+  Ein Eintrag zeigt nur **Name und eine Zeile** (den Status, gekürzt, wo er nicht passt; ein Wappen steht rechts, damit alle Namen auf einer Linie beginnen);
+  ein Tipp klappt ihn auf (Rob, 25.12.2026: einklappen statt seitenweise nachladen – ausgeschrieben war die Seite am Handy 135 000 px lang).
+  Das Suchfeld bleibt beim Scrollen unter dem Kopf der Seite stehen; ändert sich die Auswahl, beginnt die Anzeige beim ersten Treffer. „Add to Library“
   kopiert eine Fraktion oder Gruppe als Faction, eine Region als Idea (About:
   Campaign) in die eigene Library; Orte liegen ineinander (die Zeile nennt den Weg, „In
   Ostermark › Mordheim“), Gruppen und Fraktionen nennen, woher sie kommen („From …“), und die
