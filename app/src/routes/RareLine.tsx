@@ -28,7 +28,7 @@ export function RareLine({ it, text }: { it: RareItem; text?: string }) {
       <span className={styles.rr}>Rare {it.rarity}</span>
       <span className={styles.rc}>{Math.round(core.chance2d6(it.rarity) * 100)} %</span>
       <span className={styles.rp}>
-        {it.price}
+        <span className={styles.pv}>{it.price}</span>
         {it.range && (
           <small className={styles.rs}>{priceSpread(it.range, it.avg ?? (it.range[0] + it.range[1]) / 2)}</small>
         )}

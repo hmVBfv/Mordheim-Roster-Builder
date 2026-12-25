@@ -445,15 +445,17 @@ test('the Trading Post to look at has a titled group and tidy rows on a phone', 
   const row = look.getByRole('list', { name: 'Rare items' }).getByRole('listitem').first().locator(':scope > div');
   const cells = await row.evaluate((li) =>
     [...li.children].map((c) => {
-      const r = c.getBoundingClientRect();
+      // the price and its spread have no box of their own on a phone: measure the price
+      const r = (getComputedStyle(c).display === 'contents' ? c.firstElementChild! : c).getBoundingClientRect();
       return { x: r.x, y: r.y, w: r.width, h: r.height };
     }),
   );
   const li = (await boxOf(row))!;
   const [name, rarity, chance, price] = cells as { x: number; y: number; w: number; h: number }[];
   expect(rarity!.y, 'the rarity under the name').toBeGreaterThanOrEqual(name!.y + name!.h - 1);
-  expect(chance!.y, 'chance on the line of the rarity').toBeLessThanOrEqual(rarity!.y + rarity!.h);
-  expect(price!.y, 'price on the same line').toBeLessThanOrEqual(rarity!.y + rarity!.h);
+  expect(chance!.y, 'chance under the rarity (#273)').toBeGreaterThanOrEqual(rarity!.y + rarity!.h - 1);
+  expect(price!.y, 'price on the line of the rarity').toBeLessThanOrEqual(rarity!.y + rarity!.h);
+  expect(price!.x, 'price beside the rarity').toBeGreaterThanOrEqual(rarity!.x + rarity!.w - 1);
   expect(rarity!.x, 'starts at the left of the row').toBeLessThan(li.x + 40);
   expect(name!.x + name!.w, 'the name inside the row').toBeLessThanOrEqual(li.x + li.width + 1);
 });
@@ -600,6 +602,21 @@ test('the rare items are readable on a narrow phone: a price says gc, the texts 
               h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
             if (w > 1 && h > 1) problems.push(`overlap: "${boxes[i]!.t}" and "${boxes[j]!.t}"`);
           }
+        // on a phone the chance stands in the second line, under the rarity and beside what a dice price can come to,
+        // and that stands under the price (#273)
+        const leaf = (re: RegExp) => boxes.find((b) => re.test(b.t))?.r;
+        const rarity = leaf(/^Rare \d/),
+          chance = leaf(/^\d+ %$/),
+          spread = leaf(/^min\./);
+        // the price is the cell after the chance ("30 gc", "3 × price", "30 gc (pair)")
+        const price = boxes[boxes.findIndex((b) => /^\d+ %$/.test(b.t)) + 1]?.r;
+        if (!rarity || !chance || !price) problems.push(`a cell is missing: ${text.slice(0, 40)}`);
+        else {
+          if (chance.top < rarity.bottom - 2 || Math.abs(chance.left - rarity.left) > 1)
+            problems.push(`chance not under the rarity: ${text.slice(0, 40)}`);
+          if (spread && (Math.abs(spread.bottom - chance.bottom) > 4 || Math.abs(spread.left - price.left) > 1))
+            problems.push(`spread not beside the chance, under the price: ${text.slice(0, 40)}`);
+        }
         const box = row.getBoundingClientRect();
         if (box.right > window.innerWidth + 1) problems.push(`wider than the screen: ${text.slice(0, 40)}`);
         // what the row holds must lie inside the row, or it runs over the next one

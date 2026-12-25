@@ -481,8 +481,8 @@
 .rows button.rareRow,
 .rows div.rareRow {
   display: grid;
-  grid-template-columns: auto auto 1fr;
-  grid-template-areas: 'n n n' 'r c p' 'e e e';
+  grid-template-columns: 4rem minmax(0, 1fr);
+  grid-template-areas: 'n n' 'r p' 'c s' 'e e';
   column-gap: var(--space-3);
   row-gap: 2px;
   align-items: baseline;
@@ -504,7 +504,12 @@
   grid-area: c;
 }
 
+/* on a phone two columns: rarity over chance, price over what a dice price can come to (#273) */
 .rareRow .rp {
+  display: contents;
+}
+
+.rareRow .pv {
   grid-area: p;
 }
 
@@ -533,6 +538,8 @@
 /* what a dice price can come to: a line of its own under the price (#90) */
 .rareRow .rs {
   display: block;
+  grid-area: s;
+  white-space: normal;
 }
 
 @media roomy {
@@ -542,6 +549,16 @@
     grid-template-columns: minmax(0, 1fr) 5.5rem 4.5rem 12rem;
     grid-template-areas: 'n r c p' 'e r c p';
     align-items: center;
+  }
+
+  /* from tablet width the price and its spread are one column again */
+  .rareRow .rp {
+    display: block;
+    grid-area: p;
+  }
+
+  .rareRow .rs {
+    text-align: right;
   }
 
   .rareRow .rr,
