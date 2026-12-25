@@ -101,8 +101,8 @@ export function MarkSection({ data, rec, state, view, cid, round, steps, onOpen,
       {before && (
         <dl className={styles.summary}>
           <div><dt>Changes</dt><dd>{changes.length}</dd></div>
-          <div><dt>Without a cause</dt><dd>{unexplained}</dd></div>
-          <div><dt>Not told yet</dt><dd>{unsaid}</dd></div>
+          <div><dt>Without a cause</dt><dd>{unexplained}</dd><dd className={styles.hint}>nothing in the chronicle explains them</dd></div>
+          <div><dt>Not told yet</dt><dd>{unsaid}</dd><dd className={styles.hint}>no “what happened” written yet</dd></div>
         </dl>
       )}
       {before && changes.length === 0 && <p className={ui.muted}>Nothing changed yet.</p>}

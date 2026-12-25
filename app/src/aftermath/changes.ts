@@ -46,7 +46,7 @@ export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeL
     case 'gear_removed': return { what: 'Equipment', from: null, to: `− ${itemName(data, str(p.item))}${num(p.before) - num(p.after) > 1 ? ` ×${num(p.before) - num(p.after)}` : ''}` };
     case 'rare_added': return { what: 'Rare item', from: null, to: `+ ${str(p.itemEn) || itemName(data, str(p.item))}` };
     case 'rare_removed': return { what: 'Rare item', from: null, to: `− ${str(p.itemEn) || itemName(data, str(p.item))}` };
-    case 'died': return { what: p.memberName ? str(p.memberName) : 'Death', from: null, to: 'fell' };
+    case 'died': return p.memberName ? { what: str(p.memberName), from: null, to: 'died, now among the Fallen' } : { what: 'Died', from: null, to: 'now among the Fallen' };
     case 'released': return { what: p.hire ? 'Left' : 'Left the warband', from: null, to: p.hire ? (p.dramatis ? 'Dramatis Persona' : 'Hired Sword') : `${str(p.unit)}${num(p.qty) > 1 ? ` ×${num(p.qty)}` : ''}` };
     case 'hired': return { what: 'Hired', from: null, to: p.dramatis ? 'Dramatis Persona' : 'Hired Sword' };
     case 'district': return { what: c.name, from: DISTRICT_WORDS[str(p.before)] ?? str(p.before), to: DISTRICT_WORDS[str(p.after)] ?? str(p.after) };

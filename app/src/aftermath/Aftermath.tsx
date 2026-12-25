@@ -65,7 +65,7 @@ function TakeOver({ view, wid, onTake }: { view: BattleView; wid: string; onTake
   const others = view.participants.filter((p) => p.warbandId !== wid).map((p) => p.name);
   return (
     <section className={`${ui.card} ${styles.take}`} aria-labelledby="am-take">
-      <h2 id="am-take">Take the battle over</h2>
+      <h2 id="am-take">Start the aftermath</h2>
       <p>
         {battleTitle(view.battle)} against {others.length ? others.join(', ') : 'nobody'}
         {me?.outcome ? `: ${OUTCOME_NAMES[me.outcome]}` : ''}.
@@ -81,10 +81,10 @@ function TakeOver({ view, wid, onTake }: { view: BattleView; wid: string; onTake
         )
         : <p className={ui.muted}>Nobody of yours went out of action, and yours put nobody out of action.</p>}
       <p className={ui.muted}>
-        It goes into your warband’s chronicle as the Roster Builder records a battle: the campaign moves on to “After battle {view.battle.round}”,
+        This writes the battle into your roster’s chronicle: the campaign moves on to “After battle {view.battle.round}”,
         the casualties wait for their injury roll, a Hero who put an enemy out of action holds +1 experience, and the map follows the outcome.
       </p>
-      <div className={ui.row}><button type="button" className={ui.button} onClick={onTake}>Take it over</button></div>
+      <div className={ui.row}><button type="button" className={ui.button} onClick={onTake}>Start the aftermath</button></div>
     </section>
   );
 }
@@ -151,7 +151,7 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
       {view && fought && view.battle.status === 'open' && <p className={ui.message}>The battle is still being fought. Once a leader closes it, its aftermath begins here.</p>}
       {view && fought && view.battle.takenOver && <p className={ui.message}>Played before the app: this battle has no aftermath here.</p>}
       {view && fought && view.battle.status === 'closed' && !view.battle.takenOver && !a && (
-        <TakeOver view={view} wid={rec.id} onTake={() => ed.edit((c) => takeOverBattle(data, c.s, view, rec.id, today(), historyRound), `${battleTitle(view.battle)} taken over.`, { gold: 'keep' })} />
+        <TakeOver view={view} wid={rec.id} onTake={() => ed.edit((c) => takeOverBattle(data, c.s, view, rec.id, today(), historyRound), `Aftermath of ${battleTitle(view.battle)} started.`, { gold: 'keep' })} />
       )}
       {view && fought && view.battle.status === 'closed' && !view.battle.takenOver && a && (
         <div className={styles.columns}>

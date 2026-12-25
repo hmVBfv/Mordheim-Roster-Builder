@@ -90,15 +90,19 @@ describe('closing a battle', () => {
 });
 
 describe('the aftermath of one’s warband', () => {
-  it('takes the battle over, goes through the sequence and marks the warband; the changes are frozen for everyone', async () => {
+  it('starts the aftermath, goes through the sequence and marks the warband; the changes are frozen for everyone', async () => {
     const { srv, c, b, mine } = await world();
     b.status = 'closed';
     const user = userEvent.setup();
     at(`/warbands/${mine}/aftermath/${b.id}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'After battle 1' })).toBeTruthy();
-    // what is taken over, shown first
+    // what goes into the roster, shown first
     expect((await screen.findByRole('list', { name: 'From the protocol' })).textContent).toBe('Champion (The Silver Caravan) out of action – by someone of Clan Skrittle.');
-    await user.click(screen.getByRole('button', { name: 'Take it over' }));
+    // K7: plain words for the step, what it writes into the roster, and no other program's name
+    const start = screen.getByRole('region', { name: 'Start the aftermath' });
+    expect(start.textContent).toContain('writes the battle into your roster');
+    expect(start.textContent).not.toContain('Roster Builder');
+    await user.click(screen.getByRole('button', { name: 'Start the aftermath' }));
     const casualties = await screen.findByRole('table', { name: 'Your casualties' });
     expect(casualties.textContent).toMatch(/Champion.*out of action by Clan Skrittle \(Mercenaries\)/);
     expect((await db.warbands.get(mine))!.state.campaign).toMatchObject({ round: 1, battles: [{ serverId: b.id, outcome: 'Victory' }] });
@@ -162,7 +166,7 @@ describe('the aftermath of one’s warband', () => {
     b.status = 'closed';
     const user = userEvent.setup();
     at(`/warbands/${mine}/aftermath/${b.id}`);
-    await user.click(await screen.findByRole('button', { name: 'Take it over' }));
+    await user.click(await screen.findByRole('button', { name: 'Start the aftermath' }));
     await screen.findByRole('table', { name: 'Your casualties' });
     const dots = () => within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('button');
     const steps = dots().length;
@@ -208,7 +212,7 @@ describe('the aftermath of one’s warband', () => {
     b.status = 'closed';
     const user = userEvent.setup();
     at(`/warbands/${mine}/aftermath/${b.id}`);
-    await user.click(await screen.findByRole('button', { name: 'Take it over' }));
+    await user.click(await screen.findByRole('button', { name: 'Start the aftermath' }));
     await screen.findByRole('table', { name: 'Your casualties' });
     // a characteristic risen with no advance rolled: a change nothing in the chronicle explains
     const rec = (await db.warbands.get(mine))!;
@@ -221,6 +225,9 @@ describe('the aftermath of one’s warband', () => {
     const champion = (await within(list).findAllByRole('listitem')).find((x) => within(x).queryByRole('heading', { name: 'Champion' }))!;
     expect(within(champion).getByText('⚠ no cause found')).toBeTruthy();
     expect(screen.getByText('Not told yet')).toBeTruthy();
+    // K12: the two counts say what they count
+    expect(screen.getByText('Without a cause').closest('div')!.textContent).toContain('nothing in the chronicle explains them');
+    expect(screen.getByText('Not told yet').closest('div')!.textContent).toContain('no “what happened” written yet');
 
     await user.click(within(champion).getByRole('button', { name: 'Say what happened' }));
     const sheet = await screen.findByRole('dialog', { name: 'Champion: WS +1' });
@@ -239,7 +246,7 @@ describe('the aftermath of one’s warband', () => {
     const { b, mine } = await world();
     at(`/warbands/${mine}/aftermath/${b.id}`);
     expect(await screen.findByText(/The battle is still being fought/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Take it over' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start the aftermath' })).toBeNull();
   });
 });
 
@@ -327,7 +334,7 @@ describe('before the battle: the version that goes in', () => {
     cleanup();
     b.status = 'closed';
     at(`/warbands/${mine}/aftermath/${b.id}`);
-    await user.click(await screen.findByRole('button', { name: 'Take it over' }));
+    await user.click(await screen.findByRole('button', { name: 'Start the aftermath' }));
     const own = await screen.findByRole('list', { name: 'Before and after' });
     expect(within(own).getAllByRole('listitem')).toHaveLength(1);
     expect(own.textContent).toMatch(/before: version 1/);
