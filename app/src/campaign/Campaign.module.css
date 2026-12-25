@@ -165,7 +165,6 @@
 .choice input {
   width: 22px;
   height: 22px;
-  accent-color: var(--accent);
 }
 
 .choice small {

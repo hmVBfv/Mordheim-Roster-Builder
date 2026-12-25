@@ -9,7 +9,7 @@
 /* a flex column, not a grid: a sticky toolbar holds on in the whole page, not in its own cell */
 .page {
   container: page / inline-size;
-  --bars: calc(57px + env(safe-area-inset-top, 0px));
+  --bars: var(--header-height);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
