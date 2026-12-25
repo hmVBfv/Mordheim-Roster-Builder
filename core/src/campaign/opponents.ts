@@ -14,7 +14,7 @@ import type { Ctx } from '../rules/context.ts';
 import { isHeroModel } from '../rules/costs.ts';
 import { unitDef } from '../rules/lookup.ts';
 import { aDisp, effProfile, memberCount } from '../rules/profile.ts';
-import { svFromText, svOfModel } from '../rules/saves.ts';
+import { svFromRule, svFromText, svOfModel } from '../rules/saves.ts';
 import { enRules, eqDisplayParts, markRulesFor, rareDisplayParts, skillText, skillTextFor } from '../export/rulesText.ts';
 
 export const OPPONENT_STATS: readonly StatKey[] = ['M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Ld'];
@@ -89,7 +89,7 @@ function hireTemplate(data: GameData, kind: 'hired' | 'dramatis', key: string, e
   const fixed = Array.isArray(e.skills) ? (e.skills as unknown[]).filter((x): x is string => typeof x === 'string') : [];
   const skills: OpponentSkill[] = fixed.map((nm) => ({ name: nm, text: skillText(data, nm, e) }));
   // the save its own equipment and rules give (svOfEntry without a hire record)
-  const n = [svFromText(e.eq), svFromText(e.sp)].filter((x): x is number => x != null).sort((a, b) => a - b)[0];
+  const n = [svFromText(e.eq), svFromRule(e.sp)].filter((x): x is number => x != null).sort((a, b) => a - b)[0];
   const sv = n == null ? '' : `${n}+`;
   const base: OpponentTemplate = {
     key: `${kind}/${key}`, kind, source: e.src || (kind === 'hired' ? 'Hired Swords' : 'Dramatis Personae'), name: e.name, type: kind === 'hired' ? 'Hired Sword' : 'Dramatis Persona', count: 1,

@@ -82,8 +82,8 @@ describe('what the Reavers start with can be sold (Rob, 2.11.2026)', () => {
     expect(core.goldCurrent(ctx(s))).toBe(gold + 25);
     expect(labels(s, 'conqueror')).not.toContain('Masterwork Heavy Armour');
     expect(labels(s, 'conqueror')).toEqual(expect.arrayContaining(['Bec de Corbin', 'Helmet']));
-    // the save was the armour's
-    expect(core.svOfModel(ctx(s), model(s, 'conqueror'))).toBeGreaterThan(4);
+    // the save was the armour's: the text that names it gives none
+    expect(core.svOfModel(ctx(s), model(s, 'conqueror'))).toBeNull();
     // his sort of gear stays what his rules start him with: he still may look for heavy armour
     expect(core.unitFamilies(ctx(s), core.unitDef(ctx(s), 'conqueror')).has('heavyarmour')).toBe(true);
   });

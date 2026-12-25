@@ -36,6 +36,14 @@ export function svFromText(t: string | null | undefined): number | null {
   return best;
 }
 
+const ARMOUR_NAMES = /(?:gromril|chaos|ithilmar|heavy|light)\s*armour|toughened\s*leathers|hardened\s*leathers/gi;
+
+/** The save a special rule states outright ("Scaly 4+", "a 5+ save"). A piece of armour a rule only names – to forbid it, to sell
+    it, in a table – is not worn; what a unit starts with stands in its gear. */
+export function svFromRule(t: string | null | undefined): number | null {
+  return svFromText(t?.replace(ARMOUR_NAMES, ''));
+}
+
 /** Combines two saves that stack: the better one improved by one, 2+ at best. */
 export function svCombine(a: number | null, b: number | null): number | null {
   if (a == null) return b;
@@ -54,7 +62,10 @@ export function svOfModel(ctx: Ctx, m: Model): number | null {
     const v = ctx.data.ARMOUR_SV[nm];
     if (v != null && (eqSv == null || v < eqSv)) eqSv = v;
   }
-  const innate = svFromText(def && def.sp);
+  // the armour his unit starts with and he still has (the Reavers' Heroes)
+  const worn = svFromText(unitGear(ctx, m).join(', '));
+  if (worn != null && (eqSv == null || worn < eqSv)) eqSv = worn;
+  const innate = svFromRule(def && def.sp);
   const combinable = /combines?\s*with\s*armour|combined with o/i.test((def && def.sp) || '');
   let best = combinable ? svCombine(eqSv, innate) : eqSv == null ? innate : innate == null ? eqSv : Math.min(eqSv, innate);
   // `svWith`: the unit's own save is that of a piece of his gear (the Conqueror's masterwork armour, 4+): sold, it goes
@@ -95,7 +106,7 @@ export function svShownLabel(ctx: Ctx, m: Model): string {
 /** The armour save of a Hired Sword or Dramatis Personae entry. */
 export function svOfEntry(ctx: Ctx, e: HireEntry | null | undefined, rec?: HireRecord | null): number | null {
   let best = svFromText(rec ? hsChosenEq(ctx, rec, e) : e && e.eq);
-  const t = svFromText(e && e.sp);
+  const t = svFromRule(e && e.sp);
   if (t != null && (best == null || t < best)) best = t;
   if (rec && hsEquipOn(ctx)) {
     const ex = svFromText(hsEqParts(ctx, rec).join(', '));
