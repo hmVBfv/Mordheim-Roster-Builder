@@ -62,7 +62,9 @@ Report a bug       überall erreichbar (Käfer mit dem Wort „Bug“ im Kopf je
 - **Handy:** Navigationsleiste unten (Home, Warbands, Campaign, Library, Account; für
   den Admin dazu Admin); Formulare und Auswahl als Bereich, der von unten aufklappt (native
   `<dialog>`), statt Pop-up-Fenstern. Die Abschnitte einer Kampagne stehen dort
-  als Reiter über der Kampagne.
+  als Reiter über der Kampagne. Eine Reiterzeile (Kampagne, Library, Account, Admin) holt
+  den Reiter der gezeigten Seite ins Bild, möglichst in die Mitte, und blendet rechts aus, solange weitere folgen
+  (`app/src/ui/useTabLine.ts`).
 - **Library (Rob, 21.10.2026, [ADR 0023](decisions/0023-library-per-account.md)):**
   Wer angemeldet ist, hat in der Navigation einen Eintrag **Library** vor Admin
   und Account (am Handy fünf Einträge unten, mit Admin sechs). Dort liegt, was man ohne

@@ -204,8 +204,22 @@ test('starting a campaign, with the authenticator', async ({ page }) => {
   await page.getByRole('button', { name: 'Start it' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'The Hel Fenn Campaign' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Manage' })).toHaveAttribute('aria-current', 'page');
+  // Manage is the tenth tab, far past the edge of a phone: it is brought into view (K1); the last one, so nothing fades
+  const line = page.getByRole('navigation', { name: 'Campaign' });
+  // (not ratio 1: the line clips the tab's lowest pixel, which lies over the line's border)
+  await expect(line.getByRole('link', { name: 'Manage' })).toBeInViewport({ ratio: 0.95 });
+  await expect(line).not.toHaveAttribute('data-more');
   await noSideScroll(page);
   await tapTargets(page);
+  await shot(page, 'campaign-started-tabs');
+  // a tab in the middle of the line: in view and near its middle, the line fading at the right
+  await line.getByRole('link', { name: 'Chronicle' }).evaluate((a: HTMLElement) => a.click());
+  await expect(line).toHaveAttribute('data-more');
+  const [tab, all] = [await boxOf(line.getByRole('link', { name: 'Chronicle' })), await boxOf(line)];
+  expect(Math.abs(tab!.x + tab!.width / 2 - (all!.x + all!.width / 2)), 'in the middle').toBeLessThan(3);
+  await page.reload();
+  await expect(line.getByRole('link', { name: 'Chronicle' })).toBeInViewport({ ratio: 0.95 });
+  await shot(page, 'campaign-tabs-middle');
 });
 
 /* Rob, 19.10.2026: the archive of one's own list, and a leader deleting a campaign. */

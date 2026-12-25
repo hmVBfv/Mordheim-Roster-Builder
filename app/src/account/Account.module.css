@@ -164,6 +164,12 @@
   display: none;
 }
 
+/* more tabs past the right edge (ui/useTabLine.ts): the line fades out there */
+.tabs[data-more] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
 .tabs a {
   display: inline-flex;
   flex: none;
