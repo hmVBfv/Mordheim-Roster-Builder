@@ -186,13 +186,6 @@
   color: var(--gold);
 }
 
-.aftermath {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
-  font-weight: 600;
-}
-
 .closeList {
   margin: 0;
   padding-left: var(--space-4);
