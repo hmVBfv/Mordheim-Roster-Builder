@@ -147,6 +147,8 @@ jobs:
         run: ops/test/ddns.sh
       - name: roster-verify against stand-ins for docker and cosign
         run: ops/test/verify.sh
+      - name: roster-rulebook against a git repository on the runner
+        run: ops/test/rulebook.sh
       - name: Caddyfile and compose file
         run: |
           printf 'ROSTER_HOST=mordheim.example.org\n' > "$RUNNER_TEMP/site.env"

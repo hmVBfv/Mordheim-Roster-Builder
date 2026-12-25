@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# roster-rulebook – the texts of the rules index from their private repository
+# onto the Pi (ADR 0035, docs/operations.md, "Regelverzeichnis"). Run as your
+# own user (not root):
+#
+#   roster-rulebook            fetch rulebook.json and put it where the server reads it
+#   roster-rulebook --setup    make the Pi's read-only key and show what to add on GitHub
+#
+# roster-deploy runs it too once ROSTER_RULEBOOK_REPO is in site.env. Whatever
+# goes wrong, the file the Pi has stays. Exit: 0 up to date, 1 not fetched.
+set -euo pipefail
+# shellcheck source=../lib/common.sh
+. "${ROSTER_LIB:-/usr/local/lib/roster}/common.sh"
+
+REPO=${ROSTER_RULEBOOK_REPO:-}
+KEY=$ROSTER_DATA/secrets/rulebook_key
+# GitHub's own host key (docs.github.com, "GitHub's SSH key fingerprints"): no first-use guessing
+HOSTS=${ROSTER_LIB:-/usr/local/lib/roster}/github_known_hosts
+
+usage() {
+  sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//' >&2
+  exit 64
+}
+
+need_repo() {
+  [ -n "$REPO" ] || die "no repository: put ROSTER_RULEBOOK_REPO=git@github.com:<owner>/<name>.git into site.env, then sudo ops/install.sh"
+  [[ "$REPO" =~ ^git@github\.com:[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || die "ROSTER_RULEBOOK_REPO is not an SSH address of a GitHub repository: $REPO"
+}
+
+setup() {
+  need_repo
+  if [ ! -f "$KEY" ]; then
+    (umask 077 && ssh-keygen -q -t ed25519 -N '' -C roster-rulebook -f "$KEY") || die "could not make the key"
+    log "made a new key in $KEY"
+  fi
+  local page=${REPO#git@github.com:}
+  echo "Add this as a deploy key on https://github.com/${page%.git}/settings/keys/new"
+  echo "(leave \"Allow write access\" off), then run roster-rulebook:"
+  echo
+  ssh-keygen -y -f "$KEY"
+}
+
+work="" new=""
+cleanup() {
+  [ -z "$work" ] || rm -rf "$work"
+  [ -z "$new" ] || rm -f "$new"
+}
+
+fetch() {
+  need_repo
+  require_marker
+  [ -f "$KEY" ] || die "no key yet: run roster-rulebook --setup"
+  trap cleanup EXIT
+  work=$(mktemp -d)
+  GIT_TERMINAL_PROMPT=0 \
+    GIT_SSH_COMMAND="ssh -F /dev/null -i $KEY -o IdentitiesOnly=yes -o IdentityAgent=none -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOSTS -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20" \
+    timeout 120 git clone -q --depth 1 -- "$REPO" "$work/repo" ||
+    die "cannot fetch $REPO; the rulebook on the Pi stays as it is (is the key of roster-rulebook --setup added there?)"
+
+  local book=$work/repo/rulebook.json count commit target=$ROSTER_DATA/data/rulebook.json
+  if [ ! -f "$book" ] || [ -L "$book" ]; then die "$REPO has no plain file rulebook.json; nothing changed"; fi
+  count=$(python3 -I -c 'import json, sys
+entries = json.load(open(sys.argv[1], encoding="utf-8"))["ENTRIES"]
+assert isinstance(entries, list) and entries
+print(len(entries))' "$book" 2>/dev/null) || die "rulebook.json in $REPO is not a rulebook; nothing changed"
+  commit=$(git -C "$work/repo" rev-parse --short HEAD)
+
+  if [ -f "$target" ] && [ ! -L "$target" ] && cmp -s "$book" "$target"; then
+    log "rulebook unchanged ($count entries, $commit)"
+    return 0
+  fi
+  # the data folder is the app container's too: a new file of our own, renamed over
+  # the old one, so nothing is written through a link and the server never reads half a file
+  new=$(mktemp "$ROSTER_DATA/data/.rulebook.XXXXXX")
+  cat "$book" >"$new"
+  chmod 640 "$new"
+  mv -fT "$new" "$target"
+  log "rulebook updated: $count entries, $commit"
+}
+
+case "${1:-}" in
+  "") fetch ;;
+  --setup) setup ;;
+  *) usage ;;
+esac

@@ -5095,3 +5095,19 @@ The CI's image job, which had failed now and then on two days, had a cause after
 ## December 25, 2026 — `/bugs` works several reports side by side
 
 A run over several reports took them one after the other, so the last one waited for all before it. Rob asked for packages in threads of their own. A package is what must be done by one hand: one cause, one fix on top of another, the same files, or small things in one place. Packages run at the same time, four at most. A thread cannot start threads, so it asks the project's coordinator; outside a project the run stays as it was. What stays in one place: the `HISTORY.md` pull request and the final order to merge in, both with the thread Rob started the run in. The package threads get numbers and our own words, never the reporters'.
+
+## December 25, 2026 — seven reports from the table
+
+One run over every open problem report, one branch and one pull request each.
+
+- **Cut off is not read (#272, PR 509).** Lists shortened long item and skill texts to one line and left the rest to a hover, which a phone does not have. They unfold in place now ("Show more"). Left alone: the two-line rules on the Give board, a desktop-only hover, and the common items before a first battle, which show no text at all.
+- **A price that squeezed the chance (#273, PR 510).** Beside a long price the chance of a rare item had no room on a phone. It has the second line now. The branch was stacked on PR 509, which touches the same row.
+- **Full width on a phone only (#271, PR 512).** The buttons at the foot of the warband's functions wrapped and left a ragged rest. They fill the line on a phone; the desktop keeps them as they were, at Rob's word.
+- **Headings as the PDFs set them (#274, PR 513).** Many headings of the rules began small or stood in capitals, because the sources are typeset that way. The app puts them right when it loads them, for the chapters and for the server's index alike.
+- **One item a line (#276, PR 514).** The injury and location results listed several outcomes in one run of text. The same pattern was in the exploration step and the location cards; all of them break now.
+- **The same link twice (#277, PR 515).** A step after a battle linked its page in the rules, and the table under it linked it again. The table hides a link its step already shows.
+- **Two columns read as one (#275).** The rules index was extracted from two-column PDFs, and in places the text ran across: table figures inside a sentence, two skills interleaved, the next unit's description under a rule, sentences that stopped at the foot of a column. The texts are Games Workshop's and live only in the server's `rulebook.json`, so there is no change in this repository: a corrected file was made for Rob to upload. A detector that compares each paragraph with a fresh reading of the printed page found most places; it cannot see warbands without a PDF, nor the books beyond the warband rules, which nobody has proofread entry by entry.
+
+## December 25, 2026 — the Pi fetches the rules index itself
+
+The rules index's texts are Games Workshop's and stay out of this repository and the image, so each new version was copied to the Pi by hand. Rob did not want that any more, and wanted the file at hand for other projects. It lives in a private repository now, and `roster-rulebook` on the Pi fetches it, by itself after every `roster-deploy` or on its own. The Pi holds a GitHub credential for the first time: a deploy key that can read that one repository and nothing else (ADR 0035). Whatever goes wrong, the file the Pi has stays and the deploy counts. Left alone: the image still needs no token, and without the setting nothing changes.

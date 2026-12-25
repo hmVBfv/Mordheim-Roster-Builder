@@ -4,7 +4,8 @@
 # (not root) over SSH, in tmux:
 #
 #   roster-deploy <tag>             production: backup, pull, switch, health,
-#                                   rollback if the new version is not healthy
+#                                   rollback if the new version is not healthy;
+#                                   then the rules index (roster-rulebook)
 #   roster-deploy --status          what runs where
 #
 # <tag> is a commit (the first 7 characters are enough), as CI tags the images.
@@ -29,7 +30,7 @@ WAIT=${ROSTER_DEPLOY_WAIT:-60}
 VERIFY=${ROSTER_LIB:-/usr/local/lib/roster}/roster-verify
 
 usage() {
-  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 64
 }
 
@@ -139,5 +140,9 @@ case "$1" in
   -*) usage ;;
   *)
     if [ $# -ne 1 ] || ! valid_tag "$1"; then usage; fi
-    deploy "$1" ;;
+    deploy "$1"
+    # the rules index's texts, where a repository for them is set (ADR 0035): never a reason to fail a deploy
+    if [ -n "${ROSTER_RULEBOOK_REPO:-}" ]; then
+      "$(dirname "$0")/roster-rulebook" || log "$1 runs, but the rulebook was not updated (see above)"
+    fi ;;
 esac
