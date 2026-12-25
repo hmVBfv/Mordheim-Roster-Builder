@@ -599,6 +599,21 @@ test('the rare items are readable on a narrow phone: a price says gc, the texts 
               h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
             if (w > 1 && h > 1) problems.push(`overlap: "${boxes[i]!.t}" and "${boxes[j]!.t}"`);
           }
+        // on a phone the chance stands in the second line, under the rarity and beside what a dice price can come to,
+        // and that stands under the price (#273)
+        const leaf = (re: RegExp) => boxes.find((b) => re.test(b.t))?.r;
+        const rarity = leaf(/^Rare \d/),
+          chance = leaf(/^\d+ %$/),
+          spread = leaf(/^min\./);
+        // the price is the cell after the chance ("30 gc", "3 × price", "30 gc (pair)")
+        const price = boxes[boxes.findIndex((b) => /^\d+ %$/.test(b.t)) + 1]?.r;
+        if (!rarity || !chance || !price) problems.push(`a cell is missing: ${text.slice(0, 40)}`);
+        else {
+          if (chance.top < rarity.bottom - 2 || Math.abs(chance.left - rarity.left) > 1)
+            problems.push(`chance not under the rarity: ${text.slice(0, 40)}`);
+          if (spread && (Math.abs(spread.bottom - chance.bottom) > 4 || Math.abs(spread.left - price.left) > 1))
+            problems.push(`spread not beside the chance, under the price: ${text.slice(0, 40)}`);
+        }
         const box = row.getBoundingClientRect();
         if (box.right > window.innerWidth + 1) problems.push(`wider than the screen: ${text.slice(0, 40)}`);
         // what the row holds must lie inside the row, or it runs over the next one
