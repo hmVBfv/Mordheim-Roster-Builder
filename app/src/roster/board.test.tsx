@@ -643,10 +643,11 @@ describe('the compact list of a phone', () => {
     width = 400;
     const { unmount } = show({}, four());
     const toggle = screen.getByRole('button', { name: 'Compact list' });
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    // the name changes with the state, so it is no toggle button: "Show full profiles, pressed" would say the opposite (B12)
+    expect(toggle.hasAttribute('aria-pressed')).toBe(false);
     expect(document.querySelector('[data-compact]')).toBeNull();
     await userEvent.click(toggle);
-    expect(screen.getByRole('button', { name: 'Show full profiles' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Show full profiles' }).hasAttribute('aria-pressed')).toBe(false);
     expect(document.querySelector('[data-compact="true"]')).not.toBeNull();
     expect(localStorage.getItem('roster-compact')).toBe('1');
     unmount();
