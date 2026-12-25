@@ -1141,8 +1141,9 @@ for (const theme of ['ashes', 'codex'] as const) {
     const [t1, t2] = [(await boxOf(tables.nth(0)))!, (await boxOf(tables.nth(1)))!];
     expect(Math.abs(t1.y - t2.y), 'two NPCs to a row').toBeLessThan(2);
     // the title of a fold-out carries a chevron: that it opens can be seen
-    const chevron = await card.getByText('Skills, equipment and rules').first().evaluate((el) => { const c = getComputedStyle(el, '::after'); return { content: c.content, width: c.borderRightWidth }; });
-    expect(chevron).toEqual({ content: '""', width: '2px' });
+    const chevron = await card.getByText('Skills, equipment and rules').first().evaluate((el) => { const c = getComputedStyle(el, '::after'); return { content: c.content, width: c.width, mask: c.maskImage }; });
+    expect(chevron).toMatchObject({ content: '""', width: '20px' });
+    expect(chevron.mask).toContain('svg');
     await shot(page, `${theme}-scenario-npcs-desktop`);
     await card.getByRole('button', { name: 'Change the NPCs of The night at the ferry' }).click();
     const form = page.getByRole('dialog', { name: 'NPCs of The night at the ferry' });
@@ -1273,7 +1274,7 @@ test('after the battle: the leader closes it, the player starts the aftermath, g
   await noSideScroll(page);
   await tapTargets(page);
   await shot(page, 'battle-closed');
-  await page.getByRole('link', { name: 'Your aftermath →' }).click();
+  await page.getByRole('link', { name: 'Your aftermath' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'After battle 1' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'From the protocol' })).toContainText('Magda (The Silver Caravan) out of action – by someone of Clan Skrittle.');

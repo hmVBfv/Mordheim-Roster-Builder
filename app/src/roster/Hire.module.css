@@ -46,7 +46,7 @@
 .label {
   flex-basis: 100%;
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: var(--type-s);
 }
 
 .costs {

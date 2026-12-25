@@ -2,7 +2,7 @@
 import * as core from '@mordheim/core';
 import { describe, expect, it } from 'vitest';
 import { data, fixtures } from '../test/data.ts';
-import { type FallenGroup, CHIPS_IN_ROW, createWarband, editableState, newWarbandChoice, rosterView, STATS, unitChips, unitRow } from './view.ts';
+import { type FallenGroup, cardChips, CHIPS_IN_ROW, createWarband, editableState, newWarbandChoice, rosterView, STATS, unitChips, unitRow } from './view.ts';
 
 describe('roster view', () => {
   it.each(fixtures.filter((_, i) => i % 4 === 0).map((f) => [f.label, f] as const))('%s', (_l, f) => {
@@ -269,9 +269,20 @@ describe('the row of a warrior in the list', () => {
   it('carries his equipment and special rules in one line, and says when an advance is ready', () => {
     const v = band();
     const hero = v.heroes[0]!;
-    expect(unitRow(hero).carries).toBe([...hero.equipment, ...hero.rules].map((f) => f.label).join(' · '));
+    // that he leads is said by his chip, not again among what he carries (review of 25.12.2026, finding G3)
+    expect(hero.rules.map((f) => f.label)).toContain('Leader');
+    expect(unitRow(hero).carries).toBe([...hero.equipment, ...hero.rules].map((f) => f.label).filter((l) => l !== 'Leader').join(' · '));
     expect(unitRow({ ...hero, advanceDue: true }).ready).toBe(true);
     expect(unitRow(v.hires[0]!).carries).toBe(v.hires[0]!.rules.map((f) => f.label).join(' · '));
+  });
+
+  it('says that he leads once: with a chip in the list, with his rule on the opened card', () => {
+    const hero = { ...band().heroes[0]!, injuries: [{ label: 'Leg Wound', tips: [] }] };
+    expect(unitRow(hero).chips.map((c) => c.label)).toEqual(['Leader', 'Leg Wound']);
+    expect(unitRow(hero, true).chips.map((c) => c.label)).toEqual(['Leg Wound']);
+    expect(cardChips(hero).map((c) => c.label)).toEqual(['Leg Wound']);
+    // without the rule among his special rules the chip stays
+    expect(cardChips({ ...hero, rules: [] }).map((c) => c.label)).toEqual(['Leader', 'Leg Wound']);
   });
 
   it('puts what sets him apart in chips, the danger ones marked, and counts those that do not fit', () => {

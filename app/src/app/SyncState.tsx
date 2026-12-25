@@ -5,6 +5,8 @@ import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import { useUnsaved } from '../sync/local.ts';
 import { useSyncStatus, type SyncStatus } from '../sync/runner.ts';
+import { SealIcon } from '../ui/icons.tsx';
+import { useOfflineReady } from './offline.ts';
 import styles from './Shell.module.css';
 
 function subscribe(cb: () => void) {
@@ -39,6 +41,7 @@ export function SyncState() {
   const online = useOnline();
   const w = syncWords(useSyncStatus(), online);
   const unsaved = useUnsaved();
+  const ready = useOfflineReady();
   // whatever the sync says: a change the device could not store is not saved anywhere
   if (unsaved.length > 0) {
     return (
@@ -52,9 +55,10 @@ export function SyncState() {
   const offlineTag = !online && <span className={styles.offline}> · Offline</span>;
   return (
     <p className={styles.sync} aria-live="polite" title={w.title}>
-      <span aria-hidden="true">{w.mark}</span> <span className={w.bad && online ? styles.offline : undefined}>{w.word}</span>
+      <span aria-hidden="true" className={ready && w.mark === '✓' ? styles.tick : undefined}>{w.mark}</span> <span className={w.bad && online ? styles.offline : undefined}>{w.word}</span>
       {w.more && <span className={styles.syncMore}>{w.more}</span>}
       {offlineTag}
+      {ready && <span className={styles.seal} data-seal title="Ready to work offline"><SealIcon /><span className="visually-hidden"> Ready to work offline</span></span>}
     </p>
   );
 }

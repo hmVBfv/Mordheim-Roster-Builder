@@ -13,7 +13,7 @@
 
 .chipTitle {
   flex: 0 0 100%;
-  font-size: 0.8rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
 }
 
@@ -25,7 +25,7 @@
   background: var(--surface);
   color: inherit;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--type-s);
   cursor: pointer;
 }
 
@@ -33,10 +33,11 @@
   background: var(--surface-2);
 }
 
-.pickOn {
+.pickOn,
+.pickOn:hover {
   border-color: var(--accent);
-  color: var(--accent);
-  font-weight: 600;
+  background: var(--surface-2);
+  box-shadow: var(--chosen);
 }
 
 .pick:disabled {

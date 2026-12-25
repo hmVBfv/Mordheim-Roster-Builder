@@ -3,7 +3,6 @@
 .langs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .chapter { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); min-width: 0; }
-.chapter h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
-.meta { font-size: 0.8rem; color: var(--text-muted); }
-.also { font-size: 0.9rem; color: var(--text-muted); }
-.langs button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.chapter h2 { margin: 0; font-size: var(--type-l); overflow-wrap: anywhere; }
+.meta { font-size: var(--type-s); color: var(--text-muted); }
+.also { font-size: var(--type-s); color: var(--text-muted); }

@@ -31,7 +31,7 @@
 .code {
   margin: 0;
   font-family: ui-monospace, monospace;
-  font-size: 2rem;
+  font-size: var(--type-2xl);
   letter-spacing: 0.12em;
   text-align: center;
   user-select: all;
@@ -39,7 +39,7 @@
 
 .codeInput {
   font-family: ui-monospace, monospace;
-  font-size: 1.4rem;
+  font-size: var(--type-xl);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }

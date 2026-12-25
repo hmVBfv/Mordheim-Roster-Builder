@@ -79,7 +79,7 @@ describe('closing a battle', () => {
     expect(srv.state.battles.get(b.id)!.status).toBe('closed');
     expect(screen.queryByRole('button', { name: '+ Casualty' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Close the battle…' })).toBeNull();
-    const link = screen.getByRole('link', { name: 'Your aftermath →' });
+    const link = screen.getByRole('link', { name: 'Your aftermath' });
     expect(link.getAttribute('href')).toBe(`/warbands/${mine}/aftermath/${b.id}`);
     // the player's next step (K6): the main button, right under the word that the battle is closed, not a link among the fighters
     expect(screen.getByText(/This battle is closed/).nextElementSibling!.contains(link)).toBe(true);

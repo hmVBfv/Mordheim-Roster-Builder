@@ -58,8 +58,8 @@ export function WyrdStep({ a, data, acts }: { a: AftermathView; data: GameData; 
               {core.chefAvailable(acts.ctx) && (
                 <div className={styles.stepper}>
                   <span>Halfling Cook (Master Chef): roll a D6 – 5 or more?</span>
-                  <button type="button" className={chef === true ? ui.button : ui.buttonQuiet} aria-pressed={chef === true} onClick={() => setChef(true)}>Yes</button>
-                  <button type="button" className={chef === false ? ui.button : ui.buttonQuiet} aria-pressed={chef === false} onClick={() => setChef(false)}>No</button>
+                  <button type="button" className={ui.buttonQuiet} aria-pressed={chef === true} onClick={() => setChef(true)}>Yes</button>
+                  <button type="button" className={ui.buttonQuiet} aria-pressed={chef === false} onClick={() => setChef(false)}>No</button>
                 </div>
               )}
               <div className={styles.stepper}>

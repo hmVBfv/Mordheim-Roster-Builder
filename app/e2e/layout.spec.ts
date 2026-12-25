@@ -128,14 +128,6 @@ test('the Trading Post: a space before the dot after an item name', async ({ pag
   await shot(page, 'layout-trade');
 });
 
-test('"Ready to work offline": the OK at the right end of its line', async ({ page }) => {
-  await open(page, 'warbands');
-  const banner = page.getByRole('status').filter({ hasText: 'Ready to work offline.' });
-  await expect(banner).toBeVisible();
-  const [b, ok] = [await box(banner), await box(banner.getByRole('button', { name: 'OK' }))];
-  expect(Math.round(b.x + b.width - (ok.x + ok.width))).toBeLessThanOrEqual(13); // the banner's padding and border
-});
-
 for (const pointer of ['mouse', 'finger'] as const) {
   test.describe(`on a wide screen with a ${pointer}`, () => {
     test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, hasTouch: pointer === 'finger', isMobile: pointer === 'finger' });

@@ -12,7 +12,7 @@
   justify-content: center;
   min-width: var(--tap);
   min-height: var(--tap);
-  font-size: 1.5rem;
+  font-size: var(--type-2xl);
   color: var(--text);
   text-decoration: none;
 }
@@ -21,7 +21,7 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--type-xl);
   overflow-wrap: anywhere;
 }
 
@@ -44,13 +44,13 @@
   align-items: center;
   gap: var(--space-2);
   text-align: center;
-  font-size: 1.4rem;
+  font-size: var(--type-xl);
 }
 
 .turn button {
   min-height: 56px;
   min-width: 56px;
-  font-size: 1.5rem;
+  font-size: var(--type-2xl);
 }
 
 .fighters {
@@ -154,12 +154,12 @@
 
 .main button {
   min-height: 56px;
-  font-size: 1.15rem;
+  font-size: var(--type-l);
 }
 
 .more button {
   padding-inline: 2px;
-  font-size: 0.9rem;
+  font-size: var(--type-s);
 }
 
 /* the notice sits on the upper edge of the buttons, whatever their number */
@@ -250,7 +250,7 @@
 }
 
 .stats dt {
-  font-size: 0.85rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
 }
 

@@ -19,7 +19,7 @@ import { db, type OutboxItem } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
 import { useNotice } from '../ui/Notice.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
-import { BackIcon } from '../ui/icons.tsx';
+import { ArrowIcon } from '../ui/icons.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import {
@@ -242,7 +242,7 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
   return (
     <section className={ui.page}>
       <header className={styles.top}>
-        <Link to={`/campaign/${cid}`} className={styles.back} aria-label="Back to the campaign"><BackIcon /></Link>
+        <Link to={`/campaign/${cid}`} className={styles.back} aria-label="Back to the campaign"><ArrowIcon to="left" /></Link>
         <h1>{battleTitle(view.battle)}</h1>
         {waiting > 0 && <span className={styles.waiting} title="Entered here, not yet on the campaign server">⏳ {waiting} waiting</span>}
       </header>
@@ -253,7 +253,7 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
         <div className={ui.row}>
           {ownFighters.map((p) => (
             <Link key={p.warbandId} to={`/warbands/${p.warbandId}/aftermath/${bid}`} className={view.marks?.[p.warbandId] ? ui.buttonQuiet : ui.button}>
-              {ownFighters.length > 1 ? `Your aftermath: ${p.name} →` : 'Your aftermath →'}
+              {ownFighters.length > 1 ? `Your aftermath: ${p.name}` : 'Your aftermath'}<ArrowIcon />
             </Link>
           ))}
         </div>

@@ -6,7 +6,7 @@ import { boxOf, noSideScroll, shot, tapTargets, useTheme } from './helpers.ts';
 import { playServer, SAVE } from './play.ts';
 
 const THEMES = ['ashes', 'codex'] as const;
-// no "Ready to work offline", which arrives at any moment and moves the page down between two measurements
+// no notice of a new version between two measurements
 test.use({ serviceWorkers: 'block' });
 const open = (page: Page, path: string) => page.goto(test.info().project.name === 'quickbuild' ? `#/${path}` : path);
 const box = async (l: Locator) => (await boxOf(l))!;

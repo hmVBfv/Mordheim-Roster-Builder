@@ -23,11 +23,11 @@
 
 .anchor h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 
 .fixed {
-  font-size: 0.78rem;
+  font-size: var(--type-xs);
   color: var(--text-muted);
 }
 
@@ -67,7 +67,7 @@
 }
 
 .meta {
-  font-size: 0.8rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
 }
 
@@ -109,7 +109,7 @@
   border-radius: var(--radius);
   background: transparent;
   color: var(--text);
-  font-size: 1.1rem;
+  font-size: var(--type-l);
   cursor: pointer;
 }
 
@@ -162,7 +162,7 @@
 
 .chapterTitle {
   font-family: var(--font-title);
-  font-size: 1.1rem;
+  font-size: var(--type-l);
 }
 
 .read {
@@ -190,7 +190,7 @@
 
 .chapterText h3 {
   margin: var(--space-3) 0 var(--space-2);
-  font-size: 1.05rem;
+  font-size: var(--type-l);
 }
 
 .chapterText hr {

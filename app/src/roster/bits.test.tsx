@@ -66,4 +66,10 @@ describe('the profile strip marks a value better or worse than the start', () =>
     // the last is the Sv column, there and empty where no save is shown
     expect(spans.map((e) => e.className)).toEqual([styles.worse, '', styles.better, styles.changed, '']);
   });
+
+  it('lets a dash stand back, not a save that holds only at times', () => {
+    const sv = (save: string) => { cleanup(); return render(<Strip cells={[]} save={save} />).container.querySelector('[aria-hidden="true"]')!.className; };
+    expect(styles.none).toBeTruthy();
+    expect([sv('—'), sv('—*'), sv('5+')]).toEqual([styles.none, '', '']);
+  });
 });

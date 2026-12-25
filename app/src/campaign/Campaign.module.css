@@ -41,7 +41,7 @@
 
 .chip {
   flex-shrink: 0;
-  font-size: 0.85rem;
+  font-size: var(--type-s);
   padding: 0 var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
@@ -292,13 +292,13 @@
 }
 
 .facts dt {
-  font-size: 0.8rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
 }
 
 .facts dd {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--type-l);
 }
 
 /* the campaign's own tabs: on a phone only; from tablet width on the side navigation carries them (app/Shell.tsx).
@@ -344,7 +344,7 @@
 .stamps small {
   display: block;
   color: var(--text-muted);
-  font-size: 0.85em;
+  font-size: var(--type-s);
 }
 
 /* a small line for each warband, side by side where there is room (plan P7) */

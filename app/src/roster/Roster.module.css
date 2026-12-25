@@ -8,12 +8,12 @@
   table-layout: fixed;
   border-collapse: collapse;
   text-align: center;
-  font-size: 0.95rem;
+  font-size: var(--type-m);
 }
 
 .stats th {
   font-weight: 600;
-  font-size: 0.8rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
   padding: var(--space-1) 0;
   border-bottom: 1px solid var(--border);
@@ -28,7 +28,7 @@
   grid-template-columns: max-content 1fr;
   gap: var(--space-1) var(--space-3);
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--type-m);
 }
 
 .facts dt {
@@ -55,7 +55,7 @@
   border-radius: var(--radius);
   background: transparent;
   color: var(--text);
-  font-size: 1.2rem;
+  font-size: var(--type-xl);
   cursor: pointer;
 }
 
@@ -71,7 +71,7 @@
 
 .why {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
 }
 
@@ -130,7 +130,7 @@
 }
 
 .unitStats small {
-  font-size: 0.7rem;
+  font-size: var(--type-xs);
 }
 
 .unitName {
@@ -238,7 +238,7 @@
 
 .eqPrice {
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: var(--type-s);
 }
 
 .eqTable th.eqName {
@@ -247,7 +247,7 @@
 
 .eqCarried thead th {
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--type-s);
   font-weight: 600;
 }
 
@@ -391,7 +391,8 @@
 
 .pickRow button[aria-pressed='true'] {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--surface-2);
+  box-shadow: var(--chosen);
 }
 
 .pickRow button:disabled {
@@ -429,7 +430,8 @@
 
 .kinds button[aria-pressed='true'] {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--surface-2);
+  box-shadow: var(--chosen);
 }
 
 /* the skills of a list and the spells of a lore: columns of equal width, the names on one edge (#146, #148) */
@@ -461,7 +463,8 @@
 
 .pickGrid button[aria-pressed='true'] {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--surface-2);
+  box-shadow: var(--chosen);
 }
 
 .pickGrid button:disabled {
@@ -474,12 +477,12 @@
 }
 
 .skillGroup > span {
-  font-size: 0.85rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
 }
 
 .text {
-  font-size: 0.93rem;
+  font-size: var(--type-s);
 }
 
 /* injuries (phase 3c): long answers stacked, dice beside their button,
@@ -564,8 +567,8 @@
 
 .expSteps button[aria-pressed='true'] {
   border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--surface-2);
+  box-shadow: var(--chosen);
 }
 
 /* The War Beasts of a Beastmaster (#198): a card each with its price, its stats and its abilities */
@@ -597,7 +600,7 @@
   display: grid;
   gap: var(--space-1);
   margin: 0;
-  font-size: 0.92rem;
+  font-size: var(--type-s);
 }
 
 .beastRules div {

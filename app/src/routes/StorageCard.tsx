@@ -1,6 +1,7 @@
 /* Account: whether the browser keeps what the app stores on this device
    (db/persist.ts), and a reminder to export what exists only here. */
 import { useEffect, useState } from 'react';
+import { useOfflineReady } from '../app/offline.ts';
 import { askToKeep, storageKept, type StorageKept } from '../db/persist.ts';
 import { useWarbands } from '../sync/local.ts';
 import ui from '../ui/ui.module.css';
@@ -8,6 +9,7 @@ import ui from '../ui/ui.module.css';
 export function StorageCard() {
   const [kept, setKept] = useState<StorageKept | null>(null);
   const [refused, setRefused] = useState(false);
+  const ready = useOfflineReady();
   const only = (useWarbands() ?? []).filter((w) => w.serverRev === undefined).length;
   useEffect(() => {
     let live = true;
@@ -18,6 +20,7 @@ export function StorageCard() {
   return (
     <section className={`${ui.card} ${ui.stack}`} aria-labelledby="storage-h">
       <h2 id="storage-h">Storage on this device</h2>
+      {ready && <p>✓ Ready to work offline: the app is stored here and starts without a connection.</p>}
       {kept === 'kept' && <p>✓ Protected: the browser does not clear the app’s data by itself.</p>}
       {kept === 'open' && <p>Not protected: the browser may clear the app’s data when space runs short or the app is not used for a while.</p>}
       {kept === 'unknown' && <p>This browser does not say whether it keeps the app’s data. It may clear it when space runs short.</p>}

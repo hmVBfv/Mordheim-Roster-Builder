@@ -9,7 +9,7 @@ import { useSheet } from '../ui/useSheet.ts';
 import styles from './Shell.module.css';
 
 export function UpdateBanner() {
-  const { needRefresh: [needRefresh, setNeedRefresh], offlineReady: [offlineReady, setOfflineReady], updateServiceWorker } = useRegisterSW();
+  const { needRefresh: [needRefresh, setNeedRefresh], updateServiceWorker } = useRegisterSW();
   const { ref, open, close } = useSheet('changelog', { outside: true });
   // what the new version holds that this one does not (wish #154): its changelog.json is read from the network, never from the cache
   const [news, setNews] = useState<Entry[]>([]);
@@ -35,14 +35,6 @@ export function UpdateBanner() {
             <button type="button" className={styles.bannerAction} onClick={open}>What's new</button>
           </p>
         )}
-      </div>
-    );
-  }
-  if (offlineReady) {
-    return (
-      <div className={styles.banner} role="status">
-        <span>Ready to work offline.</span>
-        <button type="button" className={`${styles.bannerQuiet} ${styles.bannerOk}`} onClick={() => setOfflineReady(false)}>OK</button>
       </div>
     );
   }

@@ -111,9 +111,9 @@ export function LoreTab({ notify }: { notify: (t: string) => void }) {
       <h2 id="lore-title" className={styles.title}>Lore</h2>
       <p className={ui.muted}>Places, powers and groups of the Mordheim setting, summarised from mordheimer.net with their source. Add one to your Library to make it your own and change it freely; the catalogue itself stays as it is.</p>
       <div className={ui.row} role="group" aria-label="Show">
-        <button type="button" className={kind === null ? ui.button : ui.buttonQuiet} aria-pressed={kind === null} onClick={() => setKind(null)}>All</button>
+        <button type="button" className={ui.buttonQuiet} aria-pressed={kind === null} onClick={() => setKind(null)}>All</button>
         {LORE_KINDS.map((k) => (
-          <button key={k.kind} type="button" className={kind === k.kind ? ui.button : ui.buttonQuiet} aria-pressed={kind === k.kind} onClick={() => setKind(k.kind)}>{k.label}</button>
+          <button key={k.kind} type="button" className={ui.buttonQuiet} aria-pressed={kind === k.kind} onClick={() => setKind(k.kind)}>{k.label}</button>
         ))}
       </div>
       {places.length > 0 && (

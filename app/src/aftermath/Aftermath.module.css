@@ -68,7 +68,7 @@
 .stepHead h3 {
   margin: 0;
   flex: 1;
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 
 .num {
@@ -79,7 +79,7 @@
   height: 28px;
   border-radius: 50%;
   border: 1px solid currentcolor;
-  font-size: 0.85rem;
+  font-size: var(--type-s);
 }
 
 /* the number stays, the colour says how the step stands: done, or skipped with something still open (a broken line, not the colour alone) */
@@ -96,10 +96,12 @@
   color: var(--text);
 }
 
+/* the step one is at: a ring in the accent colour, not a filled disc – that is the main button's */
 .active .num {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  background: var(--surface-2);
+  border: 2px solid var(--accent);
+  color: var(--text);
+  font-weight: 600;
 }
 
 .chart {
@@ -108,7 +110,7 @@
   min-height: var(--tap);
   padding: 0 var(--space-2);
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--type-s);
   white-space: nowrap;
 }
 
@@ -201,19 +203,19 @@
 
 .summary dt {
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--type-s);
 }
 
 .summary dd {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: var(--type-xl);
   font-weight: 600;
 }
 
 /* what a count counts, under its number */
 .summary dd.hint {
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--type-s);
   font-weight: 400;
 }
 
@@ -233,7 +235,7 @@
 
 .who > h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 
 .change {
@@ -272,7 +274,7 @@
 }
 
 .flag {
-  font-size: 0.85rem;
+  font-size: var(--type-s);
   color: var(--gold);
 }
 
@@ -330,9 +332,10 @@
 }
 
 .dotActive {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  background: var(--surface-2);
+  border: 2px solid var(--accent);
+  color: var(--text);
+  font-weight: 600;
 }
 
 /* what a step has brought, kept after the step is done */
@@ -432,11 +435,11 @@
   width: 3.5rem;
   min-height: var(--tap);
   text-align: center;
-  font-size: 1.25rem;
+  font-size: var(--type-xl);
 }
 
 .dieNo {
-  font-size: 0.8rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
 }
 

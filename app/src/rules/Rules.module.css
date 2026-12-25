@@ -1,6 +1,6 @@
 .chapters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .chapter { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--line, #8885); border-radius: var(--radius-pill); color: inherit; text-decoration: none; }
-.on { background: var(--accent, #8884); font-weight: 600; }
+.on { border-color: var(--accent); background: var(--surface-2); box-shadow: var(--chosen); }
 .chapterText h3, .chapterText h4, .chapterText h5 { margin-top: 1.25rem; }
 .chapterText p, .hits p { line-height: 1.5; }
 .chapterText :is(h4, h5), .entryText h4 { margin-bottom: 0.75rem; }
@@ -22,8 +22,8 @@ mark { background: var(--mark, #e8c34a88); color: inherit; border-radius: 2px; }
 .chapterText, .results, .hits, .hits li { min-width: 0; }
 .chapterText { overflow-wrap: anywhere; }
 .source { display: inline-flex; align-items: center; min-height: 44px; }
-.filter { background: transparent; font: inherit; cursor: pointer; }
-.filter.on { background: var(--accent, #8884); }
+.filter { font: inherit; cursor: pointer; }
+.filter:not(.on) { background: transparent; }
 .entry { min-width: 0; }
 .term { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.75rem; cursor: pointer; font-weight: 600; }
 .term .where { margin: 0; font-weight: 400; }

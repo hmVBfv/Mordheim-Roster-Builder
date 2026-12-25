@@ -77,11 +77,23 @@
   /* touch targets (docs/ui.md §5) */
   --tap: 44px;
   --nav-height: 60px;
+  /* a choice that is on – a filter, a tab, one of several buttons – has its edge in the accent colour, on a quiet ground, and this
+     shadow: the shape says it as well as the colour. The full accent colour is for the main button alone (docs/ui.md §4) */
+  --chosen: inset 0 0 0 1px var(--accent);
   /* the header as it comes out: its button, its padding above and below, its line; what sticks under it takes this */
   --header-height: calc(var(--tap) + 2 * var(--space-2) + 1px + env(safe-area-inset-top, 0px));
   --sidebar-width: 220px;
-  /* the size of a control's label: a little under the running text (18 px) */
-  --control-font: 1.0625rem;
+  /* the arrow of ui/icons.tsx as a mask, for the fold-outs that draw it in CSS (a test compares the two) */
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
+  /* the six sizes of type (docs/ui.md §4): every text takes one of them, nothing in between. 12 px: letters under a value, chips,
+     the bar of a phone; 14: what stands beside or explains; 16: buttons, names in a list, small titles; 18: running text; 20: titles
+     and figures; 25: the title of a page */
+  --type-xs: 0.75rem;
+  --type-s: 0.875rem;
+  --type-m: 1rem;
+  --type-l: 1.125rem;
+  --type-xl: 1.25rem;
+  --type-2xl: 1.5625rem;
 }
 
 /* what the two themes of Mordheim share: blackletter titles over a bookish text face */
@@ -94,11 +106,15 @@
 :root[data-theme='ashes'] {
   --radius: 3px;
   --radius-pill: 3px;
+  /* a block of stone, its lower edge in the light of the embers */
+  --chosen: inset 0 -3px var(--accent);
 }
 
 :root[data-theme='codex'] {
   --radius: 0px;
   --radius-pill: 0px;
+  /* the double frame of a wood block, in red */
+  --chosen: inset 0 0 0 2px var(--surface), inset 0 0 0 3px var(--accent);
 }
 
 /* with a mouse or a trackpad (no finger) controls are smaller and calmer:
@@ -106,7 +122,6 @@
 @media (hover: hover) and (pointer: fine) {
   :root {
     --tap: 36px;
-    --control-font: 1rem;
   }
 }
 
