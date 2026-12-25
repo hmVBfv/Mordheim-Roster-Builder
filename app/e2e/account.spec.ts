@@ -169,6 +169,16 @@ for (const theme of THEMES) {
       return range.getBoundingClientRect().left - before.right;
     });
     expect(room).toBeGreaterThan(2);
+    // a value of two parts stays together at the right end of the card: "Player disabled", not the role adrift in the middle
+    const ben = page.getByRole('table', { name: 'Users' }).getByRole('row').filter({ hasText: 'ben-the-unlucky' });
+    const [beside, short] = await ben.getByRole('cell').filter({ hasText: 'Player' }).evaluate((cell) => {
+      const range = document.createRange();
+      range.selectNodeContents(cell.firstChild!);
+      const flag = cell.querySelector('span')!.getBoundingClientRect();
+      return [flag.left - range.getBoundingClientRect().right, cell.getBoundingClientRect().right - flag.right];
+    });
+    expect(beside).toBeLessThanOrEqual(12);
+    expect(short).toBeLessThanOrEqual(1);
     await shot(page, `${theme}-admin-users`);
     await page.getByRole('button', { name: 'What to do for Kai' }).click();
     const sheet = page.getByRole('dialog', { name: 'Kai' });
