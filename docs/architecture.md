@@ -51,7 +51,7 @@ Reine Logik, lauffähig in Browser und Node.
 | `campaign/` | Post-Battle-Sequenz, Einkommen, Wyrdstone, Unterhalt, Bezirke | `js/app.js` (Branch `chronicle`) |
 | `changes/` | Vergleich zweier Stände, Abgleich mit Ereignissen, Änderungsschlüssel | neu |
 | `narrative/` | Briefing, KI-Paket, Lebenslauf, Kanon-Export | neu, ersetzt `narrativeReport()` |
-| `format/` | Zod-Schemas, Formatnummer, Migrationen alter Speicherstände | neu |
+| `format/` | Zod-Schemas (mit `zod/mini`, weil jeder Start der App sie lädt), Formatnummer, Migrationen alter Speicherstände | neu |
 | `export/` | TTS-Texte, Text-Export mit `MORDHEIM-DATA`, PDF-Sheet (Vorlage und `pdf-lib` werden hineingereicht) | `js/tts.js`, `js/pdf.js` |
 
 **Stand (Phase 1b):** `data/` (Laden, Typen), `state/` (Speicherformat,
