@@ -76,11 +76,57 @@ test('the Lore tab lists the setting and adds an entry to the Library, at 360 px
   await expect(list.getByText('The Witch Hunters', { exact: true })).toBeVisible();
   await noSideScroll(page);
   await tapTargets(page);
-  await shot(page, 'library-lore');
+  await list.getByText('The Witch Hunters', { exact: true }).click();
   await list.getByRole('button', { name: 'Add The Witch Hunters to the Library' }).click();
   await expect(list.getByRole('button', { name: 'The Witch Hunters is in the Library' })).toBeDisabled();
   await expect.poll(() => [...srv.state.library.values()].filter((i) => i.kind === 'faction').length).toBe(1);
 });
+
+/* L1: the 232 entries were written out in full, 135,000 px of page on a phone, with the search only at its top. */
+for (const theme of ['ashes', 'codex'] as const) {
+  for (const width of [360, 1440]) {
+    test(`the Lore tab folds its entries to a name and one line and keeps the search in view, in ${theme} at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await useTheme(page, theme);
+      await playServer(page);
+      await page.goto('library/lore');
+      const list = page.getByRole('list', { name: 'Lore' });
+      const entries = list.locator(':scope > li');
+      await expect(entries).toHaveCount(232);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(width === 360 ? 20_000 : 8_000);
+      // a closed entry is a name and one line: the line is cut, not wrapped, and the names of a column stand on one line
+      const lines = await list.locator('summary').evaluateAll((all) => all.map((s) => {
+        const [name, status] = [s.querySelector('strong')!, s.querySelector('strong + span')!];
+        return { left: Math.round(name.getBoundingClientRect().left - s.getBoundingClientRect().left), rows: Math.round(status.getBoundingClientRect().height / parseFloat(getComputedStyle(status).lineHeight)) };
+      }));
+      expect(new Set(lines.map((l) => l.left)).size).toBe(1);
+      expect(new Set(lines.map((l) => l.rows))).toEqual(new Set([1]));
+      await noSideScroll(page);
+      await tapTargets(page);
+      await shot(page, `${theme}-library-lore-${width}`);
+
+      // far down the list the search still stands right under the header
+      const search = page.getByRole('searchbox', { name: 'Search the lore' });
+      await entries.nth(200).scrollIntoViewIfNeeded();
+      await entries.nth(200).locator('summary').click();
+      await expect(entries.nth(200).getByText('Source', { exact: true })).toBeVisible();
+      await expect(search).toBeInViewport({ ratio: 1 });
+      const [head, field] = await Promise.all([boxOf(page.getByRole('banner')), boxOf(search)]);
+      expect(field!.y).toBeGreaterThanOrEqual(head!.y + head!.height);
+      expect(field!.y).toBeLessThan(head!.y + head!.height + 48);
+      await noSideScroll(page);
+      await tapTargets(page);
+      await page.screenshot({ path: `test-results/screens/campaign-${theme}-library-lore-open-${width}.png` });
+
+      // what is found is shown from its first entry on, not from where the list was
+      await search.fill('empire');
+      await expect.poll(() => entries.count()).toBeLessThan(232);
+      const [bar, first] = await Promise.all([boxOf(search), boxOf(entries.first())]);
+      expect(first!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height);
+      await expect(entries.first()).toBeInViewport();
+    });
+  }
+}
 
 test('the NPCs tab at 360 px: an NPC is written and read, nothing scrolls sideways', async ({ page }) => {
   const srv = await playServer(page);

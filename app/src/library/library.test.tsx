@@ -170,6 +170,36 @@ describe('the Library: factions', () => {
 });
 
 describe('the Library: lore', () => {
+  /** An entry shows its name and one line; a tap on the line opens the rest. Gives the entry, opened. */
+  const unfold = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    const entry = within(screen.getByRole('list', { name: 'Lore' })).getByText(name, { selector: 'strong' }).closest('li')!;
+    await user.click(entry.querySelector('summary')!);
+    await within(entry).findByText('Source');
+    return entry;
+  };
+
+  it('shows each entry as its name and one line, and opens and closes it in place', async () => {
+    server();
+    const user = userEvent.setup();
+    at('/library/lore');
+    const list = await screen.findByRole('list', { name: 'Lore' });
+    const entry = within(list).getByText('The Pit', { selector: 'strong' }).closest('li')!;
+    const line = entry.querySelector('summary')!;
+    expect(line.querySelectorAll('strong + span')).toHaveLength(1);
+    // closed, nothing else is drawn: no text, tags, sources or buttons of 232 entries
+    expect(entry.textContent).toBe(line.textContent);
+    expect(within(list).queryAllByRole('button')).toEqual([]);
+    expect(within(list).queryAllByRole('link')).toEqual([]);
+    await unfold(user, 'The Pit');
+    expect(within(entry).getByText('Region')).toBeTruthy();
+    expect(within(entry).getByRole('link')).toBeTruthy();
+    expect(within(entry).getByRole('button', { name: 'Add The Pit to the Library' })).toBeTruthy();
+    // the others stay closed
+    expect(within(list).getAllByRole('button', { name: /^Add / })).toHaveLength(1);
+    await user.click(line);
+    await waitFor(() => expect(entry.textContent).toBe(line.textContent));
+  });
+
   it('lists the setting’s regions, factions and groups with their source, and narrows them by kind', async () => {
     server();
     const user = userEvent.setup();
@@ -177,7 +207,7 @@ describe('the Library: lore', () => {
     const list = await screen.findByRole('list', { name: 'Lore' });
     expect(within(list).getByText('Ostermark')).toBeTruthy();
     expect(within(list).getByText('The Witch Hunters')).toBeTruthy();
-    const source = within(list).getAllByRole('link', { name: /The League of Ostermark/ })[0]!;
+    const source = within(await unfold(user, 'Ostermark')).getByRole('link', { name: /The League of Ostermark/ });
     expect(source.getAttribute('href')).toBe('https://mordheimer.net/docs/introduction/additional-lore/league-of-ostermark');
     await user.click(screen.getByRole('button', { name: 'Groups' }));
     expect(within(screen.getByRole('list', { name: 'Lore' })).queryByText('Ostermark')).toBeNull();
@@ -208,11 +238,11 @@ describe('the Library: lore', () => {
     server();
     const user = userEvent.setup();
     at('/library/lore');
-    const list = await screen.findByRole('list', { name: 'Lore' });
+    await screen.findByRole('list', { name: 'Lore' });
     await user.type(screen.getByRole('searchbox', { name: 'Search the lore' }), 'zzzz');
     expect(await screen.findByText(/Nothing in the lore matches/)).toBeTruthy();
     await user.clear(screen.getByRole('searchbox', { name: 'Search the lore' }));
-    const norse = within(list).getByText('Norse Tribes').closest('li')!;
+    const norse = await unfold(user, 'Norse Tribes');
     await user.click(within(norse).getByRole('button', { name: 'norse' }));
     expect((screen.getByRole('searchbox', { name: 'Search the lore' }) as HTMLInputElement).value).toBe('norse');
     await waitFor(() => expect(within(screen.getByRole('list', { name: 'Lore' })).queryAllByRole('listitem').length).toBeLessThan(30));
@@ -226,12 +256,12 @@ describe('the Library: lore', () => {
     server();
     const user = userEvent.setup();
     at('/library/lore');
-    const list = await screen.findByRole('list', { name: 'Lore' });
+    await screen.findByRole('list', { name: 'Lore' });
     // the Pit lies in Mordheim, in Ostermark
-    const pit = within(list).getByText('The Pit').closest('li')!;
+    const pit = await unfold(user, 'The Pit');
     expect(within(pit).getByText(/^In .*Ostermark › Mordheim$/)).toBeTruthy();
     // the Sisters come from the convent in Mordheim
-    const sisters = within(list).getByText('The Sisters of Sigmar').closest('li')!;
+    const sisters = await unfold(user, 'The Sisters of Sigmar');
     expect(within(sisters).getByText(/^From .*Mordheim/)).toBeTruthy();
     // a place: itself, what lies in it, and the groups from it
     await user.selectOptions(screen.getByRole('combobox', { name: 'Place' }), 'mordheim');
@@ -248,8 +278,10 @@ describe('the Library: lore', () => {
     const user = userEvent.setup();
     at('/library/lore');
     const list = await screen.findByRole('list', { name: 'Lore' });
+    await unfold(user, 'The Witch Hunters');
     await user.click(within(list).getByRole('button', { name: 'Add The Witch Hunters to the Library' }));
     await waitFor(() => expect(within(list).getByRole('button', { name: 'The Witch Hunters is in the Library' }).hasAttribute('disabled')).toBe(true));
+    await unfold(user, 'Ostermark');
     await user.click(within(list).getByRole('button', { name: 'Add Ostermark to the Library' }));
     await waitFor(() => expect(within(list).getByRole('button', { name: 'Ostermark is in the Library' })).toBeTruthy());
     const kept = [...srv.state.library.values()];
@@ -263,8 +295,10 @@ describe('the Library: lore', () => {
     const user = userEvent.setup();
     at('/library/lore');
     const list = await screen.findByRole('list', { name: 'Lore' });
+    await unfold(user, 'The Pit');
     await user.click(within(list).getByRole('button', { name: 'Add The Pit to the Library' }));
     await waitFor(() => expect(within(list).getByRole('button', { name: 'The Pit is in the Library' })).toBeTruthy());
+    await unfold(user, 'The Sisters of Sigmar');
     await user.click(within(list).getByRole('button', { name: 'Add The Sisters of Sigmar to the Library' }));
     await waitFor(() => expect(within(list).getByRole('button', { name: 'The Sisters of Sigmar is in the Library' })).toBeTruthy());
     const kept = [...srv.state.library.values()];
