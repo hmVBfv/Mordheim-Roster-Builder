@@ -2,7 +2,7 @@
    a phone, a pane beside the list on a desktop, the same read-only for
    another player's warband. The workspace's width is stubbed: jsdom has none. */
 import * as core from '@mordheim/core';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -663,5 +663,70 @@ describe('the compact list of a phone', () => {
     width = 1200;
     show({}, four());
     expect(screen.queryByRole('button', { name: 'Compact list' })).toBeNull();
+  });
+});
+
+/* Small hurdles on the roster (review of 25.12.2026, findings A4, A7 and B3). */
+describe('the cards share one grid', () => {
+  it('a Hired Sword has the ten columns of the others, with Sv left empty', () => {
+    width = 400;
+    const { container } = show();
+    const strips = [...container.querySelectorAll<HTMLElement>('li[data-kind] [role="img"][aria-label^="M "]')];
+    expect(strips.map((s) => s.children.length)).toEqual([10, 10, 10]);
+    const hired = strips[2]!;
+    expect(hired.lastElementChild!.textContent!.trim()).toBe('Sv');
+    // nothing is said of a save the app does not show
+    expect(hired.getAttribute('aria-label')).not.toContain('Sv');
+  });
+
+  it('the profile table of his card has the column too', () => {
+    width = 1000;
+    render(<MemoryRouter><Board v={{ ...band(), heroes: [], henchmen: [] }} acts={() => acts()} /></MemoryRouter>);
+    const card = screen.getByRole('article', { name: 'Ogre Bodyguard' });
+    const heads = within(card).getAllByRole('columnheader').map((h) => h.textContent);
+    expect(heads).toHaveLength(10);
+    expect(heads[9]).toBe('Sv');
+  });
+
+  it('the two counters of a card are built alike, each with its label between − and +', () => {
+    width = 1000;
+    const v = band();
+    show({ acts: () => acts({ battles: vi.fn() }) }, { ...v, heroes: [{ ...v.heroes[0]!, battles: 3 }] });
+    const name = v.heroes[0]!.name;
+    const xp = screen.getByRole('button', { name: `One experience less for ${name}` }).parentElement!;
+    const battles = screen.getByRole('button', { name: `One battle less for ${name}` }).parentElement!;
+    expect(battles.parentElement).toBe(xp.parentElement);
+    expect([...xp.parentElement!.children]).toEqual([xp, battles]);
+    expect([xp.children.length, battles.children.length]).toEqual([3, 3]);
+    expect(xp.children[1]!.textContent).toBe('Exp 20');
+    expect(battles.children[1]!.textContent).toBe('Battles fought 3');
+  });
+});
+
+describe('a new recruit is shown', () => {
+  it('his row is opened, marked for a moment and scrolled to', () => {
+    width = 400;
+    const scrolled: Element[] = [];
+    HTMLLIElement.prototype.scrollIntoView = function (this: Element) { scrolled.push(this); };
+    vi.useFakeTimers();
+    try {
+      const v = band();
+      const group = v.henchmen[0]!;
+      const board = (reveal?: { key: string; n: number }) => <MemoryRouter><Board v={v} acts={() => acts()} reveal={reveal} /></MemoryRouter>;
+      const { rerender } = render(board());
+      expect(document.querySelector('li[data-new]')).toBeNull();
+      rerender(board({ key: group.key, n: 1 }));
+      const row = screen.getByRole('button', { name: /^Warrior,/ });
+      expect(row.getAttribute('aria-expanded')).toBe('true');
+      expect(row.closest('li')!.hasAttribute('data-new')).toBe(true);
+      expect(scrolled).toEqual([row.closest('li')]);
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(document.querySelector('li[data-new]')).toBeNull();
+      // still open: only the mark goes
+      expect(row.getAttribute('aria-expanded')).toBe('true');
+    } finally {
+      vi.useRealTimers();
+      delete (HTMLLIElement.prototype as Partial<Element>).scrollIntoView;
+    }
   });
 });

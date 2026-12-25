@@ -4,6 +4,11 @@
   padding: var(--space-2) 0;
 }
 
+/* the variant and the name: a few words each, not the width of a desktop */
+.field {
+  max-width: 22.5rem;
+}
+
 /* an option under the chosen warband: the checkbox as small as in the report form, the name over its description in the muted small text */
 .option {
   min-height: 0;

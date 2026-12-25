@@ -371,6 +371,24 @@
   position: relative;
 }
 
+/* the one just recruited: a ring that fades */
+.row[data-new] {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+  animation: new-row 2.5s ease-in forwards;
+}
+
+@keyframes new-row {
+  60% { outline-color: var(--accent); }
+  to { outline-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row[data-new] {
+    animation: none;
+  }
+}
+
 /* the pencil of an opened row (#156): beside his name, on the right of the top line, which keeps room for it */
 .rowPencil {
   position: absolute;
@@ -738,6 +756,11 @@
   margin-top: 14px;
 }
 
+/* the pane has no room between its parts: the buttons stand one row below the counters, as the rows of one grid */
+.pane .detail > .acts {
+  margin-top: 6px;
+}
+
 .unitHead {
   display: flex;
   align-items: baseline;
@@ -874,14 +897,10 @@
   font-weight: 600;
 }
 
-.xpLine {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  font-size: 0.9rem;
-  color: var(--text-muted);
+/* − Exp n + and − Battles fought n + : one under the other, as wide as the buttons under them */
+.counters {
+  display: grid;
+  gap: 6px;
 }
 
 /* − Exp n + : the experience, one point at a time */
@@ -911,32 +930,22 @@
   text-align: center;
 }
 
-/* experience and battles: two steppers of one width, one under the other */
-.xpLine > .stepper,
-.battlesLine > .stepper {
-  width: 12.5rem;
-}
-
-.xpLine .xpValue {
-  flex: 1;
-  min-width: 0;
-  padding: 0 2px;
-}
-
-/* the label goes behind its stepper, so both steppers stand at the left edge */
-.battlesLine:has(> .stepper) {
-  flex-direction: row-reverse;
-  justify-content: flex-end;
-}
-
 .stepper button:disabled {
   opacity: 0.4;
   cursor: default;
 }
 
-.stepper .xpValue {
-  min-width: 96px;
+/* what a counter counts, between its − and + */
+.stepper .stepValue {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  min-width: 0;
   padding: 0 var(--space-2);
+  background: var(--surface);
+  color: var(--text);
   border-left: 1px solid var(--border);
   border-right: 1px solid var(--border);
   font-size: 1rem;

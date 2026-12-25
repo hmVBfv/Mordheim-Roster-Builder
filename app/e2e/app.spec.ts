@@ -723,7 +723,8 @@ test('a recruit after the first battle buys from his list', async ({ page }) => 
   const rows = page.getByRole('button', { name: /^Youngblood(,|$)/ });
   await expect(rows).toHaveCount(2);
   const before = await gold();
-  await rows.last().click();
+  // the new one is open already
+  await expect(rows.last()).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('tab', { name: 'Gear' }).click();
   await page.getByRole('article', { name: 'Youngblood' }).getByRole('button', { name: 'Equipment & rare items' }).click();
   await expect(sheet).toContainText('until his own he buys from his list');

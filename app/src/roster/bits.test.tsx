@@ -63,6 +63,7 @@ describe('the profile strip marks a value better or worse than the start', () =>
     ];
     const { container } = render(<Strip cells={cells} save={null} />);
     const spans = [...container.querySelectorAll('[aria-hidden="true"]')];
-    expect(spans.map((e) => e.className)).toEqual([styles.worse, '', styles.better, styles.changed]);
+    // the last is the Sv column, there and empty where no save is shown
+    expect(spans.map((e) => e.className)).toEqual([styles.worse, '', styles.better, styles.changed, '']);
   });
 });

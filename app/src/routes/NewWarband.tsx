@@ -87,14 +87,14 @@ function Form({ campaignId }: { campaignId: string | null }) {
   const options = choice && (
     <div className={styles.optionsBody}>
       {choice && choice.subtypes.length > 0 && (
-        <label className={ui.field} htmlFor={ids.sub}>
+        <label className={`${ui.field} ${styles.field}`} htmlFor={ids.sub}>
           <span>{choice.subtypeLabel?.replace(/:\s*$/, '') || 'Variant'}</span>
           <select id={ids.sub} className={ui.select} value={subtype?.key ?? ''} onChange={(e) => setSub(e.target.value)}>
             {choice.subtypes.map((x) => <option key={x.key} value={x.key}>{x.name}{x.gold !== choice.gold ? ` (${x.gold} gc)` : ''}</option>)}
           </select>
         </label>
       )}
-      <label className={ui.field} htmlFor={ids.name}>
+      <label className={`${ui.field} ${styles.field}`} htmlFor={ids.name}>
         <span>Name</span>
         <input id={ids.name} className={ui.input} value={name} maxLength={80} autoComplete="off"
           placeholder={choice?.name ?? 'The name of your warband'} onChange={(e) => setName(e.target.value)} />

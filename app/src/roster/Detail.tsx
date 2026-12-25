@@ -66,17 +66,18 @@ function Stats({ cells, save, max }: { cells: StatCell[]; save?: string; max?: M
     <>
       <table className={styles.prof}>
         <thead>
-          <tr>{cells.map((c) => <th key={c.key} scope="col">{c.key}</th>)}{save != null && <th scope="col">Sv</th>}</tr>
+          <tr>{cells.map((c) => <th key={c.key} scope="col">{c.key}</th>)}<th scope="col">Sv</th></tr>
         </thead>
         <tbody>
           <tr>
             {cells.map((c) => <td key={c.key} className={statClass(c)}>{c.value}</td>)}
-            {save != null && <td>{save}</td>}
+            {/* there for a hired one too, who has no save shown: every card has the same columns */}
+            <td>{save}</td>
           </tr>
           {max && (
             <tr className={styles.profMax} aria-label={`Racial maximum (${max.label})`}>
               {max.cells.map((v, i) => <td key={cells[i]?.key ?? i}>{v}</td>)}
-              {save != null && <td />}
+              <td />
             </tr>
           )}
         </tbody>
@@ -133,7 +134,7 @@ function Stepper({ xp, who, group, acts }: { xp: XpView; who: string; group: boo
   return (
     <span className={styles.stepper}>
       <button type="button" aria-label={`One experience less for ${who}`} disabled={xp.value <= xp.min} onClick={() => acts.xp(-1)}>−</button>
-      <button type="button" className={styles.xpValue} aria-label={`Experience of ${who}: ${xp.value}. Set it`} onClick={acts.setXp}>
+      <button type="button" className={styles.stepValue} aria-label={`Experience of ${who}: ${xp.value}. Set it`} onClick={acts.setXp}>
         <span aria-live="polite" aria-atomic="true">Exp <b>{xp.value}</b>{group ? ' (group)' : ''}</span>
       </button>
       <button type="button" aria-label={`One experience more for ${who}`} disabled={xp.max != null && xp.value >= xp.max} onClick={() => acts.xp(1)}>+</button>
@@ -184,23 +185,23 @@ function Overview({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
         <Section title="Experience" side={`${xpNote(u.xp)}${togo}`}>
           <Steps xp={u.xp} />
           {acts && (
-            <div className={styles.xpLine}>
+            // the counters are built alike and are as wide as the two columns of the buttons under them
+            <div className={styles.counters}>
               <Stepper xp={u.xp} who={u.name} group={group} acts={acts} />
+              {acts.battles && (
+                <span className={styles.stepper}>
+                  <button type="button" aria-label={`One battle less for ${u.name}`} disabled={u.battles <= 0} onClick={() => acts.battles!(-1)}>−</button>
+                  <span className={styles.stepValue}>Battles fought <b aria-live="polite" aria-atomic="true">{u.battles}</b></span>
+                  <button type="button" aria-label={`One battle more for ${u.name}`} onClick={() => acts.battles!(1)}>+</button>
+                </span>
+              )}
             </div>
           )}
           {!acts && <p className={styles.plain}>Exp <b>{u.xp.value}</b>{group ? ' (group)' : ''}</p>}
-          {(u.battles > 0 || acts?.battles) && (
+          {u.battles > 0 && !acts?.battles && (
             <div className={styles.battlesLine}>
               <span>Battles fought</span>
-              {acts?.battles
-                ? (
-                  <span className={styles.stepper}>
-                    <button type="button" aria-label={`One battle less for ${u.name}`} disabled={u.battles <= 0} onClick={() => acts.battles!(-1)}>−</button>
-                    <b aria-live="polite" aria-atomic="true">{u.battles}</b>
-                    <button type="button" aria-label={`One battle more for ${u.name}`} onClick={() => acts.battles!(1)}>+</button>
-                  </span>
-                )
-                : <b>{u.battles}</b>}
+              <b>{u.battles}</b>
             </div>
           )}
           {w && w.expNeeded != null && <p className={styles.plain}>Needs <b>{w.expNeeded}</b> exp for the advances {group ? 'the group has' : 'he has'}.</p>}
