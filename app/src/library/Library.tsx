@@ -11,6 +11,7 @@ import { useOnline } from '../app/SyncState.tsx';
 import { newId } from '../db/ids.ts';
 import { useNotice } from '../ui/Notice.tsx';
 import ui from '../ui/ui.module.css';
+import { useTabLine } from '../ui/useTabLine.ts';
 import { useSheet } from '../ui/useSheet.ts';
 import { MAX_IDEA, MAX_NAME, MAX_STATUS, putFaction, putIdea, removeItem, staleItem, TOPIC_NAMES, TOPICS, type Faction, type FactionBody, type Idea, type IdeaBody, type LibraryItem, type Topic } from './api.ts';
 import styles from './Library.module.css';
@@ -283,6 +284,7 @@ export function Library() {
   const { tab = 'ideas' } = useParams();
   const session = useSession();
   const [notice, notify] = useNotice();
+  const tabLine = useTabLine();
   const user = session.status === 'in' ? session.user : null;
   if (session.status === 'loading') return <section className={ui.page}><h1>Library</h1></section>;
   // the rulebook is read by anybody: it is no part of what is kept with an account
@@ -308,7 +310,7 @@ export function Library() {
   return (
     <section className={ui.page}>
       <h1>Library</h1>
-      <nav className={`${accountStyles.tabs} ${accountStyles.sideTabs}`} aria-label="Library">
+      <nav ref={tabLine} className={`${accountStyles.tabs} ${accountStyles.sideTabs}`} aria-label="Library">
         {LIBRARY_TABS.map((t) => <NavLink key={t.key} to={`/library/${t.key}`}>{t.label}</NavLink>)}
       </nav>
       {tab === 'ideas' && <IdeasTab notify={notify} />}

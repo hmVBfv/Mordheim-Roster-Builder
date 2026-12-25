@@ -15,6 +15,7 @@ import { useNotice } from '../ui/Notice.tsx';
 import { Crest } from '../art/Crest.tsx';
 import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
+import { useTabLine } from '../ui/useTabLine.ts';
 import { useSheet } from '../ui/useSheet.ts';
 import {
   advanceRound, cachedCampaign, confirmEnrolment, declineEnrolment, deleteCampaign, forgetCampaign, getCampaign, removeMember, renameCampaign, ROLE_NAMES, roundName, setMember,
@@ -351,6 +352,7 @@ export function Campaign() {
   const { view, setView, error, gone } = useCampaign(id);
   const [notice, notify] = useNotice();
   const place = usePlaceName(view?.campaign.place);
+  const tabLine = useTabLine();
   if (gone) {
     return (
       <section className={ui.page}>
@@ -397,7 +399,7 @@ export function Campaign() {
       </header>
       {error && <p className={ui.message} role="status">{error} Shown as last seen.</p>}
       {/* on a phone the sections are tabs here; from tablet width on they stand in the side navigation */}
-      <nav className={`${styles0.tabs} ${styles.pageTabs}`} aria-label="Campaign">
+      <nav ref={tabLine} className={`${styles0.tabs} ${styles.pageTabs}`} aria-label="Campaign">
         {campaignTabs(id, view.role).map((t) => <NavLink key={t.to} to={t.to} end={t.end}>{t.label}</NavLink>)}
       </nav>
       {content}

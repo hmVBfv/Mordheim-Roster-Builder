@@ -157,6 +157,36 @@ describe('the protocol', () => {
     expect(srv.state.battles.get(b.id)!.participants.find((p) => p.warbandId === penitents)!.outcome).toBe('victory');
   });
 
+  /* K5: a tap less for every casualty – the warband that need not be chosen is chosen. */
+  it('has the warband of a new casualty already chosen where one alone fights, or one of them is the leader’s own', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    const all = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
+    const [penitents] = all.participants.map((p) => p.warbandId) as [string, string];
+    const alone = srv.addBattle(c.id, { title: 'Alone', warbandIds: [penitents] });
+    const user = userEvent.setup();
+    const sheetOf = async (bid: string) => {
+      at(`/campaign/${c.id}/battles/${bid}`);
+      await user.click(await screen.findByRole('button', { name: '+ Casualty' }));
+      return screen.getByRole('dialog', { name: 'Out of action · turn 1' });
+    };
+    const chosen = (sheet: HTMLElement) => within(sheet).getAllByRole('combobox', { name: 'Warband' }).map((x) => (x as HTMLSelectElement).value);
+
+    // two warbands of others: the leader chooses
+    expect(chosen(await sheetOf(all.id))).toEqual(['', '']);
+    cleanup();
+    // one alone: it is chosen, who of it is still asked; "taken out by" stays open
+    const sheet = await sheetOf(alone.id);
+    expect(chosen(sheet)).toEqual([penitents, '']);
+    expect((await within(sheet).findByRole('combobox', { name: 'Who' }) as HTMLSelectElement).value).toBe('');
+    cleanup();
+    // one of the two is the leader's own: that one
+    const mine = srv.addBattle(c.id, { title: 'With mine' });
+    const second = mine.participants[1]!.warbandId;
+    c.enrolments.find((e) => e.warbandId === second)!.playerId = KAI.id;
+    expect(chosen(await sheetOf(mine.id))).toEqual([second, '']);
+  });
+
   it('without a connection nothing is lost: the entry waits on this phone and goes when the server answers', async () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });

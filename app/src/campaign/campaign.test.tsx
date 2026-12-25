@@ -294,7 +294,12 @@ describe('the overview', () => {
     await user.click(await screen.findByRole('button', { name: 'Enter a warband' }));
     const sheet = screen.getByRole('dialog', { name: 'Enter a warband' });
     await user.click(within(sheet).getByRole('radio', { name: /The Silver Caravan/ }));
-    await user.click(within(sheet).getByRole('button', { name: 'Enter a copy' }));
+    // Cancel and the main button keep one line; starting a new warband stands below them (K10)
+    const main = within(sheet).getByRole('button', { name: 'Enter a copy' });
+    expect([...main.parentElement!.children].map((x) => x.textContent)).toEqual(['Cancel', 'Enter a copy']);
+    const other = within(sheet).getByRole('button', { name: 'New warband for this campaign' });
+    expect(main.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.click(main);
     expect(await screen.findByRole('heading', { level: 1, name: 'The Silver Caravan' })).toBeTruthy();
     const all = await db.warbands.toArray();
     const copy = all.find((w) => w.id !== mine.id)!;
@@ -304,6 +309,9 @@ describe('the overview', () => {
     // on its roster: where it is entered, and no removing while it is
     expect(await screen.findByRole('link', { name: 'In The Hel Fenn Campaign' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Remove the warband' })).toBeNull();
+    // that this is the campaign's copy is said at once, and its head names the campaign (K10)
+    expect((await screen.findByText(/^Entered in The Hel Fenn Campaign\./)).textContent).toBe('Entered in The Hel Fenn Campaign. This is the campaign’s copy.');
+    expect(within(screen.getByRole('heading', { level: 1 }).closest('header')!).getByRole('link', { name: 'The Hel Fenn Campaign' }).getAttribute('href')).toBe(`/campaign/${c.id}`);
     // the copy is in step with the server: the next sync sends nothing
     expect(await syncOnce({ userId: KAI.id, data: async () => data })).toMatchObject({ pushed: 0, waiting: 0 });
   });
@@ -401,6 +409,7 @@ describe('the overview', () => {
     await user.click(screen.getByRole('button', { name: 'Start the warband' }));
     expect(await screen.findByRole('link', { name: 'In The Hel Fenn Campaign' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Sons of Trantio' })).toBeTruthy();
+    expect(await screen.findByText(/^Entered in The Hel Fenn Campaign\./)).toBeTruthy();
     const all = await db.warbands.toArray();
     const free = all.find((w) => !w.campaignId)!;
     const copy = all.find((w) => w.campaignId)!;

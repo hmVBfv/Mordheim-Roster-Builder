@@ -11,6 +11,7 @@ import ui from '../ui/ui.module.css';
 import { ruleLabel } from '../roster/house.ts';
 import { useSheet } from '../ui/useSheet.ts';
 import type { CampaignView } from './api.ts';
+import { entered } from './entered.ts';
 import styles from './Campaign.module.css';
 import { WarbandStamps } from '../routes/WarbandStamps.tsx';
 
@@ -45,9 +46,11 @@ export function EnterSheet({ id, rules, vanilla = false, onDone }: { id: string;
       const [{ enterWarband }, { loadGameData }] = await Promise.all([import('./enter.ts'), import('../game/gameData.ts')]);
       const r = await enterWarband(await loadGameData(), id, rec, { keepOwnRules: ownRules.length > 0 && own === 'own' });
       onDone(r.campaign);
-      close(() => void navigate(`/warbands/${r.id}`));
+      close(() => void navigate(`/warbands/${r.id}`, { state: entered(r.campaign) }));
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   };
+  // with a warband to copy, a new one is the other way and stands below; without, it is what the sheet offers
+  const newOne = <button type="button" className={free.length > 0 ? ui.buttonQuiet : ui.button} onClick={() => close(() => void navigate(`/warbands/new?campaign=${id}`))}>New warband for this campaign</button>;
   return (
     <>
       <button type="button" className={ui.button} onClick={() => { setChosen(''); setOwn(''); setError(null); open(); }}>Enter a warband</button>
@@ -81,7 +84,7 @@ export function EnterSheet({ id, rules, vanilla = false, onDone }: { id: string;
           {late && (
             <Suspense fallback={<p className={ui.muted}>Loading the rules…</p>}>
               <Latecomer key={late.id} id={id} rec={late} onClose={() => close()}
-                onDone={(v, wid) => { onDone(v); close(() => void navigate(`/warbands/${wid}`)); }} />
+                onDone={(v, wid) => { onDone(v); close(() => void navigate(`/warbands/${wid}`, { state: entered(v) })); }} />
             </Suspense>
           )}
           {ownRules.length > 0 && (
@@ -100,10 +103,11 @@ export function EnterSheet({ id, rules, vanilla = false, onDone }: { id: string;
           )}
           {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
           <div className={ui.actions}>
-            <button type="button" className={free.length > 0 ? ui.buttonQuiet : ui.button} onClick={() => close(() => void navigate(`/warbands/new?campaign=${id}`))}>New warband for this campaign</button>
             <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Cancel</button>
             {free.length > 0 && !late && <button type="submit" className={ui.button} disabled={busy || !chosen || (ownRules.length > 0 && !own)}>Enter a copy</button>}
+            {free.length === 0 && newOne}
           </div>
+          {free.length > 0 && <div className={ui.actions}>{newOne}</div>}
         </form>
       </dialog>
     </>

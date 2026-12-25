@@ -8,6 +8,7 @@ import { NavLink, useLocation, useParams } from 'react-router';
 import { copyText } from '../ui/files.ts';
 import { useNotice } from '../ui/Notice.tsx';
 import ui from '../ui/ui.module.css';
+import { useTabLine } from '../ui/useTabLine.ts';
 import { useSheet } from '../ui/useSheet.ts';
 import { AdminBugs } from '../bugs/AdminBugs.tsx';
 import { TABS } from './adminTabs.ts';
@@ -446,6 +447,7 @@ export function Admin() {
   const { tab = 'users' } = useParams();
   const session = useSession();
   const [notice, notify] = useNotice();
+  const tabLine = useTabLine();
   const head = (
     <div className={styles.head}>
       <h1>Admin</h1>
@@ -471,7 +473,7 @@ export function Admin() {
   return (
     <section className={ui.page}>
       {head}
-      <nav className={`${styles.tabs} ${styles.sideTabs}`} aria-label="Admin">
+      <nav ref={tabLine} className={`${styles.tabs} ${styles.sideTabs}`} aria-label="Admin">
         {TABS.map((t) => <NavLink key={t.key} to={`/admin/${t.key}`}>{t.label}</NavLink>)}
       </nav>
       {current.key === 'users' && <Users meId={user.id} onNotice={notify} />}
