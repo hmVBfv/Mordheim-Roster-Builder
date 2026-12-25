@@ -163,6 +163,17 @@ test('entering a warband: a copy goes in and opens; it can leave again', async (
   await expect(page.getByRole('button', { name: 'Remove the warband' })).toHaveCount(0);
   await noSideScroll(page);
   await tapTargets(page);
+  // on a phone the two ways fill the width together, as the buttons above them do (#271)
+  await page.setViewportSize({ width: 468, height: 911 });
+  const rules = (await boxOf(page.getByRole('link', { name: 'House rules', exact: true })))!;
+  const into = (await boxOf(page.getByRole('link', { name: 'In The Hel Fenn Campaign' })))!;
+  const out = (await boxOf(page.getByRole('button', { name: 'Leave the campaign…' })))!;
+  expect(Math.round(into.x)).toBe(Math.round(rules.x));
+  expect(Math.round(out.x + out.width)).toBe(Math.round(rules.x + rules.width));
+  if (into.y === out.y) expect(Math.abs(into.width - out.width)).toBeLessThan(2);
+  else expect([into.width, out.width].map(Math.round)).toEqual([rules.width, rules.width].map(Math.round));
+  await page.getByRole('button', { name: 'Leave the campaign…' }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/screens/${test.info().project.name}-campaign-roster-foot.png` });
   await page.getByRole('button', { name: 'Leave the campaign…' }).click();
   await page
     .getByRole('dialog', { name: 'Leave The Hel Fenn Campaign?' })

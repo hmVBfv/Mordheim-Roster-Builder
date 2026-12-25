@@ -1418,6 +1418,21 @@ test.describe('with a mouse', () => {
   });
 });
 
+/* #271: on a phone the ways under the warband's functions are as wide as the buttons above them; a wide screen needs not. */
+test('on a phone the last button of the warband’s functions fills the width', async ({ page }) => {
+  await page.setViewportSize({ width: 468, height: 911 });
+  await page.goto('./');
+  await importSample(page);
+  const above = (await boxOf(page.getByRole('link', { name: 'House rules' })))!;
+  const last = page.getByRole('button', { name: /^Remove from this device/ });
+  const box = (await boxOf(last))!;
+  expect([Math.round(box.x), Math.round(box.width)]).toEqual([Math.round(above.x), Math.round(above.width)]);
+  await last.scrollIntoViewIfNeeded();
+  await shot(page, 'roster-foot-468');
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await expect.poll(async () => (await boxOf(last))!.width).toBeLessThan(320);
+});
+
 /* The same page on a phone that is turned: the list is wide enough for table lines, the warrior still opens in place. */
 test('a tablet in landscape shows table lines and opens a warrior under his row', async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1000 });
