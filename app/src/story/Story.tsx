@@ -27,6 +27,7 @@ import { Life } from './Life.tsx';
 import { CANON_FIELDS, L, peopleOf, PROFILE_FIELDS, PROLOGUE_QUESTIONS, type Person } from './people.ts';
 import styles from './Story.module.css';
 import { BackLink } from '../ui/BackLink.tsx';
+import { inBackground } from '../ui/attempt.tsx';
 
 const GROUP_NAMES: Record<Person['group'], string> = {
   hero: 'Heroes',
@@ -46,9 +47,11 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
   const [lore, setLore] = useState<Record<string, string>>({});
   useEffect(() => {
     let live = true;
-    void loadUnitLore().then((all) => {
-      if (live) setLore(all[String(state.wb)] ?? {});
-    });
+    inBackground(
+      loadUnitLore().then((all) => {
+        if (live) setLore(all[String(state.wb)] ?? {});
+      }),
+    );
     return () => {
       live = false;
     };
@@ -58,9 +61,11 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
   const [intro, setIntro] = useState<Intro | null>(null);
   useEffect(() => {
     let live = true;
-    void loadIntros().then((all) => {
-      if (live) setIntro(all[String(state.wb)] ?? null);
-    });
+    inBackground(
+      loadIntros().then((all) => {
+        if (live) setIntro(all[String(state.wb)] ?? null);
+      }),
+    );
     return () => {
       live = false;
     };

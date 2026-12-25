@@ -148,6 +148,23 @@ describe('the number of a battle', () => {
 });
 
 describe('the protocol', () => {
+  it('says when the device cannot keep an entry, instead of losing it in silence', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    await user.click(await screen.findByRole('button', { name: '+ Event' }));
+    const sheet = screen.getByRole('dialog', { name: /Event/ });
+    await user.type(within(sheet).getByRole('textbox'), 'The ferry burns');
+    const put = vi.spyOn(db.outbox, 'put').mockRejectedValue(new DOMException('no room', 'QuotaExceededError'));
+    await user.click(within(sheet).getByRole('button', { name: 'Add to the protocol' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /entry was not saved\. This device could not store it/,
+    );
+    put.mockRestore();
+  });
+
   it('a leader enters who went out of action, by whom; corrects it; takes it out', async () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });

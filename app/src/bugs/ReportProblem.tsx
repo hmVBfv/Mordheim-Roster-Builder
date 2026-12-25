@@ -13,6 +13,7 @@ import { useMovable } from '../ui/useMovable.ts';
 import { useSheet } from '../ui/useSheet.ts';
 import styles from './Bugs.module.css';
 import { takeSnapshot, type Snapshot } from './snapshot.ts';
+import { attempt } from '../ui/attempt.tsx';
 
 const ReportForm = lazy(() => import('./ReportForm.tsx').then((m) => ({ default: m.ReportForm })));
 
@@ -34,10 +35,13 @@ export function ReportProblem() {
       sent.current = false;
       setRound((r) => r + 1);
     }
-    void takeSnapshot(pathname).then((s) => {
-      setSnap(s);
-      open();
-    });
+    attempt(
+      takeSnapshot(pathname).then((s) => {
+        setSnap(s);
+        open();
+      }),
+      'The report form did not open.',
+    );
   };
   return (
     <>

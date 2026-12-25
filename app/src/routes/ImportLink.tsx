@@ -19,6 +19,7 @@ import { requestSync } from '../sync/runner.ts';
 import { importAsVersion } from '../sync/versions.ts';
 import ui from '../ui/ui.module.css';
 import styles from '../account/Account.module.css';
+import { attempt } from '../ui/attempt.tsx';
 
 let taken = '';
 /** The fragment leaves the address bar at once (and the history with it). */
@@ -158,11 +159,14 @@ function Reader({ fragment }: { fragment: string }) {
   const [state, setState] = useState<WarbandState | null | 'reading'>('reading');
   useEffect(() => {
     let live = true;
-    void decodeSave(fragment).then((raw) => {
-      if (!live) return;
-      const r = raw ? core.loadSave(data, raw) : null;
-      setState(r && r.ok ? r.state : null);
-    });
+    attempt(
+      decodeSave(fragment).then((raw) => {
+        if (!live) return;
+        const r = raw ? core.loadSave(data, raw) : null;
+        setState(r && r.ok ? r.state : null);
+      }),
+      'The link could not be read.',
+    );
     return () => {
       live = false;
     };

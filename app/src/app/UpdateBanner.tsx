@@ -7,6 +7,7 @@ import { notIn, readJson, type Entry } from '../changelog/parse.ts';
 import { loadEntries } from '../changelog/useEntries.ts';
 import { useSheet } from '../ui/useSheet.ts';
 import styles from './Shell.module.css';
+import { attempt } from '../ui/attempt.tsx';
 
 export function UpdateBanner() {
   const {
@@ -40,7 +41,7 @@ export function UpdateBanner() {
           className={styles.bannerAction}
           onClick={() => {
             setNeedRefresh(false);
-            void updateServiceWorker(true);
+            attempt(updateServiceWorker(true), 'The update did not start.');
           }}
         >
           Reload

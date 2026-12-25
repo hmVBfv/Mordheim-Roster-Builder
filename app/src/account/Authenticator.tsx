@@ -18,24 +18,31 @@ import { refreshSession } from './session.ts';
 /** The QR code of the otpauth link, drawn as one SVG path; the encoder is
     loaded only when someone sets up an authenticator. */
 function QrCode({ text }: { text: string }) {
-  const [qr, setQr] = useState<{ size: number; path: string } | null>(null);
+  const [qr, setQr] = useState<{ size: number; path: string } | 'failed' | null>(null);
   useEffect(() => {
     let live = true;
-    void import('uqr').then(({ encode }) => {
-      if (!live) return;
-      const { data, size } = encode(text, { ecc: 'M', border: 2 });
-      let path = '';
-      data.forEach((row, y) =>
-        row.forEach((dark, x) => {
-          if (dark) path += `M${x} ${y}h1v1h-1z`;
-        }),
-      );
-      setQr({ size, path });
-    });
+    import('uqr').then(
+      ({ encode }) => {
+        if (!live) return;
+        const { data, size } = encode(text, { ecc: 'M', border: 2 });
+        let path = '';
+        data.forEach((row, y) =>
+          row.forEach((dark, x) => {
+            if (dark) path += `M${x} ${y}h1v1h-1z`;
+          }),
+        );
+        setQr({ size, path });
+      },
+      () => {
+        if (live) setQr('failed');
+      },
+    );
     return () => {
       live = false;
     };
   }, [text]);
+  if (qr === 'failed')
+    return <p className={ui.message}>The code could not be drawn. Open it in the app, or type the key instead.</p>;
   if (!qr) return <div className={`${styles.qr} ${styles.qrWait}`} aria-hidden="true" />;
   return (
     <svg

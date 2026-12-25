@@ -64,14 +64,15 @@ const asSeen = async (id: string) => {
 export async function takeSnapshot(pathname: string, now: Date = new Date()): Promise<Snapshot> {
   const warbandId = inView(pathname, 'warbands');
   const campaignId = FLAVOUR === 'campaign' ? inView(pathname, 'campaign') : null;
-  const rec = warbandId ? await asSeen(warbandId) : undefined;
+  // a store that cannot be read is something to report: the form opens without what stands in it
+  const rec = warbandId ? await asSeen(warbandId).catch(() => undefined) : undefined;
   const seen = rec ? null : await campaignWarband(pathname);
   let role: string | null = null;
   let campaignHouse: unknown = null;
   let campaign: Snapshot['campaign'] = null;
   if (campaignId) {
     const { campaignKey } = await import('../campaign/api.ts');
-    const view = (await db.meta.get(campaignKey(campaignId)))?.value as
+    const view = (await db.meta.get(campaignKey(campaignId)).catch(() => undefined))?.value as
       { role?: string; campaign?: { name?: string; houseRules?: unknown } } | undefined;
     role = view?.role ?? null;
     campaignHouse = view?.campaign?.houseRules ?? null;

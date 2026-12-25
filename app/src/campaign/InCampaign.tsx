@@ -19,6 +19,7 @@ import type { Entered } from './entered.ts';
 import { useCampaignRules } from './rules.ts';
 import { stageBehind } from './stage.ts';
 import type { WarbandState } from '@mordheim/core';
+import { attempt } from '../ui/attempt.tsx';
 
 /** The warband fought battles before the app, and its save still stands before them (4a5): one tap takes the campaign's stage. */
 export function CampaignStage({
@@ -92,10 +93,13 @@ export function InCampaign({ rec, onNotice }: { rec: StoredWarband; onNotice: (t
       if (e) await withdrawEnrolment(id, e.id);
       // the sheet closes first: free again, the roster shows no sheet of this kind
       close(() => {
-        void db.warbands.update(rec.id, { campaignId: null }).then(() => {
-          requestSync();
-          onNotice('The warband has left the campaign.');
-        });
+        attempt(
+          db.warbands.update(rec.id, { campaignId: null }).then(() => {
+            requestSync();
+            onNotice('The warband has left the campaign.');
+          }),
+          'The warband has left the campaign, but this device still shows it there.',
+        );
       });
     } catch (x) {
       setError(errorText(x));

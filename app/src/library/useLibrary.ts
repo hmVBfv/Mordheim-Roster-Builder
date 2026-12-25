@@ -15,6 +15,7 @@ import {
   type LibraryWarbandFavourites,
   type LibraryWarbandGroup,
 } from './api.ts';
+import { inBackground } from '../ui/attempt.tsx';
 
 export function useLibrary(enabled = true) {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
@@ -22,9 +23,11 @@ export function useLibrary(enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    void cachedLibrary().then((c) => {
-      if (live && c) setItems((cur) => cur ?? c);
-    });
+    inBackground(
+      cachedLibrary().then((c) => {
+        if (live && c) setItems((cur) => cur ?? c);
+      }),
+    );
     getLibrary()
       .then((l) => {
         if (live) {
@@ -37,9 +40,11 @@ export function useLibrary(enabled = true) {
       });
     // a write on another screen: what the device kept now
     const off = onLibraryChanged(() => {
-      void cachedLibrary().then((c) => {
-        if (live && c) setItems(c);
-      });
+      inBackground(
+        cachedLibrary().then((c) => {
+          if (live && c) setItems(c);
+        }),
+      );
     });
     return () => {
       live = false;

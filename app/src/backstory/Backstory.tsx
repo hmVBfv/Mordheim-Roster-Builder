@@ -12,7 +12,7 @@ import { useOnline } from '../app/SyncState.tsx';
 import type { CampaignView } from '../campaign/api.ts';
 import { Findings } from '../drafts/Drafts.tsx';
 import { checkText, loadMaterial, type Checked, type Material } from '../drafts/check.ts';
-import { textOf } from '../timeline/ChapterParts.tsx';
+import { textOf, UNREADABLE } from '../timeline/ChapterParts.tsx';
 import { readText } from '../timeline/chapters.ts';
 import timeline from '../timeline/Timeline.module.css';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
@@ -21,6 +21,7 @@ import { useSheet } from '../ui/useSheet.ts';
 import { cachedBackstory, getBackstory, NONE, putBackstory, staleBackstory, type Backstory } from './api.ts';
 import styles from './Backstory.module.css';
 import { problemWith, splitBackstory, type BackstorySection } from './split.ts';
+import { inBackground } from '../ui/attempt.tsx';
 
 const where = (s: BackstorySection) => (s.battleNo === null ? 'before the first battle' : `Battle ${s.battleNo}`);
 
@@ -52,9 +53,11 @@ export function BackstorySection({ id, view, lead }: { id: string; view: Campaig
 
   useEffect(() => {
     let live = true;
-    void cachedBackstory(id).then((c) => {
-      if (live && c) setSaved((cur) => cur ?? c);
-    });
+    inBackground(
+      cachedBackstory(id).then((c) => {
+        if (live && c) setSaved((cur) => cur ?? c);
+      }),
+    );
     getBackstory(id)
       .then((b) => {
         if (live) {
@@ -285,7 +288,7 @@ function ImportForm({
         <input
           type="file"
           accept=".md,.markdown,.txt,text/markdown,text/plain"
-          onChange={(e) => void pick(e.target.files?.[0])}
+          onChange={(e) => void pick(e.target.files?.[0]).catch(() => setError(UNREADABLE))}
         />
       </label>
       {fileNote && (

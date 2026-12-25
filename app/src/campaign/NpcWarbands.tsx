@@ -26,6 +26,7 @@ import {
   type NpcListed,
   type NpcWarband,
 } from './npcWarbands.ts';
+import { attempt } from '../ui/attempt.tsx';
 
 /** The warband as an NPC warband is kept: a planner with its Trading Post open. */
 function asNpc(data: core.GameData, s: core.WarbandState): core.WarbandState {
@@ -95,7 +96,12 @@ function Entry({
             </p>
           )}
           <div className={ui.row}>
-            <button type="button" className={ui.buttonQuiet} disabled={!state} onClick={() => void take()}>
+            <button
+              type="button"
+              className={ui.buttonQuiet}
+              disabled={!state}
+              onClick={() => attempt(take(), 'The copy was not made.')}
+            >
               Take a copy to work on
             </button>
             <button type="button" className={ui.buttonQuiet} onClick={() => onReplace(w)}>

@@ -38,6 +38,7 @@ import type { Lang } from './chapters.ts';
 import { buildTimeline, stepPlace, type Block, type Segment } from './build.ts';
 import { between } from './order.ts';
 import styles from './Timeline.module.css';
+import { inBackground } from '../ui/attempt.tsx';
 
 const PackForm = lazy(() => import('../pack/PackSheet.tsx').then((m) => ({ default: m.PackForm })));
 
@@ -59,9 +60,11 @@ function useTimelineData(cid: string) {
   }, [cid]);
   useEffect(() => {
     let live = true;
-    void cachedTimeline(cid).then((d) => {
-      if (live && d) setData((cur) => cur ?? d);
-    });
+    inBackground(
+      cachedTimeline(cid).then((d) => {
+        if (live && d) setData((cur) => cur ?? d);
+      }),
+    );
     void refresh();
     const stop = pollWhileVisible(refresh, TIMELINE_EVERY_MS);
     const off = onCampaign(cid, refresh);

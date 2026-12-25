@@ -5,6 +5,7 @@ import { useOfflineReady } from '../app/offline.ts';
 import { askToKeep, storageKept, type StorageKept } from '../db/persist.ts';
 import { useWarbands } from '../sync/local.ts';
 import ui from '../ui/ui.module.css';
+import { attempt, inBackground } from '../ui/attempt.tsx';
 
 export function StorageCard() {
   const [kept, setKept] = useState<StorageKept | null>(null);
@@ -13,18 +14,23 @@ export function StorageCard() {
   const only = (useWarbands() ?? []).filter((w) => w.serverRev === undefined).length;
   useEffect(() => {
     let live = true;
-    void storageKept().then((k) => {
-      if (live) setKept(k);
-    });
+    inBackground(
+      storageKept().then((k) => {
+        if (live) setKept(k);
+      }),
+    );
     return () => {
       live = false;
     };
   }, []);
   const ask = () => {
-    void askToKeep().then((k) => {
-      setKept(k);
-      setRefused(k !== 'kept');
-    });
+    attempt(
+      askToKeep().then((k) => {
+        setKept(k);
+        setRefused(k !== 'kept');
+      }),
+      'The browser did not answer.',
+    );
   };
   return (
     <section className={`${ui.card} ${ui.stack}`} aria-labelledby="storage-h">

@@ -194,6 +194,9 @@ function ChapterReader({
 
 /* ---- importing (a leader) ---- */
 
+/** What a form says when a chosen file cannot be read (moved, or still in a cloud drive). */
+export const UNREADABLE = 'The file could not be read. Check that it is on this device, then choose it again.';
+
 export const textOf = (f: File) =>
   typeof f.text === 'function'
     ? f.text()
@@ -331,7 +334,7 @@ function ImportForm({
           type="file"
           multiple
           accept=".md,.markdown,.txt,text/markdown,text/plain"
-          onChange={(e) => void pick(e.target.files)}
+          onChange={(e) => void pick(e.target.files).catch(() => setError(UNREADABLE))}
         />
       </label>
       {problems.length > 0 && (

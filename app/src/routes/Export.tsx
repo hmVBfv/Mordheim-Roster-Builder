@@ -22,6 +22,7 @@ import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
 import { useWarbandRecord } from '../sync/local.ts';
 import { BackLink } from '../ui/BackLink.tsx';
+import { attempt } from '../ui/attempt.tsx';
 
 /** Quick Build → campaign server (concept.md 4.11): a link that carries the warband in its fragment. */
 function SendToServer({ ctx, onCopied }: { ctx: core.Ctx; onCopied: (what: string) => void }) {
@@ -30,9 +31,12 @@ function SendToServer({ ctx, onCopied }: { ctx: core.Ctx; onCopied: (what: strin
   useEffect(() => {
     if (!server) return;
     let live = true;
-    void encodeSave(core.writeSave(ctx, __APP_VERSION__)).then((f) => {
-      if (live) setLink(importLink(server, f));
-    });
+    attempt(
+      encodeSave(core.writeSave(ctx, __APP_VERSION__)).then((f) => {
+        if (live) setLink(importLink(server, f));
+      }),
+      'The link could not be made.',
+    );
     return () => {
       live = false;
     };

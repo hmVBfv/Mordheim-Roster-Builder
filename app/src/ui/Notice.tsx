@@ -7,14 +7,25 @@ import ui from './ui.module.css';
 
 export const NOTICE_MS = 3500;
 
-export function Notice({ text, onDone, ms = NOTICE_MS }: { text: string; onDone: () => void; ms?: number }) {
+/** `alert`: something failed – read out at once by a screen reader. */
+export function Notice({
+  text,
+  onDone,
+  ms = NOTICE_MS,
+  alert = false,
+}: {
+  text: string;
+  onDone: () => void;
+  ms?: number;
+  alert?: boolean;
+}) {
   const done = useEffectEvent(onDone);
   useEffect(() => {
     const t = setTimeout(() => done(), ms);
     return () => clearTimeout(t);
   }, [ms, text]);
   return (
-    <div className={ui.toast} role="status">
+    <div className={ui.toast} role={alert ? 'alert' : 'status'}>
       <span>{text}</span>
       <button type="button" className={ui.iconButton} onClick={onDone} aria-label="Dismiss">
         <IconClose />

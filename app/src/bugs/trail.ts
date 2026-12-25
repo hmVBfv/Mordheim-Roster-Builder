@@ -136,6 +136,12 @@ export function addError(message: string, where = '', now: Date = new Date()): v
   note('error', text.slice(0, 80), now);
 }
 
+/** What a promise was rejected with. One that is no Error may carry anything: only its kind is noted. */
+export function addFailure(reason: unknown): void {
+  if (reason instanceof Error) addError(`${reason.name}: ${reason.message}`, frameOf(reason.stack));
+  else addError(`Unhandled rejection (${typeof reason})`);
+}
+
 let started = false;
 
 /** Listens for errors and for the network coming and going. Once; harmless to call again. */
@@ -148,12 +154,7 @@ export function startTrail(target: Window = window): void {
       e.filename ? `${fileOf(e.filename)}:${e.lineno}:${e.colno}` : frameOf((e.error as Error | undefined)?.stack),
     );
   });
-  target.addEventListener('unhandledrejection', (e: Event) => {
-    const reason = (e as PromiseRejectionEvent).reason as unknown;
-    if (reason instanceof Error) addError(`${reason.name}: ${reason.message}`, frameOf(reason.stack));
-    // a rejection that is no Error may carry anything: only its kind is noted
-    else addError(`Unhandled rejection (${typeof reason})`);
-  });
+  target.addEventListener('unhandledrejection', (e: Event) => addFailure((e as PromiseRejectionEvent).reason));
   target.addEventListener('online', () => note('online', 'back online'));
   target.addEventListener('offline', () => note('online', 'went offline'));
 }

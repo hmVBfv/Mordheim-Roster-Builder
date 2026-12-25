@@ -8,6 +8,7 @@ import { errorText, type Me } from '../account/api.ts';
 import { flushOutbox, usePictureOutbox, type PictureItem } from '../battle/outbox.ts';
 import { db, type OutboxItem } from '../db/db.ts';
 import { cachedPictures, getPictures, localAddress, type Picture, type PictureMeta, type ShownPicture } from './api.ts';
+import { inBackground } from '../ui/attempt.tsx';
 
 export const PICTURES_EVERY_MS = 10_000;
 
@@ -63,9 +64,11 @@ export function usePictures(cid: string, me: Me | null, every = PICTURES_EVERY_M
   );
   useEffect(() => {
     let live = true;
-    void cachedPictures(cid).then((p) => {
-      if (live && p) setPictures((cur) => cur ?? p);
-    });
+    inBackground(
+      cachedPictures(cid).then((p) => {
+        if (live && p) setPictures((cur) => cur ?? p);
+      }),
+    );
     void refresh();
     const stop = pollWhileVisible(refresh, every);
     const off = onCampaign(cid, refresh);

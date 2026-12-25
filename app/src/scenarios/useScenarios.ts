@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useOnCampaign } from '../live/live.ts';
 import { ApiError, errorText } from '../account/api.ts';
 import { cachedScenarios, getScenarios, type ScenarioList } from './api.ts';
+import { inBackground } from '../ui/attempt.tsx';
 
 export function useScenarios(cid: string) {
   const [data, setData] = useState<ScenarioList | null>(null);
@@ -21,9 +22,11 @@ export function useScenarios(cid: string) {
   }, [cid]);
   useEffect(() => {
     let live = true;
-    void cachedScenarios(cid).then((c) => {
-      if (live && c) setData((cur) => cur ?? c);
-    });
+    inBackground(
+      cachedScenarios(cid).then((c) => {
+        if (live && c) setData((cur) => cur ?? c);
+      }),
+    );
     reload();
     return () => {
       live = false;

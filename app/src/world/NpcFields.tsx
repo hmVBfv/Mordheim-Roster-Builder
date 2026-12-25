@@ -18,6 +18,7 @@ import ui from '../ui/ui.module.css';
 import { LIMITS } from './api.ts';
 import { isBlank, type NpcDraft } from './npcDraft.ts';
 import styles from './World.module.css';
+import { inBackground } from '../ui/attempt.tsx';
 
 /** The campaign's own skills, as far as the device knows them, then as the server has them. */
 function useOwnSkills(cid: string | null) {
@@ -26,9 +27,11 @@ function useOwnSkills(cid: string | null) {
   useEffect(() => {
     if (!cid) return;
     let live = true;
-    void cachedOpponents(cid).then((c) => {
-      if (live && c) setOwn(c.skills);
-    });
+    inBackground(
+      cachedOpponents(cid).then((c) => {
+        if (live && c) setOwn(c.skills);
+      }),
+    );
     if (tick === 0)
       getOpponents(cid)
         .then((o) => {

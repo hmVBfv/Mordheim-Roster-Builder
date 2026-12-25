@@ -7,6 +7,7 @@ import ui from '../ui/ui.module.css';
 import type { LibraryItem } from './api.ts';
 import styles from './Library.module.css';
 import { loadLore, LORE_KINDS, type Lore, type LoreEntry } from './lore.ts';
+import { inBackground } from '../ui/attempt.tsx';
 
 export const LINK_KINDS = ['faction', 'npc', 'group', 'scenario', 'location'] as const;
 const KIND_NAMES: Record<string, string> = {
@@ -28,7 +29,7 @@ const loreIdOf = (link: string) => (link.startsWith(LORE_PREFIX) ? link.slice(LO
 function useLoreWhen(needed: boolean): Lore | null {
   const [lore, setLore] = useState<Lore | null>(null);
   useEffect(() => {
-    if (needed) void loadLore().then(setLore);
+    if (needed) inBackground(loadLore().then(setLore));
   }, [needed]);
   return lore;
 }

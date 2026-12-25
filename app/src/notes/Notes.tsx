@@ -8,7 +8,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import type { Me } from '../account/api.ts';
-import { errorText } from '../account/api.ts';
 import { battleTitle } from '../battle/api.ts';
 import { enqueue } from '../battle/outbox.ts';
 import { usePicks, useWarbandLoader } from '../battle/picks.ts';
@@ -26,6 +25,7 @@ import { useNotes } from './useNotes.ts';
 import { PictureCard, PictureSheet } from '../pictures/PictureParts.tsx';
 import { usePictureActions, usePictures } from '../pictures/usePictures.ts';
 import type { ShownPicture } from '../pictures/api.ts';
+import { attempt } from '../ui/attempt.tsx';
 
 /** Writing, editing, taking out: the same for the Notes tab and the game night. */
 export function useNoteActions(cid: string, user: Me, notify: (t: string) => void, refresh: () => Promise<void>) {
@@ -176,7 +176,7 @@ export function NotesTab({ id, view, user, lead }: { id: string; view: CampaignV
                     p={p}
                     cid={id}
                     canRemove={writer && (p.uploaderId === user.id || lead)}
-                    onRemove={() => void pictures.remove(p)}
+                    onRemove={() => attempt(pictures.remove(p), 'The picture was not taken out.')}
                   />
                 );
               const r = noteRights(n!, user, lead, writer);
@@ -190,7 +190,7 @@ export function NotesTab({ id, view, user, lead }: { id: string; view: CampaignV
                   canEdit={r.edit}
                   canRemove={r.remove}
                   onEdit={() => open(n as FullNote)}
-                  onRemove={() => void remove(n!)}
+                  onRemove={() => attempt(remove(n!), 'The note was not taken out.')}
                 />
               );
             })}
@@ -214,20 +214,23 @@ export function NotesTab({ id, view, user, lead }: { id: string; view: CampaignV
         wordsOnly={!!editing && editing.authorId !== user.id}
         onSave={(body) => {
           const nid = editing?.id ?? newId();
-          void save(
-            nid,
-            editing && editing.authorId !== user.id
-              ? {
-                  ...body,
-                  kind: editing.kind,
-                  visibility: editing.visibility,
-                  mentions: editing.mentions,
-                  battleId: editing.battleId,
-                  turn: editing.turn,
-                }
-              : body,
-            editing ? 'Saved.' : 'Note saved.',
-          ).catch((e: unknown) => notify(errorText(e)));
+          attempt(
+            save(
+              nid,
+              editing && editing.authorId !== user.id
+                ? {
+                    ...body,
+                    kind: editing.kind,
+                    visibility: editing.visibility,
+                    mentions: editing.mentions,
+                    battleId: editing.battleId,
+                    turn: editing.turn,
+                  }
+                : body,
+              editing ? 'Saved.' : 'Note saved.',
+            ),
+            'The note was not saved.',
+          );
         }}
       />
       <PictureSheet
@@ -237,7 +240,7 @@ export function NotesTab({ id, view, user, lead }: { id: string; view: CampaignV
         battles={battles}
         canLead={lead}
         onSave={(meta, bytes) => {
-          void pictures.send(newId(), meta, bytes).catch((e: unknown) => notify(errorText(e)));
+          attempt(pictures.send(newId(), meta, bytes), 'The picture was not saved.');
         }}
       />
       {notice}

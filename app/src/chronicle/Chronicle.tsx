@@ -26,6 +26,7 @@ import styles from './Chronicle.module.css';
 import { chronicleMarkdown, LANG_NAMES, told } from './download.ts';
 import { BackstorySection } from '../backstory/Backstory.tsx';
 import { DraftsSection } from '../drafts/Drafts.tsx';
+import { inBackground } from '../ui/attempt.tsx';
 
 const KIND: Record<string, string> = {
   prologue: 'Prologue',
@@ -86,9 +87,11 @@ export function ChronicleTab({ id, view, lead }: { id: string; view: CampaignVie
 
   useEffect(() => {
     let live = true;
-    void cachedTimeline(id).then((d) => {
-      if (live && d) setData((cur) => cur ?? d);
-    });
+    inBackground(
+      cachedTimeline(id).then((d) => {
+        if (live && d) setData((cur) => cur ?? d);
+      }),
+    );
     getTimeline(id)
       .then((d) => {
         if (live) {

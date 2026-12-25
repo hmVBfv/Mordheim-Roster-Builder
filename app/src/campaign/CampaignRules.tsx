@@ -30,6 +30,7 @@ import { UndoToast } from '../ui/UndoToast.tsx';
 import { cachedCampaign, endVanilla, getCampaign, setHouseRules, type CampaignView } from './api.ts';
 import { useSheet } from '../ui/useSheet.ts';
 import { BackLink } from '../ui/BackLink.tsx';
+import { inBackground } from '../ui/attempt.tsx';
 
 /** The rules as the campaign keeps them: every rule, the notes; the display setting is each player's own. */
 const rulesOf = (s: WarbandState) => {
@@ -265,9 +266,11 @@ export function CampaignRules() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    void cachedCampaign(id).then((v) => {
-      if (live && v) setView((cur) => cur ?? v);
-    });
+    inBackground(
+      cachedCampaign(id).then((v) => {
+        if (live && v) setView((cur) => cur ?? v);
+      }),
+    );
     getCampaign(id)
       .then((v) => {
         if (live) setView(v);

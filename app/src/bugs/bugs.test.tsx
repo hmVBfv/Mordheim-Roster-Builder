@@ -91,6 +91,19 @@ describe('reporting a problem', () => {
     expect((within(form).getByRole('radio', { name: /Bug/ }) as HTMLInputElement).checked).toBe(true);
   });
 
+  it('opens when the device cannot read its store either: that is what there is to report', async () => {
+    server();
+    const broken = () => Promise.reject(new DOMException('blocked', 'UnknownError')) as never;
+    vi.spyOn(db.meta, 'get').mockImplementation(broken);
+    vi.spyOn(db.warbands, 'get').mockImplementation(broken);
+    const user = userEvent.setup();
+    for (const path of ['/warbands/w1', '/campaign/c1']) {
+      const { unmount } = at(path);
+      expect(await openForm(user)).toBeTruthy();
+      unmount();
+    }
+  });
+
   /* Wish #129: on a desktop the window can be pushed aside by its heading, to see what a report is about behind it. */
   it('can be moved by its heading on a desktop, and comes back in place when opened again', async () => {
     server();

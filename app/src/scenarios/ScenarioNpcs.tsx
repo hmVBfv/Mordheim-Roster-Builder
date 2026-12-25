@@ -33,6 +33,7 @@ import { errorText } from '../account/api.ts';
 import { frozenProblem, MAX_NPCS, staleScenario, type Scenario } from './api.ts';
 import { hiddenWords, NpcStats } from './NpcView.tsx';
 import styles from './Scenarios.module.css';
+import { inBackground } from '../ui/attempt.tsx';
 
 /** The campaign's own skills, as far as the device knows them, then as the server has them. */
 function useOwnSkills(cid: string) {
@@ -40,9 +41,11 @@ function useOwnSkills(cid: string) {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let live = true;
-    void cachedOpponents(cid).then((c) => {
-      if (live && c) setOwn(c.skills);
-    });
+    inBackground(
+      cachedOpponents(cid).then((c) => {
+        if (live && c) setOwn(c.skills);
+      }),
+    );
     if (tick === 0)
       getOpponents(cid)
         .then((o) => {

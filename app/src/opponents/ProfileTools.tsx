@@ -24,6 +24,7 @@ import { readSave } from '../sync/engine.ts';
 import ui from '../ui/ui.module.css';
 import { putSkill, type OwnSkill } from './api.ts';
 import styles from './Opponents.module.css';
+import { inBackground } from '../ui/attempt.tsx';
 
 const STATS = core.OPPONENT_STATS;
 const KINDS: TemplateKind[] = ['unit', 'hired', 'dramatis', 'beast', 'warrior', 'npc'];
@@ -55,18 +56,20 @@ function useWarriors(cid: string | null, warbands: WarbandRef[], want: boolean) 
   useEffect(() => {
     if (!want || list) return;
     let live = true;
-    void Promise.all(
-      warbands.map(async (e) => {
-        const w = cid ? await readWarband(cid, e.id).catch(() => null) : null;
-        const s = w ? readSave(data, w.head.data) : null;
-        return s ? core.warriorTemplates(core.ctxOf(data, s), e.id, e.name) : null;
+    inBackground(
+      Promise.all(
+        warbands.map(async (e) => {
+          const w = cid ? await readWarband(cid, e.id).catch(() => null) : null;
+          const s = w ? readSave(data, w.head.data) : null;
+          return s ? core.warriorTemplates(core.ctxOf(data, s), e.id, e.name) : null;
+        }),
+      ).then((r) => {
+        if (live) {
+          setList(r.flatMap((x) => x ?? []));
+          setMissing(r.filter((x) => !x).length);
+        }
       }),
-    ).then((r) => {
-      if (live) {
-        setList(r.flatMap((x) => x ?? []));
-        setMissing(r.filter((x) => !x).length);
-      }
-    });
+    );
     return () => {
       live = false;
     };

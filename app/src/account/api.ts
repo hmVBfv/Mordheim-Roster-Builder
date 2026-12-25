@@ -5,7 +5,8 @@
    always JSON – anything else means it is not there (offline, a proxy page,
    the dev server without the API). */
 
-import { NotSavedHere } from '../db/unsaved.ts';
+import Dexie from 'dexie';
+import { NotSavedHere, storeErrorText } from '../db/unsaved.ts';
 import { callPattern, note } from '../bugs/trail.ts';
 import { isActive } from './activity.ts';
 
@@ -160,9 +161,13 @@ const failed =
     throw e;
   };
 
-/** What to tell the player when a request failed. */
+/** What to tell the player when something failed: a request, or the device's own store. */
 export function errorText(e: unknown): string {
   if (e instanceof NotSavedHere) return e.message;
+  if (e instanceof Dexie.DexieError || e instanceof DOMException) return storeErrorText(e);
+  // a part of the app that is loaded when it is first needed
+  if (e instanceof TypeError && /module|fetch/i.test(e.message))
+    return 'Check the connection, then open the app again.';
   if (!(e instanceof ApiError)) return 'Something went wrong.';
   if (e.unreachable)
     return navigator.onLine

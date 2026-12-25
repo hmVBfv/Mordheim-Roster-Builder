@@ -11,6 +11,7 @@ import ui from '../ui/ui.module.css';
 import styles from './StyleChips.module.css';
 import { CHIP_GROUPS, isOn, toggleChip } from './styleChips.ts';
 import { cachedStyle, getStyle, MAX_STYLE, putStyle, staleStyle, type Style } from './api.ts';
+import { inBackground } from '../ui/attempt.tsx';
 
 const EMPTY: Style = { text: '', updatedBy: null, updatedAt: null, seq: 0 };
 
@@ -36,9 +37,11 @@ export function StyleSection({ id }: { id: string }) {
       setLoaded(true);
     };
     // what was seen last first, then the server's
-    void cachedStyle(id).then((c) => {
-      if (live && c) arrive(c);
-    });
+    inBackground(
+      cachedStyle(id).then((c) => {
+        if (live && c) arrive(c);
+      }),
+    );
     getStyle(id)
       .then((s) => {
         if (live) arrive(s);

@@ -22,6 +22,7 @@ import {
   type CampaignSummary,
 } from './api.ts';
 import styles from './Campaign.module.css';
+import { inBackground } from '../ui/attempt.tsx';
 
 function StartSheet() {
   const { ref, open, close } = useSheet();
@@ -137,9 +138,11 @@ export function Campaigns() {
   useEffect(() => {
     if (!userId) return;
     let live = true;
-    void cachedCampaigns(userId).then((c) => {
-      if (live && c) setList((l) => l ?? c);
-    });
+    inBackground(
+      cachedCampaigns(userId).then((c) => {
+        if (live && c) setList((l) => l ?? c);
+      }),
+    );
     listCampaigns(userId)
       .then((c) => {
         if (live) {

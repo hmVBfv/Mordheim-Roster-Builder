@@ -16,6 +16,7 @@ import ui from '../ui/ui.module.css';
 import type { Person } from './people.ts';
 import { PROFILE_FIELDS } from './people.ts';
 import styles from './Story.module.css';
+import { inBackground } from '../ui/attempt.tsx';
 
 interface Sources {
   marks: LifeMark[];
@@ -36,54 +37,58 @@ export function useLifeSources(rec: StoredWarband, uid: number | string | null):
   useEffect(() => {
     if (uid == null || !cid) return;
     let live = true;
-    void (async () => {
-      const rounds = new Map<string, number>(((await cachedCampaign(cid))?.battles ?? []).map((b) => [b.id, b.round]));
-      const mine = (notes: Note[]): LifeNote[] =>
-        notes.flatMap((n) => {
-          if (isSealed(n) || !n.mentions.some((m) => m.warbandId === rec.id && String(m.uid) === String(uid)))
-            return [];
-          return [
-            {
-              id: n.id,
-              round: n.battleId ? (rounds.get(n.battleId) ?? null) : null,
-              text: n.text,
-              kind: n.kind,
-              author: n.author,
-              at: n.createdAt,
-            },
-          ];
-        });
-      const cached = await cachedNotes(cid);
-      if (live && cached)
-        setGot((g) => ({
-          uid,
-          marks: g?.uid === uid ? g.marks : [],
-          notes: mine(cached.notes),
-          partial: g?.partial ?? null,
-        }));
-      let partial: string | null = null;
-      let marks: LifeMark[] = [];
-      let notes = cached ? mine(cached.notes) : [];
-      try {
-        const w = await readWarband(cid, rec.id);
-        // the newest mark of each battle: a correction replaces the mark before it
-        const byRound = new Map<number, (typeof w.tags)[number]>();
-        for (const t of w.tags)
-          if (t.kind === 'after_battle' && (!byRound.get(t.round) || byRound.get(t.round)!.createdAt <= t.createdAt))
-            byRound.set(t.round, t);
-        marks = [...byRound.values()]
-          .sort((a, b) => a.round - b.round)
-          .map((t) => ({ round: t.round, changes: (t.changes ?? []) as LifeMark['changes'] }));
-      } catch (e) {
-        partial = `The marked changes are missing: ${errorText(e)}`;
-      }
-      try {
-        notes = mine((await getNotes(cid)).notes);
-      } catch (e) {
-        partial ??= `Notes that mention him are as last seen: ${errorText(e)}`;
-      }
-      if (live) setGot({ uid, marks, notes, partial });
-    })();
+    inBackground(
+      (async () => {
+        const rounds = new Map<string, number>(
+          ((await cachedCampaign(cid))?.battles ?? []).map((b) => [b.id, b.round]),
+        );
+        const mine = (notes: Note[]): LifeNote[] =>
+          notes.flatMap((n) => {
+            if (isSealed(n) || !n.mentions.some((m) => m.warbandId === rec.id && String(m.uid) === String(uid)))
+              return [];
+            return [
+              {
+                id: n.id,
+                round: n.battleId ? (rounds.get(n.battleId) ?? null) : null,
+                text: n.text,
+                kind: n.kind,
+                author: n.author,
+                at: n.createdAt,
+              },
+            ];
+          });
+        const cached = await cachedNotes(cid);
+        if (live && cached)
+          setGot((g) => ({
+            uid,
+            marks: g?.uid === uid ? g.marks : [],
+            notes: mine(cached.notes),
+            partial: g?.partial ?? null,
+          }));
+        let partial: string | null = null;
+        let marks: LifeMark[] = [];
+        let notes = cached ? mine(cached.notes) : [];
+        try {
+          const w = await readWarband(cid, rec.id);
+          // the newest mark of each battle: a correction replaces the mark before it
+          const byRound = new Map<number, (typeof w.tags)[number]>();
+          for (const t of w.tags)
+            if (t.kind === 'after_battle' && (!byRound.get(t.round) || byRound.get(t.round)!.createdAt <= t.createdAt))
+              byRound.set(t.round, t);
+          marks = [...byRound.values()]
+            .sort((a, b) => a.round - b.round)
+            .map((t) => ({ round: t.round, changes: (t.changes ?? []) as LifeMark['changes'] }));
+        } catch (e) {
+          partial = `The marked changes are missing: ${errorText(e)}`;
+        }
+        try {
+          notes = mine((await getNotes(cid)).notes);
+        } catch (e) {
+          partial ??= `Notes that mention him are as last seen: ${errorText(e)}`;
+        }
+        if (live) setGot({ uid, marks, notes, partial });
+      })(),
+    );
     return () => {
       live = false;
     };

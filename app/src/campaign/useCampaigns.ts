@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { useOnAnyCampaign } from '../live/live.ts';
 import { cachedCampaigns, listCampaigns, type CampaignSummary } from './api.ts';
+import { inBackground } from '../ui/attempt.tsx';
 
 export function useCampaigns(userId: string | undefined): CampaignSummary[] | null {
   const [list, setList] = useState<CampaignSummary[] | null>(null);
@@ -14,9 +15,11 @@ export function useCampaigns(userId: string | undefined): CampaignSummary[] | nu
     if (!userId) return;
     let live = true;
     // the server's list wins over a remembered one that arrives after it
-    void cachedCampaigns(userId).then((c) => {
-      if (live && c) setList((l) => l ?? c);
-    });
+    inBackground(
+      cachedCampaigns(userId).then((c) => {
+        if (live && c) setList((l) => l ?? c);
+      }),
+    );
     listCampaigns(userId)
       .then((c) => {
         if (live) setList(c);

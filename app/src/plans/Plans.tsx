@@ -15,6 +15,7 @@ import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { cachedPlans, getPlans, MAX_PLAN, putPlan, stalePlan, type Plan } from './api.ts';
 import styles from './Plans.module.css';
+import { inBackground } from '../ui/attempt.tsx';
 
 /** The plans of a campaign: what the device kept first, then the server's. */
 export function usePlans(cid: string) {
@@ -22,9 +23,11 @@ export function usePlans(cid: string) {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    void cachedPlans(cid).then((c) => {
-      if (live && c) setPlans((cur) => cur ?? c);
-    });
+    inBackground(
+      cachedPlans(cid).then((c) => {
+        if (live && c) setPlans((cur) => cur ?? c);
+      }),
+    );
     getPlans(cid)
       .then((p) => {
         if (live) {

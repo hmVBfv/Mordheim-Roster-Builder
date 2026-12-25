@@ -9,6 +9,7 @@ import { errorText } from '../account/api.ts';
 import { flushOutbox, useNoteOutbox } from '../battle/outbox.ts';
 import { db, type OutboxItem } from '../db/db.ts';
 import { cachedNotes, getNotes, mergeNotes, type Note } from './api.ts';
+import { inBackground } from '../ui/attempt.tsx';
 
 export const NOTES_EVERY_MS = 10_000;
 
@@ -39,9 +40,11 @@ export function useNotes(cid: string, me: { id: string; displayName: string } | 
   );
   useEffect(() => {
     let live = true;
-    void cachedNotes(cid).then((r) => {
-      if (live && r) setNotes((n) => n ?? r.notes);
-    });
+    inBackground(
+      cachedNotes(cid).then((r) => {
+        if (live && r) setNotes((n) => n ?? r.notes);
+      }),
+    );
     void refresh();
     const stop = pollWhileVisible(refresh, every);
     const off = onCampaign(cid, refresh);

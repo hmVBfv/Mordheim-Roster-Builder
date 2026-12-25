@@ -1,5 +1,6 @@
 /* Bringing a warband onto the device: a save file or the exported text of
    the Roster Builder. */
+import { errorText } from '../account/api.ts';
 import { useState } from 'react';
 import type { GameData } from '@mordheim/core';
 import type * as Reader from '../db/warbands.ts';
@@ -30,7 +31,7 @@ export function ImportSheet({ onImported, quiet = false }: { onImported: (id: st
       const [{ loadGameData }, w] = await Promise.all([import('../game/gameData.ts'), import('../db/warbands.ts')]);
       finish(await f(await loadGameData(), w));
     } catch (e) {
-      setError(String((e as Error).message ?? e));
+      setError(errorText(e));
     } finally {
       setBusy(false);
     }

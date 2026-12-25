@@ -24,6 +24,7 @@ import {
   type LoreKind,
 } from './lore.ts';
 import { useLibrary } from './useLibrary.ts';
+import { attempt } from '../ui/attempt.tsx';
 
 /** Where an entry lies: a region under what contains it (Ostermark › Mordheim), a group or faction where it comes from. */
 function whereLine(lore: Lore, e: LoreEntry): string {
@@ -125,7 +126,7 @@ export function LoreTab({ notify }: { notify: (t: string) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
-    void loadLore().then(setLore);
+    attempt(loadLore().then(setLore), 'The lore could not be loaded.');
   }, []);
   const bar = useRef<HTMLDivElement>(null);
   // the search is at hand anywhere in the list: what it finds is shown from its first entry on, not from where the list stood

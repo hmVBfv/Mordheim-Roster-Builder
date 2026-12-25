@@ -60,6 +60,7 @@ import { requestSync } from '../sync/runner.ts';
 import { WorldTab } from '../world/World.tsx';
 import { AsPlayerTab } from '../notes/AsPlayer.tsx';
 import { battleTitle } from '../battle/api.ts';
+import { inBackground } from '../ui/attempt.tsx';
 
 /** The campaign as last seen on this device, then as the server has it now. */
 function useCampaign(id: string) {
@@ -76,16 +77,18 @@ function useCampaign(id: string) {
         // gone (left, or deleted by a leader): forget it, and let the sync fetch the warbands that are free again
         if (e instanceof ApiError && e.status === 404) {
           setGone(true);
-          void forgetCampaign(id);
+          inBackground(forgetCampaign(id));
           requestSync(0);
         } else setError(errorText(e));
       });
   }, [id]);
   useEffect(() => {
     let live = true;
-    void cachedCampaign(id).then((v) => {
-      if (live && v) setView((cur) => cur ?? v);
-    });
+    inBackground(
+      cachedCampaign(id).then((v) => {
+        if (live && v) setView((cur) => cur ?? v);
+      }),
+    );
     reload();
     return () => {
       live = false;
@@ -474,10 +477,11 @@ function Manage({
           onSubmit={(e) => {
             e.preventDefault();
             const who = outside.find((p) => p.id === adding);
-            void run(
-              () => setMember(id, adding, addRole),
-              `${who?.displayName ?? 'Added'}: ${ROLE_NAMES[addRole]}.`,
-            ).then(() => setAdding(''));
+            inBackground(
+              run(() => setMember(id, adding, addRole), `${who?.displayName ?? 'Added'}: ${ROLE_NAMES[addRole]}.`).then(
+                () => setAdding(''),
+              ),
+            );
           }}
         >
           <h3>Add someone</h3>

@@ -46,6 +46,7 @@ import { takeOverBattle } from './takeover.ts';
 import { aftermathView, type CasualtyView } from './view.ts';
 import { useWarbandRecord } from '../sync/local.ts';
 import { BackLink } from '../ui/BackLink.tsx';
+import { inBackground } from '../ui/attempt.tsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -57,9 +58,11 @@ function useBattleView(cid: string | null | undefined, bid: string) {
   useEffect(() => {
     if (!cid) return;
     let live = true;
-    void cachedBattle(bid).then((v) => {
-      if (live && v) setView((cur) => cur ?? v);
-    });
+    inBackground(
+      cachedBattle(bid).then((v) => {
+        if (live && v) setView((cur) => cur ?? v);
+      }),
+    );
     getBattle(cid, bid)
       .then((v) => {
         if (live && v) {

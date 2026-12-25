@@ -10,6 +10,7 @@ import { loadRules, type Chapter } from './data.ts';
 import { RulesIndex } from './RulesIndex.tsx';
 import styles from './Rules.module.css';
 import { searchBlocks } from './search.ts';
+import { attempt } from '../ui/attempt.tsx';
 
 export function Rules() {
   const [chapters, setChapters] = useState<Chapter[] | null>(null);
@@ -17,7 +18,7 @@ export function Rules() {
   const [query, setQuery] = useState('');
   const asked = useDeferredValue(query.trim());
   useEffect(() => {
-    void loadRules().then(setChapters);
+    attempt(loadRules().then(setChapters), 'The rules could not be loaded.');
   }, []);
 
   // the index's texts come from the campaign server; the Quick Build has none

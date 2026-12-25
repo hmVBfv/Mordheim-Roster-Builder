@@ -11,6 +11,7 @@ import { Incoming } from '../share/Incoming.tsx';
 import { useWarbands } from '../sync/local.ts';
 import { openItems } from './items.ts';
 import { OpenList } from './OpenList.tsx';
+import { inBackground } from '../ui/attempt.tsx';
 
 interface Loaded {
   view: CampaignView;
@@ -38,9 +39,11 @@ export function HomeOpen({ me }: { me: string }) {
   const [{ newcomer, loaded }, setState] = useState<Awaited<ReturnType<typeof load>>>({ newcomer: false, loaded: [] });
   useEffect(() => {
     let live = true;
-    void load(me, false).then((r) => {
-      if (live) setState(r);
-    });
+    inBackground(
+      load(me, false).then((r) => {
+        if (live) setState(r);
+      }),
+    );
     void load(me, true).then(
       (r) => {
         if (live) setState(r);

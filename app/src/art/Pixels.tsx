@@ -7,6 +7,7 @@ import { H, LIVE, PALETTE, W, WB, backdropRows } from './draw.ts';
 import { paint, SCENES, type SceneId } from './scenes.ts';
 import styles from './art.module.css';
 import ui from '../ui/ui.module.css';
+import { inBackground } from '../ui/attempt.tsx';
 
 interface Layer {
   color: string;
@@ -90,10 +91,12 @@ export function Banner({
   useEffect(() => {
     if (wings) return;
     let live = true;
-    void import('./wings.ts').then((m) => {
-      wings = m;
-      if (live) setLoaded(m);
-    });
+    inBackground(
+      import('./wings.ts').then((m) => {
+        wings = m;
+        if (live) setLoaded(m);
+      }),
+    );
     return () => {
       live = false;
     };

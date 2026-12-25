@@ -12,6 +12,7 @@ import { startSync, stopSync } from '../sync/runner.ts';
 import { APP_NAME, FLAVOUR } from '../flavour.ts';
 import { navItems, type Section } from './nav.ts';
 import { useNavChildren, useSideNav, type NavChild } from './navChildren.ts';
+import { FailureNotice } from '../ui/attempt.tsx';
 import { ArrowIcon } from '../ui/icons.tsx';
 import styles from './Shell.module.css';
 import { SyncState } from './SyncState.tsx';
@@ -195,6 +196,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <UpdateBanner />
         {!bare && <Banner scene={sceneFor(pathname)} low={roster} />}
         {children}
+        <FailureNotice />
       </main>
     </div>
   );

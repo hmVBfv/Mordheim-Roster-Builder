@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useOnCampaign } from '../live/live.ts';
 import { ApiError, errorText } from '../account/api.ts';
 import { cachedQuestions, getQuestions, type Kept } from './api.ts';
+import { inBackground } from '../ui/attempt.tsx';
 
 export function useQuestions(cid: string, enabled = true) {
   const [data, setData] = useState<Kept | null>(null);
@@ -23,9 +24,11 @@ export function useQuestions(cid: string, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    void cachedQuestions(cid).then((c) => {
-      if (live && c) setData((cur) => cur ?? c);
-    });
+    inBackground(
+      cachedQuestions(cid).then((c) => {
+        if (live && c) setData((cur) => cur ?? c);
+      }),
+    );
     reload();
     return () => {
       live = false;

@@ -35,6 +35,7 @@ import {
 import styles from './Opponents.module.css';
 import { GroupsFromLibrary } from './GroupsFromLibrary.tsx';
 import { ProfileEditor, TemplatePicker, statline, type WarbandRef } from './ProfileTools.tsx';
+import { inBackground } from '../ui/attempt.tsx';
 
 export type { WarbandRef };
 
@@ -64,9 +65,11 @@ export function OpponentsSection({
 
   useEffect(() => {
     let live = true;
-    void cachedOpponents(id).then((c) => {
-      if (live && c) setData((cur) => cur ?? c);
-    });
+    inBackground(
+      cachedOpponents(id).then((c) => {
+        if (live && c) setData((cur) => cur ?? c);
+      }),
+    );
     getOpponents(id)
       .then((o) => {
         if (live) {
@@ -82,9 +85,11 @@ export function OpponentsSection({
     };
   }, [id]);
   const refresh = () => {
-    void cachedOpponents(id).then((c) => {
-      if (c) setData(c);
-    });
+    inBackground(
+      cachedOpponents(id).then((c) => {
+        if (c) setData(c);
+      }),
+    );
   };
 
   const groups = data?.groups ?? [];
@@ -490,9 +495,11 @@ function GroupForm({
   };
   const ownChanged = () => {
     onSkill();
-    void cachedOpponents(cid).then((c) => {
-      if (c) setOwn(c.skills);
-    });
+    inBackground(
+      cachedOpponents(cid).then((c) => {
+        if (c) setOwn(c.skills);
+      }),
+    );
   };
 
   const save = async () => {
@@ -646,12 +653,16 @@ export function BattleOpponents({
   const [all, setAll] = useState<WarbandRef[] | null>(null);
   useEffect(() => {
     let live = true;
-    void cachedCampaign(cid).then((v) => {
-      if (live && v)
-        setAll(
-          v.enrolments.filter((e) => e.status === 'active').map((e) => ({ id: e.warbandId, name: e.name || e.wbName })),
-        );
-    });
+    inBackground(
+      cachedCampaign(cid).then((v) => {
+        if (live && v)
+          setAll(
+            v.enrolments
+              .filter((e) => e.status === 'active')
+              .map((e) => ({ id: e.warbandId, name: e.name || e.wbName })),
+          );
+      }),
+    );
     return () => {
       live = false;
     };

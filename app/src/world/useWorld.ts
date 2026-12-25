@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useOnCampaign } from '../live/live.ts';
 import { ApiError, errorText } from '../account/api.ts';
 import { cachedWorld, getWorld, type World } from './api.ts';
+import { inBackground } from '../ui/attempt.tsx';
 
 export function useWorld(cid: string) {
   const [data, setData] = useState<World | null>(null);
@@ -21,9 +22,11 @@ export function useWorld(cid: string) {
   }, [cid]);
   useEffect(() => {
     let live = true;
-    void cachedWorld(cid).then((c) => {
-      if (live && c) setData((cur) => cur ?? c);
-    });
+    inBackground(
+      cachedWorld(cid).then((c) => {
+        if (live && c) setData((cur) => cur ?? c);
+      }),
+    );
     reload();
     return () => {
       live = false;

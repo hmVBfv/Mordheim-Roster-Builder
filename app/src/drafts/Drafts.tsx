@@ -12,7 +12,7 @@ import type { CampaignView } from '../campaign/api.ts';
 import { LANG_NAMES } from '../chronicle/download.ts';
 import { newId } from '../db/ids.ts';
 import type { ChapterSummary } from '../timeline/api.ts';
-import { textOf } from '../timeline/ChapterParts.tsx';
+import { textOf, UNREADABLE } from '../timeline/ChapterParts.tsx';
 import type { Segment } from '../timeline/build.ts';
 import {
   chapterPlace,
@@ -41,6 +41,7 @@ import {
 } from './api.ts';
 import { checkDraft, checkText, loadMaterial, storySegments, type Checked, type Material } from './check.ts';
 import styles from './Drafts.module.css';
+import { inBackground } from '../ui/attempt.tsx';
 
 const KIND_NAMES: Record<ChapterKind, string> = {
   battle: 'Battle',
@@ -87,9 +88,11 @@ export function DraftsSection({
 
   useEffect(() => {
     let live = true;
-    void cachedDrafts(id).then((c) => {
-      if (live && c) setList((cur) => cur ?? c.drafts);
-    });
+    inBackground(
+      cachedDrafts(id).then((c) => {
+        if (live && c) setList((cur) => cur ?? c.drafts);
+      }),
+    );
     getDrafts(id)
       .then((r) => {
         if (live) {
@@ -366,7 +369,7 @@ function DraftForm({
         <input
           type="file"
           accept=".md,.markdown,.txt,text/markdown,text/plain"
-          onChange={(e) => void pick(e.target.files?.[0])}
+          onChange={(e) => void pick(e.target.files?.[0]).catch(() => setError(UNREADABLE))}
         />
       </label>
       {fileNote && (

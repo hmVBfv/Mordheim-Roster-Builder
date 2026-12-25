@@ -19,6 +19,7 @@ import { WarbandList, type FavouriteChoice } from './WarbandList.tsx';
 import { useFavourites } from './useFavourites.ts';
 import { errorText } from '../account/api.ts';
 import { useOnline } from '../app/SyncState.tsx';
+import { attempt } from '../ui/attempt.tsx';
 
 const GroupedWarbands = lazy(() => import('./GroupedWarbands.tsx'));
 
@@ -93,9 +94,12 @@ export function Warbands() {
               disabled={busy}
               onClick={() => {
                 setBusy(true);
-                void keepInAccount(deviceOnly.map((w) => w.id))
-                  .then((n) => notify(`${n === 1 ? 'One warband' : `${n} warbands`} added to your account.`))
-                  .finally(() => setBusy(false));
+                attempt(
+                  keepInAccount(deviceOnly.map((w) => w.id))
+                    .then((n) => notify(`${n === 1 ? 'One warband' : `${n} warbands`} added to your account.`))
+                    .finally(() => setBusy(false)),
+                  `${deviceOnly.length === 1 ? 'The warband was' : 'The warbands were'} not added to your account.`,
+                );
               }}
             >
               Keep {deviceOnly.length === 1 ? 'it' : 'them'} in my account

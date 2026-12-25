@@ -53,6 +53,11 @@ unverändert auf Pages.
    ein versehentlicher Klick würde das Geschriebene wegwerfen. „What's new“ zeigt den neuesten Monat offen, jeden früheren
    eingeklappt unter seinem Namen (Rob, 25.12.2026).
 
+10. **Nichts scheitert still.** Was ein Spieler auslöst und was nicht gelingt, sagt ein Hinweis: was nicht ging und warum
+   (`attempt()` in `app/src/ui/attempt.tsx`, 10 Sekunden, wegtippbar). Ein offenes Formular sagt es selbst neben seinen Feldern. Was im
+   Hintergrund läuft und wofür der Bildschirm einen Ersatz hat, steht nur in der Spur einer Meldung (`inBackground()`). ESLint lässt ein
+   bloßes `void arbeit().then(…)` nicht mehr zu.
+
 ## 2. Navigation
 
 ```

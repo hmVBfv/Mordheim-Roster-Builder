@@ -89,6 +89,11 @@ export default tseslint.config(
           selector: "CallExpression[callee.object.name='crypto'][callee.property.name='randomUUID']",
           message: 'Use newId() from src/db/ids.ts: crypto.randomUUID exists only over https.',
         },
+        // a failure nobody hears of (review of 25.12.2026, T3); copyText answers false instead of failing
+        ...["UnaryExpression[operator='void']", 'ExpressionStatement'].map((parent) => ({
+          selector: `${parent} > CallExpression[callee.property.name='then'][arguments.length=1]:not([callee.object.callee.name='copyText'])`,
+          message: 'Say what happens when it fails: attempt() or inBackground() from src/ui/attempt.tsx.',
+        })),
       ],
     },
   },

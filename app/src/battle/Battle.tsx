@@ -52,6 +52,7 @@ import { enqueue, flushOutbox, useOutbox } from './outbox.ts';
 import { OwnPlan } from '../plans/Plans.tsx';
 const BattleOpponents = lazy(() => import('../opponents/Opponents.tsx').then((m) => ({ default: m.BattleOpponents })));
 import { BeforeAfter, VersionLine, useConfirm } from './Versions.tsx';
+import { attempt, inBackground } from '../ui/attempt.tsx';
 
 export const POLL_MS = 5000;
 
@@ -127,9 +128,11 @@ function useBattle(cid: string, bid: string, userId: string | undefined) {
   );
   useEffect(() => {
     let live = true;
-    void cachedBattle(bid).then((v) => {
-      if (live && v) setShown((cur) => cur ?? v);
-    });
+    inBackground(
+      cachedBattle(bid).then((v) => {
+        if (live && v) setShown((cur) => cur ?? v);
+      }),
+    );
     void refresh(true);
     // the server's signal asks at once; the timer stays as the fallback (live/live.ts)
     const stop = pollWhileVisible(() => refresh(), POLL_MS);
@@ -148,9 +151,11 @@ function useRole(cid: string): CampaignRole | null | undefined {
   const [role, setRole] = useState<CampaignRole | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    void cachedCampaign(cid).then((v) => {
-      if (live && v) setRole((r) => r ?? v.role);
-    });
+    inBackground(
+      cachedCampaign(cid).then((v) => {
+        if (live && v) setRole((r) => r ?? v.role);
+      }),
+    );
     getCampaign(cid)
       .then((v) => {
         if (live) setRole(v.role);
@@ -534,7 +539,7 @@ function GameNight({
                     p={t.picture}
                     cid={cid}
                     canRemove={canPropose && (t.picture.uploaderId === user.id || lead)}
-                    onRemove={() => void pictures.remove(t.picture!)}
+                    onRemove={() => attempt(pictures.remove(t.picture!), 'The picture was not taken out.')}
                   />
                 ) : t.entry ? (
                   <EntryCard
@@ -551,7 +556,7 @@ function GameNight({
                         cas.open();
                       } else ev.open();
                     }}
-                    onRemove={() => void removeEntry(t.entry!)}
+                    onRemove={() => attempt(removeEntry(t.entry!), 'The entry was not taken out.')}
                     onPropose={() => {
                       setAbout(t.entry!);
                       setFormKey((k) => k + 1);
@@ -573,7 +578,7 @@ function GameNight({
                         canEdit={r.edit}
                         canRemove={r.remove}
                         onEdit={() => openNote(n as FullNote, (n as FullNote).kind)}
-                        onRemove={() => void notes.remove(n)}
+                        onRemove={() => attempt(notes.remove(n), 'The note was not taken out.')}
                       />
                     );
                   })()
@@ -761,7 +766,10 @@ function GameNight({
                 type="button"
                 className={ui.buttonQuiet}
                 onClick={() =>
-                  void removeEntry(mine.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]!)
+                  attempt(
+                    removeEntry(mine.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]!),
+                    'The entry was not taken out.',
+                  )
                 }
               >
                 Undo last
@@ -795,10 +803,13 @@ function GameNight({
         turn={shownTurn}
         entry={editing?.kind === 'casualty' ? (editing as Entry & { kind: 'casualty' }) : null}
         onSave={(payload, t) =>
-          void writeEntry(
-            editing?.id ?? newId(),
-            { turn: t, kind: 'casualty', payload },
-            editing ? 'Corrected.' : 'In the protocol.',
+          attempt(
+            writeEntry(
+              editing?.id ?? newId(),
+              { turn: t, kind: 'casualty', payload },
+              editing ? 'Corrected.' : 'In the protocol.',
+            ),
+            'The entry was not saved.',
           )
         }
       />
@@ -809,10 +820,13 @@ function GameNight({
         turn={shownTurn}
         entry={editing?.kind === 'event' ? (editing as Entry & { kind: 'event' }) : null}
         onSave={(text, t) =>
-          void writeEntry(
-            editing?.id ?? newId(),
-            { turn: t, kind: 'event', payload: { text } },
-            editing ? 'Corrected.' : 'In the protocol.',
+          attempt(
+            writeEntry(
+              editing?.id ?? newId(),
+              { turn: t, kind: 'event', payload: { text } },
+              editing ? 'Corrected.' : 'In the protocol.',
+            ),
+            'The entry was not saved.',
           )
         }
       />
@@ -847,18 +861,21 @@ function GameNight({
               },
             ],
           });
-          void enqueue({
-            key: pid,
-            op: 'proposal.put',
-            userId: user.id,
-            campaignId: cid,
-            battleId: bid,
-            targetId: pid,
-            body: { entryId, text },
-          }).then(() => {
-            notify('Sent to the leader.');
-            void refresh();
-          });
+          attempt(
+            enqueue({
+              key: pid,
+              op: 'proposal.put',
+              userId: user.id,
+              campaignId: cid,
+              battleId: bid,
+              targetId: pid,
+              body: { entryId, text },
+            }).then(() => {
+              notify('Sent to the leader.');
+              void refresh();
+            }),
+            'The correction was not sent.',
+          );
         }}
       />
       <SheetDialog dialogRef={dropRef} labelledBy="drop-title">
@@ -935,7 +952,7 @@ function GameNight({
         fixed={{ battleId: bid, turn: shownTurn }}
         canLead={lead}
         onSave={(meta, bytes) => {
-          void pictures.send(newId(), meta, bytes).catch((e: unknown) => notify(errorText(e)));
+          attempt(pictures.send(newId(), meta, bytes), 'The picture was not saved.');
         }}
       />
       <NoteSheet
@@ -953,19 +970,22 @@ function GameNight({
         onSave={(body) => {
           const o = noteOf.note;
           const nid = o?.id ?? newId();
-          void notes.save(
-            nid,
-            o && o.authorId !== user.id
-              ? {
-                  ...body,
-                  kind: o.kind,
-                  visibility: o.visibility,
-                  mentions: o.mentions,
-                  battleId: o.battleId,
-                  turn: o.turn,
-                }
-              : body,
-            o ? 'Saved.' : body.kind === 'quote' ? 'Quote saved.' : 'Note saved.',
+          attempt(
+            notes.save(
+              nid,
+              o && o.authorId !== user.id
+                ? {
+                    ...body,
+                    kind: o.kind,
+                    visibility: o.visibility,
+                    mentions: o.mentions,
+                    battleId: o.battleId,
+                    turn: o.turn,
+                  }
+                : body,
+              o ? 'Saved.' : body.kind === 'quote' ? 'Quote saved.' : 'Note saved.',
+            ),
+            'The note was not saved.',
           );
         }}
       />
