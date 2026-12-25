@@ -1,7 +1,7 @@
 /* The Rules page: the rulebook chapters word for word (data/rulesref.json, read from mordheimer.net), and a search over all of
    them. Reading works offline; nothing here is computed. */
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { FLAVOUR } from '../flavour.ts';
 import { POST_BATTLE_RULES, RULES } from '../app/paths.ts';
 import ui from '../ui/ui.module.css';
@@ -54,9 +54,10 @@ export function Rules() {
         <span>Search the rules</span>
         <input type="search" className={ui.input} value={query} onChange={(e) => setQuery(e.target.value)} autoCapitalize="none" spellCheck={false} enterKeyHint="search" placeholder="hide, charge, ward save …" />
       </label>
+      {/* Link, not NavLink: that one compares the path only, and every chapter has the same */}
       <nav aria-label="Chapters" className={styles.chapters}>
         {(chapters ?? []).map((c) => (
-          <NavLink key={c.id} to={`${RULES}?c=${c.id}`} end className={() => (!asked && current?.id === c.id ? `${styles.chapter} ${styles.on}` : styles.chapter)} aria-current={!asked && current?.id === c.id ? 'page' : undefined}>{c.title}</NavLink>
+          <Link key={c.id} to={`${RULES}?c=${c.id}`} className={!asked && current?.id === c.id ? `${styles.chapter} ${styles.on}` : styles.chapter} aria-current={!asked && current?.id === c.id ? 'page' : undefined}>{c.title}</Link>
         ))}
       </nav>
 

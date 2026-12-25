@@ -4,7 +4,7 @@
    app only (playwright.config.ts). */
 import { crc32, deflateSync } from 'node:zlib';
 import type { ScenarioNpc } from '@mordheim/core';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { noSideScroll, boxOf, shot, tapTargets, useTheme } from './helpers.ts';
 import { playServer, SAVE, serverWarband } from './play.ts';
 
@@ -627,6 +627,19 @@ for (const theme of ['ashes', 'codex'] as const) {
     await sheet.getByRole('button', { name: /^Old Marek/ }).click();
     await sheet.getByRole('button', { name: /^The Countess/ }).scrollIntoViewIfNeeded();
     await expect(sheet.getByRole('list', { name: 'Refers to' }).getByRole('listitem')).toHaveCount(3);
+    // a name keeps clear of the cross that takes it out, and stands in the middle of its tile
+    const place = (l: Locator) => l.evaluate((el) => {
+      const words = document.createRange();
+      words.selectNodeContents(el.querySelector('span')!);
+      const [w, box, cross] = [words.getBoundingClientRect(), el.getBoundingClientRect(), el.querySelector('button')?.getBoundingClientRect()];
+      return { middle: Math.abs(w.top + w.bottom - box.top - box.bottom) / 2, gap: cross ? cross.left - w.right : null };
+    });
+    for (const li of await sheet.getByRole('list', { name: 'Refers to' }).getByRole('listitem').all()) {
+      const p = await place(li);
+      expect(p.gap, 'room before the cross').toBeGreaterThanOrEqual(8);
+      expect(p.middle, 'the name level with the cross').toBeLessThan(3);
+    }
+    for (const tile of await sheet.getByRole('list', { name: 'Named NPCs to pick' }).getByRole('button').all()) expect((await place(tile)).middle, 'in the middle of the tile').toBeLessThan(3);
     await noSideScroll(page);
     await tapTargets(page);
     await page.screenshot({ path: `test-results/screens/campaign-${theme}-background-refs.png` });
