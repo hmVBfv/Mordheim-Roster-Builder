@@ -2,7 +2,7 @@
    the words of the published rules, with the FAQ answers under the entry they are about. Fetched on first use, like the
    chapters. */
 import { api, ApiError } from '../account/api.ts';
-import type { Block } from './data.ts';
+import { headed, type Block } from './data.ts';
 import { stem, textOf, words } from './search.ts';
 
 export type Group =
@@ -84,14 +84,16 @@ async function forget() {
   }
 }
 
+const withHeadings = (e: Entry): Entry => ({ ...e, blocks: headed(e.blocks) });
+
 /** From the server (signed in only); the last answer is kept on the device for the table without a connection. */
 export async function loadIndex(): Promise<Entry[]> {
   try {
     const { ENTRIES } = await api<{ ENTRIES: Entry[] }>('/rulebook');
     void keep(ENTRIES);
-    return ENTRIES;
+    return ENTRIES.map(withHeadings);
   } catch (e) {
-    if (e instanceof ApiError && e.unreachable) return kept();
+    if (e instanceof ApiError && e.unreachable) return (await kept()).map(withHeadings);
     if (e instanceof ApiError && e.status === 401) {
       await forget();
       return [];
