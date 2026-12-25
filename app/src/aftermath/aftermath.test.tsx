@@ -153,6 +153,18 @@ describe('the aftermath of one’s warband', () => {
     expect(screen.getByRole('button', { name: 'Mark after battle 1 again' })).toBeTruthy();
   });
 
+  it('counts the steps it shows when all are done (K3)', async () => {
+    const { b, mine } = await world();
+    b.status = 'closed';
+    const user = userEvent.setup();
+    at(`/warbands/${mine}/aftermath/${b.id}`);
+    await user.click(await screen.findByRole('button', { name: 'Take it over' }));
+    await screen.findByRole('table', { name: 'Your casualties' });
+    const steps = within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('button').length;
+    for (let i = 0; i < steps; i++) await user.click(await screen.findByRole('button', { name: 'Done – next step' }));
+    expect(await screen.findByText(`All ${steps} steps done`)).toBeTruthy();
+  });
+
   it('says what happened behind a change; it joins the warband’s story and the line stops being a mystery', async () => {
     const { b, mine } = await world();
     b.status = 'closed';

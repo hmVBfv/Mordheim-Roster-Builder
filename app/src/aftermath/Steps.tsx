@@ -93,14 +93,14 @@ function StepTables({ k, a, data }: { k: string; a: AftermathView; data: GameDat
   return <details className={styles.tables}><summary className={ui.fold}>Tables</summary>{body}</details>;
 }
 
-/** Where we are: "Step 3 of 10" and ten marks, each of which takes you to its step. */
+/** Where we are: "Step 3 of 10" and a mark per step (one more with upkeep or duties), each of which takes you to its step. */
 function Progress({ a }: { a: AftermathView }) {
   const doneAll = a.steps.every((s) => s.done);
   const at = a.steps.findIndex((s) => s.active);
   const go = (key: string) => document.getElementById(`am-step-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return (
     <div className={styles.progress}>
-      <p aria-live="polite">{doneAll ? 'All ten steps done' : `Step ${at + 1} of ${a.steps.length}: ${a.steps[at]?.title}`}</p>
+      <p aria-live="polite">{doneAll ? `All ${a.steps.length} steps done` : `Step ${at + 1} of ${a.steps.length}: ${a.steps[at]?.title}`}</p>
       <ol className={styles.dots} aria-label="Steps">
         {a.steps.map((s, i) => (
           <li key={s.key}>
