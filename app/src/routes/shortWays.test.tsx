@@ -11,6 +11,7 @@ import { AppRoutes } from '../app/App.tsx';
 import { db } from '../db/db.ts';
 import { createWarband } from '../roster/view.ts';
 import { data } from '../test/data.ts';
+import { flat } from '../test/jsx.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
@@ -70,6 +71,6 @@ describe('one way back', () => {
 
   it('no page draws its way back with a letter of the font: the arrow is the icon', () => {
     const files = (readdirSync('src', { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx') && !f.includes('.test.'));
-    expect(files.filter((f) => /[‹←]\s*[{A-Z]|'←|>←</.test(readFileSync(`src/${f}`, 'utf8')))).toEqual([]);
+    expect(files.filter((f) => /[‹←]\s*[{A-Z]|'←|>←</.test(flat(readFileSync(`src/${f}`, 'utf8'))))).toEqual([]);
   });
 });

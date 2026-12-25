@@ -71,7 +71,8 @@ describe('the chart', () => {
   it('switching a line off removes it without repainting the others', async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    const colourOf = (name: string) => screen.getByRole('img').querySelectorAll('polyline')[['The Grey Penitents', 'Clan Skrittle', 'The Left Band'].indexOf(name)]?.getAttribute('stroke');
+    const lines = ['The Grey Penitents', 'Clan Skrittle', 'The Left Band'];
+    const colourOf = (name: string) => screen.getByRole('img').querySelectorAll('polyline')[lines.indexOf(name)]?.getAttribute('stroke');
     const third = colourOf('The Left Band');
     await user.click(screen.getByRole('button', { name: 'The Grey Penitents' }));
     expect(screen.getByRole('button', { name: 'The Grey Penitents' }).getAttribute('aria-pressed')).toBe('false');

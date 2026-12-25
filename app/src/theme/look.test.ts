@@ -2,11 +2,12 @@
    is on, one arrow. jsdom lays nothing out, so this reads the sources; e2e/look.spec.ts measures the screens. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { flat } from '../test/jsx.ts';
 
 const all = (readdirSync('src', { recursive: true }) as string[]).filter((f) => !f.includes('.test.')).map((f) => f.replaceAll('\\', '/'));
 const read = (f: string) => readFileSync(`src/${f}`, 'utf8');
 const sheets = all.filter((f) => f.endsWith('.css')).map((f) => ({ f, css: read(f).replace(/\/\*[\s\S]*?\*\//g, '') }));
-const screens = all.filter((f) => f.endsWith('.tsx')).map((f) => ({ f, tsx: read(f) }));
+const screens = all.filter((f) => f.endsWith('.tsx')).map((f) => ({ f, tsx: flat(read(f)) }));
 const tokens = read('theme/tokens.css');
 
 /** Every rule of the style sheets: its selector and what it says. */
@@ -53,6 +54,6 @@ describe('the arrow', () => {
 
   it('no screen writes it as a letter', () => {
     // "Ostermark › Mordheim" and "5 → 6" are words, an arrow that stands alone or ends a label is not
-    expect(screens.filter(({ tsx }) => />\s*[›‹]\s*<|[\w}] [→›]['"`<]/.test(tsx)).map((s) => s.f)).toEqual([]);
+    expect(screens.filter(({ tsx }) => />\s*[›‹]\s*<|[\w}] [→›]\s?['"`<]/.test(tsx)).map((s) => s.f)).toEqual([]);
   });
 });
