@@ -866,7 +866,6 @@ details > .fold ~ p {
   margin: 0;
 }
 
-/* the text under a heading is at the section's gap, not at the browser's margin on top of it (it sat further from its heading than the block above did) */
 .form {
   display: grid;
   gap: var(--space-3);

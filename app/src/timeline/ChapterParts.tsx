@@ -6,6 +6,7 @@ import { useEffect, useId, useState, type RefObject } from 'react';
 import { errorText } from '../account/api.ts';
 import type { BattleSummary } from '../battle/api.ts';
 import { newId } from '../db/ids.ts';
+import { UNREADABLE } from '../ui/files.ts';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { getChapter, putChapter, type Chapter, type ChapterSummary } from './api.ts';
@@ -194,9 +195,6 @@ function ChapterReader({
 }
 
 /* ---- importing (a leader) ---- */
-
-/** What a form says when a chosen file cannot be read (moved, or still in a cloud drive). */
-export const UNREADABLE = 'The file could not be read. Check that it is on this device, then choose it again.';
 
 export const textOf = (f: File) =>
   typeof f.text === 'function'

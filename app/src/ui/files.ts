@@ -1,5 +1,8 @@
 /* Files and the clipboard: what an export hands to the player. */
 
+/** What to say when a chosen file cannot be read (moved, or still in a cloud drive). */
+export const UNREADABLE = 'The file could not be read. Check that it is on this device, then choose it again.';
+
 /** Saves `data` as a file named `name` (the browser's download). */
 export function saveFile(name: string, data: BlobPart, type: string): void {
   const url = URL.createObjectURL(new Blob([data], { type }));

@@ -12,7 +12,8 @@ import type { CampaignView } from '../campaign/api.ts';
 import { LANG_NAMES } from '../chronicle/download.ts';
 import { newId } from '../db/ids.ts';
 import type { ChapterSummary } from '../timeline/api.ts';
-import { textOf, UNREADABLE } from '../timeline/ChapterParts.tsx';
+import { textOf } from '../timeline/ChapterParts.tsx';
+import { UNREADABLE } from '../ui/files.ts';
 import type { Segment } from '../timeline/build.ts';
 import {
   chapterPlace,

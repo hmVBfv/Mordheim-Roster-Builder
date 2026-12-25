@@ -414,7 +414,7 @@ aside article > .acts {
   }
 }
 
-@media (hover: hover) {
+@media screen and (hover: hover) {
   :where(:root[data-theme='codex']) .btn:not(.primary, .gold, .danger, :disabled):hover {
     background: var(--text);
     border-color: var(--text);

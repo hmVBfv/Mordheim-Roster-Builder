@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError } from '../account/api.ts';
+import { ApiError, errorText } from '../account/api.ts';
 import { resetSession, signedIn } from '../account/session.ts';
 import { ME as KAI } from '../account/testServer.ts';
 import { AppRoutes } from '../app/App.tsx';
@@ -16,6 +16,7 @@ import { stopSync } from '../sync/runner.ts';
 import { data } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
+import { UNREADABLE } from './files.ts';
 import { attempt, FailureNotice, inBackground, resetFailure } from './attempt.tsx';
 
 const full = () => new DOMException('no room', 'QuotaExceededError');
@@ -50,6 +51,12 @@ describe('attempt', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(
       'The note was not saved. This device could not store it (QuotaExceededError). Free some space and try again.',
     );
+  });
+
+  it('does not speak of storage when a chosen file cannot be read', () => {
+    // moved since it was chosen, or still in a cloud drive
+    for (const name of ['NotReadableError', 'NotFoundError'])
+      expect(errorText(new DOMException('gone', name)), name).toBe(UNREADABLE);
   });
 
   it('is silent when it works', async () => {

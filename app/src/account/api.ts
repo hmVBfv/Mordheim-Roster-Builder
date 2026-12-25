@@ -8,6 +8,7 @@
 import Dexie from 'dexie';
 import { NotSavedHere, storeErrorText } from '../db/unsaved.ts';
 import { callPattern, note } from '../bugs/trail.ts';
+import { UNREADABLE } from '../ui/files.ts';
 import { isActive } from './activity.ts';
 
 /** The signed-in user, as GET /auth/me tells it. */
@@ -161,9 +162,10 @@ const failed =
     throw e;
   };
 
-/** What to tell the player when something failed: a request, or the device's own store. */
+/** What to tell the player when something failed: a request, a file, or the device's own store. */
 export function errorText(e: unknown): string {
   if (e instanceof NotSavedHere) return e.message;
+  if (e instanceof DOMException && /^Not(Readable|Found)Error$/.test(e.name)) return UNREADABLE;
   if (e instanceof Dexie.DexieError || e instanceof DOMException) return storeErrorText(e);
   // a part of the app that is loaded when it is first needed
   if (e instanceof TypeError && /module|fetch/i.test(e.message))
