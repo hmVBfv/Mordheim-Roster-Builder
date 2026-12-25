@@ -191,6 +191,27 @@ expect "the replaced database is kept" sh -c "ls $data | grep -q '^roster.sqlite
 
 as roster-deploy --status
 
+echo "# the rules index from its repository: a local one stands in for GitHub"
+chmod 755 "$work_dir"
+book_origin=$work_dir/rulebook-origin
+install -d -o "$user" "$book_origin"
+as git init -q -b master "$book_origin"
+printf '{"ENTRIES":[{"id":"e2e"}]}\n' >"$book_origin/rulebook.json"
+chown "$user" "$book_origin/rulebook.json"
+as git -C "$book_origin" add rulebook.json
+as git -C "$book_origin" -c user.name=e2e -c user.email=e2e@example.org commit -q -m book
+echo "ROSTER_RULEBOOK_REPO=git@github.com:someone/rulebook.git" >>"$home/server/roster/site.env"
+"$ops/install.sh" --no-caddy >/dev/null
+expect "roster-rulebook is installed, with GitHub's host key" test -x /usr/local/bin/roster-rulebook -a -f /usr/local/lib/roster/github_known_hosts
+expect "roster-rulebook --setup makes a key" as roster-rulebook --setup
+expect "which only the service's user reads" test "$(stat -c '%U %a' "$root/secrets/rulebook_key")" = "$user 600"
+from_origin() { as env GIT_CONFIG_COUNT=1 "GIT_CONFIG_KEY_0=url.file://$book_origin.insteadOf" GIT_CONFIG_VALUE_0=git@github.com:someone/rulebook.git "$@"; }
+expect_exit 0 "roster-deploy also fetches the rulebook" from_origin roster-deploy "$good"
+expect "into the server's data folder" grep -q '"id":"e2e"' "$data/rulebook.json"
+expect "readable inside the container" docker exec roster-app node -e "JSON.parse(require('fs').readFileSync('/data/rulebook.json','utf8'))"
+expect_exit 0 "a repository that cannot be reached does not fail a deploy" as env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.file:///nowhere.insteadOf GIT_CONFIG_VALUE_0=git@github.com:someone/rulebook.git roster-deploy "$good"
+expect "and the file stays" test -f "$data/rulebook.json"
+
 echo "# SSD drill"
 mv "$data/.roster-volume" "$data/.roster-volume.away"
 expect_exit 1 "roster-deploy refuses without the marker" as roster-deploy "$good"

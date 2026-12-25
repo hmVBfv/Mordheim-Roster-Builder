@@ -53,3 +53,4 @@ Status: angenommen · Datum: JJJJ-MM-TT
 | [0032](0032-post-battle-as-record.md) | Das Nachspiel hält fest, was es gebracht hat: Würfe und Funde mit Herkunft in `campaign.postbattle[round]`, eintragen oder würfeln (angenommen) |
 | [0033](0033-no-test-instance.md) | Keine Testinstanz mehr; der nächtliche Wiederherstellungstest läuft in einem Wegwerf-Container ohne Netz (vorgeschlagen, ersetzt Teile von 0007, 0009, 0028) |
 | [0034](0034-skipped-steps-are-derived.md) | Ein Schritt des Nachspiels ohne Eintrag gilt als übersprungen; abgeleitet aus dem Protokoll der Runde, kein neuer Schlüssel (angenommen, ergänzt 0032) |
+| [0035](0035-rulebook-from-a-private-repository.md) | Der Pi holt die Texte des Regelverzeichnisses selbst aus einem privaten Repository, mit einem Lese-Schlüssel nur dafür (vorgeschlagen) |

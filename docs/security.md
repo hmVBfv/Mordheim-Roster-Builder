@@ -548,7 +548,8 @@ kommt mit Notizen und Hintergrund dazu.
   ist per Lint-Regel verboten. Markdown in Notizen wird nicht als HTML
   gerendert.
 - **Geheimnisse** (Schlüssel für TOTP-Verschlüsselung, restic-Passwort,
-  healthchecks-URLs) liegen in `/mnt/ssd/roster/app.env` bzw.
+  healthchecks-URLs, der Lese-Schlüssel für das private Regelbuch-Repository,
+  ADR 0035) liegen in `/mnt/ssd/roster/app.env` bzw.
   `/mnt/ssd/roster/secrets/` mit Rechten `600`. Nie im Repo, nie in einem
   Agenten-Container, nie in Logs. Das **Bug-Token** liegt nur als Hash in der
   Datenbank (Tabelle `bug_tokens`); den Klartext sieht der, der es mit

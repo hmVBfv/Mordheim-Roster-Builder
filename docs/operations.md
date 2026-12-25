@@ -321,14 +321,35 @@ eine als JSON (die angehängte Warband nur als Größe).
 Die Texte des Verzeichnisses sind von Games Workshop und ihren Autoren und stehen **nicht** im
 öffentlichen Repo (`data/rulebook.json` ist in `.gitignore`). Der Server liest
 sie aus seinem Datenordner und gibt sie nur Angemeldeten; ohne die Datei ist
-das Verzeichnis leer, sonst ändert sich nichts. Die Datei einmal auf den Pi
-kopieren:
+das Verzeichnis leer, sonst ändert sich nichts.
+
+Die Datei liegt in einem **eigenen privaten Repository**, und der Pi holt sie von
+dort ([ADR 0035](decisions/0035-rulebook-from-a-private-repository.md)). Einmal
+einrichten:
+
+1. In `~/server/roster/site.env`:
+   `ROSTER_RULEBOOK_REPO=git@github.com:<owner>/<name>.git`
+2. `cd ~/src/Mordheim-Roster-Builder && git pull --ff-only && sudo ops/install.sh`
+3. `roster-rulebook --setup` (ohne `sudo`) legt den Schlüssel an und zeigt seine
+   öffentliche Hälfte. Diese im privaten Repository unter *Settings → Deploy keys*
+   eintragen, **ohne** Schreibzugriff.
+4. `roster-rulebook` holt die Datei.
+
+Danach holt jeder `roster-deploy <tag>` die aktuelle Fassung mit. Nur die Texte
+neu holen, ohne Deploy: `roster-rulebook`. Geht dabei etwas schief (GitHub nicht
+erreichbar, Schlüssel fehlt, Datei unbrauchbar), bleibt die Datei auf dem Pi, wie
+sie ist, der Deploy gilt trotzdem, und `roster-rulebook` sagt, woran es lag. Der
+Schlüssel (`/mnt/ssd/roster/secrets/rulebook_key`) kann nur dieses eine
+Repository lesen; geht er verloren, legt `--setup` einen neuen an (den alten auf
+GitHub löschen).
+
+Ohne `ROSTER_RULEBOOK_REPO` geht es weiter von Hand:
 
 ```sh
 install -m 640 rulebook.json /mnt/ssd/roster/data/rulebook.json
 ```
 
-Ein Neustart ist nicht nötig; dasselbe gilt für eine neue Fassung der Datei.
+Ein Neustart ist in keinem Fall nötig.
 Die App merkt sich
 die zuletzt gelesene Fassung auf dem Gerät (für den Tisch ohne Netz, in der
 Cache Storage des Browsers, nicht in `localStorage`).
@@ -486,14 +507,14 @@ echte Hostnamen.
 | [`compose.yaml`](../ops/compose.yaml) | `~/server/roster/compose.yaml` | Caddy, App, Wiederherstellungstest |
 | [`Caddyfile`](../ops/Caddyfile) | `~/server/roster/Caddyfile` | TLS, Header, Weiterleitung an die App |
 | [`env/*.example`](../ops/env/) | `app.env`, `secrets/healthchecks.env` | nur angelegt, nie überschrieben |
-| [`bin/roster-deploy`](../ops/bin/roster-deploy), [`bin/roster-restore`](../ops/bin/roster-restore), [`bin/roster-caddy`](../ops/bin/roster-caddy) | `/usr/local/bin/` | Deploy mit Rollback; Wiederherstellung; Caddy prüfen und neu starten |
-| [`lib/`](../ops/lib/) | `/usr/local/lib/roster/` | Backup, Wiederherstellungstest, Totmannschalter, Herkunftsprüfung (`roster-verify`) |
+| [`bin/roster-deploy`](../ops/bin/roster-deploy), [`bin/roster-restore`](../ops/bin/roster-restore), [`bin/roster-caddy`](../ops/bin/roster-caddy), [`bin/roster-rulebook`](../ops/bin/roster-rulebook) | `/usr/local/bin/` | Deploy mit Rollback; Wiederherstellung; Caddy prüfen und neu starten; Regelverzeichnis aus seinem privaten Repository holen |
+| [`lib/`](../ops/lib/) | `/usr/local/lib/roster/` | Backup, Wiederherstellungstest, Totmannschalter, Herkunftsprüfung (`roster-verify`), GitHubs Host-Schlüssel (`github_known_hosts`) |
 | [`systemd/`](../ops/systemd/) | `/etc/systemd/system/` | Timer und Dienste; Docker wartet auf die SSD |
 | [`fail2ban/`](../ops/fail2ban/) | `/etc/fail2ban/` | Filter und Jail `roster-auth` |
 | [`ddns/porkbun-ddns`](../ops/ddns/porkbun-ddns) | `/usr/local/sbin/` | DynDNS der Domain; nur, wenn `/etc/porkbun-ddns.env` existiert (Abschnitt 11) |
 | [`image/roster-cli`](../ops/image/roster-cli) | im Image | `roster-cli` im Container |
 | [`install.sh`](../ops/install.sh) | – | spielt alles ein; `--render <dir>` erzeugt nur die Dateien |
-| [`test/`](../ops/test/) | – | Rauch- und Ende-zu-Ende-Test der CI (läuft nur auf einem frischen CI-Runner, nie auf dem Pi), DynDNS-Updater gegen einen API-Ersatz, `roster-verify` gegen Ersatz für docker und cosign, Caddy mit seiner Härtung |
+| [`test/`](../ops/test/) | – | Rauch- und Ende-zu-Ende-Test der CI (läuft nur auf einem frischen CI-Runner, nie auf dem Pi), DynDNS-Updater gegen einen API-Ersatz, `roster-verify` gegen Ersatz für docker und cosign, Caddy mit seiner Härtung, `roster-rulebook` gegen ein lokales Git-Repository |
 
 Platzhalter in den Vorlagen (`{{ROSTER_HOST}}`,
 `{{ROSTER_DATA}}`, `{{ROSTER_MOUNT}}`, `{{ROSTER_UID}}` …) füllt `install.sh`

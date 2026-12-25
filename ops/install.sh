@@ -11,7 +11,7 @@
 #   /mnt/ssd/roster/{data,uploads,backups,secrets,caddy}/, the marker file
 #     (only on the mounted SSD), app.env and secrets/healthchecks.env (only if
 #     missing – never overwritten)
-#   /etc/roster/roster.conf, /usr/local/bin/roster-{deploy,restore},
+#   /etc/roster/roster.conf, /usr/local/bin/roster-{deploy,restore,rulebook},
 #     /usr/local/lib/roster/, systemd units and timers, the Docker drop-in
 #     that waits for the SSD, the Fail2Ban filter and jail
 #   /usr/local/bin/cosign (pinned release, checksum checked), with which
@@ -61,7 +61,7 @@ while IFS= read -r line || [ -n "$line" ]; do
   [ "$key" != "$line" ] || die "site.env: not KEY=value: $line"
   value=${value#\"} value=${value%\"}
   case "$key" in
-    ROSTER_HOST | ROSTER_USER | ROSTER_MOUNT | ROSTER_DATA | ROSTER_IMAGE) printf -v "$key" '%s' "$value" ;;
+    ROSTER_HOST | ROSTER_USER | ROSTER_MOUNT | ROSTER_DATA | ROSTER_IMAGE | ROSTER_RULEBOOK_REPO) printf -v "$key" '%s' "$value" ;;
     ROSTER_LAN_IP) ;; # no longer used (ADR 0033); an older site.env still has it
     *) die "site.env: unknown key $key" ;;
   esac
@@ -83,6 +83,9 @@ for p in "$ROSTER_MOUNT" "$ROSTER_DATA"; do
 done
 case "$ROSTER_DATA/" in "${ROSTER_MOUNT%/}/"?*) ;; *) die "ROSTER_DATA ($ROSTER_DATA) is not on ROSTER_MOUNT ($ROSTER_MOUNT)" ;; esac
 [[ "$ROSTER_IMAGE" =~ ^[a-z0-9./:_-]+$ ]] || die "ROSTER_IMAGE is not an image name: $ROSTER_IMAGE"
+ROSTER_RULEBOOK_REPO=${ROSTER_RULEBOOK_REPO:-}
+[[ -z "$ROSTER_RULEBOOK_REPO" || "$ROSTER_RULEBOOK_REPO" =~ ^git@github\.com:[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] ||
+  die "ROSTER_RULEBOOK_REPO is not git@github.com:<owner>/<name>.git: $ROSTER_RULEBOOK_REPO"
 
 render() {
   sed -e "s|{{ROSTER_HOST}}|$ROSTER_HOST|g" \
@@ -99,6 +102,7 @@ ROSTER_DATA=$ROSTER_DATA
 ROSTER_MOUNT=$ROSTER_MOUNT
 ROSTER_IMAGE=$ROSTER_IMAGE
 ROSTER_HOST=$ROSTER_HOST
+ROSTER_RULEBOOK_REPO=$ROSTER_RULEBOOK_REPO
 EOF
 }
 
@@ -162,6 +166,11 @@ done
 for cmd in docker restic curl openssl flock systemctl sed sha256sum; do
   command -v "$cmd" >/dev/null || die "$cmd is not installed (restic: sudo apt install restic)"
 done
+if [ -n "$ROSTER_RULEBOOK_REPO" ]; then
+  for cmd in git ssh ssh-keygen python3 timeout; do
+    command -v "$cmd" >/dev/null || die "$cmd is not installed (needed for ROSTER_RULEBOOK_REPO)"
+  done
+fi
 docker compose version >/dev/null 2>&1 || die "the docker compose plugin is missing"
 id -nG "$ROSTER_USER" | tr ' ' '\n' | grep -qx docker || die "$ROSTER_USER is not in the docker group"
 if docker info 2>&1 | grep -qi 'no memory limit support\|memory limit.*not supported'; then
@@ -260,8 +269,8 @@ fi
 install -d -m 755 /etc/roster /usr/local/lib/roster
 conf >/etc/roster/roster.conf
 chmod 644 /etc/roster/roster.conf
-install -m 755 "$ops/bin/roster-deploy" "$ops/bin/roster-restore" "$ops/bin/roster-caddy" /usr/local/bin/
-install -m 644 "$ops/lib/common.sh" /usr/local/lib/roster/
+install -m 755 "$ops/bin/roster-deploy" "$ops/bin/roster-restore" "$ops/bin/roster-caddy" "$ops/bin/roster-rulebook" /usr/local/bin/
+install -m 644 "$ops/lib/common.sh" "$ops/lib/github_known_hosts" /usr/local/lib/roster/
 install -m 755 "$ops/lib/roster-backup" "$ops/lib/roster-restore-test" "$ops/lib/roster-alive" "$ops/lib/roster-verify" /usr/local/lib/roster/
 
 # 5b. cosign, a pinned release whose checksum is written here: roster-deploy
@@ -352,4 +361,7 @@ if [ -z "$no_caddy" ]; then
   fi
 fi
 
+if [ -n "$ROSTER_RULEBOOK_REPO" ] && [ ! -f "$ROSTER_DATA/secrets/rulebook_key" ]; then
+  say "rules index from $ROSTER_RULEBOOK_REPO: run roster-rulebook --setup as $ROSTER_USER and add the key on GitHub"
+fi
 say "done. Next: roster-deploy <tag> as $ROSTER_USER (roster-deploy --status shows what runs)."
