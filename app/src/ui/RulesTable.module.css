@@ -21,6 +21,8 @@
   padding: 0.35rem 0.5rem;
   text-align: left;
   vertical-align: top;
+  /* a cell's items stand one a line (#276) */
+  white-space: pre-line;
 }
 .table thead th {
   background: var(--accent-soft, #8882);

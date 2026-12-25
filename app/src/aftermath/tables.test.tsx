@@ -11,6 +11,7 @@ import { RULES } from '../app/paths.ts';
 import {
   experienceTables,
   injuryTables,
+  listLines,
   locationGroups,
   sequenceTable,
   shardsTable,
@@ -48,7 +49,24 @@ describe('tables.ts', () => {
     ]);
     const arm = rows.find((r) => r[0] === '23')!;
     expect(arm[1]).toBe('Arm Wound');
-    expect(arm[2]).toMatch(/1: arm amputated.*·.*2–6: misses next game/);
+    expect(arm[2]).toMatch(/^1: arm amputated: .*\n2–6: misses next game: /);
+  });
+
+  it('what is one of several stands on a line of its own, in every table (#276)', () => {
+    const inj = injuryTables(data),
+      xp = experienceTables(data);
+    const tables = [inj.hero, inj.hench, xp.awards, xp.underdog, xp.hero, xp.hench, shardsTable(data)].concat(
+      locationGroups(data).map((g) => g.table),
+    );
+    // the dice column names the dice side by side ("1 · 1"), so it is left out
+    const run = tables.flatMap((t) => t.rows.flatMap((r) => r.slice(1).filter((c) => c.includes(' · '))));
+    expect(run).toEqual([]);
+    const smithy = locationGroups(data)
+      .flatMap((g) => g.table.rows)
+      .find((r) => r[1] === 'Dwarf smithy')!;
+    expect(smithy[2]!.split('\n').slice(0, 3)).toEqual(['D6:', '1 D3 double-handed axes', '2 D3 heavy armour']);
+    expect(listLines('One item · and nothing else to choose')).toBe('One item\nand nothing else to choose');
+    expect(listLines('No list: the text stays as it is.')).toBe('No list: the text stays as it is.');
   });
 
   it('the underdog table reads like the page', () => {
