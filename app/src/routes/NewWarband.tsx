@@ -11,8 +11,11 @@ import { Suspense, useId, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { errorText } from '../account/api.ts';
 import { useCampaignName, useCampaignVanilla } from '../campaign/name.ts';
+import { entered, type Entered } from '../campaign/entered.ts';
 import { db, type StoredWarband } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
+import { askForNew } from '../db/persist.ts';
+import { storeErrorText } from '../db/unsaved.ts';
 import { newOwnership } from '../sync/local.ts';
 import { requestSync } from '../sync/runner.ts';
 import { FORMAT } from '@mordheim/core';
@@ -38,6 +41,7 @@ function Form({ campaignId }: { campaignId: string | null }) {
   const [trade, setTrade] = useState(false);
   const [plain, setPlain] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const navigate = useNavigate();
   const ids = { sub: useId(), name: useId() };
   const listed = [...finder.shown, ...facts.filter((f) => f.key === key && !finder.shown.some((s) => s.key === f.key))];
@@ -49,6 +53,7 @@ function Form({ campaignId }: { campaignId: string | null }) {
   const create = async () => {
     if (!choice) return;
     setBusy(true);
+    setFailed(null);
     // a warband made for a Vanilla campaign plays Vanilla; elsewhere a warband of the rulebook may choose it (#167)
     const s = createWarband(data, choice.key, subtype?.key ?? null, name, planner && !campaignId, planner && !campaignId && trade, !!vanilla || (plain && fromRulebook));
     const now = new Date().toISOString();
@@ -56,13 +61,17 @@ function Form({ campaignId }: { campaignId: string | null }) {
       id: newId(), name: s.name || choice.name, wb: choice.key, wbName: choice.name,
       state: s, format: FORMAT, createdAt: now, updatedAt: now, ...newOwnership('save'),
     };
-    await db.warbands.add(rec);
+    try { await db.warbands.add(rec); } catch (e) { setFailed(storeErrorText(e)); setBusy(false); return; }
+    void askForNew();
     requestSync();
     let open = rec.id;
+    let joined: Entered | null = null;
     if (campaignId) {
       try {
         const { enterWarband } = await import('../campaign/enter.ts');
-        open = (await enterWarband(data, campaignId, rec)).id;
+        const r = await enterWarband(data, campaignId, rec);
+        open = r.id;
+        joined = entered(r.campaign);
       } catch (e) {
         // the warband is made; entering it can wait for the connection
         setMade({ id: rec.id, error: errorText(e) });
@@ -71,7 +80,7 @@ function Form({ campaignId }: { campaignId: string | null }) {
       }
     }
     // Back from the new roster leads to where the player came from, not to this form
-    void navigate(`/warbands/${open}`, { replace: true });
+    void navigate(`/warbands/${open}`, { replace: true, state: joined });
   };
 
   const fact = facts.find((f) => f.key === key);
@@ -99,7 +108,7 @@ function Form({ campaignId }: { campaignId: string | null }) {
       {!campaignId && planner && (
         <label className={`${ui.check} ${styles.option}`}>
           <input type="checkbox" checked={trade} onChange={(e) => setTrade(e.target.checked)} />
-          <span><strong>Open the Trading Post</strong><small>To get rare items (a search needs no roll, a price you leave empty is the average); it can be switched later under the warband’s menu.</small></span>
+          <span><strong>Open the Trading Post</strong><small>To get rare items (a search needs no roll, a price you leave empty is the average); it can be switched later on the roster, under Warband.</small></span>
         </label>
       )}
       {fromRulebook && !vanilla && (
@@ -133,6 +142,7 @@ function Form({ campaignId }: { campaignId: string | null }) {
       {vanilla && <p className={ui.muted}>This campaign plays Vanilla Mordheim: only the warbands of the rulebook.</p>}
       <WarbandFinder facts={facts} finder={finder} schoolInfo={schoolInfo} />
       <WarbandTable shown={listed} sort={finder.sort} chosen={key} onChoose={(k) => { setKey(k); setSub(null); }} detail={options} schoolInfo={schoolInfo} filtered={finder.active} />
+      {failed && <p className={`${ui.message} ${ui.error}`} role="alert">{failed}</p>}
       <div className={`${ui.actions} ${ui.stickyActions}`}>
         <Link to={campaignId ? `/campaign/${campaignId}` : '/warbands'} className={ui.buttonQuiet}>Cancel</Link>
         <button type="submit" className={ui.button} disabled={!choice || busy}>Start the warband</button>

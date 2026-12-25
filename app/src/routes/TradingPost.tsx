@@ -3,7 +3,7 @@
    common items, searching for rare ones, selling at half price, giving
    between warriors and the stash – and every gold piece is booked in the
    ledger (V4–V7, docs/behaviour-changes.md). Before the first battle the
-   warband buys from its lists (⋯ → Equipment on a warrior's card). */
+   warband buys from its lists ("Equipment & rare items" on a warrior's card). */
 import * as core from '@mordheim/core';
 import { Suspense, useId, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
@@ -362,9 +362,10 @@ function Body({ rec }: { rec: StoredWarband }) {
       </div>
       {locked ? <Locked ed={ed} ctx={ctx} /> : (
         <div className={ui.card}>
-          {ctx.s.planner === true && <p>A planner trades once its Trading Post is opened: under the warband’s menu, <strong>Trading Post</strong>. Then rare items can be had too.</p>}
+          {ctx.s.planner === true && <p>A planner trades once its Trading Post is opened: on the roster, under Warband, <strong>Trading Post</strong>. Then rare items can be had too.</p>}
           <p>Until its first battle the warband buys from its lists, rare items of the list included, at the list price; taking an item back returns its price.</p>
-          <p className={ui.muted}>On a warrior's card: ⋯ → Equipment. From the first battle on, common items are bought here, rare items only when a Hero finds them, and selling brings half the price (rulebook p. 46 and 104; Rob, 29.09.2026).</p>
+          {/* buying from the lists before the first battle, the Trading Post after it: rulebook p. 46 and 104 (Rob, 29.09.2026) */}
+          <p className={ui.muted}>On a warrior’s card: “Equipment &amp; rare items” (on a phone under Gear). From the first battle on, common items are bought here, rare items only when a Hero finds them, and selling brings half the price (rulebook p. 46 and 104).</p>
           <p><Link to={`/warbands/${rec.id}`} className={ui.buttonQuiet}>Back to the roster</Link></p>
         </div>
       )}

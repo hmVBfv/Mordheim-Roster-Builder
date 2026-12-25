@@ -61,6 +61,16 @@
   color: var(--danger);
 }
 
+/* a change the device could not store: the way to the export */
+.notSaved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  color: var(--danger);
+  font-weight: 600;
+}
+
 /* "Saved", and where there is room "Saved on this device" */
 @media (max-width: 419px) {
   .syncMore {
@@ -126,6 +136,22 @@
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+
+.bannerBad {
+  border-color: var(--danger);
+}
+
+.bannerBad > span {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* a link between the buttons looks like one */
+a.bannerAction {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
 }
 
 /* what the update brings, under the notice: the first change in view, and the way to the rest (#155) */

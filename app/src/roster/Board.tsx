@@ -204,7 +204,7 @@ export function Board({ v, acts, after, panel, printing }: BoardProps) {
           </details>
         )}
         {stack && all.length > 3 && (
-          <button type="button" className={`${ui.buttonQuiet} ${styles.compactToggle}`} aria-pressed={compact} onClick={toggleCompact}>
+          <button type="button" className={`${ui.buttonQuiet} ${styles.compactToggle}`} onClick={toggleCompact}>
             {compact ? 'Show full profiles' : 'Compact list'}
           </button>
         )}

@@ -81,6 +81,10 @@ describe('closing a battle', () => {
     expect(screen.queryByRole('button', { name: 'Close the battle…' })).toBeNull();
     const link = screen.getByRole('link', { name: 'Your aftermath →' });
     expect(link.getAttribute('href')).toBe(`/warbands/${mine}/aftermath/${b.id}`);
+    // the player's next step (K6): the main button, right under the word that the battle is closed, not a link among the fighters
+    expect(screen.getByText(/This battle is closed/).nextElementSibling!.contains(link)).toBe(true);
+    expect(link.className).toContain('button');
+    expect(screen.getByRole('region', { name: 'Who fought' }).contains(link)).toBe(false);
     expect(screen.getAllByText('Aftermath not marked yet')).toHaveLength(2);
   });
 });
@@ -151,6 +155,18 @@ describe('the aftermath of one’s warband', () => {
     expect(srv.state.warbands.get(mine)!.versions.at(-1)).toMatchObject({ rev: 2, note: 'after battle 1' });
     // marked again, the newer mark corrects the earlier
     expect(screen.getByRole('button', { name: 'Mark after battle 1 again' })).toBeTruthy();
+  });
+
+  it('counts the steps it shows when all are done (K3)', async () => {
+    const { b, mine } = await world();
+    b.status = 'closed';
+    const user = userEvent.setup();
+    at(`/warbands/${mine}/aftermath/${b.id}`);
+    await user.click(await screen.findByRole('button', { name: 'Take it over' }));
+    await screen.findByRole('table', { name: 'Your casualties' });
+    const steps = within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('button').length;
+    for (let i = 0; i < steps; i++) await user.click(await screen.findByRole('button', { name: 'Done – next step' }));
+    expect(await screen.findByText(`All ${steps} steps done`)).toBeTruthy();
   });
 
   it('says what happened behind a change; it joins the warband’s story and the line stops being a mystery', async () => {

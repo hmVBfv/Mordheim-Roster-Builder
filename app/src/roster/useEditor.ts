@@ -7,6 +7,8 @@ import type { GameData, WarbandState } from '@mordheim/core';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { addError, note } from '../bugs/trail.ts';
 import { db, type StoredWarband } from '../db/db.ts';
+import { askOnce } from '../db/persist.ts';
+import { holdUnsaved, settleUnsaved, type SavedFields } from '../db/unsaved.ts';
 import { requestSync } from '../sync/runner.ts';
 import { editableState } from './view.ts';
 
@@ -55,7 +57,7 @@ export function nextStamp(prev: string, now: Date): string {
 }
 
 /** What the store keeps of an edited state. */
-export function savedFields(data: GameData, s: WarbandState, stamp: string): Pick<StoredWarband, 'state' | 'name' | 'updatedAt'> {
+export function savedFields(data: GameData, s: WarbandState, stamp: string): SavedFields {
   return { state: s, name: s.name || data.WARBANDS[s.wb as string]?.name || 'Warband', updatedAt: stamp };
 }
 
@@ -81,12 +83,19 @@ export function useEditor(data: GameData, rec: StoredWarband, now: () => Date = 
     note('edit', 'a change to the warband');
     setLocal(latest.current);
     const fields = savedFields(data, next, stamp);
-    writes.current = writes.current.then(() => db.warbands.update(rec.id, fields)).then(() => requestSync()).catch((e: unknown) => {
+    writes.current = writes.current.then(() => db.warbands.update(rec.id, fields)).then(() => {
+      settleUnsaved(rec.id, stamp);
+      requestSync();
+      void askOnce();
+    }).catch((e: unknown) => {
       console.error('saving the warband failed', e);
-      // the one failure that must not pass unseen: a report of lost work names it
+      // the one failure that must not pass unseen: the header says so, the export has the change, and a report of lost work names it
+      holdUnsaved(rec, fields);
+      // its notice may read "Name saved."
+      setNotice((n) => n && { ...n, text: 'Changed, but not saved on this device.' });
       addError(`Saving the warband failed (${e instanceof Error ? e.name : typeof e})`);
     });
-  }, [data, rec.id, rec.updatedAt, now]);
+  }, [data, rec, now]);
 
   const edit = useCallback((action: (ctx: core.Ctx) => WarbandState, text?: string, opts?: EditOptions) => {
     const before = latest.current && latest.current.stamp >= rec.updatedAt ? latest.current.s : stored;

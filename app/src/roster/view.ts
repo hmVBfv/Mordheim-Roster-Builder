@@ -259,6 +259,10 @@ const show = (v: unknown) => (v == null || v === '' ? '–' : String(v));
 
 const maxLine = (label: string, prof: core.Profile): MaxLine => ({ label, cells: STATS.map((k) => show(prof[k])) });
 
+/** A race as a player reads it, in English (RACELABEL is German and stays for the old app). A Chosen of Chaos comes without a key: core gives it
+    the Warrior of Chaos maxima. */
+const raceName = (ctx: core.Ctx, key = 'woc'): string => ctx.data.RACE_EN[key] ?? key;
+
 /** The racial maximum row; with the house rule "no racial maximums" it says there is none (wish #106). */
 const maxRow = (ctx: core.Ctx, label: string | null, prof: core.Profile | null | undefined): MaxLine | null =>
   core.noRacialMax(ctx) ? { label: 'no limit', cells: STATS.map(() => '–') } : label && prof ? maxLine(label, prof) : null;
@@ -331,7 +335,7 @@ function warrior(ctx: core.Ctx, m: Model): WarriorView {
     battles: Number(m.battles) || 0,
     // marked against the profile he started with: a Prospect who took a Hero's place is compared with the Prospect, not with the Hero
     stats: statCells(p, core.unitDef(ctx, m.statsOf ?? m.uid_def)?.profile, p ? core.aDisp(ctx, m, p) : undefined),
-    max: ((mi) => maxRow(ctx, mi?.label ?? null, mi?.prof))(core.maxInfo(ctx, m)),
+    max: ((mi) => maxRow(ctx, mi ? raceName(ctx, mi.key) : null, mi?.prof))(core.maxInfo(ctx, m)),
     save: core.svShownLabel(ctx, m),
     ...facts,
     retire: (m.inj ?? []).filter((j) => j.code === '31').length >= 2,
@@ -356,7 +360,7 @@ function hire(ctx: core.Ctx, rec: HireRecord, kind: HireView['kind']): HireView 
     xp: hs && adv ? track(core.HS_ADV, 0, core.hsExp(rec), core.HS_XP_MAX, Math.max(0, adv.earned - adv.applied)) : null,
     advanceDue: !!adv?.due,
     stats: statCells(core.hsEffProfile(rec, e), e.profile),
-    max: ((mx) => maxRow(ctx, e.race ? ctx.data.RACELABEL[e.race] || e.race : null, mx))(core.hsRaceMax(ctx, e)),
+    max: ((mx) => maxRow(ctx, e.race ? raceName(ctx, e.race) : null, mx))(core.hsRaceMax(ctx, e)),
     ...facts,
   };
 }

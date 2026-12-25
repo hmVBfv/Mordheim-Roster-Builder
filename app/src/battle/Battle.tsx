@@ -196,6 +196,8 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
   const closed = view.battle.status === 'closed';
   // a battle of the history (4a5): played before the app – who fought and how it ended is all there is
   const past = !!view.battle.takenOver;
+  // the warbands of one's own that fought: after the close, their aftermath is what comes next
+  const ownFighters = view.participants.filter((p) => p.playerId === user.id);
   // the battle shown takes what was entered at once, so nothing flickers once it is sent
   const writeEntry = async (entryId: string, body: EntryBody, text: string) => {
     const at = new Date().toISOString();
@@ -245,6 +247,15 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
       {!online && <p className={styles.banner} role="status">⚡ No connection. Everything you enter stays on this phone and is sent when the campaign server is reachable again. Nothing is lost.</p>}
       {online && error && <p className={styles.banner} role="status">{error} Shown as last seen.</p>}
       {closed && !past && <p className={ui.message}>This battle is closed: its protocol is fixed. Each player does the aftermath of their warband and marks it.</p>}
+      {closed && !past && ownFighters.length > 0 && (
+        <div className={ui.row}>
+          {ownFighters.map((p) => (
+            <Link key={p.warbandId} to={`/warbands/${p.warbandId}/aftermath/${bid}`} className={view.marks?.[p.warbandId] ? ui.buttonQuiet : ui.button}>
+              {ownFighters.length > 1 ? `Your aftermath: ${p.name} →` : 'Your aftermath →'}
+            </Link>
+          ))}
+        </div>
+      )}
       {past && <p className={ui.message}>Played before the app{view.battle.playedAt ? `, on ${dayName(view.battle.playedAt)}` : ''}: the campaign knows who fought and how it ended. Notes and pictures about it are welcome – under Notes.</p>}
 
       <div className={styles.columns}>
@@ -299,7 +310,6 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
                       <VersionLine p={p} round={view.battle.round} mine={p.playerId === user.id && canPropose} lead={lead} open={!closed} busy={conf.busy === p.warbandId}
                         error={conf.error?.id === p.warbandId ? conf.error.text : null} online={online} onConfirm={() => void conf.confirm(p)} />
                     )}
-                    {closed && !past && p.playerId === user.id && <Link to={`/warbands/${p.warbandId}/aftermath/${bid}`} className={styles.aftermath}>Your aftermath →</Link>}
                   </span>
                   {lead && !closed
                     ? (
@@ -371,7 +381,7 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
         </div>
       )}
 
-      <CasualtySheet dialogRef={cas.ref} close={cas.close} formKey={formKey} participants={view.participants} picks={picks} picksError={picksError} turn={shownTurn}
+      <CasualtySheet dialogRef={cas.ref} close={cas.close} formKey={formKey} me={user.id} participants={view.participants} picks={picks} picksError={picksError} turn={shownTurn}
         entry={editing?.kind === 'casualty' ? (editing as Entry & { kind: 'casualty' }) : null}
         onSave={(payload, t) => void writeEntry(editing?.id ?? newId(), { turn: t, kind: 'casualty', payload }, editing ? 'Corrected.' : 'In the protocol.')} />
       <EventSheet dialogRef={ev.ref} close={ev.close} formKey={formKey} turn={shownTurn}

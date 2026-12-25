@@ -6,6 +6,7 @@ import type { RoundSummary } from '@mordheim/core';
 import { useState } from 'react';
 import { errorText, type Me } from '../account/api.ts';
 import { db } from '../db/db.ts';
+import { requireSaved } from '../db/unsaved.ts';
 import { useGameData } from '../game/useGameData.ts';
 import { saveVersion } from '../sync/versions.ts';
 import { BalanceTables } from '../aftermath/BalanceStep.tsx';
@@ -39,6 +40,7 @@ export function useConfirm(cid: string, bid: string, user: Me, round: number, se
     setError(null);
     try {
       let rev = p.headRev ?? p.revBefore ?? 1;
+      if (p.playerId === user.id) await requireSaved();
       const rec = p.playerId === user.id ? await db.warbands.get(p.warbandId) : undefined;
       if (rec && data) {
         const saved = await saveVersion(data, rec, `before battle ${round}`);

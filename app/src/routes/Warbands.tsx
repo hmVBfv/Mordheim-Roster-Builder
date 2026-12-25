@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useSession } from '../account/session.ts';
 import type { StoredWarband } from '../db/db.ts';
+import { storeErrorText } from '../db/unsaved.ts';
 import { keepInAccount, restoreWarband, useWarbands } from '../sync/local.ts';
 import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
@@ -78,7 +79,7 @@ export function Warbands() {
       {/* the warbands that play in a campaign come right after the favourites, the others and the planners after them (#157) */}
       {inCampaigns.length > 0 && (
         <Group id="campaigns-h" title="In campaigns">
-          <p className={ui.muted}>The copies of your warbands that take part in a campaign. They play there; the free warband they came from is above.</p>
+          <p className={ui.muted}>The copies of your warbands that take part in a campaign. They play there; the free warband they came from is below.</p>
           <WarbandList warbands={inCampaigns} marks={signedIn} grid favourites={favourites} />
         </Group>
       )}
@@ -96,7 +97,7 @@ export function Warbands() {
       )}
       {removed && (
         <UndoToast key={removed.id} text={`${removed.name} removed.`}
-          onUndo={() => { void restoreWarband(removed).then(() => navigate('/warbands', { replace: true, state: null })); }}
+          onUndo={() => { restoreWarband(removed).then(() => navigate('/warbands', { replace: true, state: null }), (e: unknown) => notify(storeErrorText(e))); }}
           onDone={() => { void navigate('/warbands', { replace: true, state: null }); }} />
       )}
       {notice}

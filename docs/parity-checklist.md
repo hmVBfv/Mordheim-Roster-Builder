@@ -102,7 +102,7 @@ Paritätstest, **App** = neue App heute, **Mockup** = Seite unter
 
 | Funktion | alt | core | App | Mockup | Phase | Anmerkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| Speichern und Laden auf dem Gerät, Liste, Löschen | ✓ | ✓ | ✓ | index | 1e | App: Import, Liste, „Remove from this device“ |
+| Speichern und Laden auf dem Gerät, Liste, Löschen | ✓ | ✓ | ✓ | index | 1e | App: Import, Liste, „Remove from this device…“ (fragt mit dem Namen nach) |
 | Import: Datei, eingefügte Datei, Text-Export | ✓ | ✓ | ✓ | – | 1e | Kampagnendatei noch nicht |
 | Export: Text mit eingebettetem Stand, Datei | ✓ | ✓ | ✓ | – | 3e | Roster → Export…: Text anzeigen, kopieren, als .txt (Name mit Stufe und Tag); Tool-Datei als .json (`writeSave`, mit Format und Gold in der Hand); beide lassen sich wieder importieren |
 | Tabletop-Simulator-Karten (Krieger, Männer, Hired Swords, DP) | ✓ | ✓ | ✓ | roster (TTS) | 3e | je Held, Gruppe, Mann einer Gruppe (eigener Name) und Angeheuertem Name und Beschreibung zum Kopieren; vom Reiter „Story & more“ des Kriegers („Tabletop Simulator card“) direkt dorthin |

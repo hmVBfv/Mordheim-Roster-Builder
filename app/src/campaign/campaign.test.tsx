@@ -13,6 +13,7 @@ import { AppRoutes } from '../app/App.tsx';
 import { OwnRatingLine } from './RatingLines.tsx';
 import { db, type StoredWarband } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
+import { holdUnsaved } from '../db/unsaved.ts';
 import { readSave, syncOnce } from '../sync/engine.ts';
 import { createFakeSync } from '../sync/fakeSync.ts';
 import { stopSync } from '../sync/runner.ts';
@@ -120,7 +121,8 @@ describe('the Campaign tab', () => {
     expect(second).toBeTruthy();
     expect(first).not.toBe(second);
     expect(first).toMatch(/Created 3 Oct, .*Updated 20 Oct, /);
-    expect(second).toMatch(/Created 2 Nov, .*Updated never/);
+    expect(second).toMatch(/Created 2 Nov, /);
+    expect(second).not.toMatch(/Updated/);
     expect(second).toMatch(/A copy/);
     expect(first).not.toMatch(/A copy/);
   });
@@ -294,7 +296,12 @@ describe('the overview', () => {
     await user.click(await screen.findByRole('button', { name: 'Enter a warband' }));
     const sheet = screen.getByRole('dialog', { name: 'Enter a warband' });
     await user.click(within(sheet).getByRole('radio', { name: /The Silver Caravan/ }));
-    await user.click(within(sheet).getByRole('button', { name: 'Enter a copy' }));
+    // Cancel and the main button keep one line; starting a new warband stands below them (K10)
+    const main = within(sheet).getByRole('button', { name: 'Enter a copy' });
+    expect([...main.parentElement!.children].map((x) => x.textContent)).toEqual(['Cancel', 'Enter a copy']);
+    const other = within(sheet).getByRole('button', { name: 'New warband for this campaign' });
+    expect(main.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.click(main);
     expect(await screen.findByRole('heading', { level: 1, name: 'The Silver Caravan' })).toBeTruthy();
     const all = await db.warbands.toArray();
     const copy = all.find((w) => w.id !== mine.id)!;
@@ -304,6 +311,9 @@ describe('the overview', () => {
     // on its roster: where it is entered, and no removing while it is
     expect(await screen.findByRole('link', { name: 'In The Hel Fenn Campaign' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Remove the warband' })).toBeNull();
+    // that this is the campaign's copy is said at once, and its head names the campaign (K10)
+    expect((await screen.findByText(/^Entered in The Hel Fenn Campaign\./)).textContent).toBe('Entered in The Hel Fenn Campaign. This is the campaign’s copy.');
+    expect(within(screen.getByRole('heading', { level: 1 }).closest('header')!).getByRole('link', { name: 'The Hel Fenn Campaign' }).getAttribute('href')).toBe(`/campaign/${c.id}`);
     // the copy is in step with the server: the next sync sends nothing
     expect(await syncOnce({ userId: KAI.id, data: async () => data })).toMatchObject({ pushed: 0, waiting: 0 });
   });
@@ -325,6 +335,19 @@ describe('the overview', () => {
     expect(within(within(sheet).getByRole('group', { name: 'Planners, to join late' })).getByRole('radio', { name: /The Late Company/ })).toBeTruthy();
     const { enterWarband } = await import('./enter.ts');
     await expect(enterWarband(data, c.id, planner)).rejects.toThrow(/planner/i);
+  });
+
+  it('a change this device could not store enters with the warband', async () => {
+    const srv = server();
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: [{ player: 'Anna', data: saveOf('The Grey Penitents'), role: 'leader' }] });
+    const w = record();
+    await db.warbands.add(w);
+    await syncOnce({ userId: KAI.id, data: async () => data });
+    holdUnsaved(w, { state: { ...w.state, name: 'Held' }, name: 'Held', updatedAt: '2099-01-01T00:00:00.000Z' });
+    const { enterWarband } = await import('./enter.ts');
+    const { id } = await enterWarband(data, c.id, (await db.warbands.get(w.id))!);
+    expect((await db.warbands.get(id))!.state.name).toBe('Held');
+    expect((await db.warbands.get(w.id))!.name).toBe('Held');
   });
 
   /* Wish #77: a planner joins a running campaign late. It is measured against the others (the median of those that have
@@ -401,6 +424,7 @@ describe('the overview', () => {
     await user.click(screen.getByRole('button', { name: 'Start the warband' }));
     expect(await screen.findByRole('link', { name: 'In The Hel Fenn Campaign' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Sons of Trantio' })).toBeTruthy();
+    expect(await screen.findByText(/^Entered in The Hel Fenn Campaign\./)).toBeTruthy();
     const all = await db.warbands.toArray();
     const free = all.find((w) => !w.campaignId)!;
     const copy = all.find((w) => w.campaignId)!;

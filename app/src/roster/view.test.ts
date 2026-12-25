@@ -73,7 +73,8 @@ describe('the racial maximum under the profile (#96)', () => {
         const mi = core.maxInfo(ctx, ctx.s.models.find((m) => m.uid === w.uid)!);
         if (!mi) { expect(w.max).toBeNull(); continue; }
         named++;
-        expect(w.max).toEqual({ label: mi.label, cells: STATS.map((k) => String(mi.prof[k])) });
+        // the race in English (B14); a Chosen of Chaos comes without a key and uses the Warrior of Chaos maxima
+        expect(w.max).toEqual({ label: data.RACE_EN[mi.key ?? 'woc'], cells: STATS.map((k) => String(mi.prof[k])) });
       }
     }
     expect(named).toBeGreaterThan(10);
@@ -598,3 +599,17 @@ describe('who stays out of the next battle, in the view', () => {
   });
 });
 
+
+/* The English screens showed the race names of the old app, in German: "Racial maximum · Mensch" (B14). */
+describe('the race of the maximums is named in English (B14)', () => {
+  const men = () => core.addUnit(core.ctxOf(data, createWarband(data, 'merc', null, 'The Grey Company')), 'capt');
+
+  it('for a warrior, a Hired Sword and a Chosen of Chaos', () => {
+    expect(rosterView(data, men()).heroes[0]!.max?.label).toBe('Human');
+    const s = structuredClone(core.hireHS(core.ctxOf(data, men()), 'trollslayer'));
+    expect(rosterView(data, s).hires[0]!.max?.label).toBe('Dwarf');
+    const chosen = structuredClone(s);
+    chosen.models[0]!.skills = ['Chosen of Chaos'];
+    expect(rosterView(data, chosen).heroes[0]!.max?.label).toBe('Chaos Warrior');
+  });
+});

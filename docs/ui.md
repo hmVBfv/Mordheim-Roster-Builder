@@ -21,10 +21,16 @@ unverändert auf Pages.
      Symbol, Beschriftung) – nicht nur durch Farbe.
    - Leiter haben den Schalter **„Als Spieler ansehen“**.
 4. **Synchronisationsstand ist immer sichtbar:** ✓ gespeichert · ⏳ n
-   ausstehend · ⚠ Konflikt · Offline-Hinweis.
+   ausstehend · ⚠ Konflikt · Offline-Hinweis. Konnte das Gerät eine Änderung
+   nicht speichern, steht dort „Not saved“ statt „Saved“ (auch mit Konto), ein
+   Banner nennt den Weg zum Export, und die Änderung bleibt bis zum nächsten
+   gelungenen Speichern im Arbeitsspeicher: Der Export enthält sie
+   (`app/src/db/unsaved.ts`). Ob der Browser die Daten des Geräts dauerhaft
+   behält, steht unter Account (`app/src/db/persist.ts`).
 5. **Aufgaben statt Suchen.** Der Start zeigt „Offen für dich“.
 6. **Rückgängig statt Nachfragen,** wo Versionen das erlauben. Bestätigung nur
-   bei Unumkehrbarem (z. B. Schlacht abschließen). Der Hinweis mit „Undo“
+   bei Unumkehrbarem (z. B. Schlacht abschließen, oder ein Warband entfernen,
+   das nur auf diesem Gerät liegt: Die Nachfrage nennt seinen Namen). Der Hinweis mit „Undo“
    steht nicht im Weg (Rob, 28.09.2026): Er verschwindet nach 5 Sekunden, lässt
    sich sofort wegtippen (✕), und nur seine Knöpfe fangen Tipps ab – was unter
    dem Text liegt, bleibt bedienbar.
@@ -62,7 +68,9 @@ Report a bug       überall erreichbar (Käfer mit dem Wort „Bug“ im Kopf je
 - **Handy:** Navigationsleiste unten (Home, Warbands, Campaign, Library, Account; für
   den Admin dazu Admin); Formulare und Auswahl als Bereich, der von unten aufklappt (native
   `<dialog>`), statt Pop-up-Fenstern. Die Abschnitte einer Kampagne stehen dort
-  als Reiter über der Kampagne.
+  als Reiter über der Kampagne. Eine Reiterzeile (Kampagne, Library, Account, Admin) holt
+  den Reiter der gezeigten Seite ins Bild, möglichst in die Mitte, und blendet rechts aus, solange weitere folgen
+  (`app/src/ui/useTabLine.ts`).
 - **Library (Rob, 21.10.2026, [ADR 0023](decisions/0023-library-per-account.md)):**
   Wer angemeldet ist, hat in der Navigation einen Eintrag **Library** vor Admin
   und Account (am Handy fünf Einträge unten, mit Admin sechs). Dort liegt, was man ohne

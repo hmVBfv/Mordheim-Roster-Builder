@@ -18,6 +18,7 @@ import * as core from '@mordheim/core';
 import type { GameData, WarbandState } from '@mordheim/core';
 import { api, ApiError } from '../account/api.ts';
 import { db, type StoredWarband } from '../db/db.ts';
+import { isHeld, requireSaved } from '../db/unsaved.ts';
 import { newId } from '../db/ids.ts';
 import { UNDO_MS } from '../ui/UndoToast.tsx';
 import { countPending, isDirty } from './pending.ts';
@@ -80,6 +81,8 @@ function fromServer(data: GameData, state: WarbandState, stamp: string): Pick<St
 }
 
 async function applyRemote(deps: SyncDeps, data: GameData, w: ServerWarband, now: Date): Promise<boolean> {
+  // an edit failed to be stored during this round: the round ends before it moves its cursor, and comes again
+  if (isHeld(w.id)) await requireSaved();
   return db.transaction('rw', db.warbands, async () => {
     const local = await db.warbands.get(w.id);
     if (local && local.ownerId !== deps.userId) return false;
@@ -229,6 +232,7 @@ export async function syncOnce(deps: SyncDeps): Promise<SyncResult> {
   let answer = await api<SyncAnswer>(`/sync?cursor=${meta?.cursor ?? 0}`, { as: deps.userId });
   const restored = !!meta?.epoch && answer.epoch !== meta.epoch;
   if (restored && meta!.cursor > 0) answer = await api<SyncAnswer>('/sync?cursor=0', { as: deps.userId });
+  await requireSaved();
   const mine = await db.warbands.filter((w) => w.ownerId === deps.userId).toArray();
   const data = answer.warbands.length || mine.length ? await deps.data() : null;
   let pulled = 0;

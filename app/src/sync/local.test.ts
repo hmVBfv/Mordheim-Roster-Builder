@@ -55,6 +55,28 @@ describe('removing with Undo', () => {
   });
 });
 
+describe('a change the device could not store', () => {
+  it('comes back with Undo of a removal, for a warband the server has too', async () => {
+    const w = rec({ ownerId: KAI.id, serverRev: 2 });
+    await db.warbands.add(w);
+    // the roster hands on what the player saw: the stored record with the held change laid over it
+    const seen = { ...w, name: 'Held', state: { ...w.state, name: 'Held' }, updatedAt: '2026-10-04T11:00:00Z' };
+    await removeWarband(seen);
+    await restoreWarband(seen);
+    const back = (await db.warbands.get(w.id))!;
+    expect(back).toMatchObject({ name: 'Held', updatedAt: '2026-10-04T11:00:00Z', serverRev: 2 });
+    expect(back.state.name).toBe('Held');
+    expect(back.removedAt).toBeUndefined();
+  });
+
+  it('Undo does not bring an older state over a newer one', async () => {
+    const w = rec({ ownerId: KAI.id, serverRev: 2 });
+    await db.warbands.add({ ...w, name: 'Newer', updatedAt: '2026-10-04T12:00:00Z', removedAt: '2026-10-04T12:00:00Z' });
+    await restoreWarband(w);
+    expect((await db.warbands.get(w.id))!.name).toBe('Newer');
+  });
+});
+
 describe('into the account', () => {
   it('the device’s own warbands join the account; another account’s stay as they are', async () => {
     signedIn({ stage: 'full', user: KAI });
