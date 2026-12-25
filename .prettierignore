@@ -1,0 +1,35 @@
+# Prettier formats the code of the workspaces: TypeScript, scripts and
+# stylesheets in app/, core/ and server/ (`npm run format`).
+
+# the legacy app is frozen
+/js/
+/build.js
+/test/
+/dist/
+/vendor/
+/assets/
+
+# rules data is written by hand or by `npm run data`, never by a formatter
+/data/
+
+# real saves and other fixtures stay byte for byte as they came
+*.json
+
+# prose, workflows, the page's frame (a build plugin fills its marks) and
+# the static mockups keep their own layout
+*.html
+*.md
+*.yml
+*.yaml
+/docs/
+/ops/
+/changelog/
+/.claude/
+/.github/
+
+# built files and what the browser gets as it is
+/app/dist/
+/app/public/
+/app/test-results/
+/app/playwright-report/
+/server/dist/

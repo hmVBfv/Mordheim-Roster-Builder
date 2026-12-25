@@ -5,7 +5,7 @@ name: CI
 #
 #   legacy  the existing app: rebuilds dist/ and runs test/*.mjs (a few of
 #           them read the app's source with the dev dependencies, so npm ci)
-#   core    the TypeScript workspaces: typecheck and lint (core and app), core's
+#   core    the TypeScript workspaces: typecheck, lint and format, core's
 #           unit and parity tests (core must compute exactly what the legacy
 #           app computes) and the legacy tests mirrored onto core
 #   app     the PWA: unit tests, both builds, the size budget, and Playwright
@@ -79,6 +79,8 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Format (Prettier)
+        run: npm run format:check
       - name: Core tests (unit, purity, parity with the legacy app)
         run: npm run test:core
 
