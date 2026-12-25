@@ -46,7 +46,9 @@ mkdir -p "$work/restic" "$work/data" "$work/uploads"
 restic_cmd restore latest --host roster --target "$work/restic" >/dev/null || fail "restic restore failed"
 latest=$(find "$restored/data/snapshots" -maxdepth 1 -name '*.sqlite' 2>/dev/null | sort | tail -n 1)
 # an empty file would pass: the server takes it for a new database
-[ -n "$latest" ] && [ -s "$latest" ] || fail "no database snapshot in the latest backup"
+if [ -z "$latest" ] || [ ! -s "$latest" ]; then
+  fail "no database snapshot in the latest backup"
+fi
 log "restore test: starting $tag on $(basename "$latest")"
 
 install -m 644 /dev/null "$work/data/.roster-volume"
