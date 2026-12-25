@@ -123,7 +123,7 @@ function D6Body({ w, close, onApply, titleId }: { w: Exclude<InjuryFor, { kind: 
   const text = !ok ? '' : r > 2 ? `${who} fights on.` : w.kind === 'hench' ? `${who} is dead; ${w.men.length - 1 > 0 ? `${w.name}: ${w.men.length - 1} left` : `${w.name} are no more`}.` : `${who} is dead.`;
   return (
     <form className={ui.page} onSubmit={(e) => { e.preventDefault(); if (ok) close(() => onApply(w.kind === 'hench' ? { d6: r, member: man } : { d6: r }, text)); }}>
-      <div>
+      <div className={ui.stack}>
         <h2 id={titleId}>{preset ? 'Out of action for good' : 'Out of action'} · {w.name}</h2>
         {preset && <p className={ui.muted}>Dead – or enter 3–6 if it was a mistake.</p>}
         <p className={ui.muted}>{w.kind === 'hire' ? 'A Hired Sword out of action rolls a D6 after the battle, like a Henchman' : 'Each Henchman taken out of action rolls a D6 after the battle'}: 1–2 he is dead, 3–6 he fights on.</p>

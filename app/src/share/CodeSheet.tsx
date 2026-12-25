@@ -41,7 +41,7 @@ export function CodeSheet() {
               onChange={(e) => { setCode(e.target.value); setLook(null); }} required autoFocus />
           </label>
           {look && (
-            <div className={ui.card}>
+            <div className={`${ui.card} ${ui.stack}`}>
               <strong>{look.name}</strong>
               <p className={ui.muted}>from {look.from} · you get a copy of your own</p>
             </div>

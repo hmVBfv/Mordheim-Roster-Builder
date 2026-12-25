@@ -27,7 +27,10 @@ unverändert auf Pages.
    gelungenen Speichern im Arbeitsspeicher: Der Export enthält sie
    (`app/src/db/unsaved.ts`). Ob der Browser die Daten des Geräts dauerhaft
    behält, steht unter Account (`app/src/db/persist.ts`).
-5. **Aufgaben statt Suchen.** Der Start zeigt „Offen für dich“.
+5. **Aufgaben statt Suchen.** Der Start zeigt „Offen für dich“ zuerst, dann die
+   eigenen Warbands, die Kampagnen und zuletzt „What's new“ als eine Zeile zum
+   Aufklappen (Rob, 25.12.2026). Am Desktop stehen Kampagnen und „What's new“
+   rechts daneben.
 6. **Rückgängig statt Nachfragen,** wo Versionen das erlauben. Bestätigung nur
    bei Unumkehrbarem (z. B. Schlacht abschließen, oder ein Warband entfernen,
    das nur auf diesem Gerät liegt: Die Nachfrage nennt seinen Namen). Der Hinweis mit „Undo“
@@ -53,7 +56,7 @@ unverändert auf Pages.
 ## 2. Navigation
 
 ```
-Home         Open for you · Warbands · Campaigns
+Home         Open for you · Warbands · Campaigns · What's new
 Warband      Roster · Story · Versions · Share…
 Campaign     Overview · Warbands · Notes · Timeline · Chronicle · World
              · Background* · Manage*   (4a1: Overview und Manage;
@@ -615,6 +618,24 @@ Die Warband-Karte hat zwei Spalten (Meldung #269, Rob, 24.12.2026): das Banner
 steht über dem Knopf „Favourite“, der Text über der Gruppenwahl – auch auf
 Karten ohne Gruppenwahl und in den Kästen „Favourites“, „In campaigns“ usw.:
 der Text aller Karten der Seite steht auf einer Linie (`app/e2e/account.spec.ts`).
+
+**Abstände (Rob, 25.12.2026):** Ein Absatz hat keinen eigenen Außenabstand
+(`p { margin: 0 }` in `base.css`); den Abstand gibt der Container mit `gap`.
+Eine Seite oder ein Sheet nimmt `ui.page` (16 px), ein Kasten mit Titel, Text und
+Knöpfen `ui.stack` (12 px); Überschriften bringen darin nichts dazu. Ein Text
+direkt in einem Aufklapper und lange Lesetexte (Rules, Chronicle) haben ihre
+Abstände in eigenen Regeln. `ui.card` allein ist kein Raster: Mit mehr als einem
+Teil darin braucht die Karte `ui.stack` oder ein eigenes Raster
+(`app/src/theme/spacing.test.ts`, gemessen in `app/e2e/layout.spec.ts`).
+
+**Kartentitel (Rob, 25.12.2026):** Der Titel einer Karte ist eine `h2` **in** der
+Karte, an der Kante ihres Textes – nicht darüber und nicht als `legend` auf dem
+Rahmen.
+
+**Kopf des Rosters am Desktop:** Neben der Detailspalte (ab 860 px) steht der Kopf in den
+Spalten des Boards: Titel und Kacheln über der Liste, die Knöpfe über dem
+Krieger, je von Kante zu Kante. Mit „Share…“ sind es drei Knöpfe über zweien, wie am
+Handy.
 
 ### Bilder (Pixelart)
 

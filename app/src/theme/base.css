@@ -79,6 +79,12 @@ h3 {
   margin: 0 0 var(--space-3);
 }
 
+/* a paragraph brings no room of its own: the container it stands in spaces its parts (docs/ui.md §4) – the browser's 18 px above and
+   below came on top of every gap */
+p {
+  margin: 0;
+}
+
 h1 { font-size: 1.6rem; }
 h2 { font-size: 1.25rem; }
 h3 { font-size: 1.05rem; }

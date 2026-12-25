@@ -91,7 +91,7 @@ function Devices({ onNotice }: { onNotice: (t: string) => void }) {
   };
   const others = devices?.filter((d) => !d.current).length ?? 0;
   return (
-    <section className={styles.section} aria-labelledby="dev-h">
+    <section className={`${ui.card} ${styles.section}`} aria-labelledby="dev-h">
       <h2 id="dev-h">Devices</h2>
       {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
       {devices && (

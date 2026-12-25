@@ -1,6 +1,7 @@
 /* The Story screen (phase 4b2). */
 .section { display: grid; gap: var(--space-2, 0.5rem); }
 .head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2, 0.5rem); flex-wrap: wrap; }
+.section > :is(h2, h3), .head > :is(h2, h3) { margin: 0; }
 .text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .meta { display: flex; gap: var(--space-2, 0.5rem); flex-wrap: wrap; align-items: baseline; color: var(--text-muted, inherit); font-size: 0.85rem; }
 .count { color: var(--text-muted, inherit); text-align: right; }
@@ -12,7 +13,7 @@
 .life small { color: var(--text-muted, inherit); }
 .why { margin: 0; font-style: italic; }
 .flag { color: var(--gold, inherit); }
-.profile { display: grid; gap: var(--space-1, 0.25rem); }
+.profile { display: grid; gap: var(--space-1, 0.25rem); margin: 0; }
 .profile dt { color: var(--text-muted, inherit); font-size: 0.85rem; }
 .profile dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .questions { margin: 0; padding-left: 1.2rem; }

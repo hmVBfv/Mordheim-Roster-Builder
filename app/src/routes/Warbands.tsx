@@ -60,7 +60,7 @@ export function Warbands() {
       </div>
       {signedIn && <Incoming nothing={false} />}
       {deviceOnly.length > 0 && (
-        <div className={ui.card}>
+        <div className={`${ui.card} ${ui.stack}`}>
           <p>{deviceOnly.length === 1 ? 'One warband is' : `${deviceOnly.length} warbands are`} only on this device. In your account {deviceOnly.length === 1 ? 'it is' : 'they are'} on your other devices too, and kept on the server.</p>
           <div className={ui.row}>
             <button type="button" className={ui.button} disabled={busy}

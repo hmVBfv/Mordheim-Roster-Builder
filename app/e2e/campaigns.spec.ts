@@ -1351,7 +1351,7 @@ for (const theme of ['ashes', 'codex'] as const) {
     await page.goto(`campaign/${c.id}`);
     await expect(page.getByRole('region', { name: 'Open for you' })).toBeVisible();
     await page.goto(`warbands/${mine}/aftermath/${b.id}`);
-    await page.getByRole('button', { name: 'Take it over' }).click();
+    await page.getByRole('button', { name: 'Start the aftermath' }).click();
     const next = page.getByRole('button', { name: /^(Done|Skip) – next step$/ });
     const dots = page.getByRole('list', { name: 'Steps', exact: true }).getByRole('button');
     await expect(next).toBeVisible();
@@ -1957,6 +1957,9 @@ for (const theme of ['ashes', 'codex'] as const) {
     await expect(page.getByRole('list', { name: 'Chapters' }).getByRole('listitem')).toHaveCount(2);
     await page.getByRole('button', { name: 'Read Der Weg nach Mordheim' }).click();
     await expect(page.getByText('Sieben. Mehr waren es nicht.')).toBeVisible();
+    // its paragraphs stand apart: they touched, a rule for the card took the step away (review of 25.12.2026, A6)
+    const [para, last] = [(await boxOf(page.locator('p').filter({ hasText: /^Der Regen hatte/ })))!, (await boxOf(page.locator('p').filter({ hasText: /^Sieben\./ })))!];
+    expect(last.y - (para.y + para.height)).toBeGreaterThanOrEqual(8);
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-chronicle`);

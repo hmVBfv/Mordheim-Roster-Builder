@@ -3,6 +3,10 @@
 .on { background: var(--accent, #8884); font-weight: 600; }
 .chapterText h3, .chapterText h4, .chapterText h5 { margin-top: 1.25rem; }
 .chapterText p, .hits p { line-height: 1.5; }
+.chapterText :is(h4, h5), .entryText h4 { margin-bottom: 0.75rem; }
+/* a page of prose: one step between its blocks, the tables included (.scroll) – block margins, which fall together */
+.chapterText p, .entryText p { margin-block: 0.75rem; }
+.chapterText > p:last-child, .entryText > p:last-child { margin-bottom: 0; }
 .scroll { overflow-x: auto; margin: 0.75rem 0; }
 .table { border-collapse: collapse; min-width: 100%; }
 .table th, .table td { border: 1px solid var(--line, #8885); padding: 0.35rem 0.5rem; text-align: left; vertical-align: top; }

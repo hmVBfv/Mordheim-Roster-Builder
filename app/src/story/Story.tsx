@@ -129,7 +129,7 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
         </div>
         {story.prologue ? <p className={`${ui.card} ${styles.text}`}>{story.prologue}</p> : <p className={ui.muted}>Not written yet.</p>}
         {!story.prologue && intro && (
-          <div role="group" aria-label="The opening from the setting" className={ui.card}>
+          <div role="group" aria-label="The opening from the setting" className={`${ui.card} ${ui.stack}`}>
             <h3>The opening from the setting</h3>
             <p className={styles.text}>{intro.text}</p>
             <p className={ui.muted}>The lore of the warband’s page on mordheimer.net, word for word. Take it as it is and rewrite it, or write your own.</p>
@@ -148,7 +148,7 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
         {rounds.map((n) => {
           const text = story.interludes[String(n)] ?? '';
           return (
-            <article key={n} className={ui.card} aria-label={`Interlude ${n}`}>
+            <article key={n} className={`${ui.card} ${ui.stack}`} aria-label={`Interlude ${n}`}>
               <div className={styles.head}>
                 <h3>Interlude {n}</h3>
                 <button type="button" className={ui.buttonQuiet}

@@ -38,7 +38,7 @@ export function MutationSheet({ dialogRef, close, view, onSet }: {
     <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {view && (
         <div className={ui.page}>
-          <div>
+          <div className={ui.stack}>
             <h2 id={id}>{view.label} · {view.name}</h2>
             <p className={ui.muted}>
               The dearest {view.one} at its price, every further one costs double.

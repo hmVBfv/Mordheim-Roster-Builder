@@ -34,7 +34,7 @@ function VanillaCard({ id, view, setView, lead }: { id: string; view: CampaignVi
   const [error, setError] = useState<string | null>(null);
   const go = () => { setError(null); endVanilla(id).then((v) => close(() => setView(v))).catch((e: unknown) => setError(errorText(e))); };
   return (
-    <section className={ui.card} aria-labelledby="vanilla-h">
+    <section className={`${ui.card} ${ui.stack}`} aria-labelledby="vanilla-h">
       <h2 id="vanilla-h">Vanilla Mordheim</h2>
       <p>{view.campaign.name} plays only the rulebook: its warbands, its items and its skills.{lead ? ' A leader can allow every rule; it cannot be switched on again afterwards.' : ''}</p>
       {lead && <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={() => { setError(null); open(); }}>Allow every rule</button></div>}

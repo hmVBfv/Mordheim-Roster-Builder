@@ -77,7 +77,7 @@ export function Latecomer({ id, rec, onDone, onClose }: {
       </ul>
       {pool > 0 && <p className={ui.muted}>{pool} experience of the Heroes not placed yet.</p>}
       {problems.length > 0 && (
-        <div className={`${ui.message} ${ui.error}`} role="alert">
+        <div className={`${ui.message} ${ui.error} ${ui.stack}`} role="alert">
           <ul>{problems.map((p) => <li key={p}>{p}</li>)}</ul>
           <p>A leader can still confirm an entry that exceeds the plan.</p>
         </div>

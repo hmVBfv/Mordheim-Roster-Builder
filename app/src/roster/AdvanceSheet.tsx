@@ -66,7 +66,7 @@ function Body({ v, close, onApply, titleId }: { v: AdvanceView; close: Sheet['cl
 
   return (
     <form className={ui.page} onSubmit={(e) => { e.preventDefault(); if (choice) { const c = choice, t = text; close(() => onApply(c, t)); } }}>
-      <div>
+      <div className={ui.stack}>
         <h2 id={titleId}>Advance · {v.name}</h2>
         <p className={ui.muted}>
           {v.kind === 'hench' ? 'The group rolls 2D6 once on the Henchmen table; every man gets the advance.'

@@ -53,7 +53,7 @@ function BuyForm({ ctx, item, gold, close, onBuy, titleId }: { ctx: core.Ctx; it
   const cost = to === 'stash' ? item.price * qty : r.cost;
   return (
     <div className={ui.page}>
-      <div>
+      <div className={ui.stack}>
         <h2 id={titleId}>{item.name}</h2>
         <p className={ui.muted}>{item.unlisted ? 'Not in the price chart' : 'Common'} · {gc(item.price)}</p>
         {item.text && <p className={styles.text}>{item.text}</p>}
@@ -362,12 +362,12 @@ function Body({ rec }: { rec: StoredWarband }) {
         <h1>Trading Post</h1>
       </div>
       {locked ? <Locked ed={ed} ctx={ctx} /> : (
-        <div className={ui.card}>
+        <div className={`${ui.card} ${ui.stack}`}>
           {ctx.s.planner === true && <p>A planner trades once its Trading Post is opened: on the roster, under Warband, <strong>Trading Post</strong>. Then rare items can be had too.</p>}
           <p>Until its first battle the warband buys from its lists, rare items of the list included, at the list price; taking an item back returns its price.</p>
           {/* buying from the lists before the first battle, the Trading Post after it: rulebook p. 46 and 104 (Rob, 29.09.2026) */}
           <p className={ui.muted}>On a warrior’s card: “Equipment &amp; rare items” (on a phone under Gear). From the first battle on, common items are bought here, rare items only when a Hero finds them, and selling brings half the price (rulebook p. 46 and 104).</p>
-          <p><Link to={`/warbands/${rec.id}`} className={ui.buttonQuiet}>Back to the roster</Link></p>
+          <div className={ui.row}><Link to={`/warbands/${rec.id}`} className={ui.buttonQuiet}>Back to the roster</Link></div>
         </div>
       )}
       {!locked && <Browse ctx={ctx} />}

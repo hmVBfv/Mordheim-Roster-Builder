@@ -76,7 +76,7 @@ function Preview({ state }: { state: WarbandState }) {
 
   return (
     <>
-      <div className={ui.card}>
+      <div className={`${ui.card} ${ui.stack}`}>
         <h2>{state.name || wb?.name}</h2>
         <p className={ui.muted}>{wb?.name ?? String(state.wb)} · {warriors} warrior{warriors === 1 ? '' : 's'} · rating {core.totalRating(ctx)}</p>
       </div>
