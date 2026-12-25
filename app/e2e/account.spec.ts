@@ -159,6 +159,16 @@ for (const theme of THEMES) {
     await expect(page.getByRole('table', { name: 'Users' }).getByText('ben-the-unlucky')).toBeVisible();
     await noSideScroll(page);
     await tapTargets(page);
+    // "Kai · kai": the name before the dot has its space, in the card of a phone as in the table
+    const room = await page.getByRole('table', { name: 'Users' }).getByText('· kai', { exact: true }).evaluate((el) => {
+      const before = el.previousElementSibling!.getBoundingClientRect();
+      const range = document.createRange();
+      const text = el.firstChild!;
+      range.setStart(text, text.textContent!.indexOf('·'));
+      range.setEnd(text, text.textContent!.indexOf('·') + 1);
+      return range.getBoundingClientRect().left - before.right;
+    });
+    expect(room).toBeGreaterThan(2);
     await shot(page, `${theme}-admin-users`);
     await page.getByRole('button', { name: 'What to do for Kai' }).click();
     const sheet = page.getByRole('dialog', { name: 'Kai' });

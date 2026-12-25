@@ -42,7 +42,7 @@ export function UpdateBanner() {
     return (
       <div className={styles.banner} role="status">
         <span>Ready to work offline.</span>
-        <button type="button" className={styles.bannerQuiet} onClick={() => setOfflineReady(false)}>OK</button>
+        <button type="button" className={`${styles.bannerQuiet} ${styles.bannerOk}`} onClick={() => setOfflineReady(false)}>OK</button>
       </div>
     );
   }

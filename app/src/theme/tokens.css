@@ -77,6 +77,8 @@
   /* touch targets (docs/ui.md §5) */
   --tap: 44px;
   --nav-height: 60px;
+  /* the header as it comes out: its button, its padding above and below, its line; what sticks under it takes this */
+  --header-height: calc(var(--tap) + 2 * var(--space-2) + 1px + env(safe-area-inset-top, 0px));
   --sidebar-width: 220px;
   /* the size of a control's label: a little under the running text (18 px) */
   --control-font: 1.0625rem;

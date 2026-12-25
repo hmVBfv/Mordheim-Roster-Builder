@@ -361,10 +361,10 @@
   }
 
   /* the name (or the title of a report) needs no label: it is the card's heading */
+  /* and runs as text, so that "name · account" keeps the space before its dot */
   .table td[data-label='User'],
   .table td[data-label='Report'] {
-    justify-content: flex-start;
-    gap: 0;
+    display: block;
   }
 
   .table td[data-label='User']::before,

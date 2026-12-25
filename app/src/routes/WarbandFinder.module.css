@@ -22,9 +22,17 @@
   /* two inputs side by side take two cells of the grid, so their names fit (#133) */
   grid-column: span 2;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* the gap of the grid around it, so the two stand in its columns */
+  gap: var(--space-3);
   align-items: end;
+}
+
+/* a phone: two columns of equal width for every field. With room for one column only, a pair would open a second one of its own width. */
+@media (max-width: 419px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* the field names sit on one line each, so the inputs below them line up across the grid */

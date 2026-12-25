@@ -284,6 +284,11 @@
     border-bottom: 0;
   }
 
+  /* the name has the card's column, not the table's share of it */
+  .eqTable th.eqName {
+    width: auto;
+  }
+
   .eqListTable tr {
     grid-template-areas: 'name act' 'price act';
   }

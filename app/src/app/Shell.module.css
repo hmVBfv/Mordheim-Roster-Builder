@@ -158,8 +158,18 @@
   border-color: var(--border);
 }
 
+/* the only button of its notice: at the right end of the line */
+.bannerOk {
+  margin-left: auto;
+}
+
 /* tablets and desktops: navigation on the left */
 @media (min-width: 900px) {
+  /* the title stands over the icons of the side bar: the list's padding and the link's */
+  .header {
+    padding-left: calc(var(--space-2) + var(--space-3));
+  }
+
   .shell {
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
     grid-template-areas: 'header header' 'nav main';
@@ -169,14 +179,14 @@
   .nav {
     grid-area: nav;
     position: sticky;
-    top: 57px;
+    top: var(--header-height);
     align-self: start;
     border-top: 0;
     border-right: 1px solid var(--border);
-    min-height: calc(100dvh - 57px);
+    min-height: calc(100dvh - var(--header-height));
     /* the bar sticks under the header: taller than the window, it scrolls by itself, and the wheel over it moves it and not the page
        (report of 1.11.2026: its end could only be reached by scrolling the page to its end) */
-    max-height: calc(100dvh - 57px);
+    max-height: calc(100dvh - var(--header-height));
     height: auto;
     overflow-y: auto;
     touch-action: auto;

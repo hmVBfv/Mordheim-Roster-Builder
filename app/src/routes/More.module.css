@@ -22,7 +22,6 @@
   height: 22px;
   /* a label on two lines does not squeeze it out of line */
   flex: none;
-  accent-color: var(--accent);
 }
 
 /* whatever the build calls itself, it must not widen the page */
