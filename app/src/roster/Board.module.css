@@ -1,3 +1,5 @@
+@value phone from '../ui/widths.module.css';
+
 /* The board of the roster: the list of warriors, the pane beside it and the warband's own functions (docs/ui.md §3). The rows are in
    Row, the parts they share with the opened warrior in Bits, the opened warrior in Detail, his buttons in Controls. */
 
@@ -143,6 +145,17 @@
   gap: var(--space-2);
   align-items: center;
   margin-top: var(--space-2);
+}
+
+/* on a phone what stands here fills the width, as the buttons above do (#271); a wider screen keeps them small */
+@media phone {
+  .panelFoot {
+    gap: 6px;
+  }
+
+  .panelFoot > :is(a, button) {
+    flex: 1 1 200px;
+  }
 }
 
 .board[data-layout='triple'] .side {

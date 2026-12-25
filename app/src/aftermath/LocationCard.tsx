@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { RulesTable } from '../ui/RulesTable.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './Aftermath.module.css';
+import { listLines } from './tables.ts';
 import type { AftermathView } from './view.ts';
 
 export interface LocationActs {
@@ -179,7 +180,7 @@ export function LocationCard({
   return (
     <fieldset className={styles.scenario}>
       <legend>An unusual place: {place[1]}</legend>
-      <p>{place[2]}</p>
+      <p className={ui.lineList}>{listLines(place[2])}</p>
       <a
         href={`https://mordheimer.net/docs/campaigns/income#${keyOfPlace.split(' ').join('-')}-${place[1]
           .toLowerCase()

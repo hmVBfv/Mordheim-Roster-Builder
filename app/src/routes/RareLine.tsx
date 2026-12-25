@@ -1,13 +1,13 @@
 /* One rare item as a line of the Trading Post's lists and of the search sheet (wishes #24, #26): its name, then rarity,
    chance and price as cells that never break in the middle – on a phone under the name, from tablet width as columns –
-   and the first sentence of what it does. */
+   and the first sentence of what it does (`text` replaces it, when the list shows the whole). */
 import * as core from '@mordheim/core';
 import { priceSpread } from '../roster/rarePrice.ts';
 import { effectLine, releasedWith } from '../roster/rareFilter.ts';
 import type { RareItem } from '../roster/equipment.ts';
 import styles from '../roster/Trade.module.css';
 
-export function RareLine({ it }: { it: RareItem }) {
+export function RareLine({ it, text }: { it: RareItem; text?: string }) {
   return (
     <>
       <span className={styles.rn}>
@@ -28,12 +28,12 @@ export function RareLine({ it }: { it: RareItem }) {
       <span className={styles.rr}>Rare {it.rarity}</span>
       <span className={styles.rc}>{Math.round(core.chance2d6(it.rarity) * 100)} %</span>
       <span className={styles.rp}>
-        {it.price}
+        <span className={styles.pv}>{it.price}</span>
         {it.range && (
           <small className={styles.rs}>{priceSpread(it.range, it.avg ?? (it.range[0] + it.range[1]) / 2)}</small>
         )}
       </span>
-      {it.text && <small className={styles.re}>{effectLine(it.text)}</small>}
+      {it.text && <small className={styles.re}>{text ?? effectLine(it.text)}</small>}
     </>
   );
 }

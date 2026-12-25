@@ -441,18 +441,21 @@ test('the Trading Post to look at has a titled group and tidy rows on a phone', 
   expect(heading.y - (above.y + above.height), 'room above the heading').toBeGreaterThan(
     text.y - (heading.y + heading.height),
   );
-  const row = look.getByRole('list', { name: 'Rare items' }).getByRole('listitem').first();
+  // the row is the box in the list item; under it can stand the way to the rest of a cut text (#272)
+  const row = look.getByRole('list', { name: 'Rare items' }).getByRole('listitem').first().locator(':scope > div');
   const cells = await row.evaluate((li) =>
     [...li.children].map((c) => {
-      const r = c.getBoundingClientRect();
+      // the price and its spread have no box of their own on a phone: measure the price
+      const r = (getComputedStyle(c).display === 'contents' ? c.firstElementChild! : c).getBoundingClientRect();
       return { x: r.x, y: r.y, w: r.width, h: r.height };
     }),
   );
   const li = (await boxOf(row))!;
   const [name, rarity, chance, price] = cells as { x: number; y: number; w: number; h: number }[];
   expect(rarity!.y, 'the rarity under the name').toBeGreaterThanOrEqual(name!.y + name!.h - 1);
-  expect(chance!.y, 'chance on the line of the rarity').toBeLessThanOrEqual(rarity!.y + rarity!.h);
-  expect(price!.y, 'price on the same line').toBeLessThanOrEqual(rarity!.y + rarity!.h);
+  expect(chance!.y, 'chance under the rarity (#273)').toBeGreaterThanOrEqual(rarity!.y + rarity!.h - 1);
+  expect(price!.y, 'price on the line of the rarity').toBeLessThanOrEqual(rarity!.y + rarity!.h);
+  expect(price!.x, 'price beside the rarity').toBeGreaterThanOrEqual(rarity!.x + rarity!.w - 1);
   expect(rarity!.x, 'starts at the left of the row').toBeLessThan(li.x + 40);
   expect(name!.x + name!.w, 'the name inside the row').toBeLessThanOrEqual(li.x + li.width + 1);
 });
@@ -599,6 +602,21 @@ test('the rare items are readable on a narrow phone: a price says gc, the texts 
               h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
             if (w > 1 && h > 1) problems.push(`overlap: "${boxes[i]!.t}" and "${boxes[j]!.t}"`);
           }
+        // on a phone the chance stands in the second line, under the rarity and beside what a dice price can come to,
+        // and that stands under the price (#273)
+        const leaf = (re: RegExp) => boxes.find((b) => re.test(b.t))?.r;
+        const rarity = leaf(/^Rare \d/),
+          chance = leaf(/^\d+ %$/),
+          spread = leaf(/^min\./);
+        // the price is the cell after the chance ("30 gc", "3 × price", "30 gc (pair)")
+        const price = boxes[boxes.findIndex((b) => /^\d+ %$/.test(b.t)) + 1]?.r;
+        if (!rarity || !chance || !price) problems.push(`a cell is missing: ${text.slice(0, 40)}`);
+        else {
+          if (chance.top < rarity.bottom - 2 || Math.abs(chance.left - rarity.left) > 1)
+            problems.push(`chance not under the rarity: ${text.slice(0, 40)}`);
+          if (spread && (Math.abs(spread.bottom - chance.bottom) > 4 || Math.abs(spread.left - price.left) > 1))
+            problems.push(`spread not beside the chance, under the price: ${text.slice(0, 40)}`);
+        }
         const box = row.getBoundingClientRect();
         if (box.right > window.innerWidth + 1) problems.push(`wider than the screen: ${text.slice(0, 40)}`);
         // what the row holds must lie inside the row, or it runs over the next one
@@ -613,7 +631,7 @@ test('the rare items are readable on a narrow phone: a price says gc, the texts 
       return { count: rows.length, problems };
     }, selector);
   };
-  const list = await inspect('section[aria-label="Search for rare items"] ul li button');
+  const list = await inspect('section[aria-label="Search for rare items"] ul li button[title]');
   expect(list.count).toBeGreaterThan(5);
   expect(list.problems).toEqual([]);
   // by the campaign it was released with: the list shrinks, says where the items come from, and still reads well
@@ -622,7 +640,7 @@ test('the rare items are readable on a narrow phone: a price says gc, the texts 
     .first()
     .textContent();
   await page.getByLabel('Released with').first().selectOption('border-town-burning');
-  const bt = await inspect('section[aria-label="Search for rare items"] ul li button');
+  const bt = await inspect('section[aria-label="Search for rare items"] ul li button[title]');
   expect(bt.count).toBeGreaterThan(0);
   expect(bt.problems).toEqual([]);
   expect(
@@ -632,6 +650,16 @@ test('the rare items are readable on a narrow phone: a price says gc, the texts 
       .textContent(),
   ).not.toBe(all);
   await page.getByLabel('Released with').first().selectOption('');
+  // a text the line cuts short opens in full (#272), and the rows still lie one under the other
+  const more = page.getByRole('button', { name: /^Show more about / }).first();
+  await more.click();
+  await expect(page.getByRole('button', { name: /^Show less about / }).first()).toBeVisible();
+  await page
+    .getByRole('button', { name: /^Show less about / })
+    .first()
+    .scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/screens/${test.info().project.name}-trade-rare-open-468.png` });
+  expect((await inspect('section[aria-label="Search for rare items"] ul li button[title]')).problems).toEqual([]);
   await page.getByRole('heading', { name: 'What can be found' }).scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, 560));
   await page.screenshot({ path: `test-results/screens/${test.info().project.name}-trade-rare-468.png` });
@@ -721,7 +749,7 @@ for (const theme of THEMES) {
       Number(
         /Rare (\d+)/.exec(
           await page
-            .locator('section[aria-label="Search for rare items"] ul li button', { hasText: /Rare \d+/ })
+            .locator('section[aria-label="Search for rare items"] ul li button[title]', { hasText: /Rare \d+/ })
             .first()
             .innerText(),
         )![1],
@@ -1416,6 +1444,21 @@ test.describe('with a mouse', () => {
     expect(recruit.height).toBeGreaterThanOrEqual(32);
     expect(recruit.height).toBeLessThan(44);
   });
+});
+
+/* #271: on a phone the ways under the warband's functions are as wide as the buttons above them; a wide screen needs not. */
+test('on a phone the last button of the warband’s functions fills the width', async ({ page }) => {
+  await page.setViewportSize({ width: 468, height: 911 });
+  await page.goto('./');
+  await importSample(page);
+  const above = (await boxOf(page.getByRole('link', { name: 'House rules' })))!;
+  const last = page.getByRole('button', { name: /^Remove from this device/ });
+  const box = (await boxOf(last))!;
+  expect([Math.round(box.x), Math.round(box.width)]).toEqual([Math.round(above.x), Math.round(above.width)]);
+  await last.scrollIntoViewIfNeeded();
+  await shot(page, 'roster-foot-468');
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await expect.poll(async () => (await boxOf(last))!.width).toBeLessThan(320);
 });
 
 /* The same page on a phone that is turned: the list is wide enough for table lines, the warrior still opens in place. */

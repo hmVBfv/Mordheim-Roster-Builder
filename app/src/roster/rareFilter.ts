@@ -101,8 +101,11 @@ export function filterRare(items: RareItem[], f: RareQuery): RareItem[] {
 }
 
 /** The first sentence of an item's rules, short enough for a list. */
+/** A text as one line: its white space run together. */
+export const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
 export function effectLine(text: string, max = 140): string {
-  const t = text.replace(/\s+/g, ' ').trim();
+  const t = oneLine(text);
   const end = /[.!?](\s|$)/.exec(t);
   const first = end ? t.slice(0, end.index + 1) : t;
   return first.length > max ? `${first.slice(0, max).trimEnd()}…` : first;

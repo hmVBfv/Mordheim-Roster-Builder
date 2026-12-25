@@ -28,7 +28,7 @@ describe('the price cell of a rare line', () => {
   it('puts the spread of a dice price on its own line', () => {
     const { container } = render(<RareLine it={item({})} />);
     const cell = container.querySelector(`.${styles.rp}`)!;
-    expect(cell.firstChild?.textContent).toBe('20+1D6 gc');
+    expect(cell.querySelector(`.${styles.pv}`)?.textContent).toBe('20+1D6 gc');
     const spread = cell.querySelector('small')!;
     expect(spread.textContent).toBe('min. 21 gc, max. 26 gc, ⌀ 23.5 gc');
     expect(spread.classList.contains(styles.rs!)).toBe(true);

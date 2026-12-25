@@ -5,6 +5,7 @@ import type { GameData } from '@mordheim/core';
 import { useMemo } from 'react';
 import { RULES } from '../app/paths.ts';
 import { useGameData } from '../game/useGameData.ts';
+import { LinkedAbove } from '../ui/linkedAbove.ts';
 import { RulesTable } from '../ui/RulesTable.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './PostBattleRules.module.css';
@@ -37,7 +38,7 @@ function Step({
         {n}. {title}
       </h2>
       <p>{text}</p>
-      {children}
+      <LinkedAbove value={link}>{children}</LinkedAbove>
       <div className={ui.row}>
         <a href={link} target="_blank" rel="noopener noreferrer" className={ui.buttonQuiet}>
           Rules ↗

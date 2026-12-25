@@ -4,6 +4,7 @@ import type { GameData, WarbandState } from '@mordheim/core';
 import { useEffect, useRef, useState } from 'react';
 import { RulesTable } from '../ui/RulesTable.tsx';
 import ui from '../ui/ui.module.css';
+import { LinkedAbove } from '../ui/linkedAbove.ts';
 import styles from './Aftermath.module.css';
 import { fromAftermath } from './back.ts';
 import { experienceTables, injuryTables, locationGroups, shardsTable, type TableData } from './tables.ts';
@@ -334,12 +335,15 @@ export function Steps({
                   </button>
                 </div>
               )}
-              {(s.active || again) && (
-                <div className={styles.stepBody}>
-                  <StepBody k={s.key} a={a} data={data} wid={wid} acts={acts} />
-                </div>
-              )}
-              {(s.active || s.done) && <StepTables k={s.key} a={a} data={data} />}
+              {/* the head links the step's page: no table of the step links it again */}
+              <LinkedAbove value={s.link}>
+                {(s.active || again) && (
+                  <div className={styles.stepBody}>
+                    <StepBody k={s.key} a={a} data={data} wid={wid} acts={acts} />
+                  </div>
+                )}
+                {(s.active || s.done) && <StepTables k={s.key} a={a} data={data} />}
+              </LinkedAbove>
               {s.active && (
                 <div className={styles.next}>
                   <button

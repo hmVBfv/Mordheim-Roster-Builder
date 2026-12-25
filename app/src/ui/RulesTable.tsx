@@ -1,5 +1,7 @@
 /* A table of the rules: a caption, a header row, and optionally one row or column marked as "yours" (aria-current), so a reader sees
    where the warband stands on the chart. Wide tables scroll inside their own box and never widen the page. */
+import { use } from 'react';
+import { LinkedAbove } from './linkedAbove.ts';
 import ui from './ui.module.css';
 import styles from './RulesTable.module.css';
 import { shortColumns } from './shortColumns.ts';
@@ -13,7 +15,7 @@ export interface RulesTableProps {
   /** Column index (0-based, counting the first column) to mark. */
   col?: number | null;
   note?: string;
-  /** Where the rule is written. */
+  /** Where the rule is written; left out where the section around links that page already. */
   link?: string;
   /** The first cell of each row is a row heading. */
   rowHeads?: boolean;
@@ -30,6 +32,8 @@ export function RulesTable({
   rowHeads = true,
 }: RulesTableProps) {
   const short = shortColumns(rows);
+  const above = use(LinkedAbove);
+  const own = link === above ? undefined : link;
   const cls = (j: number, mine: boolean) =>
     [mine && styles.mine, short[j] && styles.short].filter(Boolean).join(' ') || undefined;
   return (
@@ -70,12 +74,12 @@ export function RulesTable({
           </tbody>
         </table>
       </div>
-      {(note || link) && (
+      {(note || own) && (
         <figcaption className={ui.muted}>
           {note}
-          {note && link ? ' ' : ''}
-          {link && (
-            <a href={link} target="_blank" rel="noopener noreferrer" className={styles.source}>
+          {note && own ? ' ' : ''}
+          {own && (
+            <a href={own} target="_blank" rel="noopener noreferrer" className={styles.source}>
               Rules ↗
             </a>
           )}

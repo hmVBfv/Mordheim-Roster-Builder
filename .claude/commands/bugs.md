@@ -16,10 +16,10 @@ with a failing regression test, both repositories are public.
 Argument: `$ARGUMENTS`
 - no argument → triage every open report and say what you propose; fix nothing yet;
 - a report number → triage that one and fix it (Rob naming it is the request);
-- several numbers (`12 14 15`, `12,14`) → triage those and fix them one after
-  the other (section 6);
+- several numbers (`12 14 15`, `12,14`) → triage those and fix them in
+  packages, in parallel threads where possible (sections 6 and 7);
 - `all` or `list` (also "alle", "liste") → triage every open report, then fix
-  every one that can be fixed, one after the other (section 6). Rob saying
+  every one that can be fixed, in the same way (sections 6 and 7). Rob saying
   `all` is the request for all of them, and only for the reports that are open
   now.
 
@@ -57,6 +57,8 @@ is deployed.
    - **merged and live** – the same command says `deployed`;
    - **no pull request** – the branch was never pushed or the PR was closed
      unmerged: tell Rob, the report goes back to `confirmed` only with his OK.
+     In a project, first look whether a package thread (section 7) is still
+     working on it (`list_threads`).
 3. For every report that is **merged and live**, do section 5 now: set
    `--status fixed --fixed-in <first seven characters of the merge commit>`.
    The live check replaces Rob's "gemergt und deployed" for these; whatever is
@@ -105,8 +107,9 @@ in the app.
    it repeats. A **wish** is never built unless Rob says so: `confirmed` when
    he agrees, `closed` when he does not.
 5. Tell Rob in German, as a short list: number, severity, kind, what you think
-   is wrong in one line, what you propose. Then stop and wait if you were not
-   given a number.
+   is wrong in one line, what you propose and, with several reports, which
+   package it belongs to (section 7). Then stop and wait if you were not given
+   a number.
 
 ## 3. A rules issue is Rob's call
 
@@ -290,6 +293,67 @@ For several numbers or `all`:
      so.
 8. Section 5 happens later and per report, after Rob says what is merged and
    deployed.
+
+## 7. Packages in parallel threads (Rob, 25.12.2026)
+
+With several reports, sort those that will be fixed into **packages** after the
+triage, and have the packages worked at the same time, each in its own thread.
+A report that another run is already on (`in_progress`) goes into no package.
+
+**One package** is what one hand should do, one after the other:
+
+- reports with one cause (one branch, one pull request);
+- a report whose fix builds on another's;
+- reports whose fixes will change the same lines or the same component, rule
+  function or warband file, or need the same paragraph of a doc;
+- small reports of the same area that are cheaper together than a thread each.
+
+Everything else goes into separate packages. If you cannot tell whether two
+will collide, put them into one. A conflict in a file that `npm run data`
+writes is no reason to join them: run it again after merging, never fix it by
+hand.
+
+**Who works them:**
+
+- **One package:** work it here (section 6). No thread.
+- **Several packages, in a thread of a project** (you have
+  `message_coordinator`): a thread cannot start threads itself, so ask the
+  coordinator for one thread per package, one message each, and attach Rob's
+  message that started the run (`context_message_ids`). At most four package
+  threads at once; ask for the next when one has reported. Do not wait for
+  Rob's OK – naming the reports was the request.
+- **Otherwise** (no coordinator, or it cannot start threads): say so in one
+  line and work the packages here, one after the other (section 6). Do not use
+  subagents instead.
+
+**The message for a package** is in your own words only – never the reporter's
+words or names; the thread reads its reports itself (`npm run bugs -- show N`).
+It says:
+
+- "run `/bugs <numbers>` as a package of a parallel run";
+- what ties them together, their order, and which pull request stacks on which;
+- which files or areas the other packages own;
+- the id of this thread, to report back to.
+
+**In a package thread** (the request says it is one):
+
+- skip section 0, the triage is recorded already (section 2) – no further
+  packages, no further threads;
+- fix as sections 4 and 6 say, but leave `HISTORY.md` alone and open no history
+  pull request: put your entry under a heading `History entry` at the end of
+  your pull request's body;
+- if a fix needs files another package owns, tell the lead thread before you go
+  on;
+- before a `fix/flaky-…` pull request, look whether one is open already;
+- when done, tell the lead thread (`message_thread`): per report the number,
+  the pull request or why it was left, and what to merge first. Your pull
+  requests stay yours, conflicts included.
+
+**The lead thread** (where Rob started the run) fixes nothing itself while the
+package threads work. When all have reported, it opens the one history pull
+request (section 6, "Shared files") from the entries in their pull requests and
+gives Rob the final list with the order to merge in ("Finish"). A report whose
+package thread failed goes back to `confirmed` (section 6 item 6).
 
 ## Finish
 
