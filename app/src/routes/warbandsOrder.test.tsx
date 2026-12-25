@@ -33,5 +33,7 @@ describe('the order of the Warbands screen (#157)', () => {
     expect(names).toEqual(['/warbands/c', '/warbands/a', '/warbands/b']);
     const heads = main.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(heads.indexOf('In campaigns')).toBeLessThan(heads.indexOf('Planners'));
+    // the warband a copy came from stands under this group (K9)
+    expect(main.getByText(/the free warband they came from is below\.$/)).toBeTruthy();
   });
 });
