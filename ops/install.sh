@@ -270,7 +270,7 @@ install -d -m 755 /etc/roster /usr/local/lib/roster
 conf >/etc/roster/roster.conf
 chmod 644 /etc/roster/roster.conf
 install -m 755 "$ops/bin/roster-deploy" "$ops/bin/roster-restore" "$ops/bin/roster-caddy" "$ops/bin/roster-rulebook" /usr/local/bin/
-install -m 644 "$ops/lib/common.sh" "$ops/lib/github_known_hosts" /usr/local/lib/roster/
+install -m 644 "$ops/lib/common.sh" "$ops/github_known_hosts" /usr/local/lib/roster/
 install -m 755 "$ops/lib/roster-backup" "$ops/lib/roster-restore-test" "$ops/lib/roster-alive" "$ops/lib/roster-verify" /usr/local/lib/roster/
 
 # 5b. cosign, a pinned release whose checksum is written here: roster-deploy

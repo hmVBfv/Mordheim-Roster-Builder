@@ -17,7 +17,7 @@ data=$work/roster-data
 mkdir -p "$work/dir" "$data/data" "$data/secrets" "$work/lib"
 chmod 700 "$data/secrets"
 touch "$data/data/.roster-volume"
-cp "$src/lib/common.sh" "$src/lib/github_known_hosts" "$work/lib/"
+cp "$src/lib/common.sh" "$src/github_known_hosts" "$work/lib/"
 REPO_URL=git@github.com:someone/mordheim-rulebook.git
 conf() { # conf <repository address or nothing>
   cat >"$work/roster.conf" <<EOF
