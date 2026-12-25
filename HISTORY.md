@@ -5024,7 +5024,7 @@ Rob asked for all rules and values of all warbands, then whether the findings ha
 
 ## December 25, 2026 — a review from outside, in seven packages
 
-Rob had the site and the code reviewed from a player's view, screen by screen and with a ruler, up to one battle and its aftermath in a test campaign. What needed no decision of his became seven packages, each with its own pull request; the rest waits for his answers. Every finding was first checked against the current state, and all of them still held.
+Rob brought a list of improvements from a review of the site and the code: from a player's view, screen by screen and with a ruler, up to one battle and its aftermath in a test campaign. What needed no decision of his became seven packages, each with its own pull request; the rest waits for his answers. Every finding was first checked against the current state, and all of them still held.
 
 - **Layout, measured (P2).** The height under the header was a fixed 57 px and wrong for every kind of pointer: the header is 53 px with a mouse, which left a strip of background, and 61 px on a touch screen, where it covered part of the sticky toolbar. It is a variable now. A space before a "·" was swallowed twice, by an inline-block and by a flex cell. The new checks measure positions in a real browser. A look at their screenshots found one more fault: on a phone, table values made of two parts were torn to both ends of the card.
 - **Texts that had fallen behind (P3).** "All ten steps" under a list of eleven, "above" for something below, hints to menus that no longer exist, a German race name taken over from the old app. The step count now comes from the list itself. "Updated never", once added after a report, is gone again: it told nobody anything.
