@@ -7,6 +7,7 @@ import { rareItems, searchers } from '../roster/equipment.ts';
 import { SearchForm } from '../routes/SearchForm.tsx';
 import { useSheet } from '../ui/useSheet.ts';
 import { RulesTable } from '../ui/RulesTable.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { AftermathView } from './view.ts';
 
@@ -40,11 +41,11 @@ export function RareStep({ a, ctx, tradeLink, edit }: { a: AftermathView; ctx: c
         <button type="button" className={ui.button} disabled={!who.some((x) => !x.why)} onClick={() => { setSeeking((k) => (k ?? 0) + 1); open(); }}>Search for a rare item</button>
         <Link to={tradeLink} className={ui.buttonQuiet}>Trading Post</Link>
       </div>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby={titleId}>
+      <SheetDialog dialogRef={ref} labelledBy={titleId}>
         {seeking != null && <SearchForm key={seeking} ctx={ctx} start={{ uid: null, de: null }} items={items} gold={purse} close={close} titleId={titleId}
           onFound={(uid, de, paid, to) => edit((c) => core.recordSearch(c, uid, de, { found: true, paid, to }).state, `Found ${rareName(de)} (−${paid} gc).`)}
           onMissed={(uid, de) => edit((c) => core.recordSearch(c, uid, de, { found: false }).state, `${rareName(de)}: not found this time.`)} />}
-      </dialog>
+      </SheetDialog>
     </>
   );
 }

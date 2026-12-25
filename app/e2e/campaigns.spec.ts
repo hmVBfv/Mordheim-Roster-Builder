@@ -1845,7 +1845,7 @@ for (const theme of ['ashes', 'codex'] as const) {
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-ai-pack-english`);
-    await sheet.getByRole('button', { name: 'Close' }).click();
+    await sheet.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(sheet).toBeHidden();
   });
 

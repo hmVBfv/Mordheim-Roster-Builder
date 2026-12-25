@@ -7,6 +7,7 @@ import { errorText } from '../account/api.ts';
 import { stamp } from '../account/time.ts';
 import { useOnline } from '../app/SyncState.tsx';
 import { newId } from '../db/ids.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { MAX_IDEA, MAX_NAME, putLocation, removeItem, staleItem, type LibraryItem, type LibraryLocation, type LocationBody } from './api.ts';
@@ -86,7 +87,7 @@ function LocationForm({ place, items, online, close, onSaved, onRemoved }: {
       <p className={ui.muted}>Only you see the Library. Places stay here for now: a campaign’s own place is chosen when it starts.</p>
       {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
       {asking ? (
-        <div className={ui.page}>
+        <div className={ui.ask}>
           <p>Remove it for good? It is gone on every device.</p>
           <div className={ui.actions}>
             <button type="button" className={ui.buttonQuiet} onClick={() => setAsking(false)}>Keep it</button>
@@ -136,13 +137,13 @@ export function LocationsTab({ notify }: { notify: (t: string) => void }) {
           )} />
       )}
       <div className={ui.row}><button type="button" className={ui.button} onClick={() => edit(null)}>New place</button></div>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="location-form-title">
+      <SheetDialog dialogRef={ref} labelledBy="location-form-title">
         {editing && (
           <LocationForm key={editing.key} place={editing.place} items={items} online={reachable} close={close}
             onSaved={(p) => { setItems((cur) => [p, ...(cur ?? []).filter((x) => x.id !== p.id)]); notify('Place saved. Only you see it.'); }}
             onRemoved={(p) => { setItems((cur) => (cur ?? []).filter((x) => x.id !== p.id)); notify('Place removed.'); }} />
         )}
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }

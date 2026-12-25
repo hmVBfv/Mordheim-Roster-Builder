@@ -8,6 +8,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { errorText } from '../account/api.ts';
 import { db, type StoredWarband } from '../db/db.ts';
 import { requestSync } from '../sync/runner.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { campaignKey, getCampaign, roundName, withdrawEnrolment, type CampaignView } from './api.ts';
@@ -78,17 +79,17 @@ export function InCampaign({ rec, onNotice }: { rec: StoredWarband; onNotice: (t
       <Link to={`/campaign/${id}`} className={ui.buttonQuiet}>In {name ?? 'a campaign'}</Link>
       {differs.length > 0 && <Link to={`/warbands/${rec.id}/house`} className={ui.buttonQuiet}>⚠ House rules differ from the campaign’s</Link>}
       <button type="button" className={ui.buttonQuiet} onClick={() => { setError(null); open(); }}>Leave the campaign…</button>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="leave-title">
+      <SheetDialog dialogRef={ref} labelledBy="leave-title">
         <div className={ui.page}>
           <h2 id="leave-title">Leave {name ?? 'the campaign'}?</h2>
           <p className={ui.muted}>{rec.name} takes no further part. It stays yours, free again; what the campaign marked of it stays in its history. To take part again it is entered anew.</p>
           {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
-          <div className={ui.row}>
-            <button type="button" className={ui.button} disabled={busy} onClick={() => void leave()}>Leave the campaign</button>
+          <div className={ui.actions}>
             <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Stay</button>
+            <button type="button" className={ui.button} disabled={busy} onClick={() => void leave()}>Leave the campaign</button>
           </div>
         </div>
-      </dialog>
+      </SheetDialog>
     </>
   );
 }

@@ -4,10 +4,11 @@
    version it is fixed in. "Copy for Claude" hands a report on by hand, the
    same way as the AI pack for the chronicle (ADR 0018). Only the admin with
    an authenticator gets here; the server checks every request again. */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { errorText } from '../account/api.ts';
 import { ago, stamp } from '../account/time.ts';
 import { fileSlug, copyText, saveFile } from '../ui/files.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { shownVersion } from '../version.ts';
@@ -48,7 +49,10 @@ function Flags({ b }: { b: BugSummary }) {
   );
 }
 
-function Sorter({ bug, onSaved, onNotice, close }: { bug: BugDetail; onSaved: (b: BugDetail) => void; onNotice: (t: string) => void; close: () => void }) {
+/** What the sheet of a report holds; `before` (what it says) and `after` (its tools) stand around the fields, above the one bar of buttons. */
+function Sorter({ bug, onSaved, onNotice, close, before, after }: {
+  bug: BugDetail; onSaved: (b: BugDetail) => void; onNotice: (t: string) => void; close: () => void; before: ReactNode; after: ReactNode;
+}) {
   const [status, setStatus] = useState<BugStatus>(bug.status);
   const [severity, setSeverity] = useState<Severity | ''>(bug.severity ?? '');
   const [area, setArea] = useState(bug.area);
@@ -70,13 +74,16 @@ function Sorter({ bug, onSaved, onNotice, close }: { bug: BugDetail; onSaved: (b
   if (bug.status === 'fixed') {
     return (
       <div className={ui.page}>
+        {before}
         <p className={ui.muted}>This fixed report is locked and cannot be changed any more.</p>
+        {after}
         <div className={ui.actions}><button type="button" className={ui.buttonQuiet} onClick={close}>Close</button></div>
       </div>
     );
   }
   return (
     <form className={ui.page} onSubmit={save}>
+      {before}
       <div className={styles.sorting}>
         <label className={`${ui.field} ${styles.headlineField}`}>
           <span>Headline</span>
@@ -113,6 +120,7 @@ function Sorter({ bug, onSaved, onNotice, close }: { bug: BugDetail; onSaved: (b
         )}
       </div>
       {(status === 'closed' || status === 'duplicate') && (bug.attachment || bug.campaignAttachment) && <p className={ui.muted}>Closing lets go of what is attached: {bug.attachment && bug.campaignAttachment ? 'the warband and the campaign' : bug.attachment ? 'the copy of the warband' : 'the structure of the campaign'}.</p>}
+      {after}
       {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
       <div className={ui.actions}>
         <button type="button" className={ui.buttonQuiet} onClick={close}>Close</button>
@@ -211,28 +219,34 @@ export function AdminBugs({ onNotice }: { onNotice: (t: string) => void }) {
           </table>
         </div>
       )}
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="report-detail-title">
+      <SheetDialog dialogRef={ref} labelledBy="report-detail-title">
         {chosen && (
-          <div className={ui.page}>
-            <h2 id="report-detail-title">{chosen.headline || chosen.title}</h2>
-            <Flags b={chosen} />
-            <Words text={chosen.text} fold={!!chosen.headline} />
-            {/^https:\/\//i.test(chosen.sourceRef) && <p><a href={chosen.sourceRef} target="_blank" rel="noopener noreferrer">{chosen.sourceRef}</a></p>}
-            <small className={ui.muted}>#{chosen.number} · {chosen.reporterName} · {ago(chosen.createdAt)} · {chosen.device || 'no device given'}</small>
-            <Sorter key={chosen.id + chosen.updatedAt} bug={chosen} onSaved={(b) => { setChosen(b); load(); }} onNotice={onNotice} close={() => close()} />
-            <div className={ui.row}>
-              <button type="button" className={ui.button} onClick={copy}>Copy for Claude</button>
-              <button type="button" className={ui.buttonQuiet} onClick={() => saveFile(`${fileBase(chosen)}.md`, reportText(docOf(chosen)), 'text/markdown')}>Download the report</button>
-              {chosen.attachment && <button type="button" className={ui.buttonQuiet} onClick={() => saveFile(`${fileBase(chosen)}-warband.json`, JSON.stringify(chosen.attachment, null, 2), 'application/json')}>Download the warband</button>}
-              {chosen.campaignAttachment && <button type="button" className={ui.buttonQuiet} onClick={() => saveFile(`${fileBase(chosen)}-campaign.json`, JSON.stringify(chosen.campaignAttachment, null, 2), 'application/json')}>Download the campaign</button>}
-            </div>
-            <details className={styles.details}>
-              <summary className={ui.fold}>Everything that came with it</summary>
-              <pre className={styles.preview} tabIndex={0}>{reportText(docOf(chosen))}</pre>
-            </details>
-          </div>
+          <Sorter key={chosen.id + chosen.updatedAt} bug={chosen} onSaved={(b) => { setChosen(b); load(); }} onNotice={onNotice} close={() => close()}
+            before={(
+              <>
+                <h2 id="report-detail-title">{chosen.headline || chosen.title}</h2>
+                <Flags b={chosen} />
+                <Words text={chosen.text} fold={!!chosen.headline} />
+                {/^https:\/\//i.test(chosen.sourceRef) && <p><a href={chosen.sourceRef} target="_blank" rel="noopener noreferrer">{chosen.sourceRef}</a></p>}
+                <small className={ui.muted}>#{chosen.number} · {chosen.reporterName} · {ago(chosen.createdAt)} · {chosen.device || 'no device given'}</small>
+              </>
+            )}
+            after={(
+              <>
+                <div className={ui.row}>
+                  <button type="button" className={ui.button} onClick={copy}>Copy for Claude</button>
+                  <button type="button" className={ui.buttonQuiet} onClick={() => saveFile(`${fileBase(chosen)}.md`, reportText(docOf(chosen)), 'text/markdown')}>Download the report</button>
+                  {chosen.attachment && <button type="button" className={ui.buttonQuiet} onClick={() => saveFile(`${fileBase(chosen)}-warband.json`, JSON.stringify(chosen.attachment, null, 2), 'application/json')}>Download the warband</button>}
+                  {chosen.campaignAttachment && <button type="button" className={ui.buttonQuiet} onClick={() => saveFile(`${fileBase(chosen)}-campaign.json`, JSON.stringify(chosen.campaignAttachment, null, 2), 'application/json')}>Download the campaign</button>}
+                </div>
+                <details className={styles.details}>
+                  <summary className={ui.fold}>Everything that came with it</summary>
+                  <pre className={styles.preview} tabIndex={0}>{reportText(docOf(chosen))}</pre>
+                </details>
+              </>
+            )} />
         )}
-      </dialog>
+      </SheetDialog>
     </>
   );
 }

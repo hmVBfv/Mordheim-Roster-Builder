@@ -16,6 +16,7 @@ import { cachedCampaign } from '../campaign/api.ts';
 import { putGroup as keepGroup, withoutRefs } from '../library/api.ts';
 import { newId } from '../db/ids.ts';
 import { Card } from '../roster/TtsCard.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { cachedOpponents, getOpponents, MAX_PROFILES, putGroup, putSkill, removeGroup, removeSkill, staleOf, type Group, type Opponents, type OwnSkill } from './api.ts';
@@ -108,14 +109,14 @@ export function OpponentsSection({ id, warbands, notify, compact = false }: { id
         </>
       )}
 
-      <dialog ref={groupRef} className={ui.sheet} aria-labelledby="opp-group-title">
+      <SheetDialog dialogRef={groupRef} labelledBy="opp-group-title">
         {editing && (
           <GroupForm key={editing.key} cid={id} warbands={warbands} group={editing.group} skills={skills} online={online} close={closeGroup}
             onSkill={refresh}
             onSaved={(g, gone) => { refresh(); notify(gone ? `“${g.name}” taken out.` : `“${g.name}” saved. Only leaders see it.`); }} />
         )}
-      </dialog>
-      <dialog ref={libRef} className={ui.sheet} aria-labelledby="opp-library-title">
+      </SheetDialog>
+      <SheetDialog dialogRef={libRef} labelledBy="opp-library-title">
         {libKey > 0 && (
           <GroupsFromLibrary key={libKey} close={closeLib} here={groups.map((g) => g.name)}
             onAdd={async (g) => {
@@ -124,16 +125,16 @@ export function OpponentsSection({ id, warbands, notify, compact = false }: { id
               notify(`“${g.name}” added from your Library. Only leaders see it.`);
             }} />
         )}
-      </dialog>
-      <dialog ref={ttsRef} className={ui.sheet} aria-labelledby="opp-tts-title">
+      </SheetDialog>
+      <SheetDialog dialogRef={ttsRef} labelledBy="opp-tts-title">
         {tts && <TtsCards group={tts} close={closeTts} />}
-      </dialog>
-      <dialog ref={skillRef} className={ui.sheet} aria-labelledby="opp-skill-title">
+      </SheetDialog>
+      <SheetDialog dialogRef={skillRef} labelledBy="opp-skill-title">
         {skill && (
           <SkillForm key={skill.key} cid={id} skill={skill.skill} online={online} close={closeSkill}
             onSaved={(text) => { refresh(); notify(text); }} />
         )}
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }

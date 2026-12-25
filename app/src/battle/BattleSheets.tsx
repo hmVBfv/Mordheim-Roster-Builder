@@ -2,6 +2,7 @@
    protocol (leaders), a correction (players). What they make goes to the
    outbox first – a table without a connection loses nothing. */
 import { useId, useState, type RefObject } from 'react';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { CasualtyPayload, Entry, Participant, Side } from './api.ts';
 import { keyOf, type Pick } from './sides.ts';
@@ -69,9 +70,9 @@ const valueFrom = (s: Side | null | undefined) => (!s ? { warband: '', pick: '',
 /** A casualty: new, or an entry to correct (same id). `formKey` starts the form anew each time the sheet opens. */
 export function CasualtySheet({ dialogRef, close, formKey, ...rest }: Sheet & { formKey: number } & CasualtyFormProps) {
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby="cas-title">
+    <SheetDialog dialogRef={dialogRef} labelledBy="cas-title">
       <CasualtyForm key={formKey} close={close} {...rest} />
-    </dialog>
+    </SheetDialog>
   );
 }
 
@@ -125,9 +126,9 @@ function CasualtyForm({ close, participants, picks, picksError, turn, me, entry,
 /** Something else that happened: the ferry drifts, a building collapses. */
 export function EventSheet({ dialogRef, close, formKey, ...rest }: Sheet & { formKey: number } & EventFormProps) {
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby="ev-title">
+    <SheetDialog dialogRef={dialogRef} labelledBy="ev-title">
       <EventForm key={formKey} close={close} {...rest} />
-    </dialog>
+    </SheetDialog>
   );
 }
 
@@ -153,9 +154,9 @@ function EventForm({ close, turn, entry, onSave }: EventFormProps & { close: She
 /** A correction for the leader: of one entry, or of the battle. */
 export function ProposalSheet({ dialogRef, close, formKey, ...rest }: Sheet & { formKey: number } & ProposalFormProps) {
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby="prop-title">
+    <SheetDialog dialogRef={dialogRef} labelledBy="prop-title">
       <ProposalForm key={formKey} close={close} {...rest} />
-    </dialog>
+    </SheetDialog>
   );
 }
 

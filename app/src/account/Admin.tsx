@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { NavLink, useLocation, useParams } from 'react-router';
 import { copyText } from '../ui/files.ts';
 import { useNotice } from '../ui/Notice.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useTabLine } from '../ui/useTabLine.ts';
 import { useSheet } from '../ui/useSheet.ts';
@@ -105,7 +106,7 @@ function Users({ meId, onNotice }: { meId: string; onNotice: (t: string) => void
           </table>
         </div>
       )}
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="user-title">
+      <SheetDialog dialogRef={ref} labelledBy="user-title">
         {chosen && (
           <div className={ui.page}>
             <h2 id="user-title">{chosen.displayName}</h2>
@@ -139,10 +140,10 @@ function Users({ meId, onNotice }: { meId: string; onNotice: (t: string) => void
             )}
             {watch === chosen.id && !link && <SignIns userId={chosen.id} />}
             {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
-            <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={() => close()}>{link ? 'Done' : 'Close'}</button></div>
+            <div className={ui.actions}><button type="button" className={ui.buttonQuiet} onClick={() => close()}>{link ? 'Done' : 'Close'}</button></div>
           </div>
         )}
-      </dialog>
+      </SheetDialog>
     </>
   );
 }

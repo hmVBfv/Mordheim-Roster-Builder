@@ -5,6 +5,7 @@
    picture is made smaller on this phone first; what leaves it is only the
    pixels. */
 import { useEffect, useId, useState, type RefObject } from 'react';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { BattleChoice } from '../notes/NoteParts.tsx';
 import { localAddress, pictureUrl, type PictureMeta, type PictureVisibility, type ShownPicture } from './api.ts';
@@ -47,9 +48,9 @@ interface FormProps {
 
 export function PictureSheet({ dialogRef, close, formKey, ...rest }: { dialogRef: RefObject<HTMLDialogElement | null>; close: (then?: () => void) => void; formKey: number } & FormProps) {
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby="picture-title">
+    <SheetDialog dialogRef={dialogRef} labelledBy="picture-title">
       <PictureForm key={formKey} close={close} {...rest} />
-    </dialog>
+    </SheetDialog>
   );
 }
 

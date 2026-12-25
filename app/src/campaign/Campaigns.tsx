@@ -8,6 +8,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { errorText } from '../account/api.ts';
 import { useSession } from '../account/session.ts';
 import { Empty } from '../art/Pixels.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { placeChoices, useLore } from './place.ts';
@@ -34,7 +35,7 @@ function StartSheet() {
   return (
     <>
       <button type="button" className={ui.button} onClick={() => { setName(''); setPlace(''); setVanilla(false); setError(null); open(); }}>Start a campaign</button>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="start-title">
+      <SheetDialog dialogRef={ref} labelledBy="start-title">
         <form className={ui.page} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <h2 id="start-title">Start a campaign</h2>
           <p className={ui.muted}>You lead it: you add the players, and confirm the warbands they enter.</p>
@@ -61,7 +62,7 @@ function StartSheet() {
             <button type="submit" className={ui.button} disabled={busy || !name.trim()}>Start it</button>
           </div>
         </form>
-      </dialog>
+      </SheetDialog>
     </>
   );
 }

@@ -8,6 +8,7 @@
    factor. */
 import { useEffect, useState } from 'react';
 import { copyText, saveFile } from '../ui/files.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { api, errorText, type Me } from './api.ts';
@@ -79,7 +80,7 @@ export function AuthenticatorRow({ user, onNotice }: { user: Me; onNotice: (t: s
     <li>
       <span>Authenticator<small>{user.totp ? 'On – a code after the password' : user.isAdmin ? 'Required for admins – not set up yet' : 'Off – optional for players'}</small></span>
       <button type="button" className={user.totp ? ui.buttonQuiet : ui.button} onClick={show}>{user.totp ? 'Manage' : 'Set up'}</button>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="auth-title">
+      <SheetDialog dialogRef={ref} labelledBy="auth-title">
         <div className={ui.page}>
           <h2 id="auth-title">Authenticator</h2>
           {step.at === 'intro' && user.totp && (
@@ -160,13 +161,13 @@ export function AuthenticatorRow({ user, onNotice }: { user: Me; onNotice: (t: s
                 <button type="button" className={ui.buttonQuiet} onClick={() => { void copyText(codesText).then((ok) => onNotice(ok ? 'Codes copied.' : 'Select the codes and copy them.')); }}>Copy</button>
                 <button type="button" className={ui.buttonQuiet} onClick={() => saveFile(`mordheim-recovery-codes-${user.username}.txt`, codesText, 'text/plain')}>Save as a file</button>
               </div>
-              <div className={ui.row}>
+              <div className={ui.actions}>
                 <button type="button" className={ui.button} onClick={() => close(() => onNotice('Authenticator on.'))}>I have kept them</button>
               </div>
             </>
           )}
         </div>
-      </dialog>
+      </SheetDialog>
     </li>
   );
 }

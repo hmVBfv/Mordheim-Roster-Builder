@@ -8,7 +8,7 @@ import { lazy, Suspense, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useSession } from '../account/session.ts';
 import { BugIcon } from '../ui/icons.tsx';
-import ui from '../ui/ui.module.css';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import { useMovable } from '../ui/useMovable.ts';
 import { useSheet } from '../ui/useSheet.ts';
 import styles from './Bugs.module.css';
@@ -35,10 +35,10 @@ export function ReportProblem() {
   return (
     <>
       <button type="button" className={styles.reportButton} onClick={start} aria-label="Report a bug" title="Report a bug – or a wish, or a wrong rule"><BugIcon /><span aria-hidden="true">Bug</span></button>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="report-title">
+      <SheetDialog dialogRef={ref} labelledBy="report-title">
         {/* another account on this device starts with a clean form: a draft never goes out in somebody else's name */}
         {snap && <Suspense fallback={null}><ReportForm key={`${who}:${round}`} snap={snap} close={() => close()} onSent={() => { sent.current = true; }} /></Suspense>}
-      </dialog>
+      </SheetDialog>
     </>
   );
 }

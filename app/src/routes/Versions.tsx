@@ -16,6 +16,7 @@ import { syncNow } from '../sync/runner.ts';
 import { isWaiting } from '../sync/pending.ts';
 import { listVersions, loadNewest, makeCopy, restoreVersion, saveVersion, versionState, type VersionInfo } from '../sync/versions.ts';
 import { useNotice } from '../ui/Notice.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { useWarbandRecord } from '../sync/local.ts';
@@ -104,7 +105,7 @@ function Body({ rec }: { rec: StoredWarband }) {
         )}
         {rec.serverRev !== undefined && isWaiting(rec) && <p className={ui.muted}>Changes since version {rec.serverRev} are kept as a draft; save a version to mark them.</p>}
       </section>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="ver-title">
+      <SheetDialog dialogRef={ref} labelledBy="ver-title">
         {chosen && (
           <div className={ui.page}>
             <h2 id="ver-title">Version {chosen.rev}</h2>
@@ -132,7 +133,7 @@ function Body({ rec }: { rec: StoredWarband }) {
             <div className={ui.actions}><button type="button" className={ui.buttonQuiet} onClick={() => close()}>Close</button></div>
           </div>
         )}
-      </dialog>
+      </SheetDialog>
       {notice}
     </>
   );

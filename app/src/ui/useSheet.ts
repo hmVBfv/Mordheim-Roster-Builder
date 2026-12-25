@@ -60,7 +60,11 @@ export function useSheet(name?: string | false, opts: { outside?: boolean } = {}
     if (!d || d.open) return;
     if (label) note('sheet', `opened ${label}`);
     history.pushState({ ...(history.state as object | null), [MARK]: true }, '');
+    // the browser gives the focus to the first thing that takes it: that is the sheet's first field, not the cross above it
+    const cross = d.querySelector<HTMLButtonElement>(':scope > * > [data-sheet-close]');
+    if (cross) cross.disabled = true;
     d.showModal();
+    if (cross) cross.disabled = false;
   }, [label]);
 
   /** Closes the sheet; `then` runs once its history entry is gone. */

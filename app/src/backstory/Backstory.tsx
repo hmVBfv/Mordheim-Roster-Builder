@@ -15,6 +15,7 @@ import { checkText, loadMaterial, type Checked, type Material } from '../drafts/
 import { textOf } from '../timeline/ChapterParts.tsx';
 import { readText } from '../timeline/chapters.ts';
 import timeline from '../timeline/Timeline.module.css';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { cachedBackstory, getBackstory, NONE, putBackstory, staleBackstory, type Backstory } from './api.ts';
@@ -78,13 +79,13 @@ export function BackstorySection({ id, view, lead }: { id: string; view: Campaig
           <button type="button" className={ui.button} onClick={() => { setKeyed((k) => k + 1); open(); }}>{sections.length ? 'Replace the backstory…' : 'Bring in the backstory…'}</button>
         </div>
       )}
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="bs-form-title">
+      <SheetDialog dialogRef={ref} labelledBy="bs-form-title">
         {keyed > 0 && (
           <ImportForm key={keyed} close={close} cid={id} view={view} saved={saved ?? NONE} online={online}
             onSaved={(b) => { setSaved(b); setNotice(`Backstory saved: ${b.sections.length} section${b.sections.length === 1 ? '' : 's'}. Everyone in the campaign can read it.`); }}
             onStale={(b) => setSaved(b)} />
         )}
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }

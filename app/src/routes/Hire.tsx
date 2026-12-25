@@ -19,6 +19,7 @@ import rosterStyles from '../roster/Roster.module.css';
 import trade from '../roster/Trade.module.css';
 import styles from '../roster/Hire.module.css';
 import { TipWord } from '../ui/Tip.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { useSheet } from '../ui/useSheet.ts';
@@ -100,7 +101,7 @@ function HireForm({ ctx, kind, hkey, gold, locked, titleId, close, onHire }: {
         {!planner && <><dt className={styles.sum}>Gold left</dt><dd className={`${styles.sum} ${left < 0 ? trade.no : ''}`}>{gc(left)}</dd></>}
       </dl>
       <p className={why ? `${styles.verdict} ${trade.no}` : styles.verdict} aria-live="polite">{verdict}</p>
-      <div className={`${ui.actions} ${ui.sheetActions}`}>
+      <div className={ui.actions}>
         <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Close</button>
         <button type="submit" className={ui.button} disabled={!!why}>Hire</button>
       </div>
@@ -198,7 +199,7 @@ function Body({ rec }: { rec: StoredWarband }) {
         <p>Core and 1a: the Mordheim rulebook and its official reprints · 1b: Town Cryer and the Annuals, by the Mordheim team · 1c: later official sources · 2a: the community’s proven additions. Which grades a warband plays is a house rule.</p>
       </details>
 
-      <dialog ref={sheetRef} className={ui.sheet} aria-labelledby={titleId}>
+      <SheetDialog dialogRef={sheetRef} labelledBy={titleId}>
         {picked && <HireForm key={`${kind}-${picked.n}`} ctx={ctx} kind={kind} hkey={picked.key} gold={fig.gold} locked={fig.locked} titleId={titleId}
           close={closeSheet}
           onHire={(opt, r) => {
@@ -206,7 +207,7 @@ function Body({ rec }: { rec: StoredWarband }) {
             // back up to the filters, not somewhere in the middle of the list (Rob, 02.10.2026)
             top.current?.scrollIntoView({ block: 'start' });
           }} />}
-      </dialog>
+      </SheetDialog>
       {ed.notice && <UndoToast key={ed.notice.id} text={ed.notice.text} onUndo={ed.undo} onDone={ed.dismiss} />}
     </section>
   );

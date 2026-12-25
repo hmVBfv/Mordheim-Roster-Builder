@@ -17,6 +17,7 @@ import trade from '../roster/Trade.module.css';
 import { useWarbandRecord } from '../sync/local.ts';
 import { Crest } from '../art/Crest.tsx';
 import { Empty } from '../art/Pixels.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { useSheet } from '../ui/useSheet.ts';
@@ -197,12 +198,12 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
       </div>
 
       <FieldsSheet dialogRef={fieldsRef} close={closeFields} edit={profileEdit ?? edit} />
-      <dialog ref={lifeRef} className={ui.sheet} aria-labelledby="life-title">
+      <SheetDialog dialogRef={lifeRef} labelledBy="life-title">
         {lifeWho && lifeOf && (
           <Life key={lifeOf.key} data={data} rec={rec} state={state} who={lifeWho} close={() => closeLife()}
             onProfile={() => closeLife(() => editProfile(lifeWho))} />
         )}
-      </dialog>
+      </SheetDialog>
       {ed.notice && <UndoToast key={ed.notice.id} text={ed.notice.text} onUndo={ed.undo} onDone={ed.dismiss} />}
     </section>
   );

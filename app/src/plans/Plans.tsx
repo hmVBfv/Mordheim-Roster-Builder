@@ -10,6 +10,7 @@ import { errorText } from '../account/api.ts';
 import { useOnline } from '../app/SyncState.tsx';
 import type { CampaignView } from '../campaign/api.ts';
 import { readText } from '../timeline/chapters.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { cachedPlans, getPlans, MAX_PLAN, putPlan, stalePlan, type Plan } from './api.ts';
@@ -67,7 +68,7 @@ export function PlansSection({ id, view, notify }: { id: string; view: CampaignV
         ))}
       </ul>
       <div className={ui.row}><button type="button" className={ui.button} onClick={() => edit(null)}>Plan a battle</button></div>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="plan-form-title">
+      <SheetDialog dialogRef={ref} labelledBy="plan-form-title">
         {editing && (
           <PlanForm key={editing.key} cid={id} plan={editing.plan} plans={plans ?? []} next={next} online={online} close={close}
             onSaved={(p, round) => {
@@ -75,7 +76,7 @@ export function PlansSection({ id, view, notify }: { id: string; view: CampaignV
               notify(p.text ? `Plan for battle ${round} saved. Only leaders see it.` : `Plan for battle ${round} taken out.`);
             }} />
         )}
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }
