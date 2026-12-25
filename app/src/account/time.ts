@@ -14,7 +14,11 @@ export function ago(iso: string, now: Date = new Date()): string {
   if (d < DAY) return `${Math.floor(d / HOUR)} hours ago`;
   if (d < 2 * DAY) return 'yesterday';
   if (d < 8 * DAY) return `${Math.floor(d / DAY)} days ago`;
-  return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+  return new Date(t).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: new Date(t).getFullYear() === now.getFullYear() ? undefined : 'numeric',
+  });
 }
 
 /** "3 Oct, 14:05" in the device's time zone. */

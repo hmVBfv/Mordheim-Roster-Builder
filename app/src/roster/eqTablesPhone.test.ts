@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 
 const css = readFileSync('src/roster/Roster.module.css', 'utf8');
 const phone = /@media \(max-width: 640px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? '';
-const rule = (sel: string) => new RegExp(`(?:^|\\n)\\s*${sel.replace(/[.[\]()]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(phone)?.[1] ?? '';
+const rule = (sel: string) =>
+  new RegExp(`(?:^|\\n)\\s*${sel.replace(/[.[\]()]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(phone)?.[1] ?? '';
 
 describe('the equipment tables on a phone', () => {
   it('make each line a grid card, with the header row kept for screen readers', () => {

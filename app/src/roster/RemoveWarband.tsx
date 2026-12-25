@@ -12,21 +12,34 @@ export function RemoveWarband({ rec, onNotice }: { rec: StoredWarband; onNotice:
   const navigate = useNavigate();
   const { ref, open, close } = useSheet('remove warband');
   const remove = () => {
-    removeWarband(rec).then(() => navigate('/warbands', { replace: true, state: { removed: rec } }), () => onNotice('The warband could not be removed.'));
+    removeWarband(rec).then(
+      () => navigate('/warbands', { replace: true, state: { removed: rec } }),
+      () => onNotice('The warband could not be removed.'),
+    );
   };
   const ask = rec.serverRev === undefined;
   return (
     <>
-      <button type="button" className={ui.buttonQuiet} onClick={ask ? open : remove}>{rec.ownerId ? 'Remove the warband' : 'Remove from this device'}{ask ? '…' : ''}</button>
+      <button type="button" className={ui.buttonQuiet} onClick={ask ? open : remove}>
+        {rec.ownerId ? 'Remove the warband' : 'Remove from this device'}
+        {ask ? '…' : ''}
+      </button>
       {/* always there: the sync may bring the warband to the server while the question is open */}
       <SheetDialog dialogRef={ref} labelledBy="remove-title">
         <div className={ui.page}>
           <h2 id="remove-title">Remove {rec.name}?</h2>
-          <p className={ui.muted}>It is only on this device, so nothing can bring it back later. To keep a copy, save it as a file under Export first.</p>
+          <p className={ui.muted}>
+            It is only on this device, so nothing can bring it back later. To keep a copy, save it as a file under
+            Export first.
+          </p>
           <div className={ui.actions}>
-            <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Cancel</button>
+            <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
+              Cancel
+            </button>
             {/* the sheet closes first: the roster it belongs to is gone afterwards */}
-            <button type="button" className={ui.button} onClick={() => close(remove)}>Remove the warband</button>
+            <button type="button" className={ui.button} onClick={() => close(remove)}>
+              Remove the warband
+            </button>
           </div>
         </div>
       </SheetDialog>

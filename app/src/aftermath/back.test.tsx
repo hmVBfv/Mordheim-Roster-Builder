@@ -4,7 +4,10 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { fromAftermath, useAftermathBack } from './back.ts';
 
-const at = (search: string) => renderHook(() => useAftermathBack('w1'), { wrapper: ({ children }) => <MemoryRouter initialEntries={[`/warbands/w1/hire${search}`]}>{children}</MemoryRouter> }).result.current;
+const at = (search: string) =>
+  renderHook(() => useAftermathBack('w1'), {
+    wrapper: ({ children }) => <MemoryRouter initialEntries={[`/warbands/w1/hire${search}`]}>{children}</MemoryRouter>,
+  }).result.current;
 
 describe('the way back to the aftermath', () => {
   it('goes to the aftermath of the battle the page was opened from', () => {

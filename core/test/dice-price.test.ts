@@ -7,7 +7,8 @@ import { loadGameData } from '../src/node.ts';
 
 const data = loadGameData();
 const ctx = (s: WarbandState) => core.ctxOf(data, s);
-const SWORD = 'Chainsaw Sword', PISTOL = 'Repeater Pistol (Masters of Horror)';
+const SWORD = 'Chainsaw Sword',
+  PISTOL = 'Repeater Pistol (Masters of Horror)';
 
 function hero() {
   let s = core.newWarband(data, 'mastersofhorror');
@@ -15,7 +16,11 @@ function hero() {
   const m = s.models.find((x) => x.uid_def === data.WARBANDS.mastersofhorror!.units.find((x) => x.req)!.id)!;
   return { s, uid: m.uid };
 }
-const cost = (s: WarbandState, uid: number) => core.eqCost(ctx(s), s.models.find((m) => m.uid === uid)!);
+const cost = (s: WarbandState, uid: number) =>
+  core.eqCost(
+    ctx(s),
+    s.models.find((m) => m.uid === uid)!,
+  );
 const paid = (s: WarbandState, uid: number, nm: string) => s.models.find((m) => m.uid === uid)!.eqPaid?.[nm];
 
 describe('dice prices in an equipment list', () => {
@@ -27,7 +32,9 @@ describe('dice prices in an equipment list', () => {
   });
 
   it('counts a piece at its base price until a price is entered', () => {
-    const h = hero(); const uid = h.uid; let s = h.s;
+    const h = hero();
+    const uid = h.uid;
+    let s = h.s;
     s = core.setEqQty(ctx(s), uid, SWORD, 1);
     expect(cost(s, uid)).toBe(15);
     s = core.setListPaid(ctx(s), uid, SWORD, 0, 19);
@@ -36,7 +43,9 @@ describe('dice prices in an equipment list', () => {
   });
 
   it('takes only a total the dice allow: a lower or higher one is brought into the range, and a roll is the interface’s number', () => {
-    const h = hero(); const uid = h.uid; let s = h.s;
+    const h = hero();
+    const uid = h.uid;
+    let s = h.s;
     s = core.setEqQty(ctx(s), uid, SWORD, 1);
     expect(paid(core.setListPaid(ctx(s), uid, SWORD, 0, 3), uid, SWORD)).toEqual([16]);
     expect(paid(core.setListPaid(ctx(s), uid, SWORD, 0, 99), uid, SWORD)).toEqual([21]);
@@ -47,7 +56,9 @@ describe('dice prices in an equipment list', () => {
   });
 
   it('keeps the price with its piece: a second piece comes at the base price, a lost one takes its price with it', () => {
-    const h = hero(); const uid = h.uid; let s = h.s;
+    const h = hero();
+    const uid = h.uid;
+    let s = h.s;
     s = core.setEqQty(ctx(s), uid, SWORD, 2);
     s = core.setListPaid(ctx(s), uid, SWORD, 1, 20);
     // the first piece had no price: it is fixed at its base so that the number stays with the second
@@ -61,17 +72,28 @@ describe('dice prices in an equipment list', () => {
   });
 
   it('refuses what is not there: a piece that does not exist, an item without dice, an item the unit has not', () => {
-    const h = hero(); const uid = h.uid; let s = h.s;
+    const h = hero();
+    const uid = h.uid;
+    let s = h.s;
     s = core.setEqQty(ctx(s), uid, SWORD, 1);
     s = core.setEqQty(ctx(s), uid, 'Schwert', 1);
-    for (const [nm, i] of [[SWORD, 1], [SWORD, -1], [SWORD, 0.5], ['Schwert', 0], ['Nonsense', 0], [PISTOL, 0]] as [string, number][]) {
+    for (const [nm, i] of [
+      [SWORD, 1],
+      [SWORD, -1],
+      [SWORD, 0.5],
+      ['Schwert', 0],
+      ['Nonsense', 0],
+      [PISTOL, 0],
+    ] as [string, number][]) {
       expect(core.setListPaid(ctx(s), uid, nm, i, 18)).toBe(s);
     }
     expect(core.setListPaid(ctx(s), 9999, SWORD, 0, 18)).toBe(s);
   });
 
   it('is saved and loaded with the model', () => {
-    const h = hero(); const uid = h.uid; let s = h.s;
+    const h = hero();
+    const uid = h.uid;
+    let s = h.s;
     s = core.setEqQty(ctx(s), uid, SWORD, 1);
     s = core.setListPaid(ctx(s), uid, SWORD, 0, 18);
     const back = core.loadSave(data, JSON.parse(JSON.stringify(s)));

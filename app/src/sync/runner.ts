@@ -36,7 +36,14 @@ const setStatus = (s: SyncStatus) => {
 
 export const getSyncStatus = () => status;
 export function useSyncStatus(): SyncStatus {
-  return useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb); }, getSyncStatus, getSyncStatus);
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    getSyncStatus,
+    getSyncStatus,
+  );
 }
 
 let user: string | null = null;
@@ -45,7 +52,8 @@ let again = false;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let every: (() => void) | null = null;
 let offSignal: (() => void) | null = null;
-const counts = () => ('waiting' in status ? { waiting: status.waiting, conflicts: status.conflicts } : { waiting: 0, conflicts: 0 });
+const counts = () =>
+  'waiting' in status ? { waiting: status.waiting, conflicts: status.conflicts } : { waiting: 0, conflicts: 0 };
 
 async function round(): Promise<void> {
   const me = user;
@@ -75,10 +83,16 @@ async function round(): Promise<void> {
 /** A round now – or right after the one running. */
 export function syncNow(): Promise<void> {
   if (!user) return Promise.resolve();
-  if (running) { again = true; return running; }
+  if (running) {
+    again = true;
+    return running;
+  }
   running = round().finally(() => {
     running = null;
-    if (again) { again = false; void syncNow(); }
+    if (again) {
+      again = false;
+      void syncNow();
+    }
   });
   return running;
 }
@@ -87,10 +101,15 @@ export function syncNow(): Promise<void> {
 export function requestSync(delay = AFTER_CHANGE_MS): void {
   if (FLAVOUR !== 'campaign' || !user) return;
   if (timer) clearTimeout(timer);
-  timer = setTimeout(() => { timer = null; void syncNow(); }, delay);
+  timer = setTimeout(() => {
+    timer = null;
+    void syncNow();
+  }, delay);
 }
 
-const onVisible = () => { if (document.visibilityState === 'visible') void syncNow(); };
+const onVisible = () => {
+  if (document.visibilityState === 'visible') void syncNow();
+};
 const onOnline = () => void syncNow();
 
 /** Starts syncing for this user (called when someone is signed in). */

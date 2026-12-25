@@ -4,18 +4,31 @@
    kept encrypted with TOTP_KEY (AES-256-GCM), so a copy of the database
    alone does not give the codes away. Recovery codes: ten one-time codes,
    kept as hashes. */
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  createHmac,
+  randomBytes,
+  randomInt,
+  timingSafeEqual,
+} from 'node:crypto';
 
 const STEP = 30;
 const DIGITS = 6;
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 export function base32(buf: Buffer): string {
-  let bits = 0, value = 0, out = '';
+  let bits = 0,
+    value = 0,
+    out = '';
   for (const byte of buf) {
     value = (value << 8) | byte;
     bits += 8;
-    while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; }
+    while (bits >= 5) {
+      out += B32[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
   }
   if (bits > 0) out += B32[(value << (5 - bits)) & 31];
   return out;
@@ -23,12 +36,16 @@ export function base32(buf: Buffer): string {
 
 export function fromBase32(s: string): Buffer {
   const clean = s.toUpperCase().replace(/[^A-Z2-7]/g, '');
-  let bits = 0, value = 0;
+  let bits = 0,
+    value = 0;
   const out: number[] = [];
   for (const c of clean) {
     value = (value << 5) | B32.indexOf(c);
     bits += 5;
-    if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
   }
   return Buffer.from(out);
 }
@@ -115,7 +132,10 @@ const normalCode = (code: string) => code.toLowerCase().replace(/[^a-z0-9]/g, ''
 export const hashCode = (code: string) => createHash('sha256').update(normalCode(code)).digest('base64url');
 
 /** How a recovery code is kept now: keyed with TOTP_KEY, which no backup holds ("h1:…"). */
-export const keyedCode = (code: string, key: Buffer) => `h1:${createHmac('sha256', key).update(`recovery:${normalCode(code)}`).digest('base64url')}`;
+export const keyedCode = (code: string, key: Buffer) =>
+  `h1:${createHmac('sha256', key)
+    .update(`recovery:${normalCode(code)}`)
+    .digest('base64url')}`;
 
 /** Where a code is in the kept list (either way of keeping), or -1. */
 export function findCode(kept: string[], code: string, key: Buffer | null): number {

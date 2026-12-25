@@ -2,8 +2,24 @@
    cli.ts; recordAttempt() reasons). An unknown action shows as it is, so a
    new one is never hidden. */
 
-export interface AuditEntry { seq: number; at: string; actor: string | null; action: string; targetType: string | null; target: string | null; payload: unknown }
-export interface Attempt { id: number; username: string; ip: string; device: string; at: string; ok: boolean; reason: string }
+export interface AuditEntry {
+  seq: number;
+  at: string;
+  actor: string | null;
+  action: string;
+  targetType: string | null;
+  target: string | null;
+  payload: unknown;
+}
+export interface Attempt {
+  id: number;
+  username: string;
+  ip: string;
+  device: string;
+  at: string;
+  ok: boolean;
+  reason: string;
+}
 
 const ACTIONS: Record<string, string> = {
   'user.register': 'joined with an invite',
@@ -52,7 +68,13 @@ export function auditLine(e: AuditEntry): { who: string; what: string; detail: s
   // and the facts the entry carries: short values as they are, a list by its length; never a long text
   for (const [k, v] of Object.entries(p)) {
     if (SAID.has(k)) continue;
-    const t = Array.isArray(v) ? String(v.length) : typeof v === 'string' ? clip(v) : typeof v === 'number' || typeof v === 'boolean' ? String(v) : null;
+    const t = Array.isArray(v)
+      ? String(v.length)
+      : typeof v === 'string'
+        ? clip(v)
+        : typeof v === 'number' || typeof v === 'boolean'
+          ? String(v)
+          : null;
     if (t !== null && t !== '') detail.push(`${k}: ${t}`);
   }
   return { who, what, detail: detail.join(' · ') };

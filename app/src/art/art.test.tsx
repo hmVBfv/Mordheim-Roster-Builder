@@ -78,7 +78,8 @@ describe('the banner is as wide as a desktop screen', () => {
       const base = backdropWide(id);
       const [x0, x1] = motifColumns(id);
       const rows = paintWide(id);
-      const changed = (from: number, to: number) => rows.reduce((n, row, y) => n + [...row.slice(from, to)].filter((c, i) => c !== base[y]![from + i]).length, 0);
+      const changed = (from: number, to: number) =>
+        rows.reduce((n, row, y) => n + [...row.slice(from, to)].filter((c, i) => c !== base[y]![from + i]).length, 0);
       expect(changed(0, x0), `${id} left`).toBeGreaterThan(300);
       expect(changed(x1, WB), `${id} right`).toBeGreaterThan(300);
     }
@@ -87,9 +88,16 @@ describe('the banner is as wide as a desktop screen', () => {
   it('keeps its motif where the narrow picture has it', () => {
     for (const id of IDS) {
       const [x0, x1] = motifColumns(id);
-      const wide = paintWide(id), narrow = paint(id), baseNarrow = backdropOnly(id), mid = Math.floor((WB - W) / 2);
+      const wide = paintWide(id),
+        narrow = paint(id),
+        baseNarrow = backdropOnly(id),
+        mid = Math.floor((WB - W) / 2);
       narrow.forEach((row, y) => {
-        for (let x = Math.floor((W - SCENES[id].span) / 2); x < Math.floor((W - SCENES[id].span) / 2) + SCENES[id].span; x++) {
+        for (
+          let x = Math.floor((W - SCENES[id].span) / 2);
+          x < Math.floor((W - SCENES[id].span) / 2) + SCENES[id].span;
+          x++
+        ) {
           if (row[x] !== baseNarrow[y]![x]) expect(wide[y]![mid + x], `${id}: (${x}, ${y})`).toBe(row[x]);
         }
       });
@@ -138,13 +146,14 @@ describe('which screen shows which picture', () => {
     ['/campaign/c1/warbands/w1', 'camp'],
     ['/account', 'lock'],
     ['/admin/people', 'lock'],
-    ['/nowhere', 'city']
+    ['/nowhere', 'city'],
   ])('%s shows %s', (path, scene) => {
     expect(sceneFor(path)).toBe(scene);
   });
 
   it('knows a picture for every one it can name', () => {
-    for (const path of ['/', '/warbands/x/trade', '/campaign/x/house-rules']) expect(SCENES[sceneFor(path)]).toBeTruthy();
+    for (const path of ['/', '/warbands/x/trade', '/campaign/x/house-rules'])
+      expect(SCENES[sceneFor(path)]).toBeTruthy();
   });
 });
 
@@ -162,12 +171,18 @@ describe('the pieces on a screen', () => {
   });
 
   it('an empty screen says what is missing and what to do, under its picture', () => {
-    const { container, getByRole, getByText } = mount(<Empty scene="gate" title="Nothing yet.">Ask a leader to add you.</Empty>);
+    const { container, getByRole, getByText } = mount(
+      <Empty scene="gate" title="Nothing yet.">
+        Ask a leader to add you.
+      </Empty>,
+    );
     expect(getByRole('heading', { name: 'Nothing yet.' })).toBeTruthy();
     expect(getByText('Ask a leader to add you.')).toBeTruthy();
     // the picture is not read out, the words are
     expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-    expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe(`${Math.floor((W - SCENES.gate.span) / 2)} 0 ${SCENES.gate.span} ${H}`);
+    expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe(
+      `${Math.floor((W - SCENES.gate.span) / 2)} 0 ${SCENES.gate.span} ${H}`,
+    );
   });
 
   it('an empty screen without a hint has no empty paragraph', () => {

@@ -9,8 +9,14 @@ export function Words({ text, fold }: { text: string; fold: boolean }) {
   const folded = long && !open;
   return (
     <>
-      <p className={`${styles.words} ${folded ? styles.folded : ''}`} data-folded={folded ? 'true' : 'false'}>{text}</p>
-      {long && <button type="button" className={ui.buttonQuiet} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Show less' : 'Show all'}</button>}
+      <p className={`${styles.words} ${folded ? styles.folded : ''}`} data-folded={folded ? 'true' : 'false'}>
+        {text}
+      </p>
+      {long && (
+        <button type="button" className={ui.buttonQuiet} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? 'Show less' : 'Show all'}
+        </button>
+      )}
     </>
   );
 }

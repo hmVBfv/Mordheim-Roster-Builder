@@ -4,17 +4,26 @@
 import * as core from '@mordheim/core';
 
 /** What is missing, in a few words; `begun`: something of the step was entered already. */
-export interface StepOpen { text: string; begun: boolean }
+export interface StepOpen {
+  text: string;
+  begun: boolean;
+}
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-export function openSteps(ctx: core.Ctx, round: number, o: { rolled: number; toRoll: number; xpAwarded: boolean; pendingXp: number; deaths: number; heroes: number }): Record<string, StepOpen | null> {
+export function openSteps(
+  ctx: core.Ctx,
+  round: number,
+  o: { rolled: number; toRoll: number; xpAwarded: boolean; pendingXp: number; deaths: number; heroes: number },
+): Record<string, StepOpen | null> {
   const pb = core.postbattleState(ctx, round);
 
   const held = [
     o.pendingXp > 0 ? `${plural(o.pendingXp, 'point')} of experience` : null,
     o.deaths > 0 ? plural(o.deaths, 'death') : null,
-  ].filter(Boolean).join(' and ');
+  ]
+    .filter(Boolean)
+    .join(' and ');
 
   const duties = [...core.dutiesDue(ctx, round), ...core.rollDutiesDue(ctx, round).filter((d) => !d.blocked)];
   const dutiesOpen = duties.filter((d) => !d.resolved).length;
@@ -24,12 +33,29 @@ export function openSteps(ctx: core.Ctx, round: number, o: { rolled: number; toR
 
   return {
     injuries: o.toRoll > 0 ? { text: `${plural(o.toRoll, 'injury', 'injuries')} to roll`, begun: o.rolled > 0 } : null,
-    experience: !o.xpAwarded ? { text: 'not granted', begun: false } : held ? { text: `${held} not on the roster yet`, begun: true } : null,
+    experience: !o.xpAwarded
+      ? { text: 'not granted', begun: false }
+      : held
+        ? { text: `${held} not on the roster yet`, begun: true }
+        : null,
     exploration: !pb.explore
-      ? (o.heroes > 0 ? { text: 'not rolled', begun: false } : null)
-      : pb.explore.location && !pb.location ? { text: 'the unusual place is not settled', begun: true } : null,
-    duties: dutiesOpen + upkeepOpen > 0
-      ? { text: [upkeepOpen ? `${upkeepOpen} not paid` : null, dutiesOpen ? `${plural(dutiesOpen, 'duty', 'duties')} to settle` : null].filter(Boolean).join(', '), begun: settled }
-      : null,
+      ? o.heroes > 0
+        ? { text: 'not rolled', begun: false }
+        : null
+      : pb.explore.location && !pb.location
+        ? { text: 'the unusual place is not settled', begun: true }
+        : null,
+    duties:
+      dutiesOpen + upkeepOpen > 0
+        ? {
+            text: [
+              upkeepOpen ? `${upkeepOpen} not paid` : null,
+              dutiesOpen ? `${plural(dutiesOpen, 'duty', 'duties')} to settle` : null,
+            ]
+              .filter(Boolean)
+              .join(', '),
+            begun: settled,
+          }
+        : null,
   };
 }

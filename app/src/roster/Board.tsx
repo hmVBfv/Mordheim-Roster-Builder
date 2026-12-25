@@ -6,7 +6,16 @@
    another player's warband, read-only (without `acts`). */
 import { ArrowIcon, IconEdit } from '../ui/icons.tsx';
 import ui from '../ui/ui.module.css';
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { Detail, TAB_LABEL, tabsFor, type TabId, type UnitActs } from './Detail.tsx';
 import { PrintSheet } from './Print.tsx';
 import { ChipView, Strip, XpBar, XpLabel, xpWords } from './Bits.tsx';
@@ -17,17 +26,27 @@ import styles from './Board.module.css';
 type Unit = WarriorView | HireView;
 
 /* What a screen reader hears of a row besides his name: experience, the whole profile, what sets him apart, what he carries. */
-const rowWords = (r: UnitRow): string => [
-  r.xp && `${xpWords(r.xp)}${r.ready ? ', an advance is ready' : ''}`,
-  r.stats.map((c) => `${c.key} ${c.value}`).concat(r.save != null ? [`Sv ${r.save}`] : []).join(', '),
-  [...r.chips.map((c) => c.label), ...(r.chipsMore ? [`${r.chipsMore} more`] : [])].join(', '),
-  r.carries && `Carries ${r.carries}`,
-].filter(Boolean).join('. ');
+const rowWords = (r: UnitRow): string =>
+  [
+    r.xp && `${xpWords(r.xp)}${r.ready ? ', an advance is ready' : ''}`,
+    r.stats
+      .map((c) => `${c.key} ${c.value}`)
+      .concat(r.save != null ? [`Sv ${r.save}`] : [])
+      .join(', '),
+    [...r.chips.map((c) => c.label), ...(r.chipsMore ? [`${r.chipsMore} more`] : [])].join(', '),
+    r.carries && `Carries ${r.carries}`,
+  ]
+    .filter(Boolean)
+    .join('. ');
 
 /* A phone may fold the list to name, experience and what sets each warrior apart; kept on the device like the theme. */
 const COMPACT_KEY = 'roster-compact';
 const readCompact = (): boolean => {
-  try { return localStorage.getItem(COMPACT_KEY) === '1'; } catch { return false; }
+  try {
+    return localStorage.getItem(COMPACT_KEY) === '1';
+  } catch {
+    return false;
+  }
 };
 
 /** "1 man", "2 men". */
@@ -36,7 +55,25 @@ const men = (n: number) => `${n} ${n === 1 ? 'man' : 'men'}`;
 /** How long a new recruit's row stays marked. */
 const NEW_MS = 2500;
 
-function RowView({ r, layout, current, fresh, onSeen, onPick, rename, children }: { r: UnitRow; layout: Layout; current: boolean; /** Just recruited: brought into view and marked. */ fresh: boolean; onSeen: () => void; onPick: () => void; rename?: () => void; children?: ReactNode }) {
+function RowView({
+  r,
+  layout,
+  current,
+  fresh,
+  onSeen,
+  onPick,
+  rename,
+  children,
+}: {
+  r: UnitRow;
+  layout: Layout;
+  current: boolean;
+  /** Just recruited: brought into view and marked. */ fresh: boolean;
+  onSeen: () => void;
+  onPick: () => void;
+  rename?: () => void;
+  children?: ReactNode;
+}) {
   const stack = layout === 'stack';
   const li = useRef<HTMLLIElement>(null);
   const words = useId();
@@ -60,13 +97,33 @@ function RowView({ r, layout, current, fresh, onSeen, onPick, rename, children }
     return () => clearTimeout(t);
   }, [fresh]);
   return (
-    <li ref={li} className={styles.row} data-new={fresh || undefined} data-kind={r.kind} data-open={stack && current} data-away={r.away || undefined} aria-current={!stack && current ? 'true' : undefined}>
-      <button type="button" className={styles.rowBtn} aria-label={label} aria-describedby={words}
-        aria-expanded={stack ? current : undefined} aria-pressed={stack ? undefined : current}
-        onClick={() => { tapped.current = li.current?.getBoundingClientRect().top ?? null; onPick(); }}>
+    <li
+      ref={li}
+      className={styles.row}
+      data-new={fresh || undefined}
+      data-kind={r.kind}
+      data-open={stack && current}
+      data-away={r.away || undefined}
+      aria-current={!stack && current ? 'true' : undefined}
+    >
+      <button
+        type="button"
+        className={styles.rowBtn}
+        aria-label={label}
+        aria-describedby={words}
+        aria-expanded={stack ? current : undefined}
+        aria-pressed={stack ? undefined : current}
+        onClick={() => {
+          tapped.current = li.current?.getBoundingClientRect().top ?? null;
+          onPick();
+        }}
+      >
         <span className={styles.r1}>
           <span className={styles.who}>
-            <span className={styles.nm}>{r.name}{r.count != null && <span className={styles.count}> ×{r.count}</span>}</span>
+            <span className={styles.nm}>
+              {r.name}
+              {r.count != null && <span className={styles.count}> ×{r.count}</span>}
+            </span>
             {r.sub && <span className={styles.ty}>{r.sub}</span>}
           </span>
           {r.xp && (
@@ -78,14 +135,31 @@ function RowView({ r, layout, current, fresh, onSeen, onPick, rename, children }
         </span>
         <Strip cells={r.stats} save={r.save} />
         <span className={styles.r3}>
-          {r.chips.map((c, i) => <ChipView key={i} chip={c} />)}
-          {r.chipsMore > 0 && <span className={styles.chip} title="More on the card">+{r.chipsMore}</span>}
+          {r.chips.map((c, i) => (
+            <ChipView key={i} chip={c} />
+          ))}
+          {r.chipsMore > 0 && (
+            <span className={styles.chip} title="More on the card">
+              +{r.chipsMore}
+            </span>
+          )}
           <span className={styles.gear}>{r.carries || 'No equipment'}</span>
           <ArrowIcon to="down" className={styles.chev} />
         </span>
       </button>
-      <span id={words} className="visually-hidden">{rowWords(r)}</span>
-      {stack && current && rename && <button type="button" className={`${ui.iconButton} ${styles.rowPencil}`} aria-label={`Rename ${r.name}`} onClick={rename}><IconEdit /></button>}
+      <span id={words} className="visually-hidden">
+        {rowWords(r)}
+      </span>
+      {stack && current && rename && (
+        <button
+          type="button"
+          className={`${ui.iconButton} ${styles.rowPencil}`}
+          aria-label={`Rename ${r.name}`}
+          onClick={rename}
+        >
+          <IconEdit />
+        </button>
+      )}
       {children}
     </li>
   );
@@ -104,7 +178,17 @@ function Tabs({ ids, tab, onTab }: { ids: TabId[]; tab: TabId; onTab: (t: TabId)
   return (
     <div role="tablist" aria-label="Sections" className={styles.tabs} onKeyDown={key}>
       {ids.map((id) => (
-        <button key={id} type="button" role="tab" data-tab={id} aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => onTab(id)}>{TAB_LABEL[id]}</button>
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          data-tab={id}
+          aria-selected={tab === id}
+          tabIndex={tab === id ? 0 : -1}
+          onClick={() => onTab(id)}
+        >
+          {TAB_LABEL[id]}
+        </button>
       ))}
     </div>
   );
@@ -145,16 +229,25 @@ export function Board({ v, acts, after, panel, printing, reveal, founding }: Boa
   const toggleCompact = () => {
     const next = !compact;
     setCompact(next);
-    try { localStorage.setItem(COMPACT_KEY, next ? '1' : '0'); } catch { /* keeps it for this visit */ }
+    try {
+      localStorage.setItem(COMPACT_KEY, next ? '1' : '0');
+    } catch {
+      /* keeps it for this visit */
+    }
   };
   const groups = [
     { id: 'heroes', title: 'Heroes', note: `${v.heroCount} of ${v.heroMax}`, units: v.heroes as Unit[] },
-    { id: 'henchmen', title: 'Henchmen', note: men(v.henchmen.reduce((n, w) => n + w.count, 0)), units: v.henchmen as Unit[] },
+    {
+      id: 'henchmen',
+      title: 'Henchmen',
+      note: men(v.henchmen.reduce((n, w) => n + w.count, 0)),
+      units: v.henchmen as Unit[],
+    },
     { id: 'hires', title: 'Hired Swords & Dramatis Personae', note: '', units: v.hires as Unit[] },
   ].filter((g) => g.units.length);
   const all = groups.flatMap((g) => g.units);
   // a phone opens nothing until asked; a desktop always shows someone
-  const current = all.find((u) => u.key === picked) ?? (stack ? null : all[0] ?? null);
+  const current = all.find((u) => u.key === picked) ?? (stack ? null : (all[0] ?? null));
   const pick = (u: Unit) => {
     if (stack) {
       setPicked(current?.key === u.key ? null : u.key);
@@ -168,78 +261,115 @@ export function Board({ v, acts, after, panel, printing, reveal, founding }: Boa
       {printing && <PrintSheet v={v} />}
       <div className={`${styles.list} ${styles.screenOnly}`}>
         <div className={styles.listTools}>
-        {v.unitChoice && (
-          <details className={styles.wbSpells} aria-label="Unit choice">
-            <summary className={ui.fold}>Unit choice</summary>
-            {v.unitChoice.rows ? (
-              <>
-                {([['hero', 'Heroes'], ['hench', 'Henchmen']] as const).map(([kind, title]) => {
-                  const rows = v.unitChoice!.rows!.filter((r) => (r.kind ?? 'hench') === kind);
-                  return rows.length > 0 && (
-                    <div key={kind}>
-                      <h3 className={styles.wbChoiceHead}>{title}</h3>
-                      <ul className={styles.wbChoiceList}>
-                        {rows.map((r) => (
-                          <li key={r.name}><span>{r.name}{r.note && <small> · {r.note}</small>}</span><b>{r.limit}</b></li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </>
-            ) : <p className={styles.wbChoice}>{v.unitChoice.text}</p>}
-          </details>
-        )}
-        {v.warbandRules.length > 0 && (
-          <details className={styles.wbSpells} aria-label="Warband rules">
-            <summary className={ui.fold}>Warband rules</summary>
-            <p className={styles.wbSpellNote}>For the whole warband.</p>
-            <dl className={styles.wbRuleList}>
-              {v.warbandRules.map((r) => <div key={r.name}><dt>{r.name}</dt><dd>{r.text}</dd></div>)}
-            </dl>
-          </details>
-        )}
-        {v.spells.length > 0 && (
-          <details className={styles.wbSpells} aria-label="Spells and prayers">
-            <summary className={ui.fold}>Spells and prayers</summary>
-            {v.spells.map((src) => (
-              <div key={src.label ?? 'warband'} className={styles.wbSpellSource}>
-                {src.label && <h3 className={styles.wbChoiceHead}>{src.label}</h3>}
-                {src.schools.map((sch) => (
-                  <section key={sch.key} aria-label={sch.name}>
-                    <h4 className={styles.wbSchool}>{sch.name}</h4>
-                    {sch.note && <p className={styles.wbSpellNote}>{sch.note}</p>}
-                    <ul className={styles.wbSpellList}>
-                      {sch.spells.map((sp) => sp.heading
-                        ? <li key={sp.name} className={styles.wbSpellHeading}>{sp.name}</li>
-                        : (
-                          <li key={sp.name}>
-                            <b>{sp.name}</b>{sp.difficulty && <small>Difficulty {sp.difficulty}</small>}
-                            {sp.lore && <em className={styles.wbSpellLore}>{sp.lore}</em>}
-                            <span>{sp.text}</span>
-                          </li>
-                        ))}
-                    </ul>
-                  </section>
+          {v.unitChoice && (
+            <details className={styles.wbSpells} aria-label="Unit choice">
+              <summary className={ui.fold}>Unit choice</summary>
+              {v.unitChoice.rows ? (
+                <>
+                  {(
+                    [
+                      ['hero', 'Heroes'],
+                      ['hench', 'Henchmen'],
+                    ] as const
+                  ).map(([kind, title]) => {
+                    const rows = v.unitChoice!.rows!.filter((r) => (r.kind ?? 'hench') === kind);
+                    return (
+                      rows.length > 0 && (
+                        <div key={kind}>
+                          <h3 className={styles.wbChoiceHead}>{title}</h3>
+                          <ul className={styles.wbChoiceList}>
+                            {rows.map((r) => (
+                              <li key={r.name}>
+                                <span>
+                                  {r.name}
+                                  {r.note && <small> · {r.note}</small>}
+                                </span>
+                                <b>{r.limit}</b>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )
+                    );
+                  })}
+                </>
+              ) : (
+                <p className={styles.wbChoice}>{v.unitChoice.text}</p>
+              )}
+            </details>
+          )}
+          {v.warbandRules.length > 0 && (
+            <details className={styles.wbSpells} aria-label="Warband rules">
+              <summary className={ui.fold}>Warband rules</summary>
+              <p className={styles.wbSpellNote}>For the whole warband.</p>
+              <dl className={styles.wbRuleList}>
+                {v.warbandRules.map((r) => (
+                  <div key={r.name}>
+                    <dt>{r.name}</dt>
+                    <dd>{r.text}</dd>
+                  </div>
                 ))}
-              </div>
-            ))}
-          </details>
-        )}
-        {stack && all.length > 3 && (
-          <button type="button" className={`${ui.buttonQuiet} ${styles.compactToggle}`} onClick={toggleCompact}>
-            {compact ? 'Show full profiles' : 'Compact list'}
-          </button>
-        )}
+              </dl>
+            </details>
+          )}
+          {v.spells.length > 0 && (
+            <details className={styles.wbSpells} aria-label="Spells and prayers">
+              <summary className={ui.fold}>Spells and prayers</summary>
+              {v.spells.map((src) => (
+                <div key={src.label ?? 'warband'} className={styles.wbSpellSource}>
+                  {src.label && <h3 className={styles.wbChoiceHead}>{src.label}</h3>}
+                  {src.schools.map((sch) => (
+                    <section key={sch.key} aria-label={sch.name}>
+                      <h4 className={styles.wbSchool}>{sch.name}</h4>
+                      {sch.note && <p className={styles.wbSpellNote}>{sch.note}</p>}
+                      <ul className={styles.wbSpellList}>
+                        {sch.spells.map((sp) =>
+                          sp.heading ? (
+                            <li key={sp.name} className={styles.wbSpellHeading}>
+                              {sp.name}
+                            </li>
+                          ) : (
+                            <li key={sp.name}>
+                              <b>{sp.name}</b>
+                              {sp.difficulty && <small>Difficulty {sp.difficulty}</small>}
+                              {sp.lore && <em className={styles.wbSpellLore}>{sp.lore}</em>}
+                              <span>{sp.text}</span>
+                            </li>
+                          ),
+                        )}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              ))}
+            </details>
+          )}
+          {stack && all.length > 3 && (
+            <button type="button" className={`${ui.buttonQuiet} ${styles.compactToggle}`} onClick={toggleCompact}>
+              {compact ? 'Show full profiles' : 'Compact list'}
+            </button>
+          )}
         </div>
         {groups.map((g) => (
           <section key={g.id} aria-labelledby={`board-${g.id}`}>
-            <div className={styles.groupHead}><h2 id={`board-${g.id}`}>{g.title}</h2>{g.note && <span>{g.note}</span>}</div>
+            <div className={styles.groupHead}>
+              <h2 id={`board-${g.id}`}>{g.title}</h2>
+              {g.note && <span>{g.note}</span>}
+            </div>
             <ul className={styles.rows}>
               {g.units.map((u) => {
                 const open = current?.key === u.key;
                 return (
-                  <RowView key={u.key} r={unitRow(u, stack && open)} layout={layout} current={open} fresh={fresh === u.key} onSeen={() => setFresh(null)} onPick={() => pick(u)} rename={acts?.(u).editName}>
+                  <RowView
+                    key={u.key}
+                    r={unitRow(u, stack && open)}
+                    layout={layout}
+                    current={open}
+                    fresh={fresh === u.key}
+                    onSeen={() => setFresh(null)}
+                    onPick={() => pick(u)}
+                    rename={acts?.(u).editName}
+                  >
                     {stack && open && (
                       <div className={styles.open}>
                         <Tabs ids={tabsFor(u)} tab={shownTab(u)} onTab={setTab} />

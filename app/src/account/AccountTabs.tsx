@@ -8,7 +8,11 @@ export function AccountTabs() {
   const tabLine = useTabLine();
   return (
     <nav ref={tabLine} className={`${styles.tabs} ${styles.sideTabs}`} aria-label="Account">
-      {ACCOUNT_TABS.map((t) => <NavLink key={t.to} to={t.to} end={t.end}>{t.label}</NavLink>)}
+      {ACCOUNT_TABS.map((t) => (
+        <NavLink key={t.to} to={t.to} end={t.end}>
+          {t.label}
+        </NavLink>
+      ))}
     </nav>
   );
 }

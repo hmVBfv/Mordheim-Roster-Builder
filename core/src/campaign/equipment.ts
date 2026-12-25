@@ -7,7 +7,13 @@
 import type { CatalogCategory, GameData } from '../data/types.ts';
 import { itemInfo } from '../rules/lookup.ts';
 
-export const GEAR_CATEGORY_NAMES: Record<CatalogCategory, string> = { cc: 'Close combat', missile: 'Missile', bp: 'Blackpowder', armour: 'Armour', misc: 'Equipment' };
+export const GEAR_CATEGORY_NAMES: Record<CatalogCategory, string> = {
+  cc: 'Close combat',
+  missile: 'Missile',
+  bp: 'Blackpowder',
+  armour: 'Armour',
+  misc: 'Equipment',
+};
 
 export interface CatalogGear {
   /** The English name, which is what a profile's equipment is written in. */
@@ -20,13 +26,22 @@ export interface CatalogGear {
 }
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const plain = (s: string) => s.replace(/<br\s*\/?>/gi, ' ').replace(/<\/?[a-z][^>]*>/gi, '').replace(/\s{2,}/g, ' ').trim();
+const plain = (s: string) =>
+  s
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/?[a-z][^>]*>/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 
 /** What an item does, for a tooltip: its line without the price, the rarity and who may buy it, then its rules. */
 function tipOf(data: GameData, name: string): string {
   const info = itemInfo(data, name);
   if (!info) return '';
-  const line = String(info.line ?? '').split('·').map((x) => x.trim()).filter((x) => x && !/\bgc\b|^Rare\b|\bonly$/i.test(x)).join(' · ');
+  const line = String(info.line ?? '')
+    .split('·')
+    .map((x) => x.trim())
+    .filter((x) => x && !/\bgc\b|^Rare\b|\bonly$/i.test(x))
+    .join(' · ');
   return [line, plain(String(info.text ?? ''))].filter(Boolean).join(' — ');
 }
 
@@ -44,10 +59,20 @@ export function equipmentCatalog(data: GameData): CatalogGear[] {
 }
 
 /** The items with every word of the query in their name (either language) or their kind; the names that start with it first. `category` narrows to one kind. */
-export function searchEquipment(list: readonly CatalogGear[], query: string, category?: CatalogCategory): CatalogGear[] {
+export function searchEquipment(
+  list: readonly CatalogGear[],
+  query: string,
+  category?: CatalogCategory,
+): CatalogGear[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
   const q = fold(query.trim());
-  return list.filter((g) => (!category || g.category === category) && words.every((w) => fold(`${g.name} ${g.de} ${g.categoryName}`).includes(w)))
+  return list
+    .filter(
+      (g) =>
+        (!category || g.category === category) &&
+        words.every((w) => fold(`${g.name} ${g.de} ${g.categoryName}`).includes(w)),
+    )
     .map((g, i) => ({ g, i, r: !q ? 2 : fold(g.name).startsWith(q) ? 0 : fold(g.name).includes(q) ? 1 : 2 }))
-    .sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.g);
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.g);
 }

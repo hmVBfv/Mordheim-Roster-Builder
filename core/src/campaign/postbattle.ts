@@ -44,10 +44,20 @@ export const PB_STEPS: readonly (readonly [string, string, string])[] = [
 ];
 export const PB_ORDER: readonly string[] = PB_STEPS.map((s) => s[0]);
 
-export interface WyrdSale { done: boolean; shards: number; gc: number; size: number; /** The price band used (0 = 1–3 warriors …), where it was lowered (N9). */ band?: number; /** What a Hired Sword changed the price by (the Cathayan Merchant). */ adjust?: number }
+export interface WyrdSale {
+  done: boolean;
+  shards: number;
+  gc: number;
+  size: number;
+  /** The price band used (0 = 1–3 warriors …), where it was lowered (N9). */ band?: number;
+  /** What a Hired Sword changed the price by (the Cathayan Merchant). */ adjust?: number;
+}
 /** A roll made for a step, with where it came from (ADR 0032): typed in from
     the table, or rolled in the app. `value` holds one number per die. */
-export interface Rolled { value: number[]; by: 'entered' | 'app' }
+export interface Rolled {
+  value: number[];
+  by: 'entered' | 'app';
+}
 
 /** One thing a step brought in or cost, with its origin (ADR 0032): the
     statistics and the round's balance are made from these. */
@@ -83,7 +93,19 @@ export interface PostBattleState {
   upkeep?: { paid: { uid: string; gc: number }[]; dismissed: string[] };
   finds?: Find[];
   /** The duties of the warband settled this round (Always Hungry …) and whether the phase is done. */
-  duties?: { resolved: { id: string; option: string; gc: number }[]; done?: boolean; /** Rules that ask for a roll (Eye of the Gods, Slick Operator): the dice, the total and what came of it. */ rolled?: { id: string; rolls: Rolled[]; total: number; outcome: string; text: string; /** The model it concerned, and the Mark the warband had before. */ uid?: number; prevMark?: string }[] };
+  duties?: {
+    resolved: { id: string; option: string; gc: number }[];
+    done?: boolean;
+    /** Rules that ask for a roll (Eye of the Gods, Slick Operator): the dice, the total and what came of it. */ rolled?: {
+      id: string;
+      rolls: Rolled[];
+      total: number;
+      outcome: string;
+      text: string;
+      /** The model it concerned, and the Mark the warband had before. */ uid?: number;
+      prevMark?: string;
+    }[];
+  };
   /** The place of the Exploration chart taken this round (N8) and the answers it was resolved with. */
   location?: { key: string; answers: Record<string, number | number[] | boolean | string> };
   [key: string]: unknown;
@@ -132,30 +154,41 @@ export function joinedAfterBattle(ctx: Ctx, round: number): (uid: number | strin
 /** Did we win a battle this round? Our side (key 'me'), else the old single outcome. */
 export function pbWonThisRound(ctx: Ctx, round?: number | null): boolean {
   const r = round == null ? pbRound(ctx) : round;
-  return (camp(ctx).battles ?? []).filter((b) => Number(b.round) === r).some((b) => {
-    const sides = b.sides as { key?: string; outcome?: string }[] | undefined;
-    if (Array.isArray(sides) && sides.length) { const me = sides.find((s) => s.key === 'me'); if (me) return /victor/i.test(me.outcome || ''); }
-    return /victor/i.test((b.outcome as string) || '');
-  });
+  return (camp(ctx).battles ?? [])
+    .filter((b) => Number(b.round) === r)
+    .some((b) => {
+      const sides = b.sides as { key?: string; outcome?: string }[] | undefined;
+      if (Array.isArray(sides) && sides.length) {
+        const me = sides.find((s) => s.key === 'me');
+        if (me) return /victor/i.test(me.outcome || '');
+      }
+      return /victor/i.test((b.outcome as string) || '');
+    });
 }
 
 /** Our warriors taken out of action this round (whatever the injury roll said). */
 export function pbHeroesOOA(ctx: Ctx, round?: number | null): Set<number> {
   const r = round == null ? pbRound(ctx) : round;
   const s = new Set<number>();
-  for (const x of camp(ctx).casualties ?? []) if (x.round === r && x.victim && x.victim.uid != null) s.add(x.victim.uid);
+  for (const x of camp(ctx).casualties ?? [])
+    if (x.round === r && x.victim && x.victim.uid != null) s.add(x.victim.uid);
   return s;
 }
 
 /** The Heroes who may search for wyrdstone, by name. */
 export function pbSearchingHeroes(ctx: Ctx, round?: number | null): string[] {
   const ooa = pbHeroesOOA(ctx, round);
-  return ctx.s.models.filter((m) => isHeroModel(ctx, m) && !ooa.has(m.uid)).map((m) => (m.name || unitDef(ctx, m.uid_def)?.name) as string);
+  return ctx.s.models
+    .filter((m) => isHeroModel(ctx, m) && !ooa.has(m.uid))
+    .map((m) => (m.name || unitDef(ctx, m.uid_def)?.name) as string);
 }
 
 /** Exploration dice from the roster: one per searching Hero, one for a win,
     at most six (dice from skills and equipment come on top). */
-export function pbExploreDice(ctx: Ctx, round?: number | null): { survivors: number; winDie: number; base: number; capped: number } {
+export function pbExploreDice(
+  ctx: Ctx,
+  round?: number | null,
+): { survivors: number; winDie: number; base: number; capped: number } {
   const survivors = pbSearchingHeroes(ctx, round).length;
   const winDie = pbWonThisRound(ctx, round) ? 1 : 0;
   const base = survivors + winDie;
@@ -175,7 +208,14 @@ export const WYRD_PRICE: readonly (readonly number[])[] = [
   [145, 130, 120, 110, 100, 90],
   [155, 140, 130, 120, 110, 100],
 ];
-export const WYRD_BANDS: readonly (readonly [number, string])[] = [[3, '1–3'], [6, '4–6'], [9, '7–9'], [12, '10–12'], [15, '13–15'], [99, '16+']];
+export const WYRD_BANDS: readonly (readonly [number, string])[] = [
+  [3, '1–3'],
+  [6, '4–6'],
+  [9, '7–9'],
+  [12, '10–12'],
+  [15, '13–15'],
+  [99, '16+'],
+];
 
 export function wyrdSizeBand(n: unknown): number {
   const v = Number(n) || 0;
@@ -200,10 +240,12 @@ export function underdogAgainst(data: GameData, own: number, others: readonly nu
   return best;
 }
 
-
 /** Models the warband fields, Hired Swords included: mouths to feed. */
 export function warbandSize(ctx: Ctx): number {
-  let n = ctx.s.models.reduce((s, m) => { const d = unitDef(ctx, m.uid_def); return s + ((d && d.t === 'hen') ? (Number(m.qty) || 1) : 1); }, 0);
+  let n = ctx.s.models.reduce((s, m) => {
+    const d = unitDef(ctx, m.uid_def);
+    return s + (d && d.t === 'hen' ? Number(m.qty) || 1 : 1);
+  }, 0);
   n += (ctx.s.hired ?? []).length + (ctx.s.dp ?? []).length;
   return n;
 }
@@ -240,9 +282,13 @@ export function setPostBattleStep(ctx: Ctx, step: string, on: boolean, round?: n
   const idx = PB_ORDER.indexOf(step);
   if (idx < 0) return ctx.s;
   const r = round == null ? pbRound(ctx) : round;
-  const done = ((ctx.s.campaign as { postbattle?: Record<string, PostBattleState> } | undefined)?.postbattle?.[r]?.done) ?? {};
-  if (on) { for (let k = 0; k < idx; k++) if (!done[PB_ORDER[k] as string]) return ctx.s; }
-  else { for (let k = idx + 1; k < PB_ORDER.length; k++) if (done[PB_ORDER[k] as string]) return ctx.s; }
+  const done =
+    (ctx.s.campaign as { postbattle?: Record<string, PostBattleState> } | undefined)?.postbattle?.[r]?.done ?? {};
+  if (on) {
+    for (let k = 0; k < idx; k++) if (!done[PB_ORDER[k] as string]) return ctx.s;
+  } else {
+    for (let k = idx + 1; k < PB_ORDER.length; k++) if (done[PB_ORDER[k] as string]) return ctx.s;
+  }
   return update(ctx, (d, c) => {
     const st = postbattleOn(d, c, r);
     if (on) st.done[step] = true;
@@ -259,7 +305,12 @@ export interface SellOptions {
 
 /** Sells wyrdstone once per sequence: the gold goes to the treasury (a booking naming its origin when the ledger is kept), the shards leave
     the stash, and the sale is recorded – with a find – so it can be undone. */
-export function sellWyrdstone(ctx: Ctx, round: number | null | undefined, shards: unknown, opts: SellOptions = {}): WarbandState {
+export function sellWyrdstone(
+  ctx: Ctx,
+  round: number | null | undefined,
+  shards: unknown,
+  opts: SellOptions = {},
+): WarbandState {
   const r = round == null ? pbRound(ctx) : round;
   const sold = (ctx.s.campaign as { postbattle?: Record<string, PostBattleState> } | undefined)?.postbattle?.[r]?.wyrd;
   if (sold && sold.done) return ctx.s;
@@ -274,11 +325,29 @@ export function sellWyrdstone(ctx: Ctx, round: number | null | undefined, shards
     const gc = Math.max(0, base + adj);
     d.stash = d.stash || { wyrd: 0, gold: null, items: [] };
     const text = `Sold ${n} wyrdstone shard${n === 1 ? '' : 's'} for ${gc} gc${adj ? ` (${opts.adjust!.text})` : ''}.`;
-    if (Array.isArray(d.ledger)) { const e = bookOn(d, c, 'adjust', gc, { text }); if (e) e.source = 'wyrdstone'; }
-    else d.stash.gold = goldTreasury(c) + gc;
+    if (Array.isArray(d.ledger)) {
+      const e = bookOn(d, c, 'adjust', gc, { text });
+      if (e) e.source = 'wyrdstone';
+    } else d.stash.gold = goldTreasury(c) + gc;
     d.stash.wyrd = have - n;
-    st.wyrd = { done: true, shards: n, gc, size: models, ...(opts.size ? { band: opts.size.band } : {}), ...(adj ? { adjust: adj } : {}) };
-    st.finds = [...(st.finds ?? []).filter((f) => f.source !== 'wyrdstone'), { id: (st.finds ?? []).reduce((m, f) => Math.max(m, f.id), 0) + 1, kind: 'gold', source: 'wyrdstone', amount: gc, text }];
+    st.wyrd = {
+      done: true,
+      shards: n,
+      gc,
+      size: models,
+      ...(opts.size ? { band: opts.size.band } : {}),
+      ...(adj ? { adjust: adj } : {}),
+    };
+    st.finds = [
+      ...(st.finds ?? []).filter((f) => f.source !== 'wyrdstone'),
+      {
+        id: (st.finds ?? []).reduce((m, f) => Math.max(m, f.id), 0) + 1,
+        kind: 'gold',
+        source: 'wyrdstone',
+        amount: gc,
+        text,
+      },
+    ];
     logEvent(d, 'income', text, { round });
   });
 }
@@ -291,8 +360,10 @@ export function undoWyrdstoneSale(ctx: Ctx, round?: number | null): WarbandState
   return update(ctx, (d, c) => {
     const st = postbattleOn(d, c, r);
     d.stash = d.stash || { wyrd: 0, gold: null, items: [] };
-    if (Array.isArray(d.ledger)) { const e = bookOn(d, c, 'adjust', -(Number(w.gc) || 0), { text: 'Wyrdstone sale taken back' }); if (e) e.source = 'wyrdstone'; }
-    else d.stash.gold = Math.max(0, goldTreasury(c) - (Number(w.gc) || 0));
+    if (Array.isArray(d.ledger)) {
+      const e = bookOn(d, c, 'adjust', -(Number(w.gc) || 0), { text: 'Wyrdstone sale taken back' });
+      if (e) e.source = 'wyrdstone';
+    } else d.stash.gold = Math.max(0, goldTreasury(c) - (Number(w.gc) || 0));
     d.stash.wyrd = (Number(d.stash.wyrd) || 0) + (Number(w.shards) || 0);
     st.wyrd = null;
     st.finds = (st.finds ?? []).filter((f) => f.source !== 'wyrdstone');

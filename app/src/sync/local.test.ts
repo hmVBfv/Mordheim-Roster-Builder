@@ -13,17 +13,35 @@ import { keepInAccount, newOwnership, removeWarband, restoreWarband, shown } fro
 
 const rec = (over: Partial<StoredWarband> = {}): StoredWarband => {
   const s = sampleSave();
-  return { id: newId(), name: 'W', wb: s.wb as string, wbName: 'Mercenaries', state: s, format: FORMAT, createdAt: '2026-10-04T10:00:00Z', updatedAt: '2026-10-04T10:00:00Z', ...over };
+  return {
+    id: newId(),
+    name: 'W',
+    wb: s.wb as string,
+    wbName: 'Mercenaries',
+    state: s,
+    format: FORMAT,
+    createdAt: '2026-10-04T10:00:00Z',
+    updatedAt: '2026-10-04T10:00:00Z',
+    ...over,
+  };
 };
 
-afterEach(async () => { resetSession(); localStorage.clear(); await db.warbands.clear(); });
+afterEach(async () => {
+  resetSession();
+  localStorage.clear();
+  await db.warbands.clear();
+});
 
 describe('whose a warband is', () => {
   it('a new one belongs to the signed-in user; without one it stays on the device', () => {
     expect(newOwnership('save')).toEqual({});
     signedIn({ stage: 'full', user: KAI });
     expect(newOwnership('import')).toEqual({ ownerId: KAI.id, origin: 'import' });
-    expect(newOwnership('copy', { id: 'w1', rev: 3 })).toEqual({ ownerId: KAI.id, origin: 'copy', copiedFrom: { id: 'w1', rev: 3 } });
+    expect(newOwnership('copy', { id: 'w1', rev: 3 })).toEqual({
+      ownerId: KAI.id,
+      origin: 'copy',
+      copiedFrom: { id: 'w1', rev: 3 },
+    });
     signedOut();
     expect(newOwnership('save')).toEqual({});
   });
@@ -71,7 +89,12 @@ describe('a change the device could not store', () => {
 
   it('Undo does not bring an older state over a newer one', async () => {
     const w = rec({ ownerId: KAI.id, serverRev: 2 });
-    await db.warbands.add({ ...w, name: 'Newer', updatedAt: '2026-10-04T12:00:00Z', removedAt: '2026-10-04T12:00:00Z' });
+    await db.warbands.add({
+      ...w,
+      name: 'Newer',
+      updatedAt: '2026-10-04T12:00:00Z',
+      removedAt: '2026-10-04T12:00:00Z',
+    });
     await restoreWarband(w);
     expect((await db.warbands.get(w.id))!.name).toBe('Newer');
   });
@@ -91,11 +114,25 @@ describe('into the account', () => {
 
 describe('the header', () => {
   it('says where the data stands', () => {
-    expect(syncWords({ state: 'off' }, true)).toMatchObject({ word: 'Saved', more: ' on this device', title: 'Saved on this device' });
-    expect(syncWords({ state: 'idle', waiting: 0, conflicts: 0, at: '' }, true)).toMatchObject({ mark: '✓', more: ' and synced' });
+    expect(syncWords({ state: 'off' }, true)).toMatchObject({
+      word: 'Saved',
+      more: ' on this device',
+      title: 'Saved on this device',
+    });
+    expect(syncWords({ state: 'idle', waiting: 0, conflicts: 0, at: '' }, true)).toMatchObject({
+      mark: '✓',
+      more: ' and synced',
+    });
     expect(syncWords({ state: 'idle', waiting: 2, conflicts: 0, at: '' }, true).word).toBe('2 waiting');
-    expect(syncWords({ state: 'idle', waiting: 0, conflicts: 1, at: '' }, true)).toMatchObject({ mark: '!', word: 'Check', bad: true });
-    expect(syncWords({ state: 'offline', waiting: 3, conflicts: 0 }, false)).toMatchObject({ word: '3 waiting', bad: true });
+    expect(syncWords({ state: 'idle', waiting: 0, conflicts: 1, at: '' }, true)).toMatchObject({
+      mark: '!',
+      word: 'Check',
+      bad: true,
+    });
+    expect(syncWords({ state: 'offline', waiting: 3, conflicts: 0 }, false)).toMatchObject({
+      word: '3 waiting',
+      bad: true,
+    });
     expect(syncWords({ state: 'error', waiting: 0, conflicts: 0, message: 'boom' }, true).title).toMatch(/boom/);
   });
 });

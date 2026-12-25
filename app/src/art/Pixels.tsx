@@ -8,7 +8,11 @@ import { paint, SCENES, type SceneId } from './scenes.ts';
 import styles from './art.module.css';
 import ui from '../ui/ui.module.css';
 
-interface Layer { color: string; live?: keyof typeof styles; d: string }
+interface Layer {
+  color: string;
+  live?: keyof typeof styles;
+  d: string;
+}
 
 const layerCache = new Map<string, Layer[]>();
 
@@ -36,8 +40,17 @@ export function layers(id: SceneId, wide?: readonly string[]): Layer[] {
 
 function Picture({ scene, view, wide }: { scene: SceneId; view: string; wide?: readonly string[] }): ReactElement {
   return (
-    <svg className={styles.svg} viewBox={view} shapeRendering="crispEdges" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-      {layers(scene, wide).map((l, i) => <path key={i} d={l.d} fill={l.color} className={l.live ? styles[l.live] : undefined} />)}
+    <svg
+      className={styles.svg}
+      viewBox={view}
+      shapeRendering="crispEdges"
+      preserveAspectRatio="xMidYMid meet"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {layers(scene, wide).map((l, i) => (
+        <path key={i} d={l.d} fill={l.color} className={l.live ? styles[l.live] : undefined} />
+      ))}
     </svg>
   );
 }
@@ -66,25 +79,51 @@ let wings: Wings | undefined;
 /** the strip at the top of a screen: the motif in the middle, its surroundings to both sides (wings.ts), the night beyond.
     The surroundings load after the first paint (they are a chunk of their own: the first load has a budget); until then
     the motif stands alone in the middle, as it always did. */
-export function Banner({ scene, low = false }: { scene: SceneId; /** Half as high on a phone, where the page under it needs the room. */ low?: boolean }): ReactElement {
+export function Banner({
+  scene,
+  low = false,
+}: {
+  scene: SceneId;
+  /** Half as high on a phone, where the page under it needs the room. */ low?: boolean;
+}): ReactElement {
   const [loaded, setLoaded] = useState<Wings | undefined>(wings);
   useEffect(() => {
     if (wings) return;
     let live = true;
-    void import('./wings.ts').then((m) => { wings = m; if (live) setLoaded(m); });
-    return () => { live = false; };
+    void import('./wings.ts').then((m) => {
+      wings = m;
+      if (live) setLoaded(m);
+    });
+    return () => {
+      live = false;
+    };
   }, []);
   const style: CSSProperties = { background: bands() };
   const x0 = Math.floor((W - WB) / 2);
   return (
-    <div className={low ? `${styles.banner} ${styles.low}` : styles.banner} style={style} data-scene={scene} aria-hidden="true">
+    <div
+      className={low ? `${styles.banner} ${styles.low}` : styles.banner}
+      style={style}
+      data-scene={scene}
+      aria-hidden="true"
+    >
       <Picture scene={scene} view={loaded ? `0 0 ${WB} ${H}` : `${x0} 0 ${WB} ${H}`} wide={loaded?.paintWide(scene)} />
     </div>
   );
 }
 
 /** the picture of an empty screen, with what to do about it; `compact` for an empty part of a page: a small picture beside the words */
-export function Empty({ scene, title, children, compact = false }: { scene: SceneId; title: string; children?: ReactNode; compact?: boolean }): ReactElement {
+export function Empty({
+  scene,
+  title,
+  children,
+  compact = false,
+}: {
+  scene: SceneId;
+  title: string;
+  children?: ReactNode;
+  compact?: boolean;
+}): ReactElement {
   const span = SCENES[scene].span;
   const x0 = Math.floor((W - span) / 2);
   return (

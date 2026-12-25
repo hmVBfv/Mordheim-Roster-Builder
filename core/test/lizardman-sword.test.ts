@@ -19,7 +19,7 @@ describe('the Lizardman Sword is an upgrade of a sword', () => {
     expect(data.UPGRADES[DE]).toMatchObject({ fams: ['sword'], heroesOnly: true, wb: ['reavers'], mult: 0, base: 30 });
   });
 
-  it('takes one of the Slayer\'s swords: two targets, two copies at most, none on his dagger', () => {
+  it("takes one of the Slayer's swords: two targets, two copies at most, none on his dagger", () => {
     const { s, uid } = slayer();
     const m = held(s, uid);
     expect(core.upgradeTargets(ctx(s), m, DE).map((w) => w.nm)).toEqual(['Sword']);
@@ -73,7 +73,7 @@ describe('the Lizardman Sword is an upgrade of a sword', () => {
 });
 
 describe('the Lizardman Sword is not a weapon to buy from his list', () => {
-  it('has no row of its own in the Slayer\'s list', () => {
+  it("has no row of its own in the Slayer's list", () => {
     const rows = Object.values(data.LISTS.lrSlayer!).flatMap((g) => (Array.isArray(g) ? g.map((r) => r[0]) : []));
     expect(rows).not.toContain(DE);
   });

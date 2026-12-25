@@ -17,16 +17,53 @@ import { aftermathView } from './view.ts';
 
 beforeAll(polyfillDialog);
 afterEach(() => cleanup());
-const ME = 'w-me', OP = 'w-op', T = '2026-10-05T20:00:00.000Z';
+const ME = 'w-me',
+  OP = 'w-op',
+  T = '2026-10-05T20:00:00.000Z';
 const totals = (rating: number) => ({ rating, spent: 0, models: 0, heroes: 0, gold: 0, fallen: 0 });
-const view = (own: number | null, theirs: number | null): BattleView => ({
-  battle: { id: 'b-1', campaignId: 'c-1', round: 1, title: 'Ferry', scenario: '', district: '', status: 'closed', turn: 3, createdAt: T, updatedAt: T, closedAt: T },
-  seq: 1, entries: [], proposals: [],
-  participants: [
-    { warbandId: ME, name: 'Us', wbType: 'merc', wbName: 'Mercenaries', playerId: 'u1', player: 'Kai', outcome: 'victory', revBefore: 1, beforeTotals: own == null ? undefined : totals(own) },
-    { warbandId: OP, name: 'Them', wbType: 'skaven', wbName: 'Skaven', playerId: 'u2', player: 'Ben', outcome: 'defeat', revBefore: 1, beforeTotals: theirs == null ? undefined : totals(theirs) },
-  ],
-}) as BattleView;
+const view = (own: number | null, theirs: number | null): BattleView =>
+  ({
+    battle: {
+      id: 'b-1',
+      campaignId: 'c-1',
+      round: 1,
+      title: 'Ferry',
+      scenario: '',
+      district: '',
+      status: 'closed',
+      turn: 3,
+      createdAt: T,
+      updatedAt: T,
+      closedAt: T,
+    },
+    seq: 1,
+    entries: [],
+    proposals: [],
+    participants: [
+      {
+        warbandId: ME,
+        name: 'Us',
+        wbType: 'merc',
+        wbName: 'Mercenaries',
+        playerId: 'u1',
+        player: 'Kai',
+        outcome: 'victory',
+        revBefore: 1,
+        beforeTotals: own == null ? undefined : totals(own),
+      },
+      {
+        warbandId: OP,
+        name: 'Them',
+        wbType: 'skaven',
+        wbName: 'Skaven',
+        playerId: 'u2',
+        player: 'Ben',
+        outcome: 'defeat',
+        revBefore: 1,
+        beforeTotals: theirs == null ? undefined : totals(theirs),
+      },
+    ],
+  }) as BattleView;
 
 function Harness({ v }: { v: BattleView }) {
   const [s, setS] = useState<WarbandState>(() => takeOverBattle(data, sampleSave(), v, ME, '2026-10-05'));
@@ -34,18 +71,27 @@ function Harness({ v }: { v: BattleView }) {
   const ctx = core.ctxOf(data, s);
   return (
     <MemoryRouter>
-      <ExperienceStep a={a} data={data} underdog={underdogOf(data, v, ME)} rosterLink="/x" acts={{ ctx, edit: (f) => setS(f(ctx)) }} />
+      <ExperienceStep
+        a={a}
+        data={data}
+        underdog={underdogOf(data, v, ME)}
+        rosterLink="/x"
+        acts={{ ctx, edit: (f) => setS(f(ctx)) }}
+      />
       <output data-testid="exp">{JSON.stringify(s.models.map((m) => [m.uid, m.exp]))}</output>
     </MemoryRouter>
   );
 }
 const exps = () => JSON.parse(screen.getByTestId('exp').textContent!) as [number, number][];
-const rowOf = (name: RegExp) => within(screen.getByRole('table', { name: 'Experience of the battle' })).getByRole('row', { name });
+const rowOf = (name: RegExp) =>
+  within(screen.getByRole('table', { name: 'Experience of the battle' })).getByRole('row', { name });
 
 describe('the experience step', () => {
   it('suggests the underdog bonus from the frozen ratings, and the table shows it for each fighter', () => {
     render(<Harness v={view(200, 290)} />);
-    expect((screen.getByRole('spinbutton', { name: 'Underdog bonus (per fighter)' }) as HTMLInputElement).value).toBe('2');
+    expect((screen.getByRole('spinbutton', { name: 'Underdog bonus (per fighter)' }) as HTMLInputElement).value).toBe(
+      '2',
+    );
     const opponents = screen.getByRole('table', { name: 'Compared with each opponent' });
     expect(within(opponents).getByRole('row', { name: /Them/ }).getAttribute('aria-current')).toBe('true');
     expect(within(rowOf(/Mercenary Captain/)).getAllByRole('cell')[3]!.textContent).toBe('2'); // the underdog column
@@ -90,7 +136,9 @@ describe('the advance, rolled on this page', () => {
     return (
       <MemoryRouter>
         <ExperienceStep a={a} data={data} underdog={null} rosterLink="/x" acts={{ ctx, edit: (f) => setS(f(ctx)) }} />
-        <output data-testid="adv">{JSON.stringify(s.models.map((m) => [m.uid, (m.adv ?? {}) as object, m.skills ?? []]))}</output>
+        <output data-testid="adv">
+          {JSON.stringify(s.models.map((m) => [m.uid, (m.adv ?? {}) as object, m.skills ?? []]))}
+        </output>
         <output data-testid="n">{a.advanceList.length}</output>
       </MemoryRouter>
     );

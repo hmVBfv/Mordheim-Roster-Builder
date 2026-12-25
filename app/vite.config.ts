@@ -20,9 +20,17 @@ const NAMES: Record<Flavour, { name: string; short: string }> = {
 
 /* Strict, and only in production: the dev server injects inline scripts. */
 const CSP = [
-  "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:",
-  "font-src 'self'", "connect-src 'self'", "worker-src 'self'", "manifest-src 'self'",
-  "object-src 'none'", "base-uri 'none'", "form-action 'self'",
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
 ].join('; ');
 
 export default defineConfig(({ mode, command }) => {
@@ -36,13 +44,18 @@ export default defineConfig(({ mode, command }) => {
       babel({ presets: [reactCompilerPreset()] }),
       {
         name: 'mordheim-html',
-        transformIndexHtml: (html: string) => html
-          .replace('%APP_NAME%', names.name)
-          .replace('<!--CSP-->', command === 'build' ? `<meta http-equiv="Content-Security-Policy" content="${CSP}">` : '')
-          // the campaign app is for its players: no search engine lists it (Rob, 26.10.2026); the Quick Build stays findable
-          .replace('<!--ROBOTS-->', flavour === 'campaign' ? '<meta name="robots" content="noindex, nofollow">' : ''),
+        transformIndexHtml: (html: string) =>
+          html
+            .replace('%APP_NAME%', names.name)
+            .replace(
+              '<!--CSP-->',
+              command === 'build' ? `<meta http-equiv="Content-Security-Policy" content="${CSP}">` : '',
+            )
+            // the campaign app is for its players: no search engine lists it (Rob, 26.10.2026); the Quick Build stays findable
+            .replace('<!--ROBOTS-->', flavour === 'campaign' ? '<meta name="robots" content="noindex, nofollow">' : ''),
         generateBundle() {
-          if (flavour === 'campaign') this.emitFile({ type: 'asset', fileName: 'robots.txt', source: 'User-agent: *\nDisallow: /\n' });
+          if (flavour === 'campaign')
+            this.emitFile({ type: 'asset', fileName: 'robots.txt', source: 'User-agent: *\nDisallow: /\n' });
         },
       },
       {
@@ -51,7 +64,9 @@ export default defineConfig(({ mode, command }) => {
         name: 'mordheim-changelog',
         generateBundle() {
           const dir = new URL('../changelog/', import.meta.url);
-          const entries = readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => parseEntry(f.replace(/\.md$/, ''), readFileSync(new URL(f, dir), 'utf8')));
+          const entries = readdirSync(dir)
+            .filter((f) => f.endsWith('.md'))
+            .map((f) => parseEntry(f.replace(/\.md$/, ''), readFileSync(new URL(f, dir), 'utf8')));
           this.emitFile({ type: 'asset', fileName: 'changelog.json', source: JSON.stringify(newestFirst(entries)) });
         },
       },
@@ -62,9 +77,10 @@ export default defineConfig(({ mode, command }) => {
         manifest: {
           name: names.name,
           short_name: names.short,
-          description: flavour === 'quickbuild'
-            ? 'Build and keep Mordheim warbands on this device.'
-            : 'Warbands, battles and the story of a Mordheim campaign.',
+          description:
+            flavour === 'quickbuild'
+              ? 'Build and keep Mordheim warbands on this device.'
+              : 'Warbands, battles and the story of a Mordheim campaign.',
           lang: 'en',
           display: 'standalone',
           start_url: '.',
@@ -84,11 +100,13 @@ export default defineConfig(({ mode, command }) => {
           // the warband crests (100 pictures, ~1.8 MB) are cached when first seen, not all at the install.
           // Cache first: when the pictures of existing names change, the cache needs a new name
           globIgnores: ['crests/**'],
-          runtimeCaching: [{
-            urlPattern: ({ url }: { url: URL }) => /\/crests\/[a-z0-9-]+\.png$/.test(url.pathname),
-            handler: 'CacheFirst',
-            options: { cacheName: 'crests-2', expiration: { maxEntries: 120 } },
-          }],
+          runtimeCaching: [
+            {
+              urlPattern: ({ url }: { url: URL }) => /\/crests\/[a-z0-9-]+\.png$/.test(url.pathname),
+              handler: 'CacheFirst',
+              options: { cacheName: 'crests-2', expiration: { maxEntries: 120 } },
+            },
+          ],
           navigateFallback: 'index.html',
           // the API is never the app: a picture opened in its own tab is the picture
           navigateFallbackDenylist: [/\/api\//],
@@ -102,7 +120,10 @@ export default defineConfig(({ mode, command }) => {
       target: 'es2022',
     },
     // the campaign app talks to the server: `npm run dev -w server`-style, on port 3000
-    server: { fs: { allow: ['..'] }, ...(flavour === 'campaign' ? { proxy: { '/api': 'http://127.0.0.1:3000' } } : {}) },
+    server: {
+      fs: { allow: ['..'] },
+      ...(flavour === 'campaign' ? { proxy: { '/api': 'http://127.0.0.1:3000' } } : {}),
+    },
     test: {
       environment: 'jsdom',
       include: ['src/**/*.test.{ts,tsx}'],

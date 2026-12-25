@@ -39,7 +39,10 @@ describe('the school a warband is listed under', () => {
   });
 
   it('filters by the parent school: Necromancy finds both necromancer warbands', () => {
-    const keys = core.filterWarbands(facts, { magic: 'necromancy' }).map((f) => f.key).sort();
+    const keys = core
+      .filterWarbands(facts, { magic: 'necromancy' })
+      .map((f) => f.key)
+      .sort();
     expect(keys).toEqual(['restless', 'undead']);
     expect(core.filterWarbands(facts, { magic: 'marauderChaos' })).toEqual([]);
   });

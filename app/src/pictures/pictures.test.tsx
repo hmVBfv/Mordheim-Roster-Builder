@@ -22,38 +22,78 @@ import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
 vi.mock('./shrink.ts', () => ({
   MAX_SIDE: 1600,
-  shrink: vi.fn(async () => ({ bytes: new Uint8Array(2048).fill(7).buffer, mime: 'image/webp', width: 800, height: 600 })),
+  shrink: vi.fn(async () => ({
+    bytes: new Uint8Array(2048).fill(7).buffer,
+    mime: 'image/webp',
+    width: 800,
+    height: 600,
+  })),
 }));
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
 const totals = (save: unknown) => stageTotals(ctxOf(data, readSave(data, save)!));
 const SHOT = () => new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'tts-screenshot.png', { type: 'image/png' });
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
 
 /** The stand-in server behind fetch, signed in as Kai; a picture's bytes reach it as they are. */
 function server(o: { totp?: boolean } = {}) {
   const me = { ...KAI, totp: !!o.totp };
-  const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName }, totals, wbName: (wb) => data.WARBANDS[wb]?.name ?? wb });
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (srv.state.down) throw new TypeError('Failed to fetch');
-    const url = new URL(String(input), 'http://localhost/');
-    const path = url.pathname.replace(/^\/api\/v1/, '');
-    if (path === '/auth/me') return new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } });
-    srv.state.calls.push(`${init?.method ?? 'GET'} ${path}`);
-    const type = (init?.headers as Record<string, string> | undefined)?.['Content-Type'] ?? '';
-    const body = init?.body === undefined ? {} : type.startsWith('image/') ? { raw: new Uint8Array(init.body as ArrayBuffer), type } : (JSON.parse(String(init.body)) as Record<string, unknown>);
-    return srv.handle(init?.method ?? 'GET', path, url.searchParams, body);
-  }));
+  const srv = createFakeSync({
+    me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName },
+    totals,
+    wbName: (wb) => data.WARBANDS[wb]?.name ?? wb,
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (srv.state.down) throw new TypeError('Failed to fetch');
+      const url = new URL(String(input), 'http://localhost/');
+      const path = url.pathname.replace(/^\/api\/v1/, '');
+      if (path === '/auth/me')
+        return new Response(JSON.stringify({ user: me, pending: false }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      srv.state.calls.push(`${init?.method ?? 'GET'} ${path}`);
+      const type = (init?.headers as Record<string, string> | undefined)?.['Content-Type'] ?? '';
+      const body =
+        init?.body === undefined
+          ? {}
+          : type.startsWith('image/')
+            ? { raw: new Uint8Array(init.body as ArrayBuffer), type }
+            : (JSON.parse(String(init.body)) as Record<string, unknown>);
+      return srv.handle(init?.method ?? 'GET', path, url.searchParams, body);
+    }),
+  );
   signedIn({ stage: 'full', user: me });
   return srv;
 }
 
-const others = () => [{ player: 'Anna', data: saveOf('The Grey Penitents'), role: 'leader' as const }, { player: 'Ben', data: saveOf('Clan Skrittle') }];
+const others = () => [
+  { player: 'Anna', data: saveOf('The Grey Penitents'), role: 'leader' as const },
+  { player: 'Ben', data: saveOf('Clan Skrittle') },
+];
 
 describe('a picture', () => {
   it('sent from the Notes tab: made smaller on the phone, shown among the notes; without a connection it waits', async () => {
@@ -70,7 +110,20 @@ describe('a picture', () => {
     expect(within(sheet).queryByRole('radio')).toBeNull();
     await user.type(within(sheet).getByLabelText('Caption (optional)'), 'The ferry, before it burned.');
     await user.click(within(sheet).getByRole('button', { name: 'Save the picture' }));
-    await waitFor(() => expect([...srv.state.pictures.values()]).toMatchObject([{ caption: 'The ferry, before it burned.', mime: 'image/webp', bytes: 2048, width: 800, height: 600, stored: true, visibility: 'public', battleId: null }]));
+    await waitFor(() =>
+      expect([...srv.state.pictures.values()]).toMatchObject([
+        {
+          caption: 'The ferry, before it burned.',
+          mime: 'image/webp',
+          bytes: 2048,
+          width: 800,
+          height: 600,
+          stored: true,
+          visibility: 'public',
+          battleId: null,
+        },
+      ]),
+    );
     const general = await screen.findByRole('region', { name: 'The campaign in general' });
     expect(await within(general).findByText('The ferry, before it burned.')).toBeTruthy();
     expect(await db.outbox.count()).toBe(0);
@@ -78,9 +131,14 @@ describe('a picture', () => {
     // without a connection: on this phone, sent when the server answers
     srv.state.down = true;
     await user.click(screen.getByRole('button', { name: 'New picture' }));
-    await user.upload(within(screen.getByRole('dialog', { name: 'A picture' })).getByLabelText('Screenshot or photo'), SHOT());
+    await user.upload(
+      within(screen.getByRole('dialog', { name: 'A picture' })).getByLabelText('Screenshot or photo'),
+      SHOT(),
+    );
     await within(screen.getByRole('dialog', { name: 'A picture' })).findByText(/800 × 600/);
-    await user.click(within(screen.getByRole('dialog', { name: 'A picture' })).getByRole('button', { name: 'Save the picture' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'A picture' })).getByRole('button', { name: 'Save the picture' }),
+    );
     expect(await screen.findByText(/on this phone/)).toBeTruthy();
     expect(srv.state.pictures.size).toBe(1);
     srv.state.down = false;
@@ -104,7 +162,9 @@ describe('a picture', () => {
     await user.click(within(screen.getByRole('dialog', { name: 'A picture' })).getByRole('button', { name: 'Cancel' }));
     const ben = screen.getByText('Skritch on the roof.').closest('li')!;
     await user.click(within(ben).getByRole('button', { name: 'Take out' }));
-    await waitFor(() => expect([...srv.state.pictures.values()].find((p) => p.caption === 'Skritch on the roof.')!.deleted).toBe(true));
+    await waitFor(() =>
+      expect([...srv.state.pictures.values()].find((p) => p.caption === 'Skritch on the roof.')!.deleted).toBe(true),
+    );
     // the screen follows the server's answer a moment later: wait for it, do not look at once
     await waitFor(() => expect(screen.queryByText('Skritch on the roof.')).toBeNull());
     cleanup();
@@ -131,6 +191,8 @@ describe('a picture', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Save the picture' }));
     const protocol = screen.getByRole('list', { name: 'Protocol' });
     expect(await within(protocol).findByText('Turn two from above.')).toBeTruthy();
-    await waitFor(() => expect([...srv.state.pictures.values()]).toMatchObject([{ battleId: b.id, turn: 2, stored: true }]));
+    await waitFor(() =>
+      expect([...srv.state.pictures.values()]).toMatchObject([{ battleId: b.id, turn: 2, stored: true }]),
+    );
   });
 });

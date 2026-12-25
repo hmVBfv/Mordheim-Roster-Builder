@@ -617,7 +617,6 @@
   color: var(--text-muted);
 }
 
-
 /* a list item with a dice price: the total paid for one piece, and the roll (Rob, 13.11.2026) */
 .dicePaid {
   display: grid;

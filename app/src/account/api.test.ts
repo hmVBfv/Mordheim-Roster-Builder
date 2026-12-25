@@ -8,11 +8,17 @@ import { fakeServer, ME } from './testServer.ts';
 import { ago, stamp } from './time.ts';
 import { attemptLine, auditLine } from './words.ts';
 
-afterEach(() => { resetSession(); localStorage.clear(); });
+afterEach(() => {
+  resetSession();
+  localStorage.clear();
+});
 
 describe('api()', () => {
   it('reads JSON, sends writes as JSON with a body, always to the app’s own origin', async () => {
-    const s = fakeServer({ 'GET /auth/me': () => ({ user: null, pending: false }), 'POST /auth/logout': () => ({ ok: true }) });
+    const s = fakeServer({
+      'GET /auth/me': () => ({ user: null, pending: false }),
+      'POST /auth/logout': () => ({ ok: true }),
+    });
     expect(await api('/auth/me')).toEqual({ user: null, pending: false });
     expect(await api('/auth/logout', { method: 'POST' })).toEqual({ ok: true });
     const [get, post] = s.fetchMock.mock.calls.map((c) => c[1]!);
@@ -27,20 +33,28 @@ describe('api()', () => {
       'POST /auth/login': () => [429, { error: 'too_many_attempts', retryAfter: 60 }],
       'POST /invites/accept': () => [400, { error: 'invalid', problem: 'at least 12 characters' }],
     });
-    const e1 = await api('/auth/login', { body: {} }).catch((e: unknown) => e) as ApiError;
+    const e1 = (await api('/auth/login', { body: {} }).catch((e: unknown) => e)) as ApiError;
     expect(e1).toBeInstanceOf(ApiError);
     expect([e1.status, e1.code, e1.retryAfter]).toEqual([429, 'too_many_attempts', 60]);
     expect(errorText(e1)).toBe('Too many attempts. Try again in 60 seconds.');
-    const e2 = await api('/invites/accept', { body: {} }).catch((e: unknown) => e) as ApiError;
+    const e2 = (await api('/invites/accept', { body: {} }).catch((e: unknown) => e)) as ApiError;
     expect(errorText(e2)).toBe('At least 12 characters.');
   });
 
   it('no server (offline, or a page that is not JSON): unreachable', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
-    const e1 = await api('/auth/me').catch((e: unknown) => e) as ApiError;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+    const e1 = (await api('/auth/me').catch((e: unknown) => e)) as ApiError;
     expect([e1.status, e1.unreachable]).toEqual([0, true]);
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } })));
-    const e2 = await api('/auth/me').catch((e: unknown) => e) as ApiError;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } })),
+    );
+    const e2 = (await api('/auth/me').catch((e: unknown) => e)) as ApiError;
     expect([e2.code, e2.unreachable]).toEqual(['unavailable', true]);
     expect(errorText(e2)).toMatch(/does not answer|offline/);
   });
@@ -55,7 +69,12 @@ describe('the session', () => {
   it('asks the server, keeps the user for offline, forgets on sign-out', async () => {
     fakeServer({ 'GET /auth/me': () => ({ user: ME, pending: false }) });
     expect(await refreshSession()).toEqual({ status: 'in', user: ME });
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('offline');
+      }),
+    );
     expect(await refreshSession()).toEqual({ status: 'unreachable', user: ME });
     signedOut();
     expect(getSession()).toEqual({ status: 'out' });
@@ -73,9 +92,19 @@ describe('the session', () => {
 
 describe('helpers', () => {
   it('names the device', () => {
-    expect(deviceLabel('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Mobile Safari/537.36')).toBe('Chrome on Android');
-    expect(deviceLabel('Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0')).toBe('Firefox on Linux');
-    expect(deviceLabel('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')).toBe('Safari on iPhone');
+    expect(
+      deviceLabel(
+        'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Mobile Safari/537.36',
+      ),
+    ).toBe('Chrome on Android');
+    expect(deviceLabel('Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0')).toBe(
+      'Firefox on Linux',
+    );
+    expect(
+      deviceLabel(
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+      ),
+    ).toBe('Safari on iPhone');
     expect(deviceLabel('curl/8')).toBe('Browser');
   });
 
@@ -100,12 +129,44 @@ describe('helpers', () => {
   });
 
   it('the logs in words', () => {
-    expect(auditLine({ seq: 1, at: '', actor: null, action: 'invite.create', targetType: 'invite', target: 'x', payload: { via: 'roster-cli', admin: true, note: 'Rob' } }))
-      .toEqual({ who: 'Raspberry Pi (roster-cli)', what: 'made an invite', detail: '“Rob” · an admin account' });
-    expect(auditLine({ seq: 2, at: '', actor: 'rob', action: 'totp.reset', targetType: 'user', target: 'kai', payload: { signedOut: 2 } }))
-      .toEqual({ who: 'rob', what: 'removed the authenticator of kai', detail: '2 signed out' });
-    expect(auditLine({ seq: 3, at: '', actor: 'kai', action: 'something.new', targetType: null, target: null, payload: null }).what).toBe('something.new');
-    expect(attemptLine({ id: 1, username: 'kai', ip: '1.2.3.4', device: '', at: '', ok: false, reason: 'braked' })).toBe('failed: held back by the brake');
-    expect(attemptLine({ id: 2, username: 'kai', ip: '1.2.3.4', device: '', at: '', ok: true, reason: '' })).toBe('signed in');
+    expect(
+      auditLine({
+        seq: 1,
+        at: '',
+        actor: null,
+        action: 'invite.create',
+        targetType: 'invite',
+        target: 'x',
+        payload: { via: 'roster-cli', admin: true, note: 'Rob' },
+      }),
+    ).toEqual({ who: 'Raspberry Pi (roster-cli)', what: 'made an invite', detail: '“Rob” · an admin account' });
+    expect(
+      auditLine({
+        seq: 2,
+        at: '',
+        actor: 'rob',
+        action: 'totp.reset',
+        targetType: 'user',
+        target: 'kai',
+        payload: { signedOut: 2 },
+      }),
+    ).toEqual({ who: 'rob', what: 'removed the authenticator of kai', detail: '2 signed out' });
+    expect(
+      auditLine({
+        seq: 3,
+        at: '',
+        actor: 'kai',
+        action: 'something.new',
+        targetType: null,
+        target: null,
+        payload: null,
+      }).what,
+    ).toBe('something.new');
+    expect(
+      attemptLine({ id: 1, username: 'kai', ip: '1.2.3.4', device: '', at: '', ok: false, reason: 'braked' }),
+    ).toBe('failed: held back by the brake');
+    expect(attemptLine({ id: 2, username: 'kai', ip: '1.2.3.4', device: '', at: '', ok: true, reason: '' })).toBe(
+      'signed in',
+    );
   });
 });

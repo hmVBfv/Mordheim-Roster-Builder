@@ -22,7 +22,11 @@ export interface RevealState {
 /** The rule of a piece at a given round of the campaign (`Infinity`: today, after every battle).
     A piece revealed from a battle is public in that battle's own chapter and after it; a
     battle the device does not know keeps the piece hidden. */
-export function ruleAtRound(e: RevealState, round: number, roundOf: (battleId: string) => number | undefined): PackRule {
+export function ruleAtRound(
+  e: RevealState,
+  round: number,
+  roundOf: (battleId: string) => number | undefined,
+): PackRule {
   if (e.reveal !== 'revealed') return e.reveal;
   if (!e.revealFromBattle) return 'revealed';
   const from = roundOf(e.revealFromBattle);
@@ -39,7 +43,11 @@ export interface LeakEntry {
   hintLimits: string;
 }
 
-export interface LeakTerm { term: string; hits: number; excerpt: string }
+export interface LeakTerm {
+  term: string;
+  hits: number;
+  excerpt: string;
+}
 export interface LeakFinding {
   title: string;
   /** `hint`: it may be hinted at, within `allowed`; `hidden`: it must not appear at all. */
@@ -59,10 +67,111 @@ const EXCERPT = 48;
 
 /* Capitalised function words that open a sentence – they are not names. */
 const FUNCTION_WORDS = new Set([
-  'der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'er', 'sie', 'es', 'wir', 'ihr', 'ich', 'man', 'wer', 'was', 'wie', 'wo', 'wann', 'warum',
-  'und', 'oder', 'aber', 'doch', 'denn', 'dann', 'dort', 'hier', 'noch', 'nur', 'auch', 'als', 'wenn', 'weil', 'dass', 'nach', 'vor', 'mit', 'von', 'zu', 'bei', 'aus', 'auf', 'für', 'ohne', 'seit', 'durch',
-  'the', 'a', 'an', 'he', 'she', 'it', 'we', 'they', 'you', 'his', 'her', 'its', 'their', 'this', 'that', 'these', 'those', 'there', 'then', 'when', 'where', 'what', 'who', 'why', 'how',
-  'and', 'or', 'but', 'for', 'nor', 'yet', 'so', 'in', 'on', 'at', 'by', 'to', 'of', 'if', 'as', 'with', 'from', 'after', 'before', 'since', 'while', 'because', 'although', 'not', 'no', 'all', 'some', 'every', 'each',
+  'der',
+  'die',
+  'das',
+  'den',
+  'dem',
+  'des',
+  'ein',
+  'eine',
+  'einen',
+  'einem',
+  'einer',
+  'er',
+  'sie',
+  'es',
+  'wir',
+  'ihr',
+  'ich',
+  'man',
+  'wer',
+  'was',
+  'wie',
+  'wo',
+  'wann',
+  'warum',
+  'und',
+  'oder',
+  'aber',
+  'doch',
+  'denn',
+  'dann',
+  'dort',
+  'hier',
+  'noch',
+  'nur',
+  'auch',
+  'als',
+  'wenn',
+  'weil',
+  'dass',
+  'nach',
+  'vor',
+  'mit',
+  'von',
+  'zu',
+  'bei',
+  'aus',
+  'auf',
+  'für',
+  'ohne',
+  'seit',
+  'durch',
+  'the',
+  'a',
+  'an',
+  'he',
+  'she',
+  'it',
+  'we',
+  'they',
+  'you',
+  'his',
+  'her',
+  'its',
+  'their',
+  'this',
+  'that',
+  'these',
+  'those',
+  'there',
+  'then',
+  'when',
+  'where',
+  'what',
+  'who',
+  'why',
+  'how',
+  'and',
+  'or',
+  'but',
+  'for',
+  'nor',
+  'yet',
+  'so',
+  'in',
+  'on',
+  'at',
+  'by',
+  'to',
+  'of',
+  'if',
+  'as',
+  'with',
+  'from',
+  'after',
+  'before',
+  'since',
+  'while',
+  'because',
+  'although',
+  'not',
+  'no',
+  'all',
+  'some',
+  'every',
+  'each',
 ]);
 
 const WORD = /[\p{L}][\p{L}\p{N}'’-]*/gu;
@@ -131,9 +240,20 @@ export function checkLeaks(text: string, entries: readonly LeakEntry[], known: r
       if (n) hits.push({ term, hits: n, excerpt: first });
     }
     // a title alone that the players already know by another name is not worth a warning
-    if (hits.length) found.push({ title: e.title, rule: e.rule, allowed: e.rule === 'hint' ? e.hintLimits : '', terms: hits.slice(0, MAX_TERMS) });
+    if (hits.length)
+      found.push({
+        title: e.title,
+        rule: e.rule,
+        allowed: e.rule === 'hint' ? e.hintLimits : '',
+        terms: hits.slice(0, MAX_TERMS),
+      });
   }
   // what must not appear at all comes first, then the more words, the more likely
-  found.sort((a, b) => Number(b.rule === 'hidden') - Number(a.rule === 'hidden') || b.terms.length - a.terms.length || a.title.localeCompare(b.title, 'de'));
+  found.sort(
+    (a, b) =>
+      Number(b.rule === 'hidden') - Number(a.rule === 'hidden') ||
+      b.terms.length - a.terms.length ||
+      a.title.localeCompare(b.title, 'de'),
+  );
   return { findings: found.slice(0, MAX_FINDINGS), more: Math.max(0, found.length - MAX_FINDINGS) };
 }

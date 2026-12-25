@@ -16,7 +16,13 @@ const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 export function addLogNote(ctx: Ctx, text: string, round?: number | null): WarbandState {
   return update(ctx, (d) => {
     const c = campState(d);
-    const e: LogEntry = { id: nextLogId(d), round: round == null ? (c.round ?? 0) : Number(round) || 0, type: 'note', text: String(text || ''), auto: false };
+    const e: LogEntry = {
+      id: nextLogId(d),
+      round: round == null ? (c.round ?? 0) : Number(round) || 0,
+      type: 'note',
+      text: String(text || ''),
+      auto: false,
+    };
     (c.log as LogEntry[]).push(e);
   });
 }
@@ -35,7 +41,9 @@ export function editLogText(ctx: Ctx, id: number, text: string): WarbandState {
 export function removeLogEntry(ctx: Ctx, id: number): WarbandState {
   const i = (ctx.s.campaign?.log ?? []).findIndex((x) => x.id === Number(id));
   if (i < 0) return ctx.s;
-  return update(ctx, (d) => { (campState(d).log as LogEntry[]).splice(i, 1); });
+  return update(ctx, (d) => {
+    (campState(d).log as LogEntry[]).splice(i, 1);
+  });
 }
 
 /** Sets the current stage (0 = Setup, n = after the n-th battle). */
@@ -49,7 +57,13 @@ export function setRound(ctx: Ctx, n: unknown): WarbandState {
 
 /* ---- battles ---- */
 
-export interface BattleSide { key?: string; name?: string; wb?: string; outcome?: string; [key: string]: unknown }
+export interface BattleSide {
+  key?: string;
+  name?: string;
+  wb?: string;
+  outcome?: string;
+  [key: string]: unknown;
+}
 export interface BattleInput {
   round?: number | null;
   sides?: BattleSide[];
@@ -64,14 +78,25 @@ export function addBattle(ctx: Ctx, b: BattleInput = {}): WarbandState {
   return update(ctx, (d, c) => {
     const camp = campState(d);
     const bat = {
-      id: nextLogId(d), round: b.round == null ? (camp.round ?? 0) : Number(b.round) || 0,
+      id: nextLogId(d),
+      round: b.round == null ? (camp.round ?? 0) : Number(b.round) || 0,
       sides: Array.isArray(b.sides) ? copy(b.sides.filter((x) => x && (x.name || x.wb))) : [],
       opponents: Array.isArray(b.opponents) ? copy(b.opponents.filter((o) => o && (o.name || o.wb))) : [],
-      district: b.district || '', outcome: b.outcome || '', notes: b.notes || '',
+      district: b.district || '',
+      outcome: b.outcome || '',
+      notes: b.notes || '',
     };
     (camp.battles as { id: number }[]).push(bat);
-    const who = bat.opponents.length ? bat.opponents.map((o) => o.name || wbName(c, o.wb)).join(', ') : 'an unnamed foe';
-    logEventAt(d, bat.round, 'battle', `Battle ${bat.round}: fought ${who}${bat.district ? ` at ${districtName(c, bat.district)}` : ''}${bat.outcome ? ` — ${bat.outcome}` : ''}.`, { battleId: bat.id });
+    const who = bat.opponents.length
+      ? bat.opponents.map((o) => o.name || wbName(c, o.wb)).join(', ')
+      : 'an unnamed foe';
+    logEventAt(
+      d,
+      bat.round,
+      'battle',
+      `Battle ${bat.round}: fought ${who}${bat.district ? ` at ${districtName(c, bat.district)}` : ''}${bat.outcome ? ` — ${bat.outcome}` : ''}.`,
+      { battleId: bat.id },
+    );
   });
 }
 
@@ -112,7 +137,11 @@ export function importCampaignData(ctx: Ctx, text: unknown): { s: WarbandState; 
   const str = String(text || '').trim();
   if (!str) return { s: ctx.s, ok: false, msg: 'Nothing to import.' };
   let d: Record<string, unknown>;
-  try { d = JSON.parse(str) as Record<string, unknown>; } catch { return { s: ctx.s, ok: false, msg: 'Could not read campaign data (expects JSON).' }; }
+  try {
+    d = JSON.parse(str) as Record<string, unknown>;
+  } catch {
+    return { s: ctx.s, ok: false, msg: 'Could not read campaign data (expects JSON).' };
+  }
   if (d == null) return { s: ctx.s, ok: false, msg: 'Could not read campaign data (expects JSON).' };
   const camp = (d && (d.campaign || (d.districts ? d : null))) as Record<string, unknown> | null;
   if (!camp || typeof camp !== 'object') return { s: ctx.s, ok: false, msg: 'No campaign data found.' };

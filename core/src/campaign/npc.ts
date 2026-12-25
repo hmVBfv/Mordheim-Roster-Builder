@@ -8,25 +8,56 @@
 import type { StatKey } from '../data/types.ts';
 import { OPPONENT_STATS, profileFrom, type OpponentProfile, type OpponentTemplate } from './opponents.ts';
 
-export type NpcProfile = Pick<OpponentProfile, 'type' | 'profile' | 'sv' | 'skills' | 'equipment' | 'equipmentTips' | 'rules' | 'from'>;
+export type NpcProfile = Pick<
+  OpponentProfile,
+  'type' | 'profile' | 'sv' | 'skills' | 'equipment' | 'equipmentTips' | 'rules' | 'from'
+>;
 
-export const emptyNpcProfile = (): NpcProfile => ({ type: 'Hero', profile: {}, sv: '', skills: [], equipment: '', equipmentTips: [], rules: '', from: null });
+export const emptyNpcProfile = (): NpcProfile => ({
+  type: 'Hero',
+  profile: {},
+  sv: '',
+  skills: [],
+  equipment: '',
+  equipmentTips: [],
+  rules: '',
+  from: null,
+});
 
 /** The values of a template (a model of the game, an NPC …), or an empty set. */
 export function npcProfileFrom(t: OpponentTemplate | null): NpcProfile {
   if (!t) return emptyNpcProfile();
   const p = profileFrom('', t);
-  return { type: p.type, profile: p.profile, sv: p.sv, skills: p.skills, equipment: p.equipment, equipmentTips: p.equipmentTips, rules: p.rules, from: p.from };
+  return {
+    type: p.type,
+    profile: p.profile,
+    sv: p.sv,
+    skills: p.skills,
+    equipment: p.equipment,
+    equipmentTips: p.equipmentTips,
+    rules: p.rules,
+    from: p.from,
+  };
 }
 
 /** An NPC's values as an opponent's profile, for what already works on those (the Tabletop Simulator card). */
-export const npcAsOpponent = (name: string, p: NpcProfile, id = ''): OpponentProfile => ({ id, name, count: 1, note: '', ...p });
+export const npcAsOpponent = (name: string, p: NpcProfile, id = ''): OpponentProfile => ({
+  id,
+  name,
+  count: 1,
+  note: '',
+  ...p,
+});
 
 /** Whether any characteristic or the save has been filled in. */
-export const hasValues = (p: NpcProfile): boolean => OPPONENT_STATS.some((k) => (p.profile[k] ?? '').trim()) || !!p.sv.trim();
+export const hasValues = (p: NpcProfile): boolean =>
+  OPPONENT_STATS.some((k) => (p.profile[k] ?? '').trim()) || !!p.sv.trim();
 
 const ruleLines = (p: NpcProfile): string[] => [
-  ...p.rules.split('\n').map((x) => x.replace(/^[•\-*]\s*/, '').trim()).filter(Boolean),
+  ...p.rules
+    .split('\n')
+    .map((x) => x.replace(/^[•\-*]\s*/, '').trim())
+    .filter(Boolean),
   ...p.skills.map((s) => (s.text.trim() ? `${s.name}: ${s.text.trim()}` : s.name)),
 ];
 
@@ -34,7 +65,10 @@ const ruleLines = (p: NpcProfile): string[] => [
     The tooltips of the equipment are not in it: the text is the old, flat form, and the card reads them from the values. */
 export function npcStatline(p: NpcProfile): string {
   const out: string[] = [];
-  if (hasValues(p)) out.push(`${OPPONENT_STATS.map((k) => `${k}${(p.profile[k] ?? '').trim() || '-'}`).join(' ')} Sv ${p.sv.trim() || '-'}`);
+  if (hasValues(p))
+    out.push(
+      `${OPPONENT_STATS.map((k) => `${k}${(p.profile[k] ?? '').trim() || '-'}`).join(' ')} Sv ${p.sv.trim() || '-'}`,
+    );
   if (p.equipment.trim()) out.push(`Equipment: ${p.equipment.trim()}`);
   out.push(...ruleLines(p).map((r) => `• ${r}`));
   return out.join('\n');
@@ -46,12 +80,16 @@ const STAT_AT = new RegExp(String.raw`(?:^|[\s,;])(Sv|Ld|WS|BS|M|S|T|W|I|A)\s*[:
 /** Reads a statline written by hand (`M4 WS3 BS3 S3 T3 W1 I3 A1 Ld7`, with or without `Sv 5+`) back into values: the first line that names at
     least five characteristics is the profile, `Equipment:` is the equipment, every other line a rule. Nothing found: `null`. */
 export function parseStatline(text: string): NpcProfile | null {
-  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const lines = text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
   const at = lines.findIndex((l) => [...l.matchAll(STAT_AT)].length >= 5);
   if (at < 0) return null;
   const p = emptyNpcProfile();
   for (const m of lines[at]!.matchAll(STAT_AT)) {
-    const key = m[1]!, value = m[2]!;
+    const key = m[1]!,
+      value = m[2]!;
     if (key === 'Sv') p.sv = value;
     else p.profile[key as StatKey] = value;
   }
@@ -68,5 +106,19 @@ export function parseStatline(text: string): NpcProfile | null {
 
 /** An NPC as a template to copy from: another NPC of the campaign's world, or of a scenario. */
 export function npcTemplate(key: string, source: string, name: string, p: NpcProfile): OpponentTemplate {
-  return { key: `npc/${key}`, kind: 'npc', source, name, type: p.type, count: 1, profile: { ...p.profile }, sv: p.sv, skills: p.skills.map((s) => ({ ...s })), equipment: p.equipment, equipmentTips: (p.equipmentTips ?? []).map((e) => ({ ...e })), rules: p.rules, grade: '' };
+  return {
+    key: `npc/${key}`,
+    kind: 'npc',
+    source,
+    name,
+    type: p.type,
+    count: 1,
+    profile: { ...p.profile },
+    sv: p.sv,
+    skills: p.skills.map((s) => ({ ...s })),
+    equipment: p.equipment,
+    equipmentTips: (p.equipmentTips ?? []).map((e) => ({ ...e })),
+    rules: p.rules,
+    grade: '',
+  };
 }

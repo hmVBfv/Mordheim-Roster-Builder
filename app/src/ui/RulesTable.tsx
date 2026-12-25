@@ -19,23 +19,52 @@ export interface RulesTableProps {
   rowHeads?: boolean;
 }
 
-export function RulesTable({ caption, head, rows, row = null, col = null, note, link, rowHeads = true }: RulesTableProps) {
+export function RulesTable({
+  caption,
+  head,
+  rows,
+  row = null,
+  col = null,
+  note,
+  link,
+  rowHeads = true,
+}: RulesTableProps) {
   const short = shortColumns(rows);
-  const cls = (j: number, mine: boolean) => [mine && styles.mine, short[j] && styles.short].filter(Boolean).join(' ') || undefined;
+  const cls = (j: number, mine: boolean) =>
+    [mine && styles.mine, short[j] && styles.short].filter(Boolean).join(' ') || undefined;
   return (
     <figure className={styles.figure}>
       <div className={styles.scroll} tabIndex={0} role="region" aria-label={caption}>
         <table className={styles.table}>
           <caption>{caption}</caption>
           <thead>
-            <tr>{head.map((h, j) => <th key={j} scope="col" aria-current={col === j ? 'true' : undefined} className={col === j ? styles.mine : undefined}>{h}</th>)}</tr>
+            <tr>
+              {head.map((h, j) => (
+                <th
+                  key={j}
+                  scope="col"
+                  aria-current={col === j ? 'true' : undefined}
+                  className={col === j ? styles.mine : undefined}
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
           </thead>
           <tbody>
             {rows.map((r, i) => (
               <tr key={i} aria-current={row === i ? 'true' : undefined} className={row === i ? styles.mine : undefined}>
-                {r.map((c, j) => (j === 0 && rowHeads
-                  ? <th key={j} scope="row" className={cls(j, false)}>{c}</th>
-                  : <td key={j} aria-current={col === j ? 'true' : undefined} className={cls(j, col === j)}>{c}</td>))}
+                {r.map((c, j) =>
+                  j === 0 && rowHeads ? (
+                    <th key={j} scope="row" className={cls(j, false)}>
+                      {c}
+                    </th>
+                  ) : (
+                    <td key={j} aria-current={col === j ? 'true' : undefined} className={cls(j, col === j)}>
+                      {c}
+                    </td>
+                  ),
+                )}
               </tr>
             ))}
           </tbody>
@@ -43,8 +72,13 @@ export function RulesTable({ caption, head, rows, row = null, col = null, note, 
       </div>
       {(note || link) && (
         <figcaption className={ui.muted}>
-          {note}{note && link ? ' ' : ''}
-          {link && <a href={link} target="_blank" rel="noopener noreferrer" className={styles.source}>Rules ↗</a>}
+          {note}
+          {note && link ? ' ' : ''}
+          {link && (
+            <a href={link} target="_blank" rel="noopener noreferrer" className={styles.source}>
+              Rules ↗
+            </a>
+          )}
         </figcaption>
       )}
     </figure>

@@ -18,9 +18,18 @@ export function eqWeaponLimit(ctx: Ctx, m: Model): { cc: number; missile: number
   const def = unitDef(ctx, m.uid_def);
   const list = def ? eqListFor(ctx, def) : undefined;
   if (!list) return { cc: 0, missile: 0 };
-  let cc = 0, missile = 0;
-  (list.Nahkampf ?? []).forEach(([nm]) => { const q = qtyOf(m, nm); if (!q) return; cc += nm.indexOf('1. gratis') >= 0 ? Math.max(0, q - 1) : q; });
-  (list.Fernkampf ?? []).forEach(([nm]) => { const q = qtyOf(m, nm); if (!q) return; missile += ctx.data.BRACE_PLURAL[nm] && q >= 2 ? 1 : q; });
+  let cc = 0,
+    missile = 0;
+  (list.Nahkampf ?? []).forEach(([nm]) => {
+    const q = qtyOf(m, nm);
+    if (!q) return;
+    cc += nm.indexOf('1. gratis') >= 0 ? Math.max(0, q - 1) : q;
+  });
+  (list.Fernkampf ?? []).forEach(([nm]) => {
+    const q = qtyOf(m, nm);
+    if (!q) return;
+    missile += ctx.data.BRACE_PLURAL[nm] && q >= 2 ? 1 : q;
+  });
   return { cc, missile };
 }
 
@@ -33,17 +42,24 @@ export function eqCost(ctx: Ctx, m: Model): number {
   let c = 0;
   const list = eqListFor(ctx, def) ?? {};
   const h = houseRules(ctx.s);
-  for (const cat of Object.keys(list)) for (const [nm, pr, flags] of list[cat] ?? []) {
-    const qty = qtyOf(m, nm);
-    if (!qty) continue;
-    const price = adjPrice(ctx, nm, pr);
-    // a price with dice: each piece at what was entered for it, else at its base
-    if (dicePrice(pr, flags)) { c += diceItemCost(m, nm, price, qty); continue; }
-    const brace = flags?.brace ?? (ctx.s.wb === 'gunnery' ? ctx.data.GSN_BRACE[nm] : undefined);
-    if (nm.startsWith('Dolch')) { if (!h.freeDagger) c += Math.max(0, qty - 1) * price; }
-    else if (brace && qty >= 2) { const pairs = Math.floor(qty / 2); c += pairs * adjPrice(ctx, nm, brace) + (qty % 2) * price; }
-    else c += qty * price;
-  }
+  for (const cat of Object.keys(list))
+    for (const [nm, pr, flags] of list[cat] ?? []) {
+      const qty = qtyOf(m, nm);
+      if (!qty) continue;
+      const price = adjPrice(ctx, nm, pr);
+      // a price with dice: each piece at what was entered for it, else at its base
+      if (dicePrice(pr, flags)) {
+        c += diceItemCost(m, nm, price, qty);
+        continue;
+      }
+      const brace = flags?.brace ?? (ctx.s.wb === 'gunnery' ? ctx.data.GSN_BRACE[nm] : undefined);
+      if (nm.startsWith('Dolch')) {
+        if (!h.freeDagger) c += Math.max(0, qty - 1) * price;
+      } else if (brace && qty >= 2) {
+        const pairs = Math.floor(qty / 2);
+        c += pairs * adjPrice(ctx, nm, brace) + (qty % 2) * price;
+      } else c += qty * price;
+    }
   return c;
 }
 
@@ -78,7 +94,12 @@ export function mutCost(ctx: Ctx, m: Model): number {
   const kind = mutKindFor(ctx, m);
   if (!kind || !m.mut || !m.mut.length) return 0;
   const set = ctx.data.MUTSETS[kind] || ctx.data.MUTATIONS;
-  const prices = m.mut.map((nm) => { const e = set.find((x) => x[0] === nm); return e ? e[1] : 0; }).sort((a, b) => b - a);
+  const prices = m.mut
+    .map((nm) => {
+      const e = set.find((x) => x[0] === nm);
+      return e ? e[1] : 0;
+    })
+    .sort((a, b) => b - a);
   let c = prices[0] || 0;
   for (let i = 1; i < prices.length; i++) c += (prices[i] ?? 0) * 2;
   return c;
@@ -92,7 +113,10 @@ export function heirloomDiscount(ctx: Ctx, m: Model): number {
   const nm = m.heirloom;
   if (!nm || !(m.eq && Number(m.eq[nm]) > 0)) return 0;
   const L = eqListFor(ctx, def) ?? {};
-  for (const c of Object.keys(L)) { const it = (L[c] ?? []).find((x) => x[0] === nm); if (it) return Math.floor(it[1] / 2); }
+  for (const c of Object.keys(L)) {
+    const it = (L[c] ?? []).find((x) => x[0] === nm);
+    if (it) return Math.floor(it[1] / 2);
+  }
   return 0;
 }
 
@@ -114,7 +138,10 @@ export function rareCost(m: Model): number {
 export function upgradeSlots(m: Model, de: string): { on: string | null; paid: number }[] {
   const r = m.rare?.[de];
   if (!r) return [];
-  return [{ on: r.on ?? null, paid: Number(r.paid) || 0 }, ...(r.also ?? []).map((x) => ({ on: x.on, paid: Number(x.paid) || 0 }))];
+  return [
+    { on: r.on ?? null, paid: Number(r.paid) || 0 },
+    ...(r.also ?? []).map((x) => ({ on: x.on, paid: Number(x.paid) || 0 })),
+  ];
 }
 
 /** Weapons of this model that could still take one more copy of the upgrade: one per weapon he carries, the free dagger
@@ -126,12 +153,17 @@ export function upgradeFree(ctx: Ctx, m: Model, de: string): WeaponRef[] {
 }
 
 /** The group the price chart sets an item in ("Poisons and Drugs"), if it names one. */
-export const itemGroup = (ctx: Ctx, key: string): string | null => ctx.data.CATALOG.find((x) => x.de === key)?.group ?? null;
+export const itemGroup = (ctx: Ctx, key: string): string | null =>
+  ctx.data.CATALOG.find((x) => x.de === key)?.group ?? null;
 
 /** Poisons and drugs last one battle: the sheet says "Used" for taking one away, and the Trading Post lets it go for no gold. */
 export const isConsumable = (ctx: Ctx, key: string): boolean => itemGroup(ctx, key) === 'Poisons and Drugs';
 
-export interface WeaponRef { nm: string; price: number; fam: string | null }
+export interface WeaponRef {
+  nm: string;
+  price: number;
+  fam: string | null;
+}
 
 /** Close-combat weapons a model carries (for upgrades). */
 export function eqWeaponsOf(ctx: Ctx, m: Model): WeaponRef[] {
@@ -139,7 +171,9 @@ export function eqWeaponsOf(ctx: Ctx, m: Model): WeaponRef[] {
   if (!def) return [];
   const out: WeaponRef[] = [];
   const list = def.eq ? eqListFor(ctx, def) : undefined;
-  if (list?.Nahkampf) for (const [nm, pr] of list.Nahkampf) if (qtyOf(m, nm) > 0) out.push({ nm, price: pr, fam: itemFamily(ctx.data, nm) });
+  if (list?.Nahkampf)
+    for (const [nm, pr] of list.Nahkampf)
+      if (qtyOf(m, nm) > 0) out.push({ nm, price: pr, fam: itemFamily(ctx.data, nm) });
   // his fixed weapons (the Slayer's swords) take an upgrade as well; they are named as the unit's gear names them
   for (const g of new Set(unitGear(ctx, m))) {
     const fam = itemFamily(ctx.data, g);
@@ -156,7 +190,10 @@ export function upgradeTargets(ctx: Ctx, m: Model, de: string): WeaponRef[] {
 
 /** How many copies of an upgrade a weapon of this name can take: one per weapon carried, the free dagger not counted. */
 export function upgradeRoom(ctx: Ctx, m: Model, nm: string): number {
-  return Math.max(0, qtyOf(m, nm) + unitGear(ctx, m).filter((g) => g === nm).length - (nm.indexOf('1. gratis') >= 0 ? 1 : 0));
+  return Math.max(
+    0,
+    qtyOf(m, nm) + unitGear(ctx, m).filter((g) => g === nm).length - (nm.indexOf('1. gratis') >= 0 ? 1 : 0),
+  );
 }
 
 /* ---- founding prices ---- */
@@ -205,18 +242,22 @@ export function upgradeBase(ctx: Ctx, de: string): number {
   return st && st.base != null ? st.base : (u.base ?? 0);
 }
 
-export interface StartRow { start: true; later: CatalogItem | null }
+export interface StartRow {
+  start: true;
+  later: CatalogItem | null;
+}
 
 /** A list row whose price holds only at the founding, with the catalogue
     item it is found as later; null for an ordinary row. */
 export function startOnlyRow(ctx: Ctx, def: UnitDef | undefined, nm: string): StartRow | null {
   const list = def && def.eq ? eqListFor(ctx, def) : undefined;
   if (!list) return null;
-  for (const cat of Object.keys(list)) for (const row of list[cat] ?? []) {
-    if (row[0] !== nm || !row[2]?.start) continue;
-    const later = row[2].later ?? nm;
-    return { start: true, later: ctx.data.CATALOG.find((x) => x.de === later) ?? null };
-  }
+  for (const cat of Object.keys(list))
+    for (const row of list[cat] ?? []) {
+      if (row[0] !== nm || !row[2]?.start) continue;
+      const later = row[2].later ?? nm;
+      return { start: true, later: ctx.data.CATALOG.find((x) => x.de === later) ?? null };
+    }
   return null;
 }
 
@@ -262,30 +303,50 @@ export function weaponUpgradesFor(ctx: Ctx, m: Model, nm: string): { de: string;
   return out;
 }
 
-export interface Eligibility { ok: boolean; reason: string }
+export interface Eligibility {
+  ok: boolean;
+  reason: string;
+}
 
 /** The catalogue rule: a unit may only take an item whose category appears
     in its starting equipment. Miscellaneous items are free for heroes. */
-export function catalogEligible(ctx: Ctx, def: UnitDef | undefined, item: CatalogItem | undefined, held: readonly string[] = []): Eligibility {
+export function catalogEligible(
+  ctx: Ctx,
+  def: UnitDef | undefined,
+  item: CatalogItem | undefined,
+  held: readonly string[] = [],
+): Eligibility {
   if (!item) return { ok: false, reason: 'unbekannter Gegenstand' };
-  if (item.cat === 'misc') return { ok: true, reason: 'Sonstige Ausrüstung – für Helden frei kaufbar (keine Kategorie-Schranke)' };
+  if (item.cat === 'misc')
+    return { ok: true, reason: 'Sonstige Ausrüstung – für Helden frei kaufbar (keine Kategorie-Schranke)' };
   const fam = itemFamily(ctx.data, item.de);
   const have = unitFamilies(ctx, def, held);
   if (fam === 'upgrade') {
     const ok = ctx.data._CCFAM.some((f) => have.has(f));
-    return ok ? { ok: true, reason: 'Aufwertung einer vorhandenen Nahkampfwaffe' } : { ok: false, reason: 'keine aufwertbare Nahkampfwaffe in der Startliste' };
+    return ok
+      ? { ok: true, reason: 'Aufwertung einer vorhandenen Nahkampfwaffe' }
+      : { ok: false, reason: 'keine aufwertbare Nahkampfwaffe in der Startliste' };
   }
   if (fam === 'gromrilarmour' || fam === 'ithilmararmour' || fam === 'chaosarmour') {
     const ok = have.has('lightarmour') || have.has('heavyarmour');
-    return ok ? { ok: true, reason: 'Spezialrüstung – Einheit darf Körperrüstung tragen' } : { ok: false, reason: 'Einheit darf keine Körperrüstung tragen' };
+    return ok
+      ? { ok: true, reason: 'Spezialrüstung – Einheit darf Körperrüstung tragen' }
+      : { ok: false, reason: 'Einheit darf keine Körperrüstung tragen' };
   }
   if (!fam) {
     const list = def && def.eq ? eqListFor(ctx, def) : undefined;
     let found = false;
-    if (list) for (const cat of Object.keys(list)) for (const [nm] of list[cat] ?? []) if (nm === item.de || nm.includes(item.de) || item.de.includes(nm)) found = true;
-    return found ? { ok: true, reason: 'bereits Bestandteil der Startliste' } : { ok: false, reason: 'einzigartige Kategorie – nicht in der Startausrüstung dieser Einheit' };
+    if (list)
+      for (const cat of Object.keys(list))
+        for (const [nm] of list[cat] ?? [])
+          if (nm === item.de || nm.includes(item.de) || item.de.includes(nm)) found = true;
+    return found
+      ? { ok: true, reason: 'bereits Bestandteil der Startliste' }
+      : { ok: false, reason: 'einzigartige Kategorie – nicht in der Startausrüstung dieser Einheit' };
   }
-  return have.has(fam) ? { ok: true, reason: 'Kategorie in der Startausrüstung vorhanden' } : { ok: false, reason: 'Kategorie nicht in der Startausrüstung' };
+  return have.has(fam)
+    ? { ok: true, reason: 'Kategorie in der Startausrüstung vorhanden' }
+    : { ok: false, reason: 'Kategorie nicht in der Startausrüstung' };
 }
 
 /** Catalogue items this model may buy in the Rare / Trading Post section. */
@@ -300,11 +361,15 @@ export function catalogAllowed(ctx: Ctx, it: CatalogItem, m: Model): boolean {
   const isHero = def?.t === 'hero' || !!m.promoted;
   const wb = ctx.s.wb ?? '';
   if (o.notWb && o.notWb.includes(wb)) return false;
-  if (o.wb && !o.wb.some((e) => {
-    const [w = '', units] = e.split('/');
-    const [k, sub] = w.split(':');
-    return k === wb && (!sub || ctx.s.subtype === sub) && (!units || units.split(',').includes(m.uid_def));
-  })) return false;
+  if (
+    o.wb &&
+    !o.wb.some((e) => {
+      const [w = '', units] = e.split('/');
+      const [k, sub] = w.split(':');
+      return k === wb && (!sub || ctx.s.subtype === sub) && (!units || units.split(',').includes(m.uid_def));
+    })
+  )
+    return false;
   if (o.heroes && !isHero) return false;
   if (o.human && !ctx.data.WBHIRE[wb]?.human) return false;
   // a caster is who casts from a spell list (casterLore), not only who has a `magic` key
@@ -319,7 +384,9 @@ export function rareEligibleItems(ctx: Ctx, m: Model): CatalogItem[] {
   const have = new Set<string>();
   const h = houseRules(ctx.s);
   // rows with a founding price stay on offer: later the item is found here
-  if (list) for (const cat of Object.keys(list)) for (const [nm, , fl] of list[cat] ?? []) if (!fl?.start) have.add(stripParen(nm).toLowerCase());
+  if (list)
+    for (const cat of Object.keys(list))
+      for (const [nm, , fl] of list[cat] ?? []) if (!fl?.start) have.add(stripParen(nm).toLowerCase());
   const isHero = def.t === 'hero' || !!m.promoted;
   return ctx.data.CATALOG.filter((it) => {
     if (!catalogAllowed(ctx, it, m)) return false; // kept for other warbands or warriors
@@ -330,7 +397,9 @@ export function rareEligibleItems(ctx: Ctx, m: Model): CatalogItem[] {
     if (isUpgrade(ctx.data, it.de)) {
       const u = ctx.data.UPGRADES[it.de] as UpgradeDef;
       // flat upgrades of this warband are shown inline next to the weapon
-      if (!u.mult && inlineUpgradeActive(ctx, it.de)) { if ((!u.heroesOnly || isHero) && upgradeTargets(ctx, m, it.de).length > 0) return false; }
+      if (!u.mult && inlineUpgradeActive(ctx, it.de)) {
+        if ((!u.heroesOnly || isHero) && upgradeTargets(ctx, m, it.de).length > 0) return false;
+      }
       if (u.heroesOnly && !isHero) return false;
       return upgradeTargets(ctx, m, it.de).length > 0;
     }

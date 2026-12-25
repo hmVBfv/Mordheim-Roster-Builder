@@ -20,14 +20,21 @@ import { coreCfReport, legacyCfReport } from './cfReport.ts';
 import { canonOf, data, hash, runSequence, useLegacy } from './walk.ts';
 
 let L: Legacy;
-beforeAll(async () => { L = await loadLegacy(); useLegacy(L); });
+beforeAll(async () => {
+  L = await loadLegacy();
+  useLegacy(L);
+});
 
 const DIR = new URL('../saves/', import.meta.url);
-const files = readdirSync(DIR).filter((f) => f.endsWith('.json')).sort()
+const files = readdirSync(DIR)
+  .filter((f) => f.endsWith('.json'))
+  .sort()
   .map((f) => ({ file: f, raw: JSON.parse(readFileSync(new URL(f, DIR), 'utf8')) as Record<string, unknown> }));
 const isCampaignFile = (raw: Record<string, unknown>) => raw.type === core.CF_TYPE;
 const saves = files.filter((x) => !isCampaignFile(x.raw));
-const campaigns = files.filter((x) => isCampaignFile(x.raw)).map((x) => ({ ...x, cf: x.raw as unknown as core.CampaignFile }));
+const campaigns = files
+  .filter((x) => isCampaignFile(x.raw))
+  .map((x) => ({ ...x, cf: x.raw as unknown as core.CampaignFile }));
 
 /* Walks per warband, each from its own seed. */
 const WALKS = 2;
@@ -59,7 +66,9 @@ describe('saves from the running campaign: legacy app vs core', () => {
     expect(canonOf(coreLoad(raw))).toEqual(canonOf(L.state.S));
   });
 
-  const walks = saves.flatMap((x) => Array.from({ length: WALKS }, (_, k) => [`${x.file} walk ${k + 1}`, x.raw] as const));
+  const walks = saves.flatMap((x) =>
+    Array.from({ length: WALKS }, (_, k) => [`${x.file} walk ${k + 1}`, x.raw] as const),
+  );
   it.each(walks)('%s', (label, raw) => {
     runSequence(label, { legacy: () => legacyLoad(raw), core: coreLoad(raw) }, hash(label));
   });
@@ -74,10 +83,13 @@ describe('campaign files from the running campaign: legacy app vs core', () => {
   });
 
   /* Every warband of the file as the one open in the builder. */
-  const members = campaigns.flatMap((x) => x.cf.warbands.map((w) => [`${x.file}: ${w.name}`, x.raw, w.roster] as const));
+  const members = campaigns.flatMap((x) =>
+    x.cf.warbands.map((w) => [`${x.file}: ${w.name}`, x.raw, w.roster] as const),
+  );
   it.each(members)('%s', (label, raw, roster) => {
     legacyLoad(roster);
-    L.state.resyncUid(); L.app.render();
+    L.state.resyncUid();
+    L.app.render();
     L.app.cfImportFile(structuredClone(raw));
     const s = coreLoad(roster);
     const cf = core.cfReadFile(structuredClone(raw)).cf;

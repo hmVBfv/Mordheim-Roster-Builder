@@ -16,18 +16,33 @@ function Sample({ onOpen }: { onOpen?: (cross: HTMLButtonElement) => void }) {
   const [warned, setWarned] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => {
-        const show = ref.current!.showModal;
-        ref.current!.showModal = function (this: HTMLDialogElement) { onOpen?.(this.querySelector('[data-sheet-close]')!); show.call(this); };
-        open();
-      }}>Open it</button>
+      <button
+        type="button"
+        onClick={() => {
+          const show = ref.current!.showModal;
+          ref.current!.showModal = function (this: HTMLDialogElement) {
+            onOpen?.(this.querySelector('[data-sheet-close]')!);
+            show.call(this);
+          };
+          open();
+        }}
+      >
+        Open it
+      </button>
       <SheetDialog dialogRef={ref} labelledBy="t">
         <div className={ui.page}>
           <h2 id="t">Sample</h2>
           <input aria-label="Field" onChange={() => setWarned(true)} />
           {warned && <p role="alert">Mind this.</p>}
           {error && <p role="alert">Not saved.</p>}
-          <div className={ui.actions}><button type="button" onClick={() => close()}>Cancel</button><button type="button" onClick={() => setError(true)}>Save</button></div>
+          <div className={ui.actions}>
+            <button type="button" onClick={() => close()}>
+              Cancel
+            </button>
+            <button type="button" onClick={() => setError(true)}>
+              Save
+            </button>
+          </div>
         </div>
       </SheetDialog>
     </>
@@ -59,15 +74,23 @@ describe('the frame of a sheet at work', () => {
     const shown: string[] = [];
     const proto = Element.prototype as { scrollIntoView?: unknown };
     const before = proto.scrollIntoView;
-    proto.scrollIntoView = function (this: Element) { shown.push(this.textContent); };
+    proto.scrollIntoView = function (this: Element) {
+      shown.push(this.textContent);
+    };
     try {
       render(<Sample />);
       fireEvent.click(screen.getByRole('button', { name: 'Open it' }));
-      await act(async () => { fireEvent.change(screen.getByLabelText('Field'), { target: { value: 'x' } }); });
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Field'), { target: { value: 'x' } });
+      });
       expect(screen.getByText('Mind this.')).toBeTruthy();
       expect(shown).toEqual([]);
-      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      });
       expect(shown).toEqual(['Not saved.']);
-    } finally { proto.scrollIntoView = before; }
+    } finally {
+      proto.scrollIntoView = before;
+    }
   });
 });

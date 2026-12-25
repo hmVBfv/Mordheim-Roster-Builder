@@ -5,9 +5,14 @@
 import * as core from '@mordheim/core';
 
 export interface MutationItem {
-  key: string; name: string; price: number; text: string;
+  key: string;
+  name: string;
+  price: number;
+  text: string;
   /** How many he has, and why not one more or one less ('' = may). */
-  count: number; more: string; less: string;
+  count: number;
+  more: string;
+  less: string;
 }
 
 export interface MutationView {
@@ -37,7 +42,8 @@ export function mutationView(ctx: core.Ctx, uid: number): MutationView | null {
   const set = ctx.data.MUTSETS[kind] ?? ctx.data.MUTATIONS;
   const chosen = m.mut ?? [];
   return {
-    uid, name: m.name || def.name,
+    uid,
+    name: m.name || def.name,
     label: ctx.data.MUTLABEL[kind] ?? 'Mutations',
     one: kind === 'nurgle' ? 'blessing' : 'mutation',
     viaSkill: !def.mut,
@@ -46,7 +52,11 @@ export function mutationView(ctx: core.Ctx, uid: number): MutationView | null {
       const name = core.mutEN(ctx.data, key);
       const count = chosen.filter((x) => x === key).length;
       return {
-        key, name, price, text: core.abilityInfo(ctx.data, name)?.text ?? '', count,
+        key,
+        name,
+        price,
+        text: core.abilityInfo(ctx.data, name)?.text ?? '',
+        count,
         more: core.mutationProblem(ctx, uid, key, count + 1),
         less: count ? core.mutationProblem(ctx, uid, key, count - 1) : 'none to take back',
       };
@@ -69,7 +79,9 @@ export interface MarkView {
 export function markView(ctx: core.Ctx): MarkView | null {
   if (ctx.s.wb !== 'maraudersofchaos') return null;
   const mark = ctx.s.mark || '';
-  const rules = mark ? (ctx.data.MARK_RULES[mark] as { seer?: [string, string][]; leader?: [string, string][] } | undefined) : undefined;
+  const rules = mark
+    ? (ctx.data.MARK_RULES[mark] as { seer?: [string, string][]; leader?: [string, string][] } | undefined)
+    : undefined;
   return {
     mark,
     options: ctx.data.MARAUDER_MARKS.map(([key, name, lore]) => ({ key, name, magic: !!lore })),

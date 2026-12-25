@@ -14,7 +14,7 @@ const band = (withMaster = true) => {
 };
 const max = (s: WarbandState, id: string) => core.unitMax(ctx(s), core.unitDef(ctx(s), id)!);
 
-describe('the Beastmaster\'s War Beasts are named and limited by data', () => {
+describe("the Beastmaster's War Beasts are named and limited by data", () => {
   it('names the beasts it takes, and its rule text names them too', () => {
     const def = core.unitDef(ctx(band()), 'beastmaster')!;
     expect(def.beasts).toEqual(IDS);
@@ -64,6 +64,8 @@ describe('the Beastmaster\'s War Beasts are named and limited by data', () => {
   it('are bought for their price: the warband pays it', () => {
     const s = band();
     const t = core.addBeast(ctx(s), 'hawk');
-    expect(core.goldCurrent(ctx(t))).toBe(core.goldCurrent(ctx(s)) - core.unitBaseCost(ctx(t), core.unitDef(ctx(t), 'hawk')!));
+    expect(core.goldCurrent(ctx(t))).toBe(
+      core.goldCurrent(ctx(s)) - core.unitBaseCost(ctx(t), core.unitDef(ctx(t), 'hawk')!),
+    );
   });
 });

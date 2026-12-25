@@ -40,7 +40,10 @@ describe('equipment with its items', () => {
     s = core.setEqQty(ctx(s), uid, 'Schwert', 1);
     s = core.addRare(ctx(s), uid, 'Dark-Elf-Klinge');
     s = core.setRareTarget(ctx(s), uid, 'Dark-Elf-Klinge', 'Schwert');
-    expect(core.eqDisplayItems(ctx(s), s.models[0]!)).toContainEqual({ label: 'Sword [Dark Elf blade]', items: ['Schwert', 'Dark-Elf-Klinge'] });
+    expect(core.eqDisplayItems(ctx(s), s.models[0]!)).toContainEqual({
+      label: 'Sword [Dark Elf blade]',
+      items: ['Schwert', 'Dark-Elf-Klinge'],
+    });
     // the blade is on the weapon, not carried on its own
     expect(core.rareDisplayItems(ctx(s), s.models[0]!)).toEqual([]);
   });
@@ -64,7 +67,7 @@ describe('equipment with its items', () => {
 /* Report of 6.11.2026: a Runesmith with a Gromril Dagger showed "2× Dagger" and "Dagger (Gromril)": the upgraded copy was counted twice. The
    weapon an upgrade sits on is that line, not one of the plain copies – for every weapon of every warband. */
 describe('a weapon with an upgrade on a line of its own', () => {
-  it('is not counted among the plain copies (the Runesmith\'s free dagger and a Gromril dagger)', () => {
+  it("is not counted among the plain copies (the Runesmith's free dagger and a Gromril dagger)", () => {
     let s = core.newWarband(data, 'dwarfrangers');
     s = core.addUnit(ctx(s), 'runesmith');
     const uid = s.models[0]!.uid;

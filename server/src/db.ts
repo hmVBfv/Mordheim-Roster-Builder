@@ -21,8 +21,7 @@ export function openDb(file: string, opts: { mustExist?: boolean } = {}): DB {
   return db;
 }
 
-const hasMeta = (db: DB) =>
-  !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'").get();
+const hasMeta = (db: DB) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'").get();
 
 export function getMeta(db: DB, key: string): string | null {
   if (!hasMeta(db)) return null;
@@ -31,7 +30,10 @@ export function getMeta(db: DB, key: string): string | null {
 }
 
 export function setMeta(db: DB, key: string, value: string): void {
-  db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').run(key, value);
+  db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').run(
+    key,
+    value,
+  );
 }
 
 export function deleteMeta(db: DB, key: string): void {

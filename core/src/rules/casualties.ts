@@ -37,12 +37,20 @@ export function casualtyText(ctx: Ctx, r: Casualty): string {
   const v = r.victim.name || 'a warrior';
   const a = r.attacker.name;
   const by = a ? `${a}${r.attacker.wb ? ` (${wbName(ctx, r.attacker.wb)})` : ''}` : 'an unknown hand';
-  const what = ({ pending: 'was put out of action', recovered: 'recovered fully', injured: 'was wounded', dead: 'was slain' } as Record<string, string>)[r.result] || 'was put out of action';
-  return `${v}${(r.victim.wb && r.victim.uid == null) ? ` (${wbName(ctx, r.victim.wb)})` : ''} ${what} by ${by}${r.detail ? ` — ${r.detail}` : ''}.`;
+  const what =
+    (
+      {
+        pending: 'was put out of action',
+        recovered: 'recovered fully',
+        injured: 'was wounded',
+        dead: 'was slain',
+      } as Record<string, string>
+    )[r.result] || 'was put out of action';
+  return `${v}${r.victim.wb && r.victim.uid == null ? ` (${wbName(ctx, r.victim.wb)})` : ''} ${what} by ${by}${r.detail ? ` — ${r.detail}` : ''}.`;
 }
 
 export function casualtyType(r: Casualty): string {
-  return r.result === 'dead' ? 'death' : (r.result === 'injured' ? 'injury' : 'casualty');
+  return r.result === 'dead' ? 'death' : r.result === 'injured' ? 'injury' : 'casualty';
 }
 
 export function casualtyIsOurs(r: Casualty | null | undefined): boolean {
@@ -64,7 +72,8 @@ export function casualtyIsHero(ctx: Ctx, r: Casualty): boolean {
 
 /** The options for one casualty, from the table that actually applies. */
 export function casualtyRollOptions(ctx: Ctx, r: Casualty): { code: string; label: string }[] {
-  if (casualtyIsHero(ctx, r)) return ctx.data.INJURIES.map((j) => ({ code: j.code, label: `${j.code} · ${ctx.data.INJEN[j.code] || j.name}` }));
+  if (casualtyIsHero(ctx, r))
+    return ctx.data.INJURIES.map((j) => ({ code: j.code, label: `${j.code} · ${ctx.data.INJEN[j.code] || j.name}` }));
   return HENCH_INJ.map((j) => ({ code: j.code, label: `${j.code} · ${j.name}` }));
 }
 
@@ -85,16 +94,20 @@ export function casualtyStats(ctx: Ctx): {
   inflicted: Record<string, { ooa: number; kills: number }>;
   suffered: Record<string, { ooa: number; deaths: number; injuries: number }>;
 } {
-  const out = { inflicted: {} as Record<string, { ooa: number; kills: number }>, suffered: {} as Record<string, { ooa: number; deaths: number; injuries: number }> };
+  const out = {
+    inflicted: {} as Record<string, { ooa: number; kills: number }>,
+    suffered: {} as Record<string, { ooa: number; deaths: number; injuries: number }>,
+  };
   for (const r of casualties(ctx)) {
     if (r.attacker.uid != null) {
-      const k = r.attacker.name || ('#' + r.attacker.uid);
-      const t = out.inflicted[k] = out.inflicted[k] ?? { ooa: 0, kills: 0 };
-      t.ooa++; if (r.result === 'dead') t.kills++;
+      const k = r.attacker.name || '#' + r.attacker.uid;
+      const t = (out.inflicted[k] = out.inflicted[k] ?? { ooa: 0, kills: 0 });
+      t.ooa++;
+      if (r.result === 'dead') t.kills++;
     }
     if (r.victim.uid != null) {
-      const k = r.victim.name || ('#' + r.victim.uid);
-      const t = out.suffered[k] = out.suffered[k] ?? { ooa: 0, deaths: 0, injuries: 0 };
+      const k = r.victim.name || '#' + r.victim.uid;
+      const t = (out.suffered[k] = out.suffered[k] ?? { ooa: 0, deaths: 0, injuries: 0 });
       t.ooa++;
       if (r.result === 'dead') t.deaths++;
       if (r.result === 'injured') t.injuries++;
@@ -105,14 +118,20 @@ export function casualtyStats(ctx: Ctx): {
 
 /** Deaths of this round that are still on the roster. */
 export function outstandingCasualties(ctx: Ctx, round?: number): Casualty[] {
-  const r = round ?? (ctx.s.campaign?.round ?? 0);
-  return casualties(ctx).filter((c) => c.round === r && c.result === 'dead' && !c.applied
-    && c.victim.uid != null && ctx.s.models.some((m) => m.uid === c.victim.uid));
+  const r = round ?? ctx.s.campaign?.round ?? 0;
+  return casualties(ctx).filter(
+    (c) =>
+      c.round === r &&
+      c.result === 'dead' &&
+      !c.applied &&
+      c.victim.uid != null &&
+      ctx.s.models.some((m) => m.uid === c.victim.uid),
+  );
 }
 
 /** Casualties of this round nobody has rolled for yet. */
 export function unrolledCasualties(ctx: Ctx, round?: number): Casualty[] {
-  const r = round ?? (ctx.s.campaign?.round ?? 0);
+  const r = round ?? ctx.s.campaign?.round ?? 0;
   return casualties(ctx).filter((c) => c.round === r && c.result === 'pending');
 }
 
@@ -142,7 +161,9 @@ export function pendingXp(ctx: Ctx): XpEntry[] {
 }
 
 export function pendingXpFor(ctx: Ctx, uid: unknown): number {
-  return pendingXp(ctx).filter((x) => x.uid === Number(uid)).reduce((a, x) => a + x.amount, 0);
+  return pendingXp(ctx)
+    .filter((x) => x.uid === Number(uid))
+    .reduce((a, x) => a + x.amount, 0);
 }
 
 export function pendingXpTotal(ctx: Ctx): number {
@@ -155,10 +176,18 @@ export function pendingXpTotal(ctx: Ctx): number {
     fallen henchmen with the same signature are interchangeable. */
 export function fallenEqSig(m: Model): string {
   const eq: Record<string, unknown> = {};
-  for (const k in (m.eq ?? {})) if (m.eq![k]) eq[k] = m.eq![k];
+  for (const k in m.eq ?? {}) if (m.eq![k]) eq[k] = m.eq![k];
   const rare: Record<string, unknown> = {};
-  for (const k in (m.rare ?? {})) rare[k] = m.rare![k];
-  return JSON.stringify([m.uid_def, Number(m.exp) || 0, eq, rare, (m.mut ?? []).slice().sort(), (m.skills ?? []).slice().sort(), m.adv ?? {}]);
+  for (const k in m.rare ?? {}) rare[k] = m.rare![k];
+  return JSON.stringify([
+    m.uid_def,
+    Number(m.exp) || 0,
+    eq,
+    rare,
+    (m.mut ?? []).slice().sort(),
+    (m.skills ?? []).slice().sort(),
+    m.adv ?? {},
+  ]);
 }
 
 /** Real gold lost with one fallen: the man, his gear and any recruit

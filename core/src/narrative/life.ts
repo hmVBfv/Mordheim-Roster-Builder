@@ -17,12 +17,29 @@ import { STORY_KINDS } from '../changes/reconcile.ts';
 
 /** A change as a mark froze it (the server's record of what core found and explained). */
 export interface LifeChange {
-  kind: string; uid: number | string | null; hireUid?: string; name: string; changeKey: string; payload: Record<string, unknown>; eventRef: string | null; unexplained: boolean;
+  kind: string;
+  uid: number | string | null;
+  hireUid?: string;
+  name: string;
+  changeKey: string;
+  payload: Record<string, unknown>;
+  eventRef: string | null;
+  unexplained: boolean;
 }
 /** The changes of one mark ("after battle N"). */
-export interface LifeMark { round: number; changes: LifeChange[] }
+export interface LifeMark {
+  round: number;
+  changes: LifeChange[];
+}
 /** A note that mentions the warrior, as far as the reader may read it; `round` of the battle it hangs on, null for the campaign in general. */
-export interface LifeNote { id: string; round: number | null; text: string; kind: string; author: string; at: string }
+export interface LifeNote {
+  id: string;
+  round: number | null;
+  text: string;
+  kind: string;
+  author: string;
+  at: string;
+}
 
 export type LifeKind = 'protocol' | 'change' | 'event' | 'note';
 export interface LifeEntry {
@@ -47,7 +64,8 @@ export interface LifeInput {
 }
 
 /** "Founding", "Battle 3", "The campaign". */
-export const lifeLabel = (round: number | null): string => (round == null ? 'The campaign' : round === 0 ? 'Founding' : `Battle ${round}`);
+export const lifeLabel = (round: number | null): string =>
+  round == null ? 'The campaign' : round === 0 ? 'Founding' : `Battle ${round}`;
 
 /** Kinds that read as a life: what happened to him, not the bookkeeping around it. */
 const LIFE_KINDS: ReadonlySet<string> = new Set([...STORY_KINDS, 'renamed']);
@@ -72,14 +90,20 @@ export function lifeOf(data: GameData, s: WarbandState, input: LifeInput): LifeE
       if (c.eventRef) covered.add(c.eventRef);
       const why = (typeof explain[c.changeKey] === 'string' ? explain[c.changeKey]! : '').trim();
       out.push({
-        key: `c:${m.round}:${c.changeKey}`, round: m.round, kind: 'change', text: `${describeChange(data, c as unknown as Change)}.`,
-        ...(why ? { why } : {}), ...(c.unexplained && !why ? { unexplained: true } : {}),
+        key: `c:${m.round}:${c.changeKey}`,
+        round: m.round,
+        kind: 'change',
+        text: `${describeChange(data, c as unknown as Change)}.`,
+        ...(why ? { why } : {}),
+        ...(c.unexplained && !why ? { unexplained: true } : {}),
       });
     }
   }
 
   /* the protocol: what happened to him in a battle, what he did to others */
-  const cas = ((s.campaign?.casualties ?? []) as Casualty[]).filter((c) => same(c.victim?.uid, uid) || same(c.attacker?.uid, uid));
+  const cas = ((s.campaign?.casualties ?? []) as Casualty[]).filter(
+    (c) => same(c.victim?.uid, uid) || same(c.attacker?.uid, uid),
+  );
   for (const c of cas) {
     if (covered.has(`cas:${c.id}`)) continue;
     out.push({ key: `p:${c.id}`, round: Number(c.round) || 0, kind: 'protocol', text: casualtyText(ctx, c) });
@@ -95,7 +119,8 @@ export function lifeOf(data: GameData, s: WarbandState, input: LifeInput): LifeE
   }
 
   /* the notes that mention him */
-  for (const n of input.notes ?? []) out.push({ key: `n:${n.id}`, round: n.round, kind: 'note', text: n.text, by: n.author });
+  for (const n of input.notes ?? [])
+    out.push({ key: `n:${n.id}`, round: n.round, kind: 'note', text: n.text, by: n.author });
 
   return out
     .map((e, i) => ({ e, i }))

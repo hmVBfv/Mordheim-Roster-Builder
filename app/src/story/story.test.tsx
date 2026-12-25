@@ -16,34 +16,65 @@ import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
 const NOW = '2026-10-02T10:00:00.000Z';
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const stored = async () => (await db.warbands.get('w1'))!.state;
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
 // the page is a lazy chunk: load it before the first test, which would pay for it on a slow runner
-beforeAll(async () => { await import('./Story.tsx'); }, SCREENS_MS);
+beforeAll(async () => {
+  await import('./Story.tsx');
+}, SCREENS_MS);
 
 /** The Grey Company after its first battle: a Captain and two Warriors, the campaign at round 1. */
 function band(): core.WarbandState {
   const c = (s: core.WarbandState) => core.ctxOf(data, s);
   // the campaign is on from the start, so the recruiting is written in the chronicle
-  let s: core.WarbandState = { ...createWarband(data, 'merc', null, 'The Grey Company'), campaign: { on: true, districts: {} } };
+  let s: core.WarbandState = {
+    ...createWarband(data, 'merc', null, 'The Grey Company'),
+    campaign: { on: true, districts: {} },
+  };
   s = core.addUnit(c(s), 'capt');
   s = core.addUnit(c(s), 'warr');
   s = core.setQty(c(s), s.models[1]!.uid, 2);
   return { ...s, campaign: { ...s.campaign!, round: 1 } };
 }
 const seed = (s: core.WarbandState) =>
-  db.warbands.add({ id: 'w1', name: s.name ?? '', wb: s.wb as string, wbName: data.WARBANDS[s.wb as string]!.name, state: s, format: core.FORMAT, createdAt: NOW, updatedAt: NOW });
+  db.warbands.add({
+    id: 'w1',
+    name: s.name ?? '',
+    wb: s.wb as string,
+    wbName: data.WARBANDS[s.wb as string]!.name,
+    state: s,
+    format: core.FORMAT,
+    createdAt: NOW,
+    updatedAt: NOW,
+  });
 
-beforeEach(async () => { await db.warbands.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+});
 afterEach(() => cleanup());
 
 describe('the story page', () => {
   it('the title stands over the crest, and the crest stands beside the notice (#262), which carries no emoji (#261)', async () => {
     const s = band();
-    await db.warbands.add({ id: 'w1', name: s.name ?? '', wb: s.wb as string, wbName: data.WARBANDS[s.wb as string]!.name, state: s, format: core.FORMAT, createdAt: NOW, updatedAt: NOW, campaignId: 'c1' });
+    await db.warbands.add({
+      id: 'w1',
+      name: s.name ?? '',
+      wb: s.wb as string,
+      wbName: data.WARBANDS[s.wb as string]!.name,
+      state: s,
+      format: core.FORMAT,
+      createdAt: NOW,
+      updatedAt: NOW,
+      campaignId: 'c1',
+    });
     const { container } = at('/warbands/w1/story');
     const title = await screen.findByRole('heading', { level: 1, name: 'Story' });
     const notice = screen.getByText(/This is part of the warband’s save: everyone in the campaign can read it/);
@@ -74,8 +105,14 @@ describe('the story page', () => {
     await user.paste('They came up the river with the last barge.');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
     // in the prologue's own region: the closed sheet may still hold the same words in its field
-    expect(await within(screen.getByRole('region', { name: 'Prologue' })).findByText('They came up the river with the last barge.')).toBeTruthy();
-    await waitFor(async () => expect(core.storyOf(await stored()).prologue).toBe('They came up the river with the last barge.'));
+    expect(
+      await within(screen.getByRole('region', { name: 'Prologue' })).findByText(
+        'They came up the river with the last barge.',
+      ),
+    ).toBeTruthy();
+    await waitFor(async () =>
+      expect(core.storyOf(await stored()).prologue).toBe('They came up the river with the last barge.'),
+    );
   });
 
   it('an empty prologue offers the warband\u2019s lore opening, which one tap makes the prologue', async () => {
@@ -116,7 +153,9 @@ describe('the story page', () => {
     await user.paste('Rain for three days; the captain drank alone.');
     await user.click(within(inter).getByRole('button', { name: 'Save' }));
     expect(await within(card).findByText('Rain for three days; the captain drank alone.')).toBeTruthy();
-    await waitFor(async () => expect(core.storyOf(await stored()).interludes).toEqual({ '1': 'Rain for three days; the captain drank alone.' }));
+    await waitFor(async () =>
+      expect(core.storyOf(await stored()).interludes).toEqual({ '1': 'Rain for three days; the captain drank alone.' }),
+    );
   });
 
   it('names in both languages, and an emptied text leaves no trace', async () => {
@@ -131,7 +170,9 @@ describe('the story page', () => {
     await user.paste('The Grey Company');
     await user.click(within(names).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('German: Die Graue Kompanie · English: The Grey Company')).toBeTruthy();
-    await waitFor(async () => expect(core.canonOf(await stored())).toEqual({ name_de: 'Die Graue Kompanie', name_en: 'The Grey Company' }));
+    await waitFor(async () =>
+      expect(core.canonOf(await stored())).toEqual({ name_de: 'Die Graue Kompanie', name_en: 'The Grey Company' }),
+    );
 
     // the prologue emptied: no story key is left in the save
     await user.click(screen.getByRole('button', { name: 'Edit the prologue' }));
@@ -146,13 +187,17 @@ describe('a warrior’s life', () => {
   it('opens from the roster’s menu link, shows what the save tells, and the profile is edited from there', async () => {
     const s = band();
     const capt = s.models[0]!;
-    await seed(core.setProfile(core.ctxOf(data, s), capt.uid, { title_en: 'the Grey', voice: 'Few words, all of them orders.' }));
+    await seed(
+      core.setProfile(core.ctxOf(data, s), capt.uid, { title_en: 'the Grey', voice: 'Few words, all of them orders.' }),
+    );
     const user = userEvent.setup();
     at(`/warbands/w1/story?who=${capt.uid}`);
     const life = await screen.findByRole('dialog', { name: /Mercenary Captain/ });
     expect(within(life).getByText('Few words, all of them orders.')).toBeTruthy();
     // no mark on this device: the save's own chronicle stands in
-    expect(within(await within(life).findByRole('list', { name: 'Life' })).getAllByRole('listitem')[0]!.textContent).toMatch(/Founding.*Recruited/);
+    expect(
+      within(await within(life).findByRole('list', { name: 'Life' })).getAllByRole('listitem')[0]!.textContent,
+    ).toMatch(/Founding.*Recruited/);
 
     await user.click(within(life).getByRole('button', { name: 'Edit the profile' }));
     const sheet = await screen.findByRole('dialog', { name: /Mercenary Captain: names, voice, story/ });
@@ -160,7 +205,10 @@ describe('a warrior’s life', () => {
     await user.paste('Aldric Voss');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
     await waitFor(async () => expect(core.profileOf((await stored()).models[0]).name_en).toBe('Aldric Voss'));
-    expect(core.profileOf((await stored()).models[0])).toMatchObject({ title_en: 'the Grey', voice: 'Few words, all of them orders.' });
+    expect(core.profileOf((await stored()).models[0])).toMatchObject({
+      title_en: 'the Grey',
+      voice: 'Few words, all of them orders.',
+    });
   });
 
   it('a group of Henchmen has a profile as well, edited from its life, and shown there (wish #48)', async () => {
@@ -176,8 +224,14 @@ describe('a warrior’s life', () => {
     await user.click(within(sheet).getByLabelText('Name (English)'));
     await user.paste('The Ash Road Boys');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-    await waitFor(async () => expect(core.profileOf((await stored()).models.find((m) => m.uid === group.uid)).name_en).toBe('The Ash Road Boys'));
-    expect(core.profileOf((await stored()).models.find((m) => m.uid === group.uid))).toMatchObject({ voice: 'They sing when they march.' });
+    await waitFor(async () =>
+      expect(core.profileOf((await stored()).models.find((m) => m.uid === group.uid)).name_en).toBe(
+        'The Ash Road Boys',
+      ),
+    );
+    expect(core.profileOf((await stored()).models.find((m) => m.uid === group.uid))).toMatchObject({
+      voice: 'They sing when they march.',
+    });
   });
 
   /* Wish of 7.11.2026: the description of a unit on its mordheimer.net page is its story to begin with; the player's own text replaces it. */
@@ -204,7 +258,9 @@ describe('a warrior’s life', () => {
     await user.clear(field);
     await user.type(field, 'He never speaks of the war.');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-    await waitFor(async () => expect(core.profileOf((await stored()).models[0]).text).toBe('He never speaks of the war.'));
+    await waitFor(async () =>
+      expect(core.profileOf((await stored()).models[0]).text).toBe('He never speaks of the war.'),
+    );
     expect(await within(life).findByText('He never speaks of the war.')).toBeTruthy();
     expect(within(life).queryByText(/warband designer’s description, as on Mordheimer/)).toBeNull();
   });

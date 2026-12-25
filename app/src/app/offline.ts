@@ -7,8 +7,12 @@ export function useOfflineReady(): boolean {
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return undefined;
     let live = true;
-    void navigator.serviceWorker.ready.then(() => { if (live) setReady(true); });
-    return () => { live = false; };
+    void navigator.serviceWorker.ready.then(() => {
+      if (live) setReady(true);
+    });
+    return () => {
+      live = false;
+    };
   }, []);
   return ready;
 }

@@ -11,7 +11,7 @@ const ctx = (s: WarbandState) => core.ctxOf(data, s);
 const model = (s: WarbandState, uid: number) => s.models.find((m) => m.uid === uid) as Model;
 const at = (s: WarbandState, round: number): WarbandState => ({ ...s, campaign: { ...s.campaign, on: true, round } });
 
-describe('a recruit\'s own list', () => {
+describe("a recruit's own list", () => {
   /** Reikland founded with a Captain; after battle 1 a Youngblood joins. */
   function band() {
     let s = core.newWarband(data, 'merc');
@@ -45,7 +45,10 @@ describe('a recruit\'s own list', () => {
 
   it('common items freely at the list price, rare ones only by searching', () => {
     const { s, young } = band();
-    const rare = Object.values(core.eqListFor(ctx(s), core.unitDef(ctx(s), 'young'))!).flat().map(([nm]) => nm).find((nm) => core.tradeKind(ctx(s), nm).kind === 'rare')!;
+    const rare = Object.values(core.eqListFor(ctx(s), core.unitDef(ctx(s), 'young'))!)
+      .flat()
+      .map(([nm]) => nm)
+      .find((nm) => core.tradeKind(ctx(s), nm).kind === 'rare')!;
     expect(rare).toBeTruthy();
     expect(core.listProblem(ctx(s), young, rare, 1)).toBe('rare: only through a search at the Trading Post');
     // the founding warband takes them from its list
@@ -54,7 +57,7 @@ describe('a recruit\'s own list', () => {
     expect(core.listProblem(ctx(f), f.models[0]!.uid, rare, 1)).toBe('');
   });
 
-  it('the price is the list\'s, booked in the ledger', () => {
+  it("the price is the list's, booked in the ledger", () => {
     const { s, young } = band();
     const l = core.openLedger(ctx(s));
     const bought = core.settle(ctx(l), core.setListQty(ctx(l), young, 'Schwert', 1), { text: 'Sword' });

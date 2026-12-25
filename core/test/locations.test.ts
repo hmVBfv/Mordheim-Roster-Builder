@@ -25,13 +25,25 @@ function walk(s: WarbandState, key: string, pick: (q: core.Question) => Answer):
   }
   throw new Error(`${key} never ends`);
 }
-const lowest = (hero: number) => (q: core.Question): Answer => {
-  if (q.kind === 'roll') return q.dice ? Array(q.min).fill(1) : (q.min as number);
-  if (q.kind === 'pass') return true;
-  if (q.kind === 'hero') return hero;
-  return q.options![0]!.id;
+const lowest =
+  (hero: number) =>
+  (q: core.Question): Answer => {
+    if (q.kind === 'roll') return q.dice ? Array(q.min).fill(1) : (q.min as number);
+    if (q.kind === 'pass') return true;
+    if (q.kind === 'hero') return hero;
+    return q.options![0]!.id;
+  };
+const rolls = (...values: Answer[]) => {
+  const rest = [...values];
+  return (q: core.Question): Answer =>
+    q.kind === 'roll'
+      ? (rest.shift() ?? (q.dice ? Array(q.min).fill(1) : (q.min as number)))
+      : q.kind === 'pass'
+        ? true
+        : q.kind === 'hero'
+          ? -1
+          : q.options![0]!.id;
 };
-const rolls = (...values: Answer[]) => { const rest = [...values]; return (q: core.Question): Answer => (q.kind === 'roll' ? (rest.shift() ?? (q.dice ? Array(q.min).fill(1) : (q.min as number))) : q.kind === 'pass' ? true : q.kind === 'hero' ? -1 : q.options![0]!.id); };
 
 describe('the data of the places', () => {
   it('every place of the chart has its steps, and nothing else does', () => {
@@ -41,16 +53,32 @@ describe('the data of the places', () => {
     const items = new Set<string>();
     const scan = (x: unknown): void => {
       if (Array.isArray(x)) x.forEach(scan);
-      else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) { if (k === 'item') (Array.isArray(v) ? v : [v]).forEach((n) => items.add(String(n))); else scan(v); }
+      else if (x && typeof x === 'object')
+        for (const [k, v] of Object.entries(x)) {
+          if (k === 'item') (Array.isArray(v) ? v : [v]).forEach((n) => items.add(String(n)));
+          else scan(v);
+        }
     };
     scan(data.PB_LOCATION_RULES);
-    for (const n of items) expect(data.CATALOG.some((c) => c.en.toLowerCase() === n.toLowerCase()), n).toBe(true);
+    for (const n of items)
+      expect(
+        data.CATALOG.some((c) => c.en.toLowerCase() === n.toLowerCase()),
+        n,
+      ).toBe(true);
     expect(data.PB_ARTEFACTS.map((a) => a[0])).toHaveLength(6);
   });
 });
 
 describe('every place can be walked to its end, for every kind of warband', () => {
-  const kinds: [string, string][] = [['merc', 'anyone else'], ['skaven', 'skaven'], ['undead', 'undead'], ['possessed', 'possessed'], ['sos', 'sisters'], ['wh', 'witch hunters'], ['carnival', 'carnival (demonic)']];
+  const kinds: [string, string][] = [
+    ['merc', 'anyone else'],
+    ['skaven', 'skaven'],
+    ['undead', 'undead'],
+    ['possessed', 'possessed'],
+    ['sos', 'sisters'],
+    ['wh', 'witch hunters'],
+    ['carnival', 'carnival (demonic)'],
+  ];
   for (const [wb, label] of kinds) {
     it(label, () => {
       const { s, hero } = warband(wb);
@@ -95,7 +123,10 @@ describe('what the places bring', () => {
   it('the Shop: D6 gc, and a Lucky Charm on a 1', () => {
     const { s } = merc();
     expect(walk(s, '2 2', rolls(4)).finds.map((f) => [f.kind, f.amount ?? f.item])).toEqual([['gold', 4]]);
-    expect(walk(s, '2 2', rolls(1)).finds.map((f) => [f.kind, f.amount ?? f.item])).toEqual([['gold', 1], ['item', 'Lucky charm']]);
+    expect(walk(s, '2 2', rolls(1)).finds.map((f) => [f.kind, f.amount ?? f.item])).toEqual([
+      ['gold', 1],
+      ['item', 'Lucky charm'],
+    ]);
   });
 
   it('the Corpse: 1–2 coins, 3 a dagger, 4 an axe, 5 a sword, 6 light armour', () => {
@@ -122,7 +153,10 @@ describe('what the places bring', () => {
     expect(walk(s, '5 5', rolls(4, 9)).finds[0]).toMatchObject({ kind: 'gold', amount: 9 });
     const j = walk(s, '5 5', rolls(6)).finds;
     expect(j.map((f) => f.item)).toEqual(['Sword', 'Dagger']);
-    expect(j[0]).toMatchObject({ worthMult: 2, worth: 2 * (data.CATALOG.find((c) => c.en === 'Sword')!.cost as number) });
+    expect(j[0]).toMatchObject({
+      worthMult: 2,
+      worth: 2 * (data.CATALOG.find((c) => c.en === 'Sword')!.cost as number),
+    });
   });
 
   it('the Tavern: the leader’s Leadership test; the Undead, Witch Hunters and Sisters pass without one', () => {
@@ -130,7 +164,11 @@ describe('what the places bring', () => {
     expect(core.resolveLocation(ctx(s), '1 1 1', {}).question).toMatchObject({ kind: 'pass' });
     expect(walk(s, '1 1 1', (q) => (q.kind === 'pass' ? true : 12)).finds[0]).toMatchObject({ amount: 12 }); // passed: 4D6
     expect(walk(s, '1 1 1', (q) => (q.kind === 'pass' ? false : 3)).finds[0]).toMatchObject({ amount: 3 }); // failed: D6
-    for (const wb of ['undead', 'wh', 'sos']) expect(core.resolveLocation(ctx(warband(wb).s), '1 1 1', {}).question, wb).toMatchObject({ kind: 'roll', expr: '4D6' });
+    for (const wb of ['undead', 'wh', 'sos'])
+      expect(core.resolveLocation(ctx(warband(wb).s), '1 1 1', {}).question, wb).toMatchObject({
+        kind: 'roll',
+        expr: '4D6',
+      });
   });
 
   it('the Prisoners by warband: Possessed D3 experience, Undead D3 Zombies, Skaven 3D6 gc, the others 2D6 gc and a recruit', () => {
@@ -145,7 +183,8 @@ describe('what the places bring', () => {
     const loot = walk(merc().s, '5 5 5 5', rolls(3));
     expect(loot.finds[0]).toMatchObject({ kind: 'gold', amount: 30 });
     expect(loot.perks[0]!.id).toBe('graveyard-hate');
-    for (const wb of ['sos', 'wh']) expect(walk(warband(wb).s, '5 5 5 5', rolls(4)).finds).toMatchObject([{ kind: 'exp', amount: 4 }]);
+    for (const wb of ['sos', 'wh'])
+      expect(walk(warband(wb).s, '5 5 5 5', rolls(4)).finds).toMatchObject([{ kind: 'exp', amount: 4 }]);
   });
 
   it('the Merchant’s House: 2D6×5 gc – but a double is the Freetraders’ symbol instead', () => {
@@ -158,12 +197,17 @@ describe('what the places bring', () => {
   });
 
   it('the Entrance to the Catacombs: one re-roll from now on, and only once', () => {
-    expect(walk(merc().s, '6 6 6 6 6', rolls()).perks).toEqual([expect.objectContaining({ id: 'catacombs-entrance', unique: true, explore: { reroll: 1 } })]);
+    expect(walk(merc().s, '6 6 6 6 6', rolls()).perks).toEqual([
+      expect.objectContaining({ id: 'catacombs-entrance', unique: true, explore: { reroll: 1 } }),
+    ]);
   });
 
   it('the Pit: a Hero may be sent; a 1 and he is never seen again, 2+ and he returns with D6+1 shards', () => {
     const { s, hero } = merc();
-    const pick = (a: number, shards: number) => (q: core.Question): Answer => (q.kind === 'hero' ? hero : q.kind === 'roll' ? (q.expr === 'D6' && q.label === 'Roll a D6' ? a : shards) : true);
+    const pick =
+      (a: number, shards: number) =>
+      (q: core.Question): Answer =>
+        q.kind === 'hero' ? hero : q.kind === 'roll' ? (q.expr === 'D6' && q.label === 'Roll a D6' ? a : shards) : true;
     expect(walk(s, '1 1 1 1 1 1', pick(1, 4)).finds).toMatchObject([{ act: 'lose', uid: hero }]);
     expect(walk(s, '1 1 1 1 1 1', pick(3, 5)).finds).toMatchObject([{ kind: 'wyrd', amount: 6 }]);
     expect(walk(s, '1 1 1 1 1 1', (q) => (q.kind === 'hero' ? 'none' : 1)).finds).toEqual([]);
@@ -173,7 +217,13 @@ describe('what the places bring', () => {
     const { s } = merc();
     // gold 15 → 75; wyrdstone 4 (D3: 2); relic 5; heavy armour 3 (no); gems 4 (D3: 3); cloak 2 (no); tome 5; artefact 1 (no)
     const r = walk(s, '2 2 2 2 2 2', rolls(15, 4, 2, 5, 3, 4, 3, 2, 5, 1));
-    expect(r.finds.map((f) => [f.kind, f.amount ?? f.item, f.qty])).toEqual([['gold', 75, undefined], ['wyrd', 2, undefined], ['item', 'Holy (unholy) relic', 1], ['item', 'Gems', 3], ['item', 'Holy tome', 1]]);
+    expect(r.finds.map((f) => [f.kind, f.amount ?? f.item, f.qty])).toEqual([
+      ['gold', 75, undefined],
+      ['wyrd', 2, undefined],
+      ['item', 'Holy (unholy) relic', 1],
+      ['item', 'Gems', 3],
+      ['item', 'Holy tome', 1],
+    ]);
     expect(r.finds.find((f) => f.gem)).toMatchObject({ worth: 10, gem: true }); // D3 gems of 10 gc each
     expect(r.problems).toEqual([]);
   });
@@ -181,12 +231,17 @@ describe('what the places bring', () => {
   it('the Slaughtered Warband: gold and daggers sure, the rest on each roll', () => {
     const { s } = merc();
     const r = walk(s, '4 4 4 4 4 4', rolls(10, 3, ...[1, 1, 1, 1, 1, 1, 1, 1]));
-    expect(r.finds.map((f) => [f.kind, f.amount ?? f.item, f.qty])).toEqual([['gold', 50, undefined], ['item', 'Dagger', 3]]);
+    expect(r.finds.map((f) => [f.kind, f.amount ?? f.item, f.qty])).toEqual([
+      ['gold', 50, undefined],
+      ['item', 'Dagger', 3],
+    ]);
   });
 
   it('the Fighting Arena: sell the manual for 100 gc, or a Hero reads it and gets the Combat skills', () => {
     const { s, hero } = merc();
-    expect(walk(s, '5 5 5 5 5 5', (q) => (q.kind === 'choice' ? 'sell' : 0)).finds).toMatchObject([{ kind: 'gold', amount: 100 }]);
+    expect(walk(s, '5 5 5 5 5 5', (q) => (q.kind === 'choice' ? 'sell' : 0)).finds).toMatchObject([
+      { kind: 'gold', amount: 100 },
+    ]);
     const read = walk(s, '5 5 5 5 5 5', (q) => (q.kind === 'choice' ? 'read' : hero));
     expect(read.perks).toMatchObject([{ id: 'combat-manual', uid: hero }]);
   });

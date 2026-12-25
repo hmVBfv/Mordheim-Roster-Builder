@@ -20,19 +20,33 @@ export interface OpenItem {
 }
 
 /** The closed battles one of the user's warbands fought and has not marked yet – not those of the history, played before the app (4a5). */
-export function openAftermaths(view: CampaignView, me: string): { battleId: string; warbandId: string; label: string }[] {
+export function openAftermaths(
+  view: CampaignView,
+  me: string,
+): { battleId: string; warbandId: string; label: string }[] {
   const mine = view.enrolments.filter((e) => e.playerId === me && e.status === 'active');
-  return (view.battles ?? []).filter((b) => b.status === 'closed' && !b.takenOver).flatMap((b) => mine
-    .filter((e) => (b.warbandIds ?? []).includes(e.warbandId) && !(b.marked ?? []).includes(e.warbandId))
-    .map((e) => ({ battleId: b.id, warbandId: e.warbandId, label: `${battleTitle(b)} · ${e.name || e.wbName}` })));
+  return (view.battles ?? [])
+    .filter((b) => b.status === 'closed' && !b.takenOver)
+    .flatMap((b) =>
+      mine
+        .filter((e) => (b.warbandIds ?? []).includes(e.warbandId) && !(b.marked ?? []).includes(e.warbandId))
+        .map((e) => ({ battleId: b.id, warbandId: e.warbandId, label: `${battleTitle(b)} · ${e.name || e.wbName}` })),
+    );
 }
 
 /** The battles being fought that one of the user's warbands is in, with no version confirmed for it yet (not those of the history). */
-export function openConfirmations(view: CampaignView, me: string): { battleId: string; warbandId: string; label: string }[] {
+export function openConfirmations(
+  view: CampaignView,
+  me: string,
+): { battleId: string; warbandId: string; label: string }[] {
   const mine = view.enrolments.filter((e) => e.playerId === me && e.status === 'active');
-  return (view.battles ?? []).filter((b) => b.status === 'open' && !b.takenOver).flatMap((b) => mine
-    .filter((e) => (b.warbandIds ?? []).includes(e.warbandId) && !(b.confirmed ?? []).includes(e.warbandId))
-    .map((e) => ({ battleId: b.id, warbandId: e.warbandId, label: `${battleTitle(b)} · ${e.name || e.wbName}` })));
+  return (view.battles ?? [])
+    .filter((b) => b.status === 'open' && !b.takenOver)
+    .flatMap((b) =>
+      mine
+        .filter((e) => (b.warbandIds ?? []).includes(e.warbandId) && !(b.confirmed ?? []).includes(e.warbandId))
+        .map((e) => ({ battleId: b.id, warbandId: e.warbandId, label: `${battleTitle(b)} · ${e.name || e.wbName}` })),
+    );
 }
 
 const gist = (text: string, max = 90) => {
@@ -41,7 +55,11 @@ const gist = (text: string, max = 90) => {
 };
 
 /** The interlude after the campaign's latest round, when the warband has played it and nothing is written yet. */
-function interludes(view: CampaignView, me: string, local: readonly Pick<StoredWarband, 'id' | 'name' | 'state'>[]): OpenItem[] {
+function interludes(
+  view: CampaignView,
+  me: string,
+  local: readonly Pick<StoredWarband, 'id' | 'name' | 'state'>[],
+): OpenItem[] {
   const round = view.campaign.round;
   if (round < 1) return [];
   const mine = view.enrolments.filter((e) => e.playerId === me && e.status === 'active');
@@ -52,25 +70,52 @@ function interludes(view: CampaignView, me: string, local: readonly Pick<StoredW
     const played = Number(st.campaign?.round) || 0;
     const text = st.story?.interludes?.[String(round)];
     if (played < round || (typeof text === 'string' && text.trim())) return [];
-    return [{
-      key: `interlude:${e.warbandId}:${round}`, campaignId: view.campaign.id, campaign: view.campaign.name, to: `/warbands/${e.warbandId}/story`,
-      title: `Interlude ${round}`, detail: e.name || e.wbName || rec.name, chip: 'to write',
-    }];
+    return [
+      {
+        key: `interlude:${e.warbandId}:${round}`,
+        campaignId: view.campaign.id,
+        campaign: view.campaign.name,
+        to: `/warbands/${e.warbandId}/story`,
+        title: `Interlude ${round}`,
+        detail: e.name || e.wbName || rec.name,
+        chip: 'to write',
+      },
+    ];
   });
 }
 
 /** Every line "Open for you" has for this campaign, in the order they are likely to matter. */
-export function openItems(view: CampaignView, me: string, questions: readonly Question[], local: readonly Pick<StoredWarband, 'id' | 'name' | 'state'>[]): OpenItem[] {
+export function openItems(
+  view: CampaignView,
+  me: string,
+  questions: readonly Question[],
+  local: readonly Pick<StoredWarband, 'id' | 'name' | 'state'>[],
+): OpenItem[] {
   if (view.role === 'viewer') return [];
   const base = { campaignId: view.campaign.id, campaign: view.campaign.name };
   const asked = openFor([...questions], me).map((q): OpenItem => ({
-    ...base, key: `question:${q.id}`, to: `/campaign/${view.campaign.id}/questions`, title: `Question from ${q.askedByName}`, detail: gist(q.text), chip: 'to answer',
+    ...base,
+    key: `question:${q.id}`,
+    to: `/campaign/${view.campaign.id}/questions`,
+    title: `Question from ${q.askedByName}`,
+    detail: gist(q.text),
+    chip: 'to answer',
   }));
   const confirms = openConfirmations(view, me).map((o): OpenItem => ({
-    ...base, key: `confirm:${o.battleId}:${o.warbandId}`, to: `/campaign/${view.campaign.id}/battles/${o.battleId}`, title: 'Confirm your version', detail: o.label, chip: 'to confirm',
+    ...base,
+    key: `confirm:${o.battleId}:${o.warbandId}`,
+    to: `/campaign/${view.campaign.id}/battles/${o.battleId}`,
+    title: 'Confirm your version',
+    detail: o.label,
+    chip: 'to confirm',
   }));
   const marks = openAftermaths(view, me).map((o): OpenItem => ({
-    ...base, key: `aftermath:${o.battleId}:${o.warbandId}`, to: `/warbands/${o.warbandId}/aftermath/${o.battleId}`, title: 'Aftermath', detail: o.label, chip: 'to mark',
+    ...base,
+    key: `aftermath:${o.battleId}:${o.warbandId}`,
+    to: `/warbands/${o.warbandId}/aftermath/${o.battleId}`,
+    title: 'Aftermath',
+    detail: o.label,
+    chip: 'to mark',
   }));
   return [...asked, ...confirms, ...marks, ...interludes(view, me, local)];
 }

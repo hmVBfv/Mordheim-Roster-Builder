@@ -14,14 +14,21 @@ import { casterLore, isLeaderModel } from './profile.ts';
     "never has to take All Alone tests", "no Leadership test for being All
     Alone") does not count. */
 export function abilityMentioned(re: RegExp, text: unknown): boolean {
-  const cl = String(text || '').replace(/<[^>]*>/g, ' ')
-    .replace(/([.;:!?])\s+/g, '$1\u0001').replace(/\s+[-\u2013\u2014]\s+/g, '\u0001')
+  const cl = String(text || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/([.;:!?])\s+/g, '$1\u0001')
+    .replace(/\s+[-\u2013\u2014]\s+/g, '\u0001')
     .replace(/\s+(?:but|however|although|though|whereas|while|except)\s+/gi, '\u0001')
     .split('\u0001');
   for (const c of cl) {
     const i = c.search(re);
     if (i < 0) continue;
-    if (!/\b(?:not|n't|immune to|exempt from|never (?:has|have|needs?) to)\b|\bno\b[^,;()]*\btests?\b/i.test(c.slice(0, i))) return true;
+    if (
+      !/\b(?:not|n't|immune to|exempt from|never (?:has|have|needs?) to)\b|\bno\b[^,;()]*\btests?\b/i.test(
+        c.slice(0, i),
+      )
+    )
+      return true;
   }
   return false;
 }
@@ -39,16 +46,24 @@ export function leaderRuleText(): string {
    from the unit's own lists, then the general entry. */
 
 /** A rule a text defines by name: "Name: what it does". */
-export interface RuleDef { name: string; text: string; line: string }
+export interface RuleDef {
+  name: string;
+  text: string;
+  line: string;
+}
 
 /** The rules a text defines, in order: every "Name:" heading with its text
     (the headings the rules panel draws in bold). */
 export function ruleDefs(text: unknown, line: string): RuleDef[] {
   const out: RuleDef[] = [];
-  const segs = String(text || '').replace(/<br\s*\/?>/gi, ' ')
+  const segs = String(text || '')
+    .replace(/<br\s*\/?>/gi, ' ')
     .split(/(?<=[.!?)"\u201d;]|<\/b>)\s+(?=(?:<b>)?[A-Z][^:<>.]{1,36}:)/);
   for (const sg of segs) {
-    const t = sg.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    const t = sg
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     const m = t.match(/^([A-Z][^:<>.]{1,36}):\s*([\s\S]+)$/);
     if (m) out.push({ name: (m[1] as string).trim(), text: (m[2] as string).trim(), line });
   }
@@ -59,15 +74,18 @@ export function ruleDefs(text: unknown, line: string): RuleDef[] {
     plural do not matter ("Leader (12")" is "Leader", "Hirelings" is
     "Hireling", "Expert Swordsmen" is "Expert Swordsman"). */
 export function ruleKey(name: string): string {
-  return String(name).toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z']+/g, ' ').trim()
-    .replace(/men$/, 'man').replace(/s$/, '');
+  return String(name)
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[^a-z']+/g, ' ')
+    .trim()
+    .replace(/men$/, 'man')
+    .replace(/s$/, '');
 }
 
 /** Who a chip belongs to: a unit of a warband, or a Hired Sword or Dramatis
     Persona (with the persona he was hired as). */
-export type RuleOwner =
-  | { kind: 'unit'; wb: string; id: string }
-  | { kind: 'hs' | 'dp'; key: string; persona: string };
+export type RuleOwner = { kind: 'unit'; wb: string; id: string } | { kind: 'hs' | 'dp'; key: string; persona: string };
 
 const STD_LISTS = ['combat', 'shooting', 'academic', 'strength', 'speed'];
 
@@ -76,7 +94,10 @@ function ownerDefs(data: GameData, o: RuleOwner): RuleDef[] {
     const W = data.WARBANDS[o.wb];
     const def = W?.units.find((u) => u.id === o.id);
     if (!W || !def) return [];
-    return [...ruleDefs(def.sp, `Special rule \u00b7 ${def.name}`), ...ruleDefs(W.rules, `Warband rule \u00b7 ${W.name}`)];
+    return [
+      ...ruleDefs(def.sp, `Special rule \u00b7 ${def.name}`),
+      ...ruleDefs(W.rules, `Warband rule \u00b7 ${W.name}`),
+    ];
   }
   const e = (o.kind === 'hs' ? data.HIREDSWORDS : data.DRAMATIS)[o.key];
   if (!e) return [];
@@ -87,9 +108,11 @@ function ownerDefs(data: GameData, o: RuleOwner): RuleDef[] {
 /** The skill lists a unit learns from, its own special lists first. */
 export function unitSkillLists(data: GameData, wb: string | null | undefined, def: UnitDef | undefined): string[] {
   const out: string[] = [];
-  const add = (k: string | undefined) => { if (k && !out.includes(k) && (data.SKILLSETS[k] || data.SKILLLISTS[k])) out.push(k); };
+  const add = (k: string | undefined) => {
+    if (k && !out.includes(k) && (data.SKILLSETS[k] || data.SKILLLISTS[k])) out.push(k);
+  };
   for (const c of def?.sk || []) if (!STD_LISTS.includes(c)) add(c);
-  const ex = wb ? data.WBEXTRA[wb] as { skills?: string } | undefined : undefined;
+  const ex = wb ? (data.WBEXTRA[wb] as { skills?: string } | undefined) : undefined;
   add(ex?.skills);
   for (const c of def?.sk || []) add(c);
   return out;
@@ -104,7 +127,12 @@ function skillIn(data: GameData, list: string, name: string): ItemInfo | null {
 /** The key of a skill this warrior has: the first of his own lists that has
     it, else any standard list, else any list at all; the bare name if none
     does. */
-export function skillKey(data: GameData, wb: string | null | undefined, def: UnitDef | undefined, name: string): string {
+export function skillKey(
+  data: GameData,
+  wb: string | null | undefined,
+  def: UnitDef | undefined,
+  name: string,
+): string {
   const lists = [...unitSkillLists(data, wb, def), ...Object.keys(data.SKILLLISTS), ...Object.keys(data.SKILLSETS)];
   for (const k of lists) if (skillIn(data, k, name)) return `skill|${k}|${name}`;
   return name;
@@ -112,10 +140,14 @@ export function skillKey(data: GameData, wb: string | null | undefined, def: Uni
 
 function ownerSkillLists(data: GameData, o: RuleOwner): string[] {
   if (o.kind !== 'unit') return [];
-  return unitSkillLists(data, o.wb, data.WARBANDS[o.wb]?.units.find((u) => u.id === o.id));
+  return unitSkillLists(
+    data,
+    o.wb,
+    data.WARBANDS[o.wb]?.units.find((u) => u.id === o.id),
+  );
 }
 
-const ownerKey = (o: RuleOwner) => o.kind === 'unit' ? `${o.wb}|${o.id}` : `${o.kind}|${o.key}|${o.persona}`;
+const ownerKey = (o: RuleOwner) => (o.kind === 'unit' ? `${o.wb}|${o.id}` : `${o.kind}|${o.key}|${o.persona}`);
 
 /** What an ability means for its owner: his own definition, else a skill of
     that name from his own lists, else the general entry. Null when the entry
@@ -152,7 +184,8 @@ export function abilityChips(data: GameData, o: RuleOwner, scan: string): (ItemI
     found.push(c);
   });
   if (found.some((f) => f.name === 'Fearless')) found = found.filter((f) => f.name !== 'Fear' && f.name !== 'Terror');
-  if (/immune to fear/i.test(scan) && !/causes? fear|fearsome/i.test(scan)) found = found.filter((f) => f.name !== 'Fear');
+  if (/immune to fear/i.test(scan) && !/causes? fear|fearsome/i.test(scan))
+    found = found.filter((f) => f.name !== 'Fear');
   return found;
 }
 
@@ -163,11 +196,19 @@ export function keyedInfo(data: GameData, key: string): ItemInfo | null {
   if (p[0] === 'skill' && p.length >= 3) return skillIn(data, p[1] as string, p.slice(2).join('|'));
   if (p[0] !== 'abil') return null;
   const idx = Number(p[p.length - 1]);
-  const o: RuleOwner | null = p.length === 4 ? { kind: 'unit', wb: p[1] as string, id: p[2] as string }
-    : p.length === 5 && (p[1] === 'hs' || p[1] === 'dp') ? { kind: p[1], key: p[2] as string, persona: p[3] as string } : null;
+  const o: RuleOwner | null =
+    p.length === 4
+      ? { kind: 'unit', wb: p[1] as string, id: p[2] as string }
+      : p.length === 5 && (p[1] === 'hs' || p[1] === 'dp')
+        ? { kind: p[1], key: p[2] as string, persona: p[3] as string }
+        : null;
   if (!o) return null;
   const c = abilityFor(data, o, idx);
-  if (c) { const rest: ItemInfo & { key?: string } = { ...c }; delete rest.key; return rest; }
+  if (c) {
+    const rest: ItemInfo & { key?: string } = { ...c };
+    delete rest.key;
+    return rest;
+  }
   return data.ABILITYINFO[idx]?.[1] ?? null;
 }
 
@@ -203,11 +244,20 @@ export function modelAbilities(ctx: Ctx, def: UnitDef, m: Model | null): ModelAb
   const std = ['combat', 'shooting', 'academic', 'strength', 'speed'];
   const sets: { key: string; name: string }[] = [];
   const setSeen = new Set<string>();
-  for (const c of def.sk || []) if (!std.includes(c) && ctx.data.SKILLSETS[c] && !setSeen.has(c)) { setSeen.add(c); sets.push({ key: c, name: ctx.data.SKILLSETS[c]!.name }); }
-  const ex = ctx.s.wb ? ctx.data.WBEXTRA[ctx.s.wb] as { skills?: string } | undefined : undefined;
-  if (ex && ex.skills && ctx.data.SKILLSETS[ex.skills] && !setSeen.has(ex.skills)) { setSeen.add(ex.skills); sets.push({ key: ex.skills, name: ctx.data.SKILLSETS[ex.skills]!.name }); }
+  for (const c of def.sk || [])
+    if (!std.includes(c) && ctx.data.SKILLSETS[c] && !setSeen.has(c)) {
+      setSeen.add(c);
+      sets.push({ key: c, name: ctx.data.SKILLSETS[c]!.name });
+    }
+  const ex = ctx.s.wb ? (ctx.data.WBEXTRA[ctx.s.wb] as { skills?: string } | undefined) : undefined;
+  if (ex && ex.skills && ctx.data.SKILLSETS[ex.skills] && !setSeen.has(ex.skills)) {
+    setSeen.add(ex.skills);
+    sets.push({ key: ex.skills, name: ctx.data.SKILLSETS[ex.skills]!.name });
+  }
   return {
-    sp, abilities: found, skillSets: sets,
+    sp,
+    abilities: found,
+    skillSets: sets,
     isHero: def.t === 'hero' || !!(m && m.promoted),
     lore: m ? casterLore(ctx, m) : null,
     skills: (m && m.skills) || [],
@@ -244,6 +294,6 @@ export function skillChipsIn(data: GameData, sp: string): string[] {
 
 /** Skills a Hired Sword always has, his persona's included. */
 export function fixedSkills(ctx: Ctx, e: HireEntry, rec?: HireRecord | null): string[] {
-  const p = (rec && e.personas) ? hsPersona(ctx, rec, e) : null;
+  const p = rec && e.personas ? hsPersona(ctx, rec, e) : null;
   return [...((e.skills as string[] | undefined) || []), ...((p && (p.skills as string[] | undefined)) || [])];
 }

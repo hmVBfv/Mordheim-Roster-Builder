@@ -5,13 +5,21 @@ import * as core from '../src/index.ts';
 import { loadGameData } from '../src/node.ts';
 
 const data = loadGameData();
-const choiceText = (wb: string) => core.ruleDefs(data.WARBANDS[wb]!.rules, 'x').find((d) => d.name === 'Choice')?.text ?? '';
-const lines = (wb: string) => core.unitChoice(choiceText(wb))!.map((r) => `${r.name}: ${r.limit}${r.note ? ` (${r.note})` : ''}`);
+const choiceText = (wb: string) =>
+  core.ruleDefs(data.WARBANDS[wb]!.rules, 'x').find((d) => d.name === 'Choice')?.text ?? '';
+const lines = (wb: string) =>
+  core.unitChoice(choiceText(wb))!.map((r) => `${r.name}: ${r.limit}${r.note ? ` (${r.note})` : ''}`);
 
 describe('the unit choice of a warband', () => {
-  it('reads the Black Orcs\' as 0–2 Young\'uns, not as two', () => {
+  it("reads the Black Orcs' as 0–2 Young'uns, not as two", () => {
     expect(lines('blackorcs')).toEqual([
-      'Black Orc Boss: exactly 1', 'Black Orcs: 0–2', 'Young\'uns: 0–2', 'Boyz: any number', 'Shootaz: any number (never more than Boyz)', 'Nuttaz: 0–4', 'Troll: 0–1',
+      'Black Orc Boss: exactly 1',
+      'Black Orcs: 0–2',
+      "Young'uns: 0–2",
+      'Boyz: any number',
+      'Shootaz: any number (never more than Boyz)',
+      'Nuttaz: 0–4',
+      'Troll: 0–1',
     ]);
   });
 
@@ -30,22 +38,34 @@ describe('the unit choice of a warband', () => {
       if (!t || wb === 'cppleasures') continue; // a draft whose "choice" is a rule about the Leader
       const rows = core.unitChoice(t);
       if (!rows || rows.length < 3) bad.push(`${wb}: ${t}`);
-      else for (const r of rows) if (!/^(exactly \d+|0–\d+|any number|\d+ or more)$/.test(r.limit)) bad.push(`${wb}: ${r.name}: ${r.limit}`);
+      else
+        for (const r of rows)
+          if (!/^(exactly \d+|0–\d+|any number|\d+ or more)$/.test(r.limit)) bad.push(`${wb}: ${r.name}: ${r.limit}`);
     }
     expect(bad).toEqual([]);
   });
 
   it('names units as the warband has them: every row is a unit of the warband (a plural counts)', () => {
-    const words = (n: string) => n.toLowerCase().split(/[^a-z']+/).filter(Boolean).map((w) => w.replace(/['’]/g, '').replace(/men$/, 'man'));
-    const same = (a: string, b: string) => { const [s, l] = a.length <= b.length ? [a, b] : [b, a]; return a === b || (l.startsWith(s.slice(0, -1)) && l.length - s.length <= 3); };
+    const words = (n: string) =>
+      n
+        .toLowerCase()
+        .split(/[^a-z']+/)
+        .filter(Boolean)
+        .map((w) => w.replace(/['’]/g, '').replace(/men$/, 'man'));
+    const same = (a: string, b: string) => {
+      const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+      return a === b || (l.startsWith(s.slice(0, -1)) && l.length - s.length <= 3);
+    };
     // the words of one name run in the other, a plural ignored
-    const within = (x: string[], y: string[]) => y.some((_, i) => x.every((w, j) => y[i + j] !== undefined && same(w, y[i + j]!)));
+    const within = (x: string[], y: string[]) =>
+      y.some((_, i) => x.every((w, j) => y[i + j] !== undefined && same(w, y[i + j]!)));
     const missing: string[] = [];
     for (const wb of Object.keys(data.WARBANDS)) {
       const t = choiceText(wb);
       if (!t || wb === 'cppleasures') continue;
       const units = data.WARBANDS[wb]!.units.map((u) => words(u.name));
-      for (const r of core.unitChoice(t) ?? []) if (!units.some((u) => within(words(r.name), u) || within(u, words(r.name)))) missing.push(`${wb}: ${r.name}`);
+      for (const r of core.unitChoice(t) ?? [])
+        if (!units.some((u) => within(words(r.name), u) || within(u, words(r.name)))) missing.push(`${wb}: ${r.name}`);
     }
     expect(missing).toEqual([]);
   });
@@ -60,7 +80,13 @@ describe('the unit choice, divided into Heroes and Henchmen', () => {
 
   it('puts each row among the Heroes or the Henchmen by the unit it names', () => {
     expect(kinds('blackorcs')).toEqual([
-      'hero: Black Orc Boss', 'hero: Black Orcs', 'hero: Young\'uns', 'hench: Boyz', 'hench: Shootaz', 'hench: Nuttaz', 'hench: Troll',
+      'hero: Black Orc Boss',
+      'hero: Black Orcs',
+      "hero: Young'uns",
+      'hench: Boyz',
+      'hench: Shootaz',
+      'hench: Nuttaz',
+      'hench: Troll',
     ]);
     expect(kinds('merc')[0]).toBe('hero: Captain');
     expect(kinds('merc').at(-1)).toBe('hench: Warriors');
@@ -71,9 +97,9 @@ describe('the unit choice, divided into Heroes and Henchmen', () => {
     for (const wb of Object.keys(data.WARBANDS)) {
       const t = choiceText(wb);
       if (!t || wb === 'cppleasures') continue;
-      for (const r of core.choiceWithKinds(core.unitChoice(t)!, data.WARBANDS[wb]!.units)) if (r.kind !== 'hero' && r.kind !== 'hench') bad.push(`${wb}: ${r.name}`);
+      for (const r of core.choiceWithKinds(core.unitChoice(t)!, data.WARBANDS[wb]!.units))
+        if (r.kind !== 'hero' && r.kind !== 'hench') bad.push(`${wb}: ${r.name}`);
     }
     expect(bad).toEqual([]);
   });
 });
-

@@ -12,12 +12,39 @@ import { takeOverBattle } from './takeover.ts';
 import { aftermathView } from './view.ts';
 
 afterEach(() => cleanup());
-const ME = 'w-me', T = '2026-10-05T20:00:00.000Z';
-const battle = (): BattleView => ({
-  battle: { id: 'b-1', campaignId: 'c-1', round: 1, title: 'Ferry', scenario: '', district: '', status: 'closed', turn: 3, createdAt: T, updatedAt: T, closedAt: T },
-  seq: 1, entries: [], proposals: [],
-  participants: [{ warbandId: ME, name: 'Us', wbType: 'blackorcs', wbName: 'Black Orcs', playerId: 'u1', player: 'Kai', outcome: 'victory', revBefore: 1 }],
-}) as BattleView;
+const ME = 'w-me',
+  T = '2026-10-05T20:00:00.000Z';
+const battle = (): BattleView =>
+  ({
+    battle: {
+      id: 'b-1',
+      campaignId: 'c-1',
+      round: 1,
+      title: 'Ferry',
+      scenario: '',
+      district: '',
+      status: 'closed',
+      turn: 3,
+      createdAt: T,
+      updatedAt: T,
+      closedAt: T,
+    },
+    seq: 1,
+    entries: [],
+    proposals: [],
+    participants: [
+      {
+        warbandId: ME,
+        name: 'Us',
+        wbType: 'blackorcs',
+        wbName: 'Black Orcs',
+        playerId: 'u1',
+        player: 'Kai',
+        outcome: 'victory',
+        revBefore: 1,
+      },
+    ],
+  }) as BattleView;
 
 function orcs(fill = 0): WarbandState {
   const c = (s: WarbandState) => core.ctxOf(data, s);
@@ -36,7 +63,13 @@ function orcs(fill = 0): WarbandState {
 function Harness({ fill = 0 }: { fill?: number }) {
   const [s, setS] = useState<WarbandState>(() => orcs(fill));
   const ctx = core.ctxOf(data, s);
-  return <><DutiesStep a={aftermathView(data, s, 'b-1')!} acts={{ ctx, edit: (f) => setS(f(ctx)) }} /><output data-testid="gold">{core.goldCurrent(ctx)}</output><output data-testid="n">{core.totalModels(ctx)}</output></>;
+  return (
+    <>
+      <DutiesStep a={aftermathView(data, s, 'b-1')!} acts={{ ctx, edit: (f) => setS(f(ctx)) }} />
+      <output data-testid="gold">{core.goldCurrent(ctx)}</output>
+      <output data-testid="n">{core.totalModels(ctx)}</output>
+    </>
+  );
 }
 const gold = () => Number(screen.getByTestId('gold').textContent);
 

@@ -18,7 +18,9 @@ test.beforeEach(({ page }) => {
   });
   page.on('pageerror', (e) => errors.push(String(e)));
 });
-test.afterEach(() => { expect(errors, 'console errors').toEqual([]); });
+test.afterEach(() => {
+  expect(errors, 'console errors').toEqual([]);
+});
 
 const others = [
   { player: 'Anna', data: { ...SAVE, name: 'The Grey Penitents' }, role: 'leader' as const },
@@ -32,7 +34,10 @@ for (const theme of ['ashes', 'codex'] as const) {
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others });
     await page.goto('campaign');
     // the tab lists the campaigns, also a single one (#75); the overview is one tap further
-    await page.getByRole('list', { name: 'Your campaigns' }).getByRole('link', { name: /The Hel Fenn Campaign/ }).click();
+    await page
+      .getByRole('list', { name: 'Your campaigns' })
+      .getByRole('link', { name: /The Hel Fenn Campaign/ })
+      .click();
     await expect(page.getByRole('heading', { level: 1, name: 'The Hel Fenn Campaign' })).toBeVisible();
     const list = page.getByRole('list', { name: 'Warbands' });
     await expect(list.getByRole('link')).toHaveCount(2);
@@ -83,7 +88,9 @@ for (const theme of ['ashes', 'codex'] as const) {
     expect(wide[1]!.x, 'to the right').toBeGreaterThan(wide[0]!.x + wide[0]!.width - 1);
     await shot(page, `${theme}-campaign-warbands-desktop`);
     // the side navigation has it as a section, and it opens a warband
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Warbands' }).last()).toBeVisible();
+    await expect(
+      page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Warbands' }).last(),
+    ).toBeVisible();
     await cards.nth(1).click();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
@@ -96,14 +103,22 @@ test('the headings of Manage sit closer to their text than to the block above', 
   const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others });
   await page.goto(`campaign/${c.id}/manage`);
   await expect(page.getByRole('heading', { name: 'Waiting for a leader' })).toBeVisible();
-  const gaps = await page.evaluate(() => [...document.querySelectorAll('main h2, main h3')].flatMap((h) => {
-    const r = h.getBoundingClientRect();
-    const above = h.closest('section, form')?.previousElementSibling ?? h.previousElementSibling;
-    const below = h.nextElementSibling;
-    // the first heading of a column has nothing above it, a heading with nothing under it nothing below
-    if (!above || !below || h.closest('dialog')) return [];
-    return [{ title: h.textContent, up: Math.round(r.top - above.getBoundingClientRect().bottom), down: Math.round(below.getBoundingClientRect().top - r.bottom) }];
-  }));
+  const gaps = await page.evaluate(() =>
+    [...document.querySelectorAll('main h2, main h3')].flatMap((h) => {
+      const r = h.getBoundingClientRect();
+      const above = h.closest('section, form')?.previousElementSibling ?? h.previousElementSibling;
+      const below = h.nextElementSibling;
+      // the first heading of a column has nothing above it, a heading with nothing under it nothing below
+      if (!above || !below || h.closest('dialog')) return [];
+      return [
+        {
+          title: h.textContent,
+          up: Math.round(r.top - above.getBoundingClientRect().bottom),
+          down: Math.round(below.getBoundingClientRect().top - r.bottom),
+        },
+      ];
+    }),
+  );
   expect(gaps.length).toBeGreaterThan(5);
   for (const g of gaps) expect(g.up, `${g.title}: room above ${g.up}, room below ${g.down}`).toBeGreaterThan(g.down);
 });
@@ -149,7 +164,10 @@ test('entering a warband: a copy goes in and opens; it can leave again', async (
   await noSideScroll(page);
   await tapTargets(page);
   await page.getByRole('button', { name: 'Leave the campaign…' }).click();
-  await page.getByRole('dialog', { name: 'Leave The Hel Fenn Campaign?' }).getByRole('button', { name: 'Leave the campaign' }).click();
+  await page
+    .getByRole('dialog', { name: 'Leave The Hel Fenn Campaign?' })
+    .getByRole('button', { name: 'Leave the campaign' })
+    .click();
   await expect(page.getByText('The warband has left the campaign.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remove the warband' })).toBeVisible();
 });
@@ -253,7 +271,9 @@ test('a player files a campaign away in the list; a leader deletes one by its na
   await tapTargets(page);
   await shot(page, 'campaign-delete');
   await sheet.getByRole('button', { name: 'Delete it for everyone' }).click();
-  await expect(page.getByText('“The Hel Fenn Campaign” is deleted. Its warbands are with their players again.')).toBeVisible();
+  await expect(
+    page.getByText('“The Hel Fenn Campaign” is deleted. Its warbands are with their players again.'),
+  ).toBeVisible();
   await expect(page.getByRole('list', { name: 'Your campaigns' }).getByRole('link')).toHaveCount(1);
   expect(srv.state.campaigns.has(c.id)).toBe(false);
 });
@@ -270,7 +290,18 @@ for (const theme of ['ashes', 'codex'] as const) {
     await page.goto(`campaign/${c.id}/timeline`);
     const nav = page.getByRole('navigation', { name: 'Main' });
     const sections = nav.getByRole('list', { name: 'The Hel Fenn Campaign: sections' });
-    await expect(sections.getByRole('link')).toHaveText(['Overview', 'Warbands', 'Notes', 'Timeline', 'Chronicle', 'Statistics', 'World', 'Questions', 'Background ⚑', 'Manage']);
+    await expect(sections.getByRole('link')).toHaveText([
+      'Overview',
+      'Warbands',
+      'Notes',
+      'Timeline',
+      'Chronicle',
+      'Statistics',
+      'World',
+      'Questions',
+      'Background ⚑',
+      'Manage',
+    ]);
     await expect(sections.getByRole('link', { name: 'Timeline' })).toHaveAttribute('aria-current', 'page');
     await expect(nav.getByRole('link', { name: 'Summer in Sylvania' })).toBeVisible();
     // the campaign's own tabs are the phone's: here the side carries them
@@ -295,17 +326,28 @@ const box = async (page: import('@playwright/test').Page, name: string | RegExp)
 };
 
 for (const theme of ['ashes', 'codex'] as const) {
-  test(`on a desktop the campaign overview has who on the left and what happened on the right, in ${theme}`, async ({ page }) => {
+  test(`on a desktop the campaign overview has who on the left and what happened on the right, in ${theme}`, async ({
+    page,
+  }) => {
     await useTheme(page, theme);
     await page.setViewportSize({ width: 1440, height: 900 });
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'leader', others: [...others, { player: 'Carla', data: { ...SAVE, name: 'Sisters of the Pale Rose' } }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: 'leader',
+      others: [...others, { player: 'Carla', data: { ...SAVE, name: 'Sisters of the Pale Rose' } }],
+    });
     srv.addBattle(c.id, { title: 'The Well at Dusk' });
     await page.goto(`campaign/${c.id}`);
     await expect(page.getByRole('list', { name: 'Battles' }).getByRole('link')).toHaveCount(1);
     // the layout may still settle for a moment on a slow runner: measure and judge together until it holds
     await expect(async () => {
-      const [warbands, members, battles, map] = [await box(page, 'Warbands'), await box(page, 'Members'), await box(page, 'Battles'), await box(page, 'The map')];
+      const [warbands, members, battles, map] = [
+        await box(page, 'Warbands'),
+        await box(page, 'Members'),
+        await box(page, 'Battles'),
+        await box(page, 'The map'),
+      ];
       // who: one under the other on the left …
       expect(Math.abs(members.x - warbands.x)).toBeLessThan(2);
       expect(members.y).toBeGreaterThan(warbands.y + 150);
@@ -334,17 +376,30 @@ for (const theme of ['ashes', 'codex'] as const) {
     await useTheme(page, theme);
     await page.setViewportSize({ width: 1440, height: 900 });
     const srv = await playServer(page, true, { totp: true });
-    for (const name of ['The Silver Caravan', 'Brothers of the Black Ford', 'Ashes of Ostland']) serverWarband(srv, name);
+    for (const name of ['The Silver Caravan', 'Brothers of the Black Ford', 'Ashes of Ostland'])
+      serverWarband(srv, name);
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'leader', others });
     srv.addCampaign({ name: 'Summer in Sylvania', role: 'player' });
     await page.goto('./');
     const list = page.getByRole('list', { name: 'Your campaigns' });
-    await expect(list.getByRole('link')).toHaveText([/Summer in Sylvania\s*Player · Setup · 0 warbands/, /The Hel Fenn Campaign\s*Leader · Setup · 1 warband/]); // the newest first, as the server lists them
-    const warbandLinks = page.getByRole('main').getByRole('link').filter({ hasText: /Mercenaries/ });
+    await expect(list.getByRole('link')).toHaveText([
+      /Summer in Sylvania\s*Player · Setup · 0 warbands/,
+      /The Hel Fenn Campaign\s*Leader · Setup · 1 warband/,
+    ]); // the newest first, as the server lists them
+    const warbandLinks = page
+      .getByRole('main')
+      .getByRole('link')
+      .filter({ hasText: /Mercenaries/ });
     await expect(warbandLinks).toHaveCount(3);
     // measure and judge together until the layout holds (see the campaign overview above)
     await expect(async () => {
-      const [campaigns, warbands, first, second, third] = [await box(page, 'Campaigns'), await box(page, 'Your latest warbands'), await boxOf(warbandLinks.nth(0)), await boxOf(warbandLinks.nth(1)), await boxOf(warbandLinks.nth(2))];
+      const [campaigns, warbands, first, second, third] = [
+        await box(page, 'Campaigns'),
+        await box(page, 'Your latest warbands'),
+        await boxOf(warbandLinks.nth(0)),
+        await boxOf(warbandLinks.nth(1)),
+        await boxOf(warbandLinks.nth(2)),
+      ];
       // the campaigns stand on the right, at the top; the warbands on the left, two to a row
       expect(campaigns.x).toBeGreaterThan(warbands.x + 400);
       expect(campaigns.y).toBeLessThan(warbands.y);
@@ -373,7 +428,14 @@ for (const theme of ['ashes', 'codex'] as const) {
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: [others[0]!] });
     const e = c.enrolments[0]!;
     const start = e.tags![0]!;
-    const marks = [14, 9, 31].map((plus, i) => ({ ...start, id: `tag-after-${i + 1}`, kind: 'after_battle' as const, round: i + 1, createdAt: `2026-10-0${i + 5}T12:00:00.000Z`, totals: { ...start.totals, rating: start.totals.rating + plus } }));
+    const marks = [14, 9, 31].map((plus, i) => ({
+      ...start,
+      id: `tag-after-${i + 1}`,
+      kind: 'after_battle' as const,
+      round: i + 1,
+      createdAt: `2026-10-0${i + 5}T12:00:00.000Z`,
+      totals: { ...start.totals, rating: start.totals.rating + plus },
+    }));
     e.tags = [start, ...marks];
     e.tag = marks.at(-1)!;
     await page.goto(`./campaign/${c.id}/warbands/${e.warbandId}`);
@@ -405,13 +467,68 @@ for (const theme of ['ashes', 'codex'] as const) {
   test(`the statistics tab draws all warbands in one chart, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: [others[0]!, { player: 'Cid', data: { ...SAVE, name: 'The Resting Band' } }] });
-    const base = { rating: 100, spent: 300, models: 5, heroes: 2, gold: 80, fallen: 0, value: 380, stash: 0, wealth: 380, exp: 20, heroExp: 20, lost: 0, wyrd: 0, wyrdFound: 0, income: 0, incomeWyrd: 0, incomeLocations: 0, incomeScenario: 0, incomeGoods: 0, incomeOther: 0, upkeepPaid: 0, lootValue: 0, spentBuy: 0, spentSearch: 0, stashItems: 0, rareCarried: 0, rareStash: 0 };
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: 'player',
+      others: [others[0]!, { player: 'Cid', data: { ...SAVE, name: 'The Resting Band' } }],
+    });
+    const base = {
+      rating: 100,
+      spent: 300,
+      models: 5,
+      heroes: 2,
+      gold: 80,
+      fallen: 0,
+      value: 380,
+      stash: 0,
+      wealth: 380,
+      exp: 20,
+      heroExp: 20,
+      lost: 0,
+      wyrd: 0,
+      wyrdFound: 0,
+      income: 0,
+      incomeWyrd: 0,
+      incomeLocations: 0,
+      incomeScenario: 0,
+      incomeGoods: 0,
+      incomeOther: 0,
+      upkeepPaid: 0,
+      lootValue: 0,
+      spentBuy: 0,
+      spentSearch: 0,
+      stashItems: 0,
+      rareCarried: 0,
+      rareStash: 0,
+    };
     c.enrolments.forEach((e, k) => {
       const start = e.tags![0]!;
-      const marks = [1, 2, 3].map((n) => ({ ...start, id: `tag-${k}-${n}`, kind: 'after_battle' as const, round: n, createdAt: `2026-10-0${n + 4}T12:00:00.000Z`, totals: { ...start.totals, rating: 100 + k * 10 + n * (12 + k * 5) }, metrics: { ...base, rating: 100 + k * 10 + n * (12 + k * 5), wealth: 380 + n * (40 + 25 * k), exp: 20 + n * (6 + k), income: n * (30 + 20 * k) } }));
-      const warriors = (exp: number) => ({ warriors: [{ uid: 1, label: 'Brother Anselm', unit: 'Captain', hero: true, exp }, { uid: 2, label: 'Zealots', unit: 'Zealots', hero: false, exp: exp / 2 }], fallen: exp > 25 ? [{ unit: 'Zealots', count: 1 }] : [] });
-      e.tags = [{ ...start, metrics: base, warriors: warriors(20) }, ...marks.map((m, i) => ({ ...m, warriors: warriors(20 + 6 * (i + 1)) }))];
+      const marks = [1, 2, 3].map((n) => ({
+        ...start,
+        id: `tag-${k}-${n}`,
+        kind: 'after_battle' as const,
+        round: n,
+        createdAt: `2026-10-0${n + 4}T12:00:00.000Z`,
+        totals: { ...start.totals, rating: 100 + k * 10 + n * (12 + k * 5) },
+        metrics: {
+          ...base,
+          rating: 100 + k * 10 + n * (12 + k * 5),
+          wealth: 380 + n * (40 + 25 * k),
+          exp: 20 + n * (6 + k),
+          income: n * (30 + 20 * k),
+        },
+      }));
+      const warriors = (exp: number) => ({
+        warriors: [
+          { uid: 1, label: 'Brother Anselm', unit: 'Captain', hero: true, exp },
+          { uid: 2, label: 'Zealots', unit: 'Zealots', hero: false, exp: exp / 2 },
+        ],
+        fallen: exp > 25 ? [{ unit: 'Zealots', count: 1 }] : [],
+      });
+      e.tags = [
+        { ...start, metrics: base, warriors: warriors(20) },
+        ...marks.map((m, i) => ({ ...m, warriors: warriors(20 + 6 * (i + 1)) })),
+      ];
       e.tag = marks.at(-1)!;
     });
     await page.goto(`./campaign/${c.id}/statistics`);
@@ -420,7 +537,9 @@ for (const theme of ['ashes', 'codex'] as const) {
     expect(c.enrolments.length).toBe(2);
     await expect(fig.getByRole('img').locator('polyline')).toHaveCount(2);
     await expect(fig.getByRole('list', { name: 'Warbands' }).getByRole('button')).toHaveCount(2);
-    await expect(page.getByRole('heading', { level: 2, name: 'Battles' }).or(page.getByText(/No battle is closed yet/))).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Battles' }).or(page.getByText(/No battle is closed yet/)),
+    ).toBeVisible();
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-statistics`);
@@ -459,7 +578,10 @@ for (const theme of ['ashes', 'codex'] as const) {
   test(`the game night: a leader writes the protocol, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
     await page.goto(`campaign/${c.id}`);
     await page.getByRole('button', { name: 'New battle' }).click();
     const setup = page.getByRole('dialog', { name: 'Battle 1' });
@@ -526,9 +648,22 @@ test('the game night without a connection: entered here, sent when back', async 
 
 test('a player at the game night sees the protocol and suggests a correction', async ({ page }) => {
   const srv = await playServer(page);
-  const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: [{ ...others[0]!, role: 'leader' }, { ...others[1]!, pending: false }] });
+  const c = srv.addCampaign({
+    name: 'The Hel Fenn Campaign',
+    role: 'player',
+    others: [
+      { ...others[0]!, role: 'leader' },
+      { ...others[1]!, pending: false },
+    ],
+  });
   const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
-  srv.entryElsewhere(b.id, { id: '11111111-1111-4111-8111-111111111111', turn: 2, kind: 'event', payload: { text: 'Rain over the Stir.' }, author: 'Anna' });
+  srv.entryElsewhere(b.id, {
+    id: '11111111-1111-4111-8111-111111111111',
+    turn: 2,
+    kind: 'event',
+    payload: { text: 'Rain over the Stir.' },
+    author: 'Anna',
+  });
   await page.goto(`campaign/${c.id}/battles/${b.id}`);
   await page.getByRole('list', { name: 'Protocol' }).getByRole('button', { name: 'Suggest a correction' }).click();
   await page.getByLabel('What should it say?').fill('It was snow, not rain.');
@@ -536,7 +671,13 @@ test('a player at the game night sees the protocol and suggests a correction', a
   await expect(page.getByRole('list', { name: 'Corrections' })).toContainText('It was snow, not rain.');
   await expect.poll(() => b.proposals.length, { timeout: 8000 }).toBe(1);
   // what another leader's device writes appears within seconds
-  srv.entryElsewhere(b.id, { id: '22222222-2222-4222-8222-222222222222', turn: 3, kind: 'event', payload: { text: 'The ferry drifts.' }, author: 'Anna' });
+  srv.entryElsewhere(b.id, {
+    id: '22222222-2222-4222-8222-222222222222',
+    turn: 3,
+    kind: 'event',
+    payload: { text: 'The ferry drifts.' },
+    author: 'Anna',
+  });
   await expect(page.getByRole('list', { name: 'Protocol' })).toContainText('The ferry drifts.', { timeout: 10000 });
   await noSideScroll(page);
   await tapTargets(page);
@@ -548,11 +689,25 @@ for (const theme of ['ashes', 'codex'] as const) {
   test(`the Notes tab: who can read a note, chosen when writing, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
     srv.noteFrom(c.id, { author: 'Ben', text: 'Skritch goes for the captain.', battleId: b.id, visibility: 'sealed' });
-    srv.noteFrom(c.id, { author: 'Anna', text: 'Brother Anselm passes his fear test on a double one.', battleId: b.id, turn: 3, kind: 'dice' });
-    srv.noteFrom(c.id, { author: 'Anna', text: 'The ferryman is in the Countess’s pay.', battleId: b.id, visibility: 'leader' });
+    srv.noteFrom(c.id, {
+      author: 'Anna',
+      text: 'Brother Anselm passes his fear test on a double one.',
+      battleId: b.id,
+      turn: 3,
+      kind: 'dice',
+    });
+    srv.noteFrom(c.id, {
+      author: 'Anna',
+      text: 'The ferryman is in the Countess’s pay.',
+      battleId: b.id,
+      visibility: 'leader',
+    });
     await page.goto(`campaign/${c.id}/notes`);
     await expect(page.getByText('This note is sealed. It opens for everyone when battle 1 is closed.')).toBeVisible();
     await page.getByRole('button', { name: 'New note' }).click();
@@ -563,8 +718,14 @@ for (const theme of ['ashes', 'codex'] as const) {
     await tapTargets(page);
     await shot(page, `${theme}-note-new`);
     await sheet.getByRole('button', { name: 'Save the note' }).click();
-    await expect(page.getByRole('region', { name: 'Battle 1 · Hel Fenn ferry' }).getByText('Ulrich means to cut the ferry rope once the rats are aboard.')).toBeVisible();
-    await expect.poll(() => [...srv.state.notes.values()].filter((n) => n.author === 'Kai').length, { timeout: 8000 }).toBe(1);
+    await expect(
+      page
+        .getByRole('region', { name: 'Battle 1 · Hel Fenn ferry' })
+        .getByText('Ulrich means to cut the ferry rope once the rats are aboard.'),
+    ).toBeVisible();
+    await expect
+      .poll(() => [...srv.state.notes.values()].filter((n) => n.author === 'Kai').length, { timeout: 8000 })
+      .toBe(1);
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-notes`);
@@ -576,11 +737,31 @@ for (const theme of ['ashes', 'codex'] as const) {
   test(`the Background tab: threads, the truth behind them, revealing a note, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
-    srv.backgroundFrom(c.id, { title: 'Who pays the ferryman?', truth: 'Countess Adelheid von Rauch pays the ferrymen’s guild to row warbands into ambushes. She wants the Hel Fenn wyrdstone for her own alchemists.', playersKnow: 'Skritch was paid in advance. The coin carries the eel of the ferrymen’s guild.', status: 'active', reveal: 'hint', hintLimits: 'Traces yes – the Countess’s name never.', battleId: b.id });
-    srv.backgroundFrom(c.id, { title: 'The bell of St. Voss', truth: 'The bell tolls for whoever carries the reliquary. The Grey Penitents carry it without knowing.' });
-    srv.backgroundFrom(c.id, { title: 'Skritch’s debt', truth: 'Skritch owed the clan a warlock engineer; he paid with Nibble’s tail.', status: 'resolved', reveal: 'revealed' });
+    srv.backgroundFrom(c.id, {
+      title: 'Who pays the ferryman?',
+      truth:
+        'Countess Adelheid von Rauch pays the ferrymen’s guild to row warbands into ambushes. She wants the Hel Fenn wyrdstone for her own alchemists.',
+      playersKnow: 'Skritch was paid in advance. The coin carries the eel of the ferrymen’s guild.',
+      status: 'active',
+      reveal: 'hint',
+      hintLimits: 'Traces yes – the Countess’s name never.',
+      battleId: b.id,
+    });
+    srv.backgroundFrom(c.id, {
+      title: 'The bell of St. Voss',
+      truth: 'The bell tolls for whoever carries the reliquary. The Grey Penitents carry it without knowing.',
+    });
+    srv.backgroundFrom(c.id, {
+      title: 'Skritch’s debt',
+      truth: 'Skritch owed the clan a warlock engineer; he paid with Nibble’s tail.',
+      status: 'resolved',
+      reveal: 'revealed',
+    });
     await page.goto(`campaign/${c.id}/background`);
     await expect(page.getByText('Only campaign leaders see this area.', { exact: false })).toBeVisible();
     const list = page.getByRole('list', { name: 'Threads' });
@@ -590,14 +771,22 @@ for (const theme of ['ashes', 'codex'] as const) {
     await tapTargets(page);
     await shot(page, `${theme}-background`);
 
-    await list.getByRole('listitem').filter({ hasText: 'Who pays the ferryman?' }).getByRole('button', { name: 'Reveal…' }).click();
+    await list
+      .getByRole('listitem')
+      .filter({ hasText: 'Who pays the ferryman?' })
+      .getByRole('button', { name: 'Reveal…' })
+      .click();
     const sheet = page.getByRole('dialog', { name: 'Reveal to everyone' });
-    await sheet.getByLabel('Public note').fill('The ferryman did not come back for the Caravan. Someone had paid him not to.');
+    await sheet
+      .getByLabel('Public note')
+      .fill('The ferryman did not come back for the Caravan. Someone had paid him not to.');
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-background-reveal`);
     await sheet.getByRole('button', { name: 'Reveal to everyone' }).click();
-    await expect.poll(() => [...srv.state.notes.values()].filter((n) => n.visibility === 'public').length, { timeout: 8000 }).toBe(1);
+    await expect
+      .poll(() => [...srv.state.notes.values()].filter((n) => n.visibility === 'public').length, { timeout: 8000 })
+      .toBe(1);
     await expect(page.getByText(/Revealed as a public note in/)).toBeVisible();
     await noSideScroll(page);
     await tapTargets(page);
@@ -609,7 +798,10 @@ for (const theme of ['ashes', 'codex'] as const) {
   test(`the Background tab: a thread refers to a battle, a faction and a Named NPC, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
     srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
     const f = srv.factionFrom(c.id, { nameEn: 'The Ferrymen', publicStatus: 'hold the Stir crossing' });
     srv.factionFrom(c.id, { nameEn: 'The Watch' });
@@ -628,24 +820,36 @@ for (const theme of ['ashes', 'codex'] as const) {
     await sheet.getByRole('button', { name: /^The Countess/ }).scrollIntoViewIfNeeded();
     await expect(sheet.getByRole('list', { name: 'Refers to' }).getByRole('listitem')).toHaveCount(3);
     // a name keeps clear of the cross that takes it out, and stands in the middle of its tile
-    const place = (l: Locator) => l.evaluate((el) => {
-      const words = document.createRange();
-      words.selectNodeContents(el.querySelector('span')!);
-      const [w, box, cross] = [words.getBoundingClientRect(), el.getBoundingClientRect(), el.querySelector('button')?.getBoundingClientRect()];
-      return { middle: Math.abs(w.top + w.bottom - box.top - box.bottom) / 2, gap: cross ? cross.left - w.right : null };
-    });
+    const place = (l: Locator) =>
+      l.evaluate((el) => {
+        const words = document.createRange();
+        words.selectNodeContents(el.querySelector('span')!);
+        const [w, box, cross] = [
+          words.getBoundingClientRect(),
+          el.getBoundingClientRect(),
+          el.querySelector('button')?.getBoundingClientRect(),
+        ];
+        return {
+          middle: Math.abs(w.top + w.bottom - box.top - box.bottom) / 2,
+          gap: cross ? cross.left - w.right : null,
+        };
+      });
     for (const li of await sheet.getByRole('list', { name: 'Refers to' }).getByRole('listitem').all()) {
       const p = await place(li);
       expect(p.gap, 'room before the cross').toBeGreaterThanOrEqual(8);
       expect(p.middle, 'the name level with the cross').toBeLessThan(3);
     }
-    for (const tile of await sheet.getByRole('list', { name: 'Named NPCs to pick' }).getByRole('button').all()) expect((await place(tile)).middle, 'in the middle of the tile').toBeLessThan(3);
+    for (const tile of await sheet.getByRole('list', { name: 'Named NPCs to pick' }).getByRole('button').all())
+      expect((await place(tile)).middle, 'in the middle of the tile').toBeLessThan(3);
     await noSideScroll(page);
     await tapTargets(page);
     await page.screenshot({ path: `test-results/screens/campaign-${theme}-background-refs.png` });
     await sheet.getByRole('button', { name: 'Save', exact: true }).click();
     await expect.poll(() => [...srv.state.background.values()][0]?.refs.length, { timeout: 8000 }).toBe(3);
-    const card = page.getByRole('list', { name: 'Threads' }).getByRole('listitem').filter({ hasText: 'Who pays the ferryman?' });
+    const card = page
+      .getByRole('list', { name: 'Threads' })
+      .getByRole('listitem')
+      .filter({ hasText: 'Who pays the ferryman?' });
     await expect(card.getByRole('list', { name: 'Refers to' }).getByText('Named NPC')).toBeVisible();
     await noSideScroll(page);
     await tapTargets(page);
@@ -658,19 +862,26 @@ for (const theme of ['ashes', 'codex'] as const) {
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [] });
     srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
     const f = srv.factionFrom(c.id, { nameEn: 'The Ferrymen' });
-    for (const n of ['Old Marek', 'The Countess', 'Skritch', 'Brother Anselm', 'Gerhard Voss']) srv.npcFrom(c.id, { nameEn: n, factionId: f.id, named: true });
+    for (const n of ['Old Marek', 'The Countess', 'Skritch', 'Brother Anselm', 'Gerhard Voss'])
+      srv.npcFrom(c.id, { nameEn: n, factionId: f.id, named: true });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`campaign/${c.id}/background`);
     await page.getByRole('button', { name: 'New thread' }).click();
     const sheet = page.getByRole('dialog', { name: 'New thread' });
-    await sheet.getByRole('group', { name: 'What does it refer to?' }).getByRole('button', { name: 'Named NPC' }).click();
+    await sheet
+      .getByRole('group', { name: 'What does it refer to?' })
+      .getByRole('button', { name: 'Named NPC' })
+      .click();
     const pick = sheet.getByRole('list', { name: 'Named NPCs to pick' }); // a tile that is picked reads “✓ Old Marek …”
     await pick.getByRole('button', { name: /Old Marek/ }).click();
     await pick.getByRole('button', { name: /Skritch/ }).click();
     const box = (await boxOf(sheet))!;
     const tiles = (await boxOf(pick))!;
     expect(tiles.width, 'the tiles use the width of the window').toBeGreaterThan(box.width * 0.8);
-    const [t1, t2] = [(await boxOf(pick.getByRole('button', { name: /Brother Anselm/ })))!, (await boxOf(pick.getByRole('button', { name: /Gerhard Voss/ })))!]; // the first two
+    const [t1, t2] = [
+      (await boxOf(pick.getByRole('button', { name: /Brother Anselm/ })))!,
+      (await boxOf(pick.getByRole('button', { name: /Gerhard Voss/ })))!,
+    ]; // the first two
     expect(Math.abs(t1.y - t2.y), 'tiles in a row').toBeLessThan(2);
     await page.screenshot({ path: `test-results/screens/campaign-${theme}-background-refs-desktop.png` });
     await sheet.getByRole('button', { name: 'Cancel' }).click();
@@ -682,7 +893,10 @@ for (const theme of ['ashes', 'codex'] as const) {
   test(`questions: a leader asks one player, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
     await page.goto(`campaign/${c.id}/questions`);
     await expect(page.getByRole('heading', { name: 'Questions to players' })).toBeVisible();
@@ -695,7 +909,9 @@ for (const theme of ['ashes', 'codex'] as const) {
     const sheet = page.getByRole('dialog', { name: 'Ask a question' });
     await sheet.getByLabel('To').selectOption('user-anna');
     await sheet.getByLabel('About').selectOption(b.id);
-    await sheet.getByLabel('Question').fill('How did Robba spend the night after the ferry? Who paid for the rooms, and what did the landlord say?');
+    await sheet
+      .getByLabel('Question')
+      .fill('How did Robba spend the night after the ferry? Who paid for the rooms, and what did the landlord say?');
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-questions-ask`);
@@ -714,7 +930,10 @@ for (const theme of ['ashes', 'codex'] as const) {
     const srv = await playServer(page);
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
-    srv.questionFrom(c.id, { text: 'How did Robba spend the night after the ferry? Who paid for the rooms, and what did the landlord say?', battleId: b.id });
+    srv.questionFrom(c.id, {
+      text: 'How did Robba spend the night after the ferry? Who paid for the rooms, and what did the landlord say?',
+      battleId: b.id,
+    });
     await page.goto('./');
     const open = page.getByRole('list', { name: 'Open for you' });
     await expect(open.getByRole('link', { name: /Question from Anna/ })).toBeVisible();
@@ -726,14 +945,18 @@ for (const theme of ['ashes', 'codex'] as const) {
     await page.getByRole('button', { name: 'Answer' }).click();
     const sheet = page.getByRole('dialog', { name: 'Answer' });
     await expect(sheet.getByLabel(/Sealed until/)).toBeVisible();
-    await sheet.getByLabel('Your answer').fill('In the Three Crows, losing at dice. The landlord said nothing; he had been paid.');
+    await sheet
+      .getByLabel('Your answer')
+      .fill('In the Three Crows, losing at dice. The landlord said nothing; he had been paid.');
     await sheet.getByLabel(/Sealed until/).check();
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-questions-answer`);
     await sheet.getByRole('button', { name: 'Answer', exact: true }).click();
     await expect(page.getByText('Answered. Your note is in Notes.')).toBeVisible();
-    await expect.poll(() => [...srv.state.notes.values()].filter((n) => n.visibility === 'sealed').length, { timeout: 8000 }).toBe(1);
+    await expect
+      .poll(() => [...srv.state.notes.values()].filter((n) => n.visibility === 'sealed').length, { timeout: 8000 })
+      .toBe(1);
     await expect(page.getByRole('list', { name: 'Questions' }).getByText('Answered', { exact: true })).toBeVisible();
     await noSideScroll(page);
     await tapTargets(page);
@@ -746,11 +969,30 @@ for (const theme of ['ashes', 'codex'] as const) {
   test(`the World tab: a leader adds a faction and records reputation, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
-    const f = srv.factionFrom(c.id, { nameEn: 'The Ferrymen', nameDe: 'Die Fährleute', publicStatus: 'hold the Stir crossing, and every coin that passes it' });
-    srv.npcFrom(c.id, { nameEn: 'Old Marek', nameDe: 'Der alte Marek', factionId: f.id, publicStatus: 'alive', statlineTts: 'M4 WS3 BS3 S3 T3 W1 I3 A1 Ld7\n• Knows every shoal of the Stir' });
-    srv.reputationFrom(c.id, { warbandId: c.enrolments[0]!.warbandId, factionId: f.id, delta: 2, reason: 'Escorted the barge through the fog.', battleId: b.id });
+    const f = srv.factionFrom(c.id, {
+      nameEn: 'The Ferrymen',
+      nameDe: 'Die Fährleute',
+      publicStatus: 'hold the Stir crossing, and every coin that passes it',
+    });
+    srv.npcFrom(c.id, {
+      nameEn: 'Old Marek',
+      nameDe: 'Der alte Marek',
+      factionId: f.id,
+      publicStatus: 'alive',
+      statlineTts: 'M4 WS3 BS3 S3 T3 W1 I3 A1 Ld7\n• Knows every shoal of the Stir',
+    });
+    srv.reputationFrom(c.id, {
+      warbandId: c.enrolments[0]!.warbandId,
+      factionId: f.id,
+      delta: 2,
+      reason: 'Escorted the barge through the fog.',
+      battleId: b.id,
+    });
     await page.goto(`campaign/${c.id}/world`);
     await expect(page.getByRole('heading', { name: 'The world' })).toBeVisible();
     const card = page.getByRole('article', { name: 'The Ferrymen' });
@@ -789,9 +1031,23 @@ for (const theme of ['ashes', 'codex'] as const) {
     await useTheme(page, theme);
     const srv = await playServer(page);
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others });
-    const f = srv.factionFrom(c.id, { nameEn: 'The Ferrymen', nameDe: 'Die Fährleute', publicStatus: 'hold the Stir crossing' });
-    srv.npcFrom(c.id, { nameEn: 'Old Marek', factionId: f.id, publicStatus: 'alive', statlineTts: 'M4 WS3 BS3 S3 T3 W1 I3 A1 Ld7' });
-    srv.reputationFrom(c.id, { warbandId: c.enrolments[0]!.warbandId, factionId: f.id, delta: 2, reason: 'Escorted the barge through the fog.' });
+    const f = srv.factionFrom(c.id, {
+      nameEn: 'The Ferrymen',
+      nameDe: 'Die Fährleute',
+      publicStatus: 'hold the Stir crossing',
+    });
+    srv.npcFrom(c.id, {
+      nameEn: 'Old Marek',
+      factionId: f.id,
+      publicStatus: 'alive',
+      statlineTts: 'M4 WS3 BS3 S3 T3 W1 I3 A1 Ld7',
+    });
+    srv.reputationFrom(c.id, {
+      warbandId: c.enrolments[0]!.warbandId,
+      factionId: f.id,
+      delta: 2,
+      reason: 'Escorted the barge through the fog.',
+    });
     await page.goto(`campaign/${c.id}`);
     await page.getByRole('link', { name: 'World' }).click();
     await expect(page.getByRole('article', { name: 'The Ferrymen' })).toBeVisible();
@@ -810,7 +1066,10 @@ for (const theme of ['ashes', 'codex'] as const) {
   test(`the World tab: a leader writes an NPC as values, copied from a monster, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
     srv.factionFrom(c.id, { nameEn: 'The Ferrymen', nameDe: 'Die Fährleute', publicStatus: 'hold the Stir crossing' });
     await page.goto(`campaign/${c.id}/world`);
     await page.getByRole('button', { name: 'Add an NPC' }).click();
@@ -829,7 +1088,17 @@ for (const theme of ['ashes', 'codex'] as const) {
     await tapTargets(page);
     await npc.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('NPC added.')).toBeVisible();
-    await expect.poll(() => [...srv.state.npcs.values()].map((n) => [n.nameEn, n.named, (n.profile as { profile?: { S?: string } } | null)?.profile?.S]), { timeout: 8000 }).toEqual([['Big Grul', true, '4']]);
+    await expect
+      .poll(
+        () =>
+          [...srv.state.npcs.values()].map((n) => [
+            n.nameEn,
+            n.named,
+            (n.profile as { profile?: { S?: string } } | null)?.profile?.S,
+          ]),
+        { timeout: 8000 },
+      )
+      .toEqual([['Big Grul', true, '4']]);
     const person = page.getByRole('listitem').filter({ hasText: 'Big Grul' });
     await expect(person.getByText('Named')).toBeVisible();
     await expect(person.getByRole('table', { name: 'Characteristics of Big Grul' })).toBeVisible();
@@ -838,11 +1107,27 @@ for (const theme of ['ashes', 'codex'] as const) {
     await shot(page, `${theme}-world-npc-card`);
   });
 
-  test(`the World tab on a desktop: the NPC form is wide and holds the picker beside the grid, in ${theme}`, async ({ page }) => {
+  test(`the World tab on a desktop: the NPC form is wide and holds the picker beside the grid, in ${theme}`, async ({
+    page,
+  }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [] });
-    srv.npcFrom(c.id, { nameEn: 'Black Hand', named: true, publicStatus: 'alive', statlineTts: 'M4 WS4 BS3 S4 T3 W2 I4 A2 Ld8 Sv 5+', profile: { type: 'Hero', profile: { M: '4', WS: '4', BS: '3', S: '4', T: '3', W: '2', I: '4', A: '2', Ld: '8' }, sv: '5+', skills: [], equipment: 'Sword', rules: 'Fear', from: null } });
+    srv.npcFrom(c.id, {
+      nameEn: 'Black Hand',
+      named: true,
+      publicStatus: 'alive',
+      statlineTts: 'M4 WS4 BS3 S4 T3 W2 I4 A2 Ld8 Sv 5+',
+      profile: {
+        type: 'Hero',
+        profile: { M: '4', WS: '4', BS: '3', S: '4', T: '3', W: '2', I: '4', A: '2', Ld: '8' },
+        sv: '5+',
+        skills: [],
+        equipment: 'Sword',
+        rules: 'Fear',
+        from: null,
+      },
+    });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`campaign/${c.id}/world`);
     await expect(page.getByRole('table', { name: 'Characteristics of Black Hand' })).toBeVisible();
@@ -888,11 +1173,16 @@ for (const theme of ['ashes', 'codex'] as const) {
     // the fields stand two to a row
     await expect(sheet.getByLabel('Name (English)')).toBeVisible(); // the form loads when it opens: measure once it is there
     const y = async (label: string) => (await boxOf(sheet.getByLabel(label)))!.y;
-    await expect.poll(async () => Math.abs((await y('Faction')) - (await y('Name (English)'))), { message: 'same row' }).toBeLessThan(2);
+    await expect
+      .poll(async () => Math.abs((await y('Faction')) - (await y('Name (English)'))), { message: 'same row' })
+      .toBeLessThan(2);
     const a = (await boxOf(sheet.getByLabel('Faction')))!;
     const b = (await boxOf(sheet.getByLabel('Name (English)')))!;
     expect(b.x, 'to the right').toBeGreaterThan(a.x + a.width);
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), 'page behind does not scroll').toBe('hidden');
+    expect(
+      await page.evaluate(() => getComputedStyle(document.documentElement).overflow),
+      'page behind does not scroll',
+    ).toBe('hidden');
     await page.screenshot({ path: `test-results/screens/campaign-${theme}-sheet-desktop.png` });
     await sheet.getByRole('button', { name: 'Cancel' }).click();
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe('visible');
@@ -904,17 +1194,29 @@ for (const theme of ['ashes', 'codex'] as const) {
   test(`the Scenarios section: a leader writes a draft and releases it to a battle, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
-    srv.scenarioFrom(c.id, { title: 'Fog on the Stir', body: 'Fog covers the table: no shooting beyond 8".\nThe ferry is a bridge: two models wide.', npcStatlines: 'Old Marek M4 WS3 BS3 S3 T3 W1 I3 A1 Ld7', battleId: b.id });
+    srv.scenarioFrom(c.id, {
+      title: 'Fog on the Stir',
+      body: 'Fog covers the table: no shooting beyond 8".\nThe ferry is a bridge: two models wide.',
+      npcStatlines: 'Old Marek M4 WS3 BS3 S3 T3 W1 I3 A1 Ld7',
+      battleId: b.id,
+    });
     await page.goto(`campaign/${c.id}/world`);
     await expect(page.getByRole('heading', { name: 'Scenarios' })).toBeVisible();
     await expect(page.getByRole('article', { name: 'Fog on the Stir' })).toBeVisible();
     await page.getByRole('button', { name: 'Write a scenario' }).click();
     const form = page.getByRole('dialog', { name: 'Write a scenario' });
     await form.getByLabel('Title').fill('The night at the ferry');
-    await form.getByLabel('Rules').fill('The Countess’s men wait on the far bank. They deploy hidden; a model that comes within 6" reveals them.');
-    await form.getByLabel('NPC statlines (optional)').fill('Captain Brandt M4 WS4 BS3 S3 T3 W1 I4 A1 Ld8\n• Cannot be ambushed');
+    await form
+      .getByLabel('Rules')
+      .fill('The Countess’s men wait on the far bank. They deploy hidden; a model that comes within 6" reveals them.');
+    await form
+      .getByLabel('NPC statlines (optional)')
+      .fill('Captain Brandt M4 WS4 BS3 S3 T3 W1 I4 A1 Ld8\n• Cannot be ambushed');
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-scenario-write`);
@@ -936,7 +1238,9 @@ for (const theme of ['ashes', 'codex'] as const) {
     await release.getByRole('button', { name: 'Release', exact: true }).click();
     await expect(page.getByText('Released. Everybody in the campaign reads it now.')).toBeVisible();
     await expect(page.getByRole('article', { name: 'The night at the ferry' })).toBeVisible();
-    await expect.poll(() => [...srv.state.scenarios.values()].filter((x) => x.visibility === 'public').length, { timeout: 8000 }).toBe(2);
+    await expect
+      .poll(() => [...srv.state.scenarios.values()].filter((x) => x.visibility === 'public').length, { timeout: 8000 })
+      .toBe(2);
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-scenarios-released`);
@@ -948,7 +1252,12 @@ for (const theme of ['ashes', 'codex'] as const) {
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
     srv.scenarioFrom(c.id, { title: 'ZEBRA the ambush', body: 'ZEBRA' });
-    srv.scenarioFrom(c.id, { title: 'Fog on the Stir', body: 'Fog covers the table: no shooting beyond 8".', npcStatlines: 'Old Marek M4 WS3 BS3 S3 T3 W1 I3 A1 Ld7', battleId: b.id });
+    srv.scenarioFrom(c.id, {
+      title: 'Fog on the Stir',
+      body: 'Fog covers the table: no shooting beyond 8".',
+      npcStatlines: 'Old Marek M4 WS3 BS3 S3 T3 W1 I3 A1 Ld7',
+      battleId: b.id,
+    });
     await page.goto(`campaign/${c.id}`);
     await page.getByRole('link', { name: 'World' }).click();
     const card = page.getByRole('article', { name: 'Fog on the Stir' });
@@ -966,30 +1275,50 @@ for (const theme of ['ashes', 'codex'] as const) {
 
 /* The NPCs of a scenario (ADR 0022): added once the scenario exists; what the leader hides reads "?" for the players. */
 const brandt = (o: Partial<ScenarioNpc> = {}): ScenarioNpc => ({
-  id: '11111111-1111-4111-8111-111111111111', name: 'Captain Brandt', type: 'Hero', hidden: [],
-  profile: { M: '4', WS: '4', BS: '3', S: '3', T: '3', W: '1', I: '4', A: '1', Ld: '8' }, sv: '5+',
-  skills: [{ name: 'Step Aside', text: '' }], equipment: 'Sword', equipmentTips: [], rules: 'Cannot be ambushed', from: null, ...o,
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'Captain Brandt',
+  type: 'Hero',
+  hidden: [],
+  profile: { M: '4', WS: '4', BS: '3', S: '3', T: '3', W: '1', I: '4', A: '1', Ld: '8' },
+  sv: '5+',
+  skills: [{ name: 'Step Aside', text: '' }],
+  equipment: 'Sword',
+  equipmentTips: [],
+  rules: 'Cannot be ambushed',
+  from: null,
+  ...o,
 });
 
 for (const theme of ['ashes', 'codex'] as const) {
-  test(`the Scenarios section: a leader adds an NPC after the scenario exists and hides parts of it, in ${theme}`, async ({ page }) => {
+  test(`the Scenarios section: a leader adds an NPC after the scenario exists and hides parts of it, in ${theme}`, async ({
+    page,
+  }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
-    const sc = srv.scenarioFrom(c.id, { title: 'The night at the ferry', body: 'The Countess’s men wait on the far bank.' });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
+    const sc = srv.scenarioFrom(c.id, {
+      title: 'The night at the ferry',
+      body: 'The Countess’s men wait on the far bank.',
+    });
     await page.goto(`campaign/${c.id}/world`);
     const draft = page.getByRole('article', { name: 'Draft: The night at the ferry' });
     await draft.getByRole('button', { name: 'Add the NPCs of The night at the ferry' }).click();
     const form = page.getByRole('dialog', { name: 'NPCs of The night at the ferry' });
     await form.getByRole('button', { name: 'New NPC' }).click();
     await form.getByLabel('Name of the NPC').fill('Captain Brandt');
-    for (const [k, v] of Object.entries({ M: '4', WS: '4', BS: '3', S: '3', T: '3', W: '1', I: '4', A: '1', Ld: '8' })) await form.getByLabel(`${k} of Captain Brandt`, { exact: true }).fill(v);
+    for (const [k, v] of Object.entries({ M: '4', WS: '4', BS: '3', S: '3', T: '3', W: '1', I: '4', A: '1', Ld: '8' }))
+      await form.getByLabel(`${k} of Captain Brandt`, { exact: true }).fill(v);
     await form.getByLabel('Save of Captain Brandt', { exact: true }).fill('5+');
     await form.getByLabel('Equipment', { exact: true }).fill('Sword');
     await form.getByLabel('Hide WS of Captain Brandt', { exact: true }).check();
     await form.getByLabel('Hide BS of Captain Brandt', { exact: true }).check();
     await form.getByLabel('Hide the skills of Captain Brandt', { exact: true }).check();
-    await expect(form.getByRole('table', { name: 'Characteristics of Captain Brandt' }).getByRole('cell').nth(1)).toHaveText('?');
+    await expect(
+      form.getByRole('table', { name: 'Characteristics of Captain Brandt' }).getByRole('cell').nth(1),
+    ).toHaveText('?');
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-scenario-npc-form`);
@@ -1019,7 +1348,11 @@ for (const theme of ['ashes', 'codex'] as const) {
     // the eye shows the card the way the players read it, and back; the fold-out has a chevron and opens
     const eye = draft.getByRole('button', { name: 'Players’ view' });
     await expect(eye).toHaveAttribute('aria-pressed', 'false');
-    const cell = (i: number) => draft.getByRole('table', { name: /^Characteristics of/ }).getByRole('cell').nth(i);
+    const cell = (i: number) =>
+      draft
+        .getByRole('table', { name: /^Characteristics of/ })
+        .getByRole('cell')
+        .nth(i);
     await expect(cell(1)).toHaveText('4');
     await eye.click();
     await expect(eye).toHaveAttribute('aria-pressed', 'true');
@@ -1036,15 +1369,38 @@ for (const theme of ['ashes', 'codex'] as const) {
     await shot(page, `${theme}-scenario-npcs-fold`);
   });
 
-  test(`the Scenarios section: a leader adds a person made under World straight from the list, in ${theme}`, async ({ page }) => {
+  test(`the Scenarios section: a leader adds a person made under World straight from the list, in ${theme}`, async ({
+    page,
+  }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
     const guard = srv.factionFrom(c.id, { nameEn: 'The Countess’s Guard' });
-    srv.npcFrom(c.id, { nameEn: 'Old Marek', factionId: guard.id, profile: { type: 'Henchman', profile: { M: '4', WS: '3', BS: '3', S: '3', T: '3', W: '1', I: '3', A: '1', Ld: '7' }, sv: '6+', skills: [], equipment: 'Boat hook', rules: 'Knows the river', from: null } });
-    const sc = srv.scenarioFrom(c.id, { title: 'The night at the ferry', body: 'The Countess’s men wait on the far bank.' });
+    srv.npcFrom(c.id, {
+      nameEn: 'Old Marek',
+      factionId: guard.id,
+      profile: {
+        type: 'Henchman',
+        profile: { M: '4', WS: '3', BS: '3', S: '3', T: '3', W: '1', I: '3', A: '1', Ld: '7' },
+        sv: '6+',
+        skills: [],
+        equipment: 'Boat hook',
+        rules: 'Knows the river',
+        from: null,
+      },
+    });
+    const sc = srv.scenarioFrom(c.id, {
+      title: 'The night at the ferry',
+      body: 'The Countess’s men wait on the far bank.',
+    });
     await page.goto(`campaign/${c.id}/world`);
-    await page.getByRole('article', { name: 'Draft: The night at the ferry' }).getByRole('button', { name: 'Add the NPCs of The night at the ferry' }).click();
+    await page
+      .getByRole('article', { name: 'Draft: The night at the ferry' })
+      .getByRole('button', { name: 'Add the NPCs of The night at the ferry' })
+      .click();
     const form = page.getByRole('dialog', { name: 'NPCs of The night at the ferry' });
     const pick = form.getByLabel('Add an NPC of the world');
     await expect(pick.locator('option')).toHaveCount(2);
@@ -1057,14 +1413,26 @@ for (const theme of ['ashes', 'codex'] as const) {
     await expect(form.getByLabel('WS of Old Marek', { exact: true })).toHaveValue('3');
     await form.getByRole('button', { name: 'Save NPCs' }).click();
     await expect.poll(() => srv.state.scenarios.get(sc.id)!.npcs.length, { timeout: 8000 }).toBe(1);
-    expect(srv.state.scenarios.get(sc.id)!.npcs[0]).toMatchObject({ name: 'Old Marek', equipment: 'Boat hook', hidden: [] });
+    expect(srv.state.scenarios.get(sc.id)!.npcs[0]).toMatchObject({
+      name: 'Old Marek',
+      equipment: 'Boat hook',
+      hidden: [],
+    });
   });
 
-  test(`the Scenarios section: a leader arms an NPC from the equipment list and hides what the item does, in ${theme}`, async ({ page }) => {
+  test(`the Scenarios section: a leader arms an NPC from the equipment list and hides what the item does, in ${theme}`, async ({
+    page,
+  }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
-    const sc = srv.scenarioFrom(c.id, { title: 'The night at the ferry', body: 'The Countess’s men wait on the far bank.' });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
+    const sc = srv.scenarioFrom(c.id, {
+      title: 'The night at the ferry',
+      body: 'The Countess’s men wait on the far bank.',
+    });
     await page.goto(`campaign/${c.id}/world`);
     const draft = page.getByRole('article', { name: 'Draft: The night at the ferry' });
     await draft.getByRole('button', { name: 'Add the NPCs of The night at the ferry' }).click();
@@ -1093,7 +1461,11 @@ for (const theme of ['ashes', 'codex'] as const) {
     await expect(page.getByText('NPCs saved.')).toBeVisible();
     await expect.poll(() => srv.state.scenarios.get(sc.id)!.npcs.length, { timeout: 8000 }).toBe(1);
     const saved = srv.state.scenarios.get(sc.id)!.npcs[0]!;
-    expect(saved).toMatchObject({ name: 'Gaunt Reaper', equipment: 'Sword breaker, Huge sickle', hidden: ['equipmentTips'] });
+    expect(saved).toMatchObject({
+      name: 'Gaunt Reaper',
+      equipment: 'Sword breaker, Huge sickle',
+      hidden: ['equipmentTips'],
+    });
     expect(saved.equipmentTips.map((t) => t.name)).toEqual(['Sword breaker', 'Huge sickle']);
     // the leader reads the tooltips; the players’ view says what is carried and not what it does
     await draft.getByText('Skills, equipment and rules').click();
@@ -1112,11 +1484,29 @@ for (const theme of ['ashes', 'codex'] as const) {
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
     srv.scenarioFrom(c.id, {
-      title: 'The night at the ferry', body: 'The Countess’s men wait on the far bank.', battleId: b.id,
+      title: 'The night at the ferry',
+      body: 'The Countess’s men wait on the far bank.',
+      battleId: b.id,
       npcs: [
-        brandt({ name: 'QUOKKA Brandt', hidden: ['name', 'WS', 'BS', 'skills', 'equipment'], equipment: 'QUOKKA axe', equipmentTips: [{ name: 'QUOKKA axe', text: 'QUOKKA bleed' }] }),
-        brandt({ id: '22222222-2222-4222-8222-222222222222', name: 'Old Marek', equipment: 'Boat hook', equipmentTips: [{ name: 'Boat hook', text: 'Reach: strikes first.' }] }),
-        brandt({ id: '33333333-3333-4333-8333-333333333333', name: 'Gaunt Reaper', equipment: 'Huge sickle', equipmentTips: [{ name: 'Huge sickle', text: 'QUOKKA whole rank' }], hidden: ['equipmentTips'] }),
+        brandt({
+          name: 'QUOKKA Brandt',
+          hidden: ['name', 'WS', 'BS', 'skills', 'equipment'],
+          equipment: 'QUOKKA axe',
+          equipmentTips: [{ name: 'QUOKKA axe', text: 'QUOKKA bleed' }],
+        }),
+        brandt({
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'Old Marek',
+          equipment: 'Boat hook',
+          equipmentTips: [{ name: 'Boat hook', text: 'Reach: strikes first.' }],
+        }),
+        brandt({
+          id: '33333333-3333-4333-8333-333333333333',
+          name: 'Gaunt Reaper',
+          equipment: 'Huge sickle',
+          equipmentTips: [{ name: 'Huge sickle', text: 'QUOKKA whole rank' }],
+          hidden: ['equipmentTips'],
+        }),
       ],
     });
     await page.goto(`campaign/${c.id}`);
@@ -1128,7 +1518,11 @@ for (const theme of ['ashes', 'codex'] as const) {
     // the tooltips of a shown item are there; where they are hidden the item is, its effect is not
     await card.getByRole('listitem').filter({ hasText: 'Old Marek' }).getByText('Skills, equipment and rules').click();
     await expect(card.getByText('Boat hook: Reach: strikes first.', { exact: true })).toBeVisible();
-    await card.getByRole('listitem').filter({ hasText: 'Gaunt Reaper' }).getByText('Skills, equipment and rules').click();
+    await card
+      .getByRole('listitem')
+      .filter({ hasText: 'Gaunt Reaper' })
+      .getByText('Skills, equipment and rules')
+      .click();
     await expect(card.getByText('Equipment: Huge sickle', { exact: true })).toBeVisible();
     await expect(page.getByText(/QUOKKA/)).toHaveCount(0);
     await noSideScroll(page);
@@ -1136,16 +1530,31 @@ for (const theme of ['ashes', 'codex'] as const) {
     await shot(page, `${theme}-scenario-npcs-player`);
   });
 
-  test(`the Scenarios section on a desktop: the NPC form is wide, the NPCs of a card sit side by side, in ${theme}`, async ({ page }) => {
+  test(`the Scenarios section on a desktop: the NPC form is wide, the NPCs of a card sit side by side, in ${theme}`, async ({
+    page,
+  }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
-    srv.scenarioFrom(c.id, { title: 'The night at the ferry', body: 'The Countess’s men wait on the far bank.', battleId: b.id, npcs: [
-      brandt({ hidden: ['WS', 'BS', 'skills'] }),
-      brandt({ id: '22222222-2222-4222-8222-222222222222', name: 'Old Marek', equipment: 'Boat hook', hidden: ['name'] }),
-      brandt({ id: '33333333-3333-4333-8333-333333333333', name: 'The Ferryman', equipment: 'Pole' }),
-    ] });
+    srv.scenarioFrom(c.id, {
+      title: 'The night at the ferry',
+      body: 'The Countess’s men wait on the far bank.',
+      battleId: b.id,
+      npcs: [
+        brandt({ hidden: ['WS', 'BS', 'skills'] }),
+        brandt({
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'Old Marek',
+          equipment: 'Boat hook',
+          hidden: ['name'],
+        }),
+        brandt({ id: '33333333-3333-4333-8333-333333333333', name: 'The Ferryman', equipment: 'Pole' }),
+      ],
+    });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`campaign/${c.id}/world`);
     const card = page.getByRole('article', { name: 'The night at the ferry' });
@@ -1154,7 +1563,13 @@ for (const theme of ['ashes', 'codex'] as const) {
     const [t1, t2] = [(await boxOf(tables.nth(0)))!, (await boxOf(tables.nth(1)))!];
     expect(Math.abs(t1.y - t2.y), 'two NPCs to a row').toBeLessThan(2);
     // the title of a fold-out carries a chevron: that it opens can be seen
-    const chevron = await card.getByText('Skills, equipment and rules').first().evaluate((el) => { const c = getComputedStyle(el, '::after'); return { content: c.content, width: c.width, mask: c.maskImage }; });
+    const chevron = await card
+      .getByText('Skills, equipment and rules')
+      .first()
+      .evaluate((el) => {
+        const c = getComputedStyle(el, '::after');
+        return { content: c.content, width: c.width, mask: c.maskImage };
+      });
     expect(chevron).toMatchObject({ content: '""', width: '20px' });
     expect(chevron.mask).toContain('svg');
     await shot(page, `${theme}-scenario-npcs-desktop`);
@@ -1176,15 +1591,33 @@ for (const theme of ['ashes', 'codex'] as const) {
 
 /* Rob, 19.10.2026: use the width of a desktop. The factions, the people without one, the scenarios and the log sit side by side. */
 for (const theme of ['ashes', 'codex'] as const) {
-  test(`the World tab on a desktop: factions, scenarios and the log sit side by side, in ${theme}`, async ({ page }) => {
+  test(`the World tab on a desktop: factions, scenarios and the log sit side by side, in ${theme}`, async ({
+    page,
+  }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
     const watch = srv.factionFrom(c.id, { nameEn: 'The Watch', publicStatus: 'holds the Stir crossing' });
     srv.factionFrom(c.id, { nameEn: 'Sisters of Sigmar', publicStatus: 'guards the shrine' });
     srv.factionFrom(c.id, { nameEn: 'River rats', publicStatus: 'no one knows' });
-    srv.npcFrom(c.id, { nameEn: 'Captain Brandt', factionId: watch.id, named: true, profile: { type: 'Hero', profile: { M: '4', WS: '4', BS: '3', S: '3', T: '3', W: '1', I: '4', A: '1', Ld: '8' }, sv: '5+', skills: [], equipment: 'Sword', rules: '', from: null } });
+    srv.npcFrom(c.id, {
+      nameEn: 'Captain Brandt',
+      factionId: watch.id,
+      named: true,
+      profile: {
+        type: 'Hero',
+        profile: { M: '4', WS: '4', BS: '3', S: '3', T: '3', W: '1', I: '4', A: '1', Ld: '8' },
+        sv: '5+',
+        skills: [],
+        equipment: 'Sword',
+        rules: '',
+        from: null,
+      },
+    });
     srv.npcFrom(c.id, { nameEn: 'Old Marek', publicStatus: 'alive' });
     srv.npcFrom(c.id, { nameEn: 'The Ferryman', publicStatus: 'missing' });
     srv.scenarioFrom(c.id, { title: 'Fog on the Stir', body: 'Fog covers the table.', battleId: b.id });
@@ -1192,7 +1625,11 @@ for (const theme of ['ashes', 'codex'] as const) {
     srv.scenarioFrom(c.id, { title: 'The bridge', body: 'A draft.' });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`campaign/${c.id}/world`);
-    const sideBySide = async (a: ReturnType<typeof page.getByRole>, z: ReturnType<typeof page.getByRole>, what: string) => {
+    const sideBySide = async (
+      a: ReturnType<typeof page.getByRole>,
+      z: ReturnType<typeof page.getByRole>,
+      what: string,
+    ) => {
       const [x, y] = [(await boxOf(a))!, (await boxOf(z))!];
       expect(Math.abs(x.y - y.y), `${what}: one row`).toBeLessThan(2);
       const [left, right] = x.x < y.x ? [x, y] : [y, x]; // the order the server lists them in is not the test's business
@@ -1200,8 +1637,16 @@ for (const theme of ['ashes', 'codex'] as const) {
     };
     await expect(page.getByRole('article', { name: 'The Watch' })).toBeVisible();
     await shot(page, `${theme}-world-desktop`);
-    await sideBySide(page.getByRole('article', { name: 'The Watch' }), page.getByRole('article', { name: 'Sisters of Sigmar' }), 'two factions');
-    await sideBySide(page.getByRole('article', { name: 'Fog on the Stir' }), page.getByRole('article', { name: 'The night at the ferry' }), 'two scenarios');
+    await sideBySide(
+      page.getByRole('article', { name: 'The Watch' }),
+      page.getByRole('article', { name: 'Sisters of Sigmar' }),
+      'two factions',
+    );
+    await sideBySide(
+      page.getByRole('article', { name: 'Fog on the Stir' }),
+      page.getByRole('article', { name: 'The night at the ferry' }),
+      'two scenarios',
+    );
     await noSideScroll(page);
     await page.setViewportSize({ width: 1920, height: 1080 });
     await shot(page, `${theme}-world-desktop-wide`);
@@ -1212,7 +1657,12 @@ test('View as player shows what the server gives a player', async ({ page }) => 
   const srv = await playServer(page, true, { totp: true });
   const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
   const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
-  srv.noteFrom(c.id, { author: 'Anna', text: 'The ferryman is in the Countess’s pay.', battleId: b.id, visibility: 'leader' });
+  srv.noteFrom(c.id, {
+    author: 'Anna',
+    text: 'The ferryman is in the Countess’s pay.',
+    battleId: b.id,
+    visibility: 'leader',
+  });
   srv.noteFrom(c.id, { author: 'Ben', text: 'Skritch goes for the captain.', battleId: b.id, visibility: 'sealed' });
   srv.noteFrom(c.id, { author: 'Ben', text: 'The rain will not stop.', battleId: b.id });
   await page.goto(`campaign/${c.id}/notes`);
@@ -1229,10 +1679,23 @@ test('View as player shows what the server gives a player', async ({ page }) => 
 
 test('notes and quotes at the game night, in the protocol by turn', async ({ page }) => {
   const srv = await playServer(page);
-  const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: [{ ...others[0]!, role: 'leader' }, { ...others[1]!, pending: false }] });
+  const c = srv.addCampaign({
+    name: 'The Hel Fenn Campaign',
+    role: 'player',
+    others: [
+      { ...others[0]!, role: 'leader' },
+      { ...others[1]!, pending: false },
+    ],
+  });
   const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
   b.turn = 3;
-  srv.entryElsewhere(b.id, { id: '11111111-1111-4111-8111-111111111111', turn: 2, kind: 'event', payload: { text: 'The ferry drifts.' }, author: 'Anna' });
+  srv.entryElsewhere(b.id, {
+    id: '11111111-1111-4111-8111-111111111111',
+    turn: 2,
+    kind: 'event',
+    payload: { text: 'The ferry drifts.' },
+    author: 'Anna',
+  });
   await page.goto(`campaign/${c.id}/battles/${b.id}`);
   await page.getByRole('button', { name: '+ Quote' }).click();
   const q = page.getByRole('dialog', { name: 'A quote · turn 3' });
@@ -1263,19 +1726,42 @@ async function battleFought(page: Parameters<typeof playServer>[0]) {
   const srv = await playServer(page, true, { totp: true });
   const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [others[0]!, { ...others[1]!, pending: false }] });
   const mine = crypto.randomUUID();
-  srv.handle('POST', `/campaigns/${c.id}/enrolments`, new URLSearchParams(), { warbandId: mine, data: { ...SAVE, name: 'The Silver Caravan' } });
+  srv.handle('POST', `/campaigns/${c.id}/enrolments`, new URLSearchParams(), {
+    warbandId: mine,
+    data: { ...SAVE, name: 'The Silver Caravan' },
+  });
   const skrittle = c.enrolments.find((e) => e.name === 'Clan Skrittle')!.warbandId;
   const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry', warbandIds: [mine, skrittle] });
   b.participants[0]!.outcome = 'victory';
   b.participants[1]!.outcome = 'defeat';
-  srv.entryElsewhere(b.id, { id: '11111111-1111-4111-8111-111111111111', turn: 2, kind: 'casualty', author: 'Kai',
-    payload: { victim: { warbandId: mine, uid: 3, idx: 0, name: 'Magda', grade: 'hero', wb: 'merc' }, attacker: { warbandId: skrittle, uid: null, name: 'Clan Skrittle' }, note: 'on the gangway' } });
-  srv.entryElsewhere(b.id, { id: '22222222-2222-4222-8222-222222222222', turn: 4, kind: 'casualty', author: 'Kai',
-    payload: { victim: { warbandId: skrittle, uid: null, name: 'Clan Skrittle' }, attacker: { warbandId: mine, uid: 2, idx: 0, name: 'Ulrich the Grey', grade: 'hero', wb: 'merc' }, note: '' } });
+  srv.entryElsewhere(b.id, {
+    id: '11111111-1111-4111-8111-111111111111',
+    turn: 2,
+    kind: 'casualty',
+    author: 'Kai',
+    payload: {
+      victim: { warbandId: mine, uid: 3, idx: 0, name: 'Magda', grade: 'hero', wb: 'merc' },
+      attacker: { warbandId: skrittle, uid: null, name: 'Clan Skrittle' },
+      note: 'on the gangway',
+    },
+  });
+  srv.entryElsewhere(b.id, {
+    id: '22222222-2222-4222-8222-222222222222',
+    turn: 4,
+    kind: 'casualty',
+    author: 'Kai',
+    payload: {
+      victim: { warbandId: skrittle, uid: null, name: 'Clan Skrittle' },
+      attacker: { warbandId: mine, uid: 2, idx: 0, name: 'Ulrich the Grey', grade: 'hero', wb: 'merc' },
+      note: '',
+    },
+  });
   return { srv, c, b, mine };
 }
 
-test('after the battle: the leader closes it, the player starts the aftermath, goes through the steps and marks it', async ({ page }) => {
+test('after the battle: the leader closes it, the player starts the aftermath, goes through the steps and marks it', async ({
+  page,
+}) => {
   const { srv, c, b, mine } = await battleFought(page);
   await page.goto(`campaign/${c.id}/battles/${b.id}`);
   await page.getByRole('button', { name: 'Close the battle…' }).click();
@@ -1290,7 +1776,9 @@ test('after the battle: the leader closes it, the player starts the aftermath, g
   await page.getByRole('link', { name: 'Your aftermath' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'After battle 1' })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'From the protocol' })).toContainText('Magda (The Silver Caravan) out of action – by someone of Clan Skrittle.');
+  await expect(page.getByRole('list', { name: 'From the protocol' })).toContainText(
+    'Magda (The Silver Caravan) out of action – by someone of Clan Skrittle.',
+  );
   await noSideScroll(page);
   await tapTargets(page);
   await shot(page, 'aftermath-take');
@@ -1385,7 +1873,7 @@ for (const theme of ['ashes', 'codex'] as const) {
           expect(Math.abs(button.y + button.height + 8 - nav.y)).toBeLessThanOrEqual(2);
         }
       }
-      if (await title.textContent() === 'Dramatis Personae') {
+      if ((await title.textContent()) === 'Dramatis Personae') {
         await noSideScroll(page);
         await tapTargets(page);
         await page.screenshot({ path: `test-results/screens/${test.info().project.name}-${theme}-aftermath-next.png` });
@@ -1455,19 +1943,37 @@ test('the campaign after the battle: open for each player, and a leader moves it
 /* The campaign's house rules and the districts (phase 4a4, part 2). */
 async function enteredCampaign(page: Parameters<typeof playServer>[0], o: { totp?: boolean } = {}) {
   const srv = await playServer(page, true, o);
-  const skrittle = { ...SAVE, name: 'Clan Skrittle', campaign: { ...(SAVE.campaign as object), districts: { artisanquarter: 'foothold', richquarter: 'foothold' } } };
-  const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: o.totp ? 'leader' : 'player', others: [{ ...others[0]!, role: 'leader', data: { ...SAVE, name: 'The Grey Penitents', house: { priceArmour: 80 } } }, { player: 'Ben', data: skrittle }] });
+  const skrittle = {
+    ...SAVE,
+    name: 'Clan Skrittle',
+    campaign: { ...(SAVE.campaign as object), districts: { artisanquarter: 'foothold', richquarter: 'foothold' } },
+  };
+  const c = srv.addCampaign({
+    name: 'The Hel Fenn Campaign',
+    role: o.totp ? 'leader' : 'player',
+    others: [
+      { ...others[0]!, role: 'leader', data: { ...SAVE, name: 'The Grey Penitents', house: { priceArmour: 80 } } },
+      { player: 'Ben', data: skrittle },
+    ],
+  });
   const mine = crypto.randomUUID();
-  srv.handle('POST', `/campaigns/${c.id}/enrolments`, new URLSearchParams(), { warbandId: mine, data: { ...SAVE, name: 'The Silver Caravan' } });
+  srv.handle('POST', `/campaigns/${c.id}/enrolments`, new URLSearchParams(), {
+    warbandId: mine,
+    data: { ...SAVE, name: 'The Silver Caravan' },
+  });
   return { srv, c, mine };
 }
 
-test('the campaign’s house rules: a leader sets them; a warband whose file differs takes them over', async ({ page }) => {
+test('the campaign’s house rules: a leader sets them; a warband whose file differs takes them over', async ({
+  page,
+}) => {
   const { c, mine } = await enteredCampaign(page, { totp: true });
   await page.goto(`campaign/${c.id}/manage`);
   await page.getByRole('link', { name: 'Set the house rules' }).click();
   await page.getByRole('checkbox', { name: 'All daggers free' }).check();
-  await expect(page.getByRole('list', { name: 'Warbands that differ' })).toContainText('The Silver Caravan (Kai): All daggers free');
+  await expect(page.getByRole('list', { name: 'Warbands that differ' })).toContainText(
+    'The Silver Caravan (Kai): All daggers free',
+  );
   await expect.poll(() => c.houseRules?.freeDagger).toBe(true);
   await noSideScroll(page);
   await tapTargets(page);
@@ -1504,7 +2010,8 @@ test('the districts: set by hand beside the others’ footholds; the campaign’
 
 /** A 960×540 PNG – a dusk sky over a dark street, as a TTS screenshot might be. */
 function screenshotPng(): Buffer {
-  const w = 960, h = 540;
+  const w = 960,
+    h = 540;
   const rows = Buffer.alloc((w * 3 + 1) * h);
   for (let y = 0; y < h; y++) {
     rows[y * (w * 3 + 1)] = 0;
@@ -1517,14 +2024,24 @@ function screenshotPng(): Buffer {
     }
   }
   const chunk = (type: string, data: Buffer) => {
-    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
     const td = Buffer.concat([Buffer.from(type, 'latin1'), data]);
-    const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td));
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(td));
     return Buffer.concat([len, td, crc]);
   };
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(rows)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
 }
 
 test('a picture at the game night and among the notes: made smaller here, shown from the server', async ({ page }) => {
@@ -1535,24 +2052,34 @@ test('a picture at the game night and among the notes: made smaller here, shown 
   await page.getByRole('button', { name: 'Next turn' }).click();
   await page.getByRole('button', { name: '+ Picture' }).click();
   const sheet = page.getByRole('dialog', { name: 'A picture · turn 2' });
-  await sheet.getByLabel('Screenshot or photo').setInputFiles({ name: 'tts-turn-2.png', mimeType: 'image/png', buffer: screenshotPng() });
+  await sheet
+    .getByLabel('Screenshot or photo')
+    .setInputFiles({ name: 'tts-turn-2.png', mimeType: 'image/png', buffer: screenshotPng() });
   await expect(sheet.getByText(/960 × 540 · \d+ KB · only the pixels leave this phone/)).toBeVisible();
   await sheet.getByLabel('Caption (optional)').fill('Turn two: the ferry from above.');
   await tapTargets(page);
   await shot(page, 'picture-new');
   await sheet.getByRole('button', { name: 'Save the picture' }).click();
-  await expect.poll(() => [...srv.state.pictures.values()].map((p) => [p.stored, p.mime, p.width, p.turn])).toEqual([[true, 'image/webp', 960, 2]]);
+  await expect
+    .poll(() => [...srv.state.pictures.values()].map((p) => [p.stored, p.mime, p.width, p.turn]))
+    .toEqual([[true, 'image/webp', 960, 2]]);
   const pic = [...srv.state.pictures.values()][0]!;
   // what arrived is a WebP made here, not the file picked
   expect(Buffer.from(pic.data!).subarray(8, 12).toString('latin1')).toBe('WEBP');
-  const img = page.getByRole('list', { name: 'Protocol' }).getByRole('img', { name: 'Turn two: the ferry from above.' });
+  const img = page
+    .getByRole('list', { name: 'Protocol' })
+    .getByRole('img', { name: 'Turn two: the ferry from above.' });
   await expect(img).toBeVisible();
   await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBe(960);
   await noSideScroll(page);
   await tapTargets(page);
   await shot(page, 'game-night-picture');
   await page.goto(`campaign/${c.id}/notes`);
-  await expect(page.getByRole('region', { name: 'Battle 1 · Hel Fenn ferry' }).getByRole('img', { name: 'Turn two: the ferry from above.' })).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Battle 1 · Hel Fenn ferry' })
+      .getByRole('img', { name: 'Turn two: the ferry from above.' }),
+  ).toBeVisible();
   await noSideScroll(page);
   await shot(page, 'notes-picture');
 });
@@ -1562,13 +2089,46 @@ for (const theme of ['ashes', 'codex'] as const) {
   test(`the timeline: the story in its order, a block moved, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page);
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: [{ ...others[0]!, role: 'leader' }, { ...others[1]!, pending: false }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: 'player',
+      others: [
+        { ...others[0]!, role: 'leader' },
+        { ...others[1]!, pending: false },
+      ],
+    });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
     b.participants[0]!.outcome = 'victory';
     b.participants[1]!.outcome = 'defeat';
-    srv.entryElsewhere(b.id, { id: '11111111-1111-4111-8111-111111111111', turn: 3, kind: 'event', payload: { text: 'The ferry burns and drifts towards the Stir.' }, author: 'Anna' });
-    srv.state.notes.set('0000000a-0000-4000-8000-000000000000', { id: '0000000a-0000-4000-8000-000000000000', campaignId: c.id, battleId: b.id, turn: 2, authorId: 'u1', author: 'Kai', kind: 'quote', text: 'Bolt the doors. Whatever knocks tonight is not a customer.', visibility: 'public', mentions: [], createdAt: '2026-10-04T12:00:30.000Z', updatedAt: '2026-10-04T12:00:30.000Z', seq: ++srv.state.seq });
-    srv.noteFrom(c.id, { author: 'Anna', text: 'Brother Anselm sets the mill wheel on fire to smoke the rats out of the cellar.', battleId: b.id, turn: 4, kind: 'scene' });
+    srv.entryElsewhere(b.id, {
+      id: '11111111-1111-4111-8111-111111111111',
+      turn: 3,
+      kind: 'event',
+      payload: { text: 'The ferry burns and drifts towards the Stir.' },
+      author: 'Anna',
+    });
+    srv.state.notes.set('0000000a-0000-4000-8000-000000000000', {
+      id: '0000000a-0000-4000-8000-000000000000',
+      campaignId: c.id,
+      battleId: b.id,
+      turn: 2,
+      authorId: 'u1',
+      author: 'Kai',
+      kind: 'quote',
+      text: 'Bolt the doors. Whatever knocks tonight is not a customer.',
+      visibility: 'public',
+      mentions: [],
+      createdAt: '2026-10-04T12:00:30.000Z',
+      updatedAt: '2026-10-04T12:00:30.000Z',
+      seq: ++srv.state.seq,
+    });
+    srv.noteFrom(c.id, {
+      author: 'Anna',
+      text: 'Brother Anselm sets the mill wheel on fire to smoke the rats out of the cellar.',
+      battleId: b.id,
+      turn: 4,
+      kind: 'scene',
+    });
     b.status = 'closed';
     b.closedAt = '2026-10-04T13:00:00.000Z';
     await page.goto(`campaign/${c.id}/timeline`);
@@ -1576,7 +2136,9 @@ for (const theme of ['ashes', 'codex'] as const) {
     await expect(course).toContainText('Bolt the doors');
     await page.getByRole('button', { name: /^Move up: Bolt the doors/ }).click();
     await expect.poll(() => [...srv.state.positions.values()].map((p) => p.segment)).toEqual([`b${b.id}:before`]);
-    await expect(page.getByRole('listitem', { name: 'Battle 1 · Hel Fenn ferry · before' })).toContainText('Bolt the doors');
+    await expect(page.getByRole('listitem', { name: 'Battle 1 · Hel Fenn ferry · before' })).toContainText(
+      'Bolt the doors',
+    );
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-timeline`);
@@ -1584,7 +2146,9 @@ for (const theme of ['ashes', 'codex'] as const) {
 }
 
 /* Taking over a running campaign (phase 4a5): its battles before the app. */
-test('the history: a leader records a battle before the app; the warband that fought it takes the campaign’s stage', async ({ page }) => {
+test('the history: a leader records a battle before the app; the warband that fought it takes the campaign’s stage', async ({
+  page,
+}) => {
   const { c, mine } = await enteredCampaign(page, { totp: true });
   await page.goto(`campaign/${c.id}/manage`);
   await page.getByRole('button', { name: '+ A battle before the app' }).click();
@@ -1601,7 +2165,9 @@ test('the history: a leader records a battle before the app; the warband that fo
   await sheet.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Battle 1 · Das Urteil im Nebel is in the history.')).toBeVisible();
   await expect(page.getByText('After battle 1', { exact: true })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Battles before the app' })).toContainText('12 June 2026 · Clan Skrittle · The Silver Caravan');
+  await expect(page.getByRole('list', { name: 'Battles before the app' })).toContainText(
+    '12 June 2026 · Clan Skrittle · The Silver Caravan',
+  );
   await noSideScroll(page);
   await tapTargets(page);
   await shot(page, 'campaign-history');
@@ -1627,31 +2193,62 @@ test('the history: a leader records a battle before the app; the warband that fo
   await page.goto(`campaign/${c.id}/timeline`);
   const past = page.getByRole('listitem', { name: 'Battle 1 · Das Urteil im Nebel · before the app' });
   await expect(past).toContainText('Clan Skrittle: Victory');
-  await expect(page.getByRole('listitem', { name: 'Interlude 1' })).toContainText('Entered after battle 1 · The Silver Caravan');
+  await expect(page.getByRole('listitem', { name: 'Interlude 1' })).toContainText(
+    'Entered after battle 1 · The Silver Caravan',
+  );
   await noSideScroll(page);
   await shot(page, 'timeline-history');
 });
 
 /* The chronicle's published chapters in the timeline (phase 4a5, part 2). */
-const chapterFile = (name: string, front: string, body: string) => ({ name, mimeType: 'text/markdown', buffer: Buffer.from(`---\n${front}\n---\n\n${body}\n`) });
-const PROSE_DE = '### Am Kai\n\nQuayside war einst das schlagende Herz des Handels von Mordheim gewesen – jene lange Reihe von Kais und Lagerhäusern am Ufer des Stir. Nun lagen die Anlegestege gebrochen im Wasser, und über allem stand noch ein Ladekran aus schwarzem Eichenholz.\n\n**Ottilie**, Robbas Lehrling und alles andere als eine geübte Klinge, rang den Great Crest **Wonton** zu Boden, ehe sie selbst überwältigt wurde.\n\n---\n\nDie Kinder des Sotek zogen sich zurück in den Nebel, aus dem sie gekommen waren.';
-const PROSE_EN = '### At the Quay\n\nQuayside had once been the beating heart of Mordheim’s trade – the long row of quays and warehouses along the Stir. Now the landing stages lay broken in the water, and above it all still stood a crane of black oak.\n\n**Ottilie**, Robba’s apprentice and anything but a practised blade, wrestled the Great Crest **Wonton** to the ground before she was overwhelmed herself.';
+const chapterFile = (name: string, front: string, body: string) => ({
+  name,
+  mimeType: 'text/markdown',
+  buffer: Buffer.from(`---\n${front}\n---\n\n${body}\n`),
+});
+const PROSE_DE =
+  '### Am Kai\n\nQuayside war einst das schlagende Herz des Handels von Mordheim gewesen – jene lange Reihe von Kais und Lagerhäusern am Ufer des Stir. Nun lagen die Anlegestege gebrochen im Wasser, und über allem stand noch ein Ladekran aus schwarzem Eichenholz.\n\n**Ottilie**, Robbas Lehrling und alles andere als eine geübte Klinge, rang den Great Crest **Wonton** zu Boden, ehe sie selbst überwältigt wurde.\n\n---\n\nDie Kinder des Sotek zogen sich zurück in den Nebel, aus dem sie gekommen waren.';
+const PROSE_EN =
+  '### At the Quay\n\nQuayside had once been the beating heart of Mordheim’s trade – the long row of quays and warehouses along the Stir. Now the landing stages lay broken in the water, and above it all still stood a crane of black oak.\n\n**Ottilie**, Robba’s apprentice and anything but a practised blade, wrestled the Great Crest **Wonton** to the ground before she was overwhelmed herself.';
 
 for (const theme of ['ashes', 'codex'] as const) {
   test(`the chronicle's chapters: a leader imports them, everyone reads them, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const { srv, c } = await enteredCampaign(page, { totp: true });
     const [gp, sk] = c.enrolments.map((e) => e.warbandId) as [string, string];
-    srv.pastBattle(c.id, { round: 1, title: 'Das Urteil im Nebel', district: 'quayside', outcomes: { [gp]: 'routed', [sk]: 'victory' } });
+    srv.pastBattle(c.id, {
+      round: 1,
+      title: 'Das Urteil im Nebel',
+      district: 'quayside',
+      outcomes: { [gp]: 'routed', [sk]: 'victory' },
+    });
     await page.goto(`campaign/${c.id}/timeline`);
     await page.getByRole('button', { name: 'Import chapters…' }).click();
     const sheet = page.getByRole('dialog', { name: 'Import chapters' });
-    await sheet.getByLabel('Chapter files').setInputFiles([
-      chapterFile('2026-06-01-auf-fluegeln-aus-feuer.md', 'ref: "prolog"\nkind: "prologue"\ntitle: "Auf Flügeln aus Feuer"\nchapter: "Prolog"\ndate: 2026-06-01', 'Der Komet fiel, und die Stadt brannte. Drei Warbands machten sich auf den Weg.'),
-      chapterFile('2026-06-14-das-urteil-im-nebel.md', 'ref: "battle-1"\ntitle: "Das Urteil im Nebel"\nchapter: "Erste Schlacht"\nic_date: "Frühes Jahr 2000 IC"\nplace: "Quayside, Mordheim"\nvictor: >-\n  Das Feld blieb den Reavers – die Karawane wich\n  mit ihren Waren in den Nebel.\ndate: 2026-06-14', PROSE_DE),
-      chapterFile('2026-06-14-the-verdict-in-the-fog.md', 'ref: "battle-1"\ntitle: "The Verdict in the Fog"\nchapter: "First Battle"\nic_date: "Early 2000 IC"\nplace: "Quayside, Mordheim"\ndate: 2026-06-14', PROSE_EN),
-      chapterFile('2026-06-21-der-nebel-hebt-sich.md', 'ref: "interlude-1"\nkind: "interlude"\ntitle: "Der Nebel hebt sich"\nchapter: "Zwischenspiel"\ndate: 2026-06-21', 'Die Tage danach waren still, und der Regen hielt an.'),
-    ]);
+    await sheet
+      .getByLabel('Chapter files')
+      .setInputFiles([
+        chapterFile(
+          '2026-06-01-auf-fluegeln-aus-feuer.md',
+          'ref: "prolog"\nkind: "prologue"\ntitle: "Auf Flügeln aus Feuer"\nchapter: "Prolog"\ndate: 2026-06-01',
+          'Der Komet fiel, und die Stadt brannte. Drei Warbands machten sich auf den Weg.',
+        ),
+        chapterFile(
+          '2026-06-14-das-urteil-im-nebel.md',
+          'ref: "battle-1"\ntitle: "Das Urteil im Nebel"\nchapter: "Erste Schlacht"\nic_date: "Frühes Jahr 2000 IC"\nplace: "Quayside, Mordheim"\nvictor: >-\n  Das Feld blieb den Reavers – die Karawane wich\n  mit ihren Waren in den Nebel.\ndate: 2026-06-14',
+          PROSE_DE,
+        ),
+        chapterFile(
+          '2026-06-14-the-verdict-in-the-fog.md',
+          'ref: "battle-1"\ntitle: "The Verdict in the Fog"\nchapter: "First Battle"\nic_date: "Early 2000 IC"\nplace: "Quayside, Mordheim"\ndate: 2026-06-14',
+          PROSE_EN,
+        ),
+        chapterFile(
+          '2026-06-21-der-nebel-hebt-sich.md',
+          'ref: "interlude-1"\nkind: "interlude"\ntitle: "Der Nebel hebt sich"\nchapter: "Zwischenspiel"\ndate: 2026-06-21',
+          'Die Tage danach waren still, und der Regen hielt an.',
+        ),
+      ]);
     await expect(sheet.getByRole('list', { name: 'Chapters to import' }).getByRole('listitem')).toHaveCount(3);
     await noSideScroll(page);
     await tapTargets(page);
@@ -1668,28 +2265,50 @@ for (const theme of ['ashes', 'codex'] as const) {
     await page.getByRole('button', { name: 'Read Das Urteil im Nebel in Deutsch' }).click();
     const reader = page.getByRole('dialog', { name: 'Das Urteil im Nebel' });
     await expect(reader.getByRole('heading', { name: 'Am Kai' })).toBeVisible();
-    await expect(reader.getByText('Das Feld blieb den Reavers – die Karawane wich mit ihren Waren in den Nebel.')).toBeVisible();
+    await expect(
+      reader.getByText('Das Feld blieb den Reavers – die Karawane wich mit ihren Waren in den Nebel.'),
+    ).toBeVisible();
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-chapter-read`);
     await reader.getByRole('button', { name: 'English' }).click();
-    await expect(page.getByRole('dialog', { name: 'The Verdict in the Fog' }).getByRole('heading', { name: 'At the Quay' })).toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'The Verdict in the Fog' }).getByRole('heading', { name: 'At the Quay' }),
+    ).toBeVisible();
   });
 }
 
 /* Chapters as drafts (phase 4b5b): a leader brings a chapter in, is warned of hidden words, publishes it. */
-const DRAFT_DE = 'Gerhard Voss wartete am Steg, die Münze mit dem Aal in der Hand.\n\nDie Aalmünze glänzte nass. Der Nebel stieg über der Stir, und niemand sprach ein Wort.';
+const DRAFT_DE =
+  'Gerhard Voss wartete am Steg, die Münze mit dem Aal in der Hand.\n\nDie Aalmünze glänzte nass. Der Nebel stieg über der Stir, und niemand sprach ein Wort.';
 
 for (const theme of ['ashes', 'codex'] as const) {
-  test(`chapter drafts: a leader brings one in, is warned of hidden words and publishes it, in ${theme}`, async ({ page }) => {
+  test(`chapter drafts: a leader brings one in, is warned of hidden words and publishes it, in ${theme}`, async ({
+    page,
+  }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others });
     const b = srv.addBattle(c.id, { title: 'City Hall' });
     b.status = 'closed';
     b.closedAt = '2026-10-04T13:00:00.000Z';
-    srv.backgroundFrom(c.id, { kind: 'figure', title: 'The ferryman', truth: 'Gerhard Voss ferries the Countess across the Stir. He kills witnesses.', playersKnow: 'A ferryman takes coin.', status: 'active', reveal: 'hidden' });
-    srv.backgroundFrom(c.id, { kind: 'thread', title: 'Aalmünze', truth: 'Die Gräfin bezahlt die Fährleute mit einer Aalmünze.', playersKnow: 'Eine Münze mit einem Aal.', status: 'active', reveal: 'hint', hintLimits: 'a coin, an eel, wet money' });
+    srv.backgroundFrom(c.id, {
+      kind: 'figure',
+      title: 'The ferryman',
+      truth: 'Gerhard Voss ferries the Countess across the Stir. He kills witnesses.',
+      playersKnow: 'A ferryman takes coin.',
+      status: 'active',
+      reveal: 'hidden',
+    });
+    srv.backgroundFrom(c.id, {
+      kind: 'thread',
+      title: 'Aalmünze',
+      truth: 'Die Gräfin bezahlt die Fährleute mit einer Aalmünze.',
+      playersKnow: 'Eine Münze mit einem Aal.',
+      status: 'active',
+      reveal: 'hint',
+      hintLimits: 'a coin, an eel, wet money',
+    });
     await page.goto(`campaign/${c.id}/chronicle`);
     await expect(page.getByRole('heading', { name: /Drafts/ })).toBeVisible();
     await expect(page.getByText('No draft yet.')).toBeVisible();
@@ -1700,7 +2319,15 @@ for (const theme of ['ashes', 'codex'] as const) {
     // bring one in from a file: the front matter fills the form, the check runs as it is read
     await page.getByRole('button', { name: 'Bring in a chapter' }).click();
     const form = page.getByRole('dialog', { name: 'Bring in a chapter' });
-    await form.getByLabel('From a file (optional)').setInputFiles(chapterFile('2026-10-12-das-rathaus.md', 'ref: "battle-1"\ntitle: "Das Rathaus"\nchapter: "Erste Schlacht"\nlang: "de"', DRAFT_DE));
+    await form
+      .getByLabel('From a file (optional)')
+      .setInputFiles(
+        chapterFile(
+          '2026-10-12-das-rathaus.md',
+          'ref: "battle-1"\ntitle: "Das Rathaus"\nchapter: "Erste Schlacht"\nlang: "de"',
+          DRAFT_DE,
+        ),
+      );
     await expect(form.getByLabel('Title')).toHaveValue('Das Rathaus');
     await expect(form.getByRole('list', { name: 'Words of the hidden background' })).toContainText('Gerhard');
     await noSideScroll(page);
@@ -1717,7 +2344,9 @@ for (const theme of ['ashes', 'codex'] as const) {
     // review: the words found, what a hint may say; publishing needs the leader's knowing yes
     await page.getByRole('button', { name: 'Review Das Rathaus' }).click();
     const review = page.getByRole('dialog', { name: 'Das Rathaus' });
-    await expect(review.getByRole('list', { name: 'Words of the hidden background' })).toContainText('Allowed: a coin, an eel, wet money');
+    await expect(review.getByRole('list', { name: 'Words of the hidden background' })).toContainText(
+      'Allowed: a coin, an eel, wet money',
+    );
     const publish = review.getByRole('button', { name: 'Publish anyway' });
     await expect(publish).toBeDisabled();
     await noSideScroll(page);
@@ -1726,7 +2355,9 @@ for (const theme of ['ashes', 'codex'] as const) {
     await review.getByLabel('I have read the places above and publish anyway').check();
     await expect(publish).toBeEnabled();
     await publish.click();
-    await expect(page.getByText('“Das Rathaus” is published in Deutsch. Everyone in the campaign can read it now.')).toBeVisible();
+    await expect(
+      page.getByText('“Das Rathaus” is published in Deutsch. Everyone in the campaign can read it now.'),
+    ).toBeVisible();
     await expect(page.getByRole('list', { name: 'Chapters' }).getByRole('listitem')).toHaveCount(1);
     await expect(list.getByRole('listitem')).toHaveCount(0);
     await noSideScroll(page);
@@ -1737,17 +2368,33 @@ for (const theme of ['ashes', 'codex'] as const) {
 
 /* The backstory: a leader brings in the group's old chronicle, is warned of hidden words, and everyone reads it as sections. */
 const BACKSTORY = [
-  '# The Hel Fenn chronicle', '', 'The Silver Caravan left Nuln in the spring, and the road was long.', '',
-  '## Battle 1 – the ferry', 'Rain over the Stir. Gerhard Voss waited at the jetty with a coin in his hand.', '',
-  '## Battle 2 – the quay', 'A building collapsed on the quay; nobody was found.', '',
+  '# The Hel Fenn chronicle',
+  '',
+  'The Silver Caravan left Nuln in the spring, and the road was long.',
+  '',
+  '## Battle 1 – the ferry',
+  'Rain over the Stir. Gerhard Voss waited at the jetty with a coin in his hand.',
+  '',
+  '## Battle 2 – the quay',
+  'A building collapsed on the quay; nobody was found.',
+  '',
 ].join('\n');
 
 for (const theme of ['ashes', 'codex'] as const) {
-  test(`the backstory: a leader brings it in from a file, is warned of hidden words, and it is read as sections, in ${theme}`, async ({ page }) => {
+  test(`the backstory: a leader brings it in from a file, is warned of hidden words, and it is read as sections, in ${theme}`, async ({
+    page,
+  }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others });
-    srv.backgroundFrom(c.id, { kind: 'figure', title: 'The ferryman', truth: 'Gerhard Voss ferries the Countess across the Stir. He kills witnesses.', playersKnow: 'A ferryman takes coin.', status: 'active', reveal: 'hidden' });
+    srv.backgroundFrom(c.id, {
+      kind: 'figure',
+      title: 'The ferryman',
+      truth: 'Gerhard Voss ferries the Countess across the Stir. He kills witnesses.',
+      playersKnow: 'A ferryman takes coin.',
+      status: 'active',
+      reveal: 'hidden',
+    });
     await page.goto(`campaign/${c.id}/chronicle`);
     await expect(page.getByRole('heading', { name: 'Backstory' })).toBeVisible();
     await expect(page.getByText('No backstory yet.')).toBeVisible();
@@ -1757,7 +2404,9 @@ for (const theme of ['ashes', 'codex'] as const) {
 
     await page.getByRole('button', { name: 'Bring in the backstory…' }).click();
     const form = page.getByRole('dialog', { name: 'Bring in the backstory' });
-    await form.getByLabel('From a file (optional)').setInputFiles({ name: 'chronicle.md', mimeType: 'text/markdown', buffer: Buffer.from(BACKSTORY) });
+    await form
+      .getByLabel('From a file (optional)')
+      .setInputFiles({ name: 'chronicle.md', mimeType: 'text/markdown', buffer: Buffer.from(BACKSTORY) });
     await expect(form.getByRole('list', { name: 'Sections found' }).getByRole('listitem')).toHaveCount(3);
     await expect(form.getByRole('list', { name: 'Words of the hidden background' })).toContainText('Gerhard');
     await noSideScroll(page);
@@ -1780,7 +2429,9 @@ for (const theme of ['ashes', 'codex'] as const) {
 
 /* Plans and opponents (leaders only): the red thread of the next battle, and a group of opponents copied from the game, changed, carded for TTS. */
 for (const theme of ['ashes', 'codex'] as const) {
-  test(`plans and opponents: a leader plans the next battle and builds a group of opponents, in ${theme}`, async ({ page }) => {
+  test(`plans and opponents: a leader plans the next battle and builds a group of opponents, in ${theme}`, async ({
+    page,
+  }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others });
@@ -1788,7 +2439,9 @@ for (const theme of ['ashes', 'codex'] as const) {
     await page.getByRole('button', { name: 'Plans' }).click();
     await page.getByRole('button', { name: 'Plan a battle' }).click();
     const plan = page.getByRole('dialog', { name: 'Plan a battle' });
-    await plan.getByLabel('The red thread').fill('The ferrymen turn on the Caravan halfway across. The Countess stays unseen – only her coin is found.');
+    await plan
+      .getByLabel('The red thread')
+      .fill('The ferrymen turn on the Caravan halfway across. The Countess stays unseen – only her coin is found.');
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-plan-form`);
@@ -1834,12 +2487,31 @@ for (const theme of ['ashes', 'codex'] as const) {
     await shot(page, `${theme}-opponents-tts`);
   });
 
-  test(`opponents at the game night: a leader sets one against the warbands while the battle runs, in ${theme}`, async ({ page }) => {
+  test(`opponents at the game night: a leader sets one against the warbands while the battle runs, in ${theme}`, async ({
+    page,
+  }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
-    srv.opponentGroupFrom(c.id, { name: 'The ferrymen', profiles: [{ id: 'p1', name: 'Old Marek', type: 'Hero', count: 1, profile: { M: '4', WS: '4', BS: '3', S: '3', T: '3', W: '2', I: '4', A: '2', Ld: '8' }, sv: '5+', skills: [], equipment: '', rules: '', note: '', from: null }] });
+    srv.opponentGroupFrom(c.id, {
+      name: 'The ferrymen',
+      profiles: [
+        {
+          id: 'p1',
+          name: 'Old Marek',
+          type: 'Hero',
+          count: 1,
+          profile: { M: '4', WS: '4', BS: '3', S: '3', T: '3', W: '2', I: '4', A: '2', Ld: '8' },
+          sv: '5+',
+          skills: [],
+          equipment: '',
+          rules: '',
+          note: '',
+          from: null,
+        },
+      ],
+    });
     await page.goto(`campaign/${c.id}/battles/${b.id}`);
     await expect(page.getByRole('heading', { name: 'Opponents ⚑' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Opponent groups' }).getByText('Old Marek')).toBeVisible();
@@ -1868,24 +2540,72 @@ function packScene(srv: Awaited<ReturnType<typeof playServer>>) {
   const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
   b.participants[0]!.outcome = 'victory';
   b.participants[1]!.outcome = 'defeat';
-  srv.entryElsewhere(b.id, { id: '11111111-1111-4111-8111-111111111111', turn: 3, kind: 'event', payload: { text: 'The ferry burns.' }, author: 'Anna' });
+  srv.entryElsewhere(b.id, {
+    id: '11111111-1111-4111-8111-111111111111',
+    turn: 3,
+    kind: 'event',
+    payload: { text: 'The ferry burns.' },
+    author: 'Anna',
+  });
   srv.noteFrom(c.id, { author: 'Kai', text: 'Bolt the doors.', battleId: b.id, turn: 2, kind: 'quote' });
-  srv.noteFrom(c.id, { author: 'Kai', text: 'LEADER-ONLY plan: the ferryman turns on them.', battleId: b.id, turn: 5, kind: 'general', visibility: 'leader' });
+  srv.noteFrom(c.id, {
+    author: 'Kai',
+    text: 'LEADER-ONLY plan: the ferryman turns on them.',
+    battleId: b.id,
+    turn: 5,
+    kind: 'general',
+    visibility: 'leader',
+  });
   b.status = 'closed';
   b.closedAt = '2026-10-04T13:00:00.000Z';
   const e = c.enrolments[0]!;
-  e.tags = [...(e.tags ?? []), {
-    id: 'tag-anna-1', kind: 'after_battle', rev: 1, round: b.round, battleId: b.id, totals: { rating: 1, spent: 0, models: 3, heroes: 1, gold: 0, fallen: 0 }, createdBy: 'Anna', createdAt: '2026-10-04T14:00:00.000Z',
-    changes: [{ kind: 'died', uid: 77, name: 'Hans', changeKey: '1:died:hans', payload: { hero: true }, eventRef: null, unexplained: true }],
-  }];
-  srv.backgroundFrom(c.id, { kind: 'figure', title: 'The Pale Man', truth: 'He is the ferryman’s brother.', status: 'active', reveal: 'hidden' });
-  srv.backgroundFrom(c.id, { kind: 'thread', title: 'The eel coin', truth: 'The Countess pays the ferrymen.', status: 'active', reveal: 'hint', hintLimits: 'a coin, an eel, wet money' });
+  e.tags = [
+    ...(e.tags ?? []),
+    {
+      id: 'tag-anna-1',
+      kind: 'after_battle',
+      rev: 1,
+      round: b.round,
+      battleId: b.id,
+      totals: { rating: 1, spent: 0, models: 3, heroes: 1, gold: 0, fallen: 0 },
+      createdBy: 'Anna',
+      createdAt: '2026-10-04T14:00:00.000Z',
+      changes: [
+        {
+          kind: 'died',
+          uid: 77,
+          name: 'Hans',
+          changeKey: '1:died:hans',
+          payload: { hero: true },
+          eventRef: null,
+          unexplained: true,
+        },
+      ],
+    },
+  ];
+  srv.backgroundFrom(c.id, {
+    kind: 'figure',
+    title: 'The Pale Man',
+    truth: 'He is the ferryman’s brother.',
+    status: 'active',
+    reveal: 'hidden',
+  });
+  srv.backgroundFrom(c.id, {
+    kind: 'thread',
+    title: 'The eel coin',
+    truth: 'The Countess pays the ferrymen.',
+    status: 'active',
+    reveal: 'hint',
+    hintLimits: 'a coin, an eel, wet money',
+  });
   srv.styleFrom(c.id, 'German, past tense, close third person.\nNo dice, no game terms.');
   return c;
 }
 
 for (const theme of ['ashes', 'codex'] as const) {
-  test(`the AI pack: a leader chooses the parts and the language and copies the prompt, in ${theme}`, async ({ page }) => {
+  test(`the AI pack: a leader chooses the parts and the language and copies the prompt, in ${theme}`, async ({
+    page,
+  }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
     const c = packScene(srv);
@@ -1900,7 +2620,9 @@ for (const theme of ['ashes', 'codex'] as const) {
     await expect(prompt).toHaveValue(/Bolt the doors\./);
     await expect(prompt).toHaveValue(/Rule: HIDDEN/);
     await expect(prompt).not.toHaveValue(/LEADER-ONLY/);
-    await expect(sheet.getByRole('list', { name: 'Gaps in the material' })).toContainText('Clan Skrittle has not been marked after this battle');
+    await expect(sheet.getByRole('list', { name: 'Gaps in the material' })).toContainText(
+      'Clan Skrittle has not been marked after this battle',
+    );
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-ai-pack`);
@@ -1935,14 +2657,34 @@ for (const theme of ['ashes', 'codex'] as const) {
   test(`the canon export: a leader downloads the names for the linter under Manage, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [{ ...others[0]!, data: { ...SAVE, name: 'The Grey Penitents', canon: { name_de: 'Die Grauen Büßer', name_en: 'The Grey Penitents' } } }, { ...others[1]!, pending: false }] });
-    const ferry = srv.factionFrom(c.id, { nameEn: 'The Ferrymen', nameDe: 'Die Fährleute', publicStatus: 'hold the crossing' });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [
+        {
+          ...others[0]!,
+          data: {
+            ...SAVE,
+            name: 'The Grey Penitents',
+            canon: { name_de: 'Die Grauen Büßer', name_en: 'The Grey Penitents' },
+          },
+        },
+        { ...others[1]!, pending: false },
+      ],
+    });
+    const ferry = srv.factionFrom(c.id, {
+      nameEn: 'The Ferrymen',
+      nameDe: 'Die Fährleute',
+      publicStatus: 'hold the crossing',
+    });
     srv.npcFrom(c.id, { nameEn: 'Old Marek', nameDe: 'Alter Marek', factionId: ferry.id, publicStatus: 'alive' });
     await page.goto(`campaign/${c.id}/manage`);
     await expect(page.getByRole('heading', { name: 'Canon for the linter' })).toBeVisible();
     await noSideScroll(page);
     await tapTargets(page);
-    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the canon (.txt)' }).click()]);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Download the canon (.txt)' }).click(),
+    ]);
     expect(file.suggestedFilename()).toBe('the-hel-fenn-campaign-canon.txt');
     await expect(page.getByText(/^Saved \d+ names?: /)).toBeVisible();
     await noSideScroll(page);
@@ -1960,19 +2702,77 @@ for (const theme of ['ashes', 'codex'] as const) {
     const b = srv.addBattle(c.id, { title: 'City Hall' });
     b.status = 'closed';
     b.closedAt = '2026-10-04T13:00:00.000Z';
-    const lang = (label: string, title: string, text: string, o: { icDate?: string; place?: string; victor?: string } = {}) => ({ label, title, icDate: '', place: '', victor: '', ...o, text });
-    const put = (id: string, refKey: string, kind: string, day: string, de: ReturnType<typeof lang> | null, en: ReturnType<typeof lang> | null, segment: string) => {
-      srv.state.chapters.set(id, { id, campaignId: c.id, refKey, kind, publishedOn: day, createdAt: '2026-10-09T10:00:00.000Z', updatedAt: '2026-10-09T10:00:00.000Z', de, en });
-      srv.state.positions.set(`chapter:${id}`, { campaignId: c.id, itemType: 'chapter', itemId: id, segment, pos: '05', movedBy: 'u2', movedAt: '2026-10-09T10:00:00.000Z' });
+    const lang = (
+      label: string,
+      title: string,
+      text: string,
+      o: { icDate?: string; place?: string; victor?: string } = {},
+    ) => ({ label, title, icDate: '', place: '', victor: '', ...o, text });
+    const put = (
+      id: string,
+      refKey: string,
+      kind: string,
+      day: string,
+      de: ReturnType<typeof lang> | null,
+      en: ReturnType<typeof lang> | null,
+      segment: string,
+    ) => {
+      srv.state.chapters.set(id, {
+        id,
+        campaignId: c.id,
+        refKey,
+        kind,
+        publishedOn: day,
+        createdAt: '2026-10-09T10:00:00.000Z',
+        updatedAt: '2026-10-09T10:00:00.000Z',
+        de,
+        en,
+      });
+      srv.state.positions.set(`chapter:${id}`, {
+        campaignId: c.id,
+        itemType: 'chapter',
+        itemId: id,
+        segment,
+        pos: '05',
+        movedBy: 'u2',
+        movedAt: '2026-10-09T10:00:00.000Z',
+      });
     };
-    put('0000000c-0000-4000-8000-000000000001', 'prolog', 'prologue', '2026-06-01', lang('Prolog', 'Der Weg nach Mordheim', 'Der Regen hatte die Straße nach Mordheim in einen Bach aus Lehm verwandelt, als **Ulrich der Graue** seine Leute zum letzten Mal zählte.\n\nSieben. Mehr waren es nicht.'), lang('Prologue', 'The road to Mordheim', 'The rain had turned the road to mud.'), 'pre');
-    put('0000000c-0000-4000-8000-000000000002', 'battle-1', 'battle', '2026-06-08', lang('Kapitel 1', 'Das Rathaus', 'Das Rathaus stand noch, wenn man es so nennen wollte.', { icDate: '3. Nachgeheim', place: 'Mordheim', victor: 'Die Silberne Karavane' }), null, `b${b.id}:battle`);
+    put(
+      '0000000c-0000-4000-8000-000000000001',
+      'prolog',
+      'prologue',
+      '2026-06-01',
+      lang(
+        'Prolog',
+        'Der Weg nach Mordheim',
+        'Der Regen hatte die Straße nach Mordheim in einen Bach aus Lehm verwandelt, als **Ulrich der Graue** seine Leute zum letzten Mal zählte.\n\nSieben. Mehr waren es nicht.',
+      ),
+      lang('Prologue', 'The road to Mordheim', 'The rain had turned the road to mud.'),
+      'pre',
+    );
+    put(
+      '0000000c-0000-4000-8000-000000000002',
+      'battle-1',
+      'battle',
+      '2026-06-08',
+      lang('Kapitel 1', 'Das Rathaus', 'Das Rathaus stand noch, wenn man es so nennen wollte.', {
+        icDate: '3. Nachgeheim',
+        place: 'Mordheim',
+        victor: 'Die Silberne Karavane',
+      }),
+      null,
+      `b${b.id}:battle`,
+    );
     await page.goto(`campaign/${c.id}/chronicle`);
     await expect(page.getByRole('list', { name: 'Chapters' }).getByRole('listitem')).toHaveCount(2);
     await page.getByRole('button', { name: 'Read Der Weg nach Mordheim' }).click();
     await expect(page.getByText('Sieben. Mehr waren es nicht.')).toBeVisible();
     // its paragraphs stand apart: they touched, a rule for the card took the step away (review of 25.12.2026, A6)
-    const [para, last] = [(await boxOf(page.locator('p').filter({ hasText: /^Der Regen hatte/ })))!, (await boxOf(page.locator('p').filter({ hasText: /^Sieben\./ })))!];
+    const [para, last] = [
+      (await boxOf(page.locator('p').filter({ hasText: /^Der Regen hatte/ })))!,
+      (await boxOf(page.locator('p').filter({ hasText: /^Sieben\./ })))!,
+    ];
     expect(last.y - (para.y + para.height)).toBeGreaterThanOrEqual(8);
     await noSideScroll(page);
     await tapTargets(page);
@@ -1991,7 +2791,9 @@ for (const theme of ['ashes', 'codex'] as const) {
 
 /* The width of a monitor (Rob, 20.10.2026): the roster used up to 1920 px, every other page stopped at 1320. Pages of cards and
    lists now take the same width; text and forms keep a measure that is good to read. */
-test('on a wide monitor the pages use its width: lists and cards take it, text and forms keep a measure', async ({ page }) => {
+test('on a wide monitor the pages use its width: lists and cards take it, text and forms keep a measure', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 2560, height: 1440 });
   const srv = await playServer(page);
   const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'leader', others });
@@ -2007,7 +2809,12 @@ test('on a wide monitor the pages use its width: lists and cards take it, text a
     expect(await widthOfPage(), `${path} page`).toBeGreaterThanOrEqual(1800);
   }
   // text and forms: a line of 1900 px is no way to read
-  for (const path of [`campaign/${c.id}/chronicle`, `campaign/${c.id}/timeline`, `campaign/${c.id}/manage`, 'account']) {
+  for (const path of [
+    `campaign/${c.id}/chronicle`,
+    `campaign/${c.id}/timeline`,
+    `campaign/${c.id}/manage`,
+    'account',
+  ]) {
     await width(path);
     expect(await widthOfPage(), `${path} page`).toBeLessThanOrEqual(1120);
   }

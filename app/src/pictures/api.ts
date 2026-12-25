@@ -8,12 +8,32 @@ import { db } from '../db/db.ts';
 
 export type PictureVisibility = 'public' | 'leader';
 export interface Picture {
-  id: string; battleId: string | null; turn: number | null; uploaderId: string; uploader: string;
-  mime: string; bytes: number; width: number; height: number; caption: string; visibility: PictureVisibility;
-  stored: boolean; createdAt: string; updatedAt: string;
+  id: string;
+  battleId: string | null;
+  turn: number | null;
+  uploaderId: string;
+  uploader: string;
+  mime: string;
+  bytes: number;
+  width: number;
+  height: number;
+  caption: string;
+  visibility: PictureVisibility;
+  stored: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 /** What a picture is, as the device announces it. */
-export interface PictureMeta { battleId: string | null; turn: number | null; mime: string; bytes: number; width: number; height: number; caption: string; visibility: PictureVisibility }
+export interface PictureMeta {
+  battleId: string | null;
+  turn: number | null;
+  mime: string;
+  bytes: number;
+  width: number;
+  height: number;
+  caption: string;
+  visibility: PictureVisibility;
+}
 /** A picture as shown: from the server, or still on this device (with its bytes as a local address). */
 export type ShownPicture = Picture & { pending?: boolean; refused?: string; localUrl?: string };
 

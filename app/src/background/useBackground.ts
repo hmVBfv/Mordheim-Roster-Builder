@@ -11,16 +11,29 @@ export const BACKGROUND_EVERY_MS = 20_000;
 export function useBackground(cid: string, every = BACKGROUND_EVERY_MS) {
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const refresh = useCallback((): Promise<void> => getBackground(cid)
-    .then((r) => { setEntries(r.entries); setError(null); })
-    .catch((e: unknown) => setError(errorText(e))), [cid]);
+  const refresh = useCallback(
+    (): Promise<void> =>
+      getBackground(cid)
+        .then((r) => {
+          setEntries(r.entries);
+          setError(null);
+        })
+        .catch((e: unknown) => setError(errorText(e))),
+    [cid],
+  );
   useEffect(() => {
     let live = true;
-    void cachedBackground(cid).then((r) => { if (live && r) setEntries((cur) => cur ?? r.entries); });
+    void cachedBackground(cid).then((r) => {
+      if (live && r) setEntries((cur) => cur ?? r.entries);
+    });
     void refresh();
     const stop = pollWhileVisible(refresh, every);
     const off = onCampaign(cid, refresh);
-    return () => { live = false; stop(); off(); };
+    return () => {
+      live = false;
+      stop();
+      off();
+    };
   }, [cid, refresh, every]);
   return { entries, error, refresh };
 }

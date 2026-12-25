@@ -6,15 +6,26 @@ import * as core from '../../src/index.ts';
 import type { Ctx } from '../../src/index.ts';
 
 export function hasCountedUpgrade(ctx: Ctx): boolean {
-  return ctx.s.models.some((m) => Object.entries(m.rare ?? {}).some(([de, e]) => !core.inlineUpgradeActive(ctx, de) && !!ctx.data.UPGRADES[de]?.mult && !!e.on
-    && (!!e.also || (Number(e.q) || 1) <= 1) && core.upgradeSlots(m, de).some((s) => !!s.on)))
-    || (ctx.s.fallen ?? []).some((f) => Object.keys(f.m.rare ?? {}).some((de) => !!ctx.data.UPGRADES[de]?.mult));
+  return (
+    ctx.s.models.some((m) =>
+      Object.entries(m.rare ?? {}).some(
+        ([de, e]) =>
+          !core.inlineUpgradeActive(ctx, de) &&
+          !!ctx.data.UPGRADES[de]?.mult &&
+          !!e.on &&
+          (!!e.also || (Number(e.q) || 1) <= 1) &&
+          core.upgradeSlots(m, de).some((s) => !!s.on),
+      ),
+    ) || (ctx.s.fallen ?? []).some((f) => Object.keys(f.m.rare ?? {}).some((de) => !!ctx.data.UPGRADES[de]?.mult))
+  );
 }
 
 /** The export report without the parts that count weapon copies, for a state where that is an intended difference. */
 export function withoutCountedLines(report: unknown, counted: boolean): unknown {
   if (!counted) return report;
   const { text, tts, eq, fallen, ...rest } = report as Record<string, unknown>;
-  void tts; void eq; void fallen;
+  void tts;
+  void eq;
+  void fallen;
   return { ...rest, text: { save: (text as { save: unknown }).save } };
 }

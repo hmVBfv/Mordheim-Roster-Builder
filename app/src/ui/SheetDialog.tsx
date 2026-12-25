@@ -12,29 +12,58 @@ function useAnswerInView(ref: RefObject<HTMLDialogElement | null>) {
     const d = ref.current;
     if (!d) return;
     let pressed = false;
-    const onClick = (e: MouseEvent) => { pressed = e.target instanceof Element && !!e.target.closest(`.${ui.actions}`); };
+    const onClick = (e: MouseEvent) => {
+      pressed = e.target instanceof Element && !!e.target.closest(`.${ui.actions}`);
+    };
     const seen = new MutationObserver((list) => {
       if (!pressed) return;
       for (const n of list.flatMap((m) => [...m.addedNodes])) {
-        const said = n instanceof Element ? (n.matches('[role="alert"], [role="status"]') ? n : n.querySelector('[role="alert"]')) : null;
-        if (said) { said.scrollIntoView?.({ block: 'nearest' }); return; }
+        const said =
+          n instanceof Element
+            ? n.matches('[role="alert"], [role="status"]')
+              ? n
+              : n.querySelector('[role="alert"]')
+            : null;
+        if (said) {
+          said.scrollIntoView?.({ block: 'nearest' });
+          return;
+        }
       }
     });
     d.addEventListener('click', onClick, true);
     seen.observe(d, { childList: true, subtree: true });
-    return () => { d.removeEventListener('click', onClick, true); seen.disconnect(); };
+    return () => {
+      d.removeEventListener('click', onClick, true);
+      seen.disconnect();
+    };
   }, [ref]);
 }
 
 /** `wide`: a form with many parts takes more of a desktop's screen. `labelledBy`: the id of its title. */
-export function SheetDialog({ dialogRef, wide = false, labelledBy, children }: {
-  dialogRef: RefObject<HTMLDialogElement | null>; wide?: boolean; labelledBy: string; children: ReactNode;
+export function SheetDialog({
+  dialogRef,
+  wide = false,
+  labelledBy,
+  children,
+}: {
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  wide?: boolean;
+  labelledBy: string;
+  children: ReactNode;
 }) {
   useAnswerInView(dialogRef);
   return (
     <dialog ref={dialogRef} className={wide ? `${ui.sheet} ${ui.sheetWide}` : ui.sheet} aria-labelledby={labelledBy}>
       <div className={ui.sheetCross}>
-        <button type="button" className={ui.iconButton} data-sheet-close="" aria-label="Close sheet" onClick={(e) => e.currentTarget.closest('dialog')?.close()}><IconClose /></button>
+        <button
+          type="button"
+          className={ui.iconButton}
+          data-sheet-close=""
+          aria-label="Close sheet"
+          onClick={(e) => e.currentTarget.closest('dialog')?.close()}
+        >
+          <IconClose />
+        </button>
       </div>
       {children}
     </dialog>

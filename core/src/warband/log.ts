@@ -24,7 +24,15 @@ export function campState(d: WarbandDraft): CampaignState {
 export function nextLogId(d: WarbandDraft): number {
   const c = campState(d);
   const top = (xs: { id?: unknown }[] | undefined) => (xs ?? []).reduce((m, e) => Math.max(m, Number(e.id) || 0), 0);
-  const id = Math.max(Number(c.logSeq) || 0, top(c.log), top(c.battles), top(c.casualties), top(c.xp), top(d.fallen as { id?: unknown }[] | undefined)) + 1;
+  const id =
+    Math.max(
+      Number(c.logSeq) || 0,
+      top(c.log),
+      top(c.battles),
+      top(c.casualties),
+      top(c.xp),
+      top(d.fallen as { id?: unknown }[] | undefined),
+    ) + 1;
   c.logSeq = id;
   return id;
 }
@@ -42,10 +50,22 @@ export function logEvent(d: WarbandDraft, type: string, text: string, data?: Rec
 
 /** Like logEvent, but stamped with a given round (a battle records itself
     under the round it belongs to, which may be ahead of the current one). */
-export function logEventAt(d: WarbandDraft, round: unknown, type: string, text: string, data?: Record<string, unknown>): LogEntry | null {
+export function logEventAt(
+  d: WarbandDraft,
+  round: unknown,
+  type: string,
+  text: string,
+  data?: Record<string, unknown>,
+): LogEntry | null {
   const c = campState(d);
   if (!c.on) return null;
-  const e: LogEntry = { id: nextLogId(d), round: Number(round) || 0, type: String(type), text: String(text), auto: true };
+  const e: LogEntry = {
+    id: nextLogId(d),
+    round: Number(round) || 0,
+    type: String(type),
+    text: String(text),
+    auto: true,
+  };
   if (data) e.data = data;
   (c.log as LogEntry[]).push(e);
   return e;

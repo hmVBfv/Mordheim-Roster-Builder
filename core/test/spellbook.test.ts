@@ -12,15 +12,22 @@ const band = (wb: string, ...units: string[]) => {
   for (const u of units) s = core.addUnit(ctx(s), u);
   return s;
 };
-const schoolsOf = (s: core.WarbandState) => core.warbandSpells(ctx(s)).map((x) => [x.label, x.schools.map((y) => y.key)]);
+const schoolsOf = (s: core.WarbandState) =>
+  core.warbandSpells(ctx(s)).map((x) => [x.label, x.schools.map((y) => y.key)]);
 
 describe('the spells of a warband', () => {
   it('are the school its casters cast from, with difficulty, effect and the lore line', () => {
     const s = band('nightgoblins');
     expect(schoolsOf(s)).toEqual([[null, ['waaagh']]]);
     const ledz = core.warbandSpells(ctx(s))[0]!.schools[0]!.spells[0]!;
-    expect(ledz).toMatchObject({ name: "Led'z go", difficulty: '9', lore: 'The Shaman’s howling invigorates the ladz to fight even harder for Gork and Mork.' });
-    expect(ledz.text).toMatch(/Any Orc or Goblin within 4" of the Shaman will automatically strike first in hand-to-hand combat/); // the page's own wording (bug 256)
+    expect(ledz).toMatchObject({
+      name: "Led'z go",
+      difficulty: '9',
+      lore: 'The Shaman’s howling invigorates the ladz to fight even harder for Gork and Mork.',
+    });
+    expect(ledz.text).toMatch(
+      /Any Orc or Goblin within 4" of the Shaman will automatically strike first in hand-to-hand combat/,
+    ); // the page's own wording (bug 256)
   });
 
   it('are listed whether or not the caster is on the roster yet: it is what the warband can learn', () => {
@@ -40,10 +47,14 @@ describe('the spells of a warband', () => {
     expect(schoolsOf(s)).toEqual([]);
   });
 
-  it('do the same for Dramatis Personae, and keep the warband\'s own school apart from them', () => {
+  it("do the same for Dramatis Personae, and keep the warband's own school apart from them", () => {
     let s = band('sos');
     s = { ...s, dp: [{ key: 'bertha', uid: 'd1' }], hired: [{ key: 'warlock', uid: 'h1' }] };
-    expect(schoolsOf(s).map((x) => x[0])).toEqual([null, 'Warlock · Hired Sword', `${data.DRAMATIS.bertha!.name} · Dramatis Personae`]);
+    expect(schoolsOf(s).map((x) => x[0])).toEqual([
+      null,
+      'Warlock · Hired Sword',
+      `${data.DRAMATIS.bertha!.name} · Dramatis Personae`,
+    ]);
     expect(schoolsOf({ ...s, dp: [] }).map((x) => x[0])).toEqual([null, 'Warlock · Hired Sword']);
   });
 
@@ -54,7 +65,9 @@ describe('the spells of a warband', () => {
 
   it('give the lore lines word for word where the page has them, and none where it has none', () => {
     const hammer = data.SPELLS.prayersSigmar!.lore!['Hammer of Sigmar']!;
-    expect(hammer).toBe('This weapon of the faithful glows with a golden light, imbued as it is with the righteous power of Sigmar.');
+    expect(hammer).toBe(
+      'This weapon of the faithful glows with a golden light, imbued as it is with the righteous power of Sigmar.',
+    );
     const ladys = core.warbandSpells(ctx(band('bretchapel')))[0]!.schools[0]!;
     expect(ladys.key).toBe('ladysPrayers');
     expect(ladys.spells.every((x) => x.lore === null)).toBe(true);

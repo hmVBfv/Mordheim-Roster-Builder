@@ -20,7 +20,14 @@ function band() {
   s = core.setQty(ctx(s), warr, 3);
   s = structuredClone(s);
   s.campaign = { ...s.campaign, on: true, round: 1 };
-  s.stash = { wyrd: 0, gold: 0, items: [{ name: 'Shield', qty: 2, key: 'Schild' }, { name: 'Helmet', qty: 1, key: 'Helm' }] };
+  s.stash = {
+    wyrd: 0,
+    gold: 0,
+    items: [
+      { name: 'Shield', qty: 2, key: 'Schild' },
+      { name: 'Helmet', qty: 1, key: 'Helm' },
+    ],
+  };
   return { s, capt, warr };
 }
 

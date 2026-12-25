@@ -12,12 +12,13 @@ describe('the rules of every warband, as the roster reads them', () => {
     for (const [wb, w] of Object.entries(data.WARBANDS)) {
       const headings = [...String(w.rules).matchAll(/<b>([^<]*?):<\/b>/g)].map((m) => m[1]);
       const read = core.ruleDefs(w.rules, 'x').map((d) => d.name);
-      if (JSON.stringify(read) !== JSON.stringify(headings)) bad.push(`${wb}: headings ${JSON.stringify(headings)}, read ${JSON.stringify(read)}`);
+      if (JSON.stringify(read) !== JSON.stringify(headings))
+        bad.push(`${wb}: headings ${JSON.stringify(headings)}, read ${JSON.stringify(read)}`);
     }
     expect(bad).toEqual([]);
   });
 
-  it('give the Black Orcs\' Animosity as a rule of its own, in the words of their page', () => {
+  it("give the Black Orcs' Animosity as a rule of its own, in the words of their page", () => {
     const d = core.ruleDefs(data.WARBANDS.blackorcs!.rules, 'x').find((r) => r.name === 'Animosity')!;
     expect(d.text).toMatch(/roll a D6 for each Orc or Goblin Henchman/);
     expect(d.text).toMatch(/2002 Annual/);

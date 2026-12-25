@@ -4,9 +4,26 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { TABS } from '../account/Admin.tsx';
 import appSource from '../app/App.tsx?raw';
 import campaignSource from '../campaign/Campaign.tsx?raw';
-import { addError, callPattern, frameOf, MAX_ERRORS, MAX_STEPS, note, recentErrors, recentSteps, resetTrail, routePattern, SCREEN_WORDS, startTrail, stopTrailForTests } from './trail.ts';
+import {
+  addError,
+  callPattern,
+  frameOf,
+  MAX_ERRORS,
+  MAX_STEPS,
+  note,
+  recentErrors,
+  recentSteps,
+  resetTrail,
+  routePattern,
+  SCREEN_WORDS,
+  startTrail,
+  stopTrailForTests,
+} from './trail.ts';
 
-beforeEach(() => { resetTrail(); stopTrailForTests(); });
+beforeEach(() => {
+  resetTrail();
+  stopTrailForTests();
+});
 
 const T = (n: number) => new Date(Date.UTC(2026, 9, 17, 12, 0, n));
 
@@ -56,7 +73,9 @@ describe('screens and calls as patterns', () => {
   });
 
   it('knows every fixed word of the routes, the campaign tabs and the admin tabs', () => {
-    const words = [...appSource.matchAll(/path="([^"]+)"/g)].flatMap((m) => m[1]!.split('/')).filter((w) => w && !w.startsWith(':') && w !== '*');
+    const words = [...appSource.matchAll(/path="([^"]+)"/g)]
+      .flatMap((m) => m[1]!.split('/'))
+      .filter((w) => w && !w.startsWith(':') && w !== '*');
     expect(words.length).toBeGreaterThan(15);
     expect(words.filter((w) => !SCREEN_WORDS.has(w))).toEqual([]);
     const tabs = [...campaignSource.matchAll(/tab === '([a-z-]+)'/g)].map((m) => m[1]!);
@@ -68,7 +87,9 @@ describe('screens and calls as patterns', () => {
   it('a call keeps its plain words and loses ids, codes, tokens and the query', () => {
     expect(callPattern(`/warbands/${id}/versions/3?x=1`)).toBe('/warbands/:id/versions/:id');
     expect(callPattern('/shares/K7M2-Q9XD')).toBe('/shares/:id');
-    expect(callPattern(`/campaigns/${id}/chapter-drafts/${id}/publish`)).toBe('/campaigns/:id/chapter-drafts/:id/publish');
+    expect(callPattern(`/campaigns/${id}/chapter-drafts/${id}/publish`)).toBe(
+      '/campaigns/:id/chapter-drafts/:id/publish',
+    );
     expect(callPattern('/invites/q3Jv-8zX_Token1234567890abcdefghijklmnopq')).toBe('/invites/:id');
     expect(callPattern('/bugs')).toBe('/bugs');
   });
@@ -80,11 +101,26 @@ describe('JavaScript errors', () => {
   it('notes an error and an unhandled rejection with where they were thrown, and says so in the steps', () => {
     const t = target();
     startTrail(t);
-    t.dispatchEvent(Object.assign(new Event('error'), { message: 'TypeError: x is undefined', filename: 'https://pi.example/assets/index-abc.js', lineno: 12, colno: 3 }));
-    const reason = Object.assign(new Error('boom'), { stack: 'Error: boom\n    at f (https://pi.example/assets/chunk-9.js:40:7)' });
+    t.dispatchEvent(
+      Object.assign(new Event('error'), {
+        message: 'TypeError: x is undefined',
+        filename: 'https://pi.example/assets/index-abc.js',
+        lineno: 12,
+        colno: 3,
+      }),
+    );
+    const reason = Object.assign(new Error('boom'), {
+      stack: 'Error: boom\n    at f (https://pi.example/assets/chunk-9.js:40:7)',
+    });
     t.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason }));
-    expect(recentErrors().map((e) => [e.message, e.where])).toEqual([['TypeError: x is undefined', 'index-abc.js:12:3'], ['Error: boom', 'chunk-9.js:40:7']]);
-    expect(recentSteps().map((s) => [s.kind, s.what])).toEqual([['error', 'TypeError: x is undefined'], ['error', 'Error: boom']]);
+    expect(recentErrors().map((e) => [e.message, e.where])).toEqual([
+      ['TypeError: x is undefined', 'index-abc.js:12:3'],
+      ['Error: boom', 'chunk-9.js:40:7'],
+    ]);
+    expect(recentSteps().map((s) => [s.kind, s.what])).toEqual([
+      ['error', 'TypeError: x is undefined'],
+      ['error', 'Error: boom'],
+    ]);
   });
 
   it('keeps only the kind of a rejection that is no Error – it may carry anything', () => {
@@ -99,7 +135,8 @@ describe('JavaScript errors', () => {
     const t = target();
     startTrail(t);
     startTrail(t);
-    const fire = (m: string) => t.dispatchEvent(Object.assign(new Event('error'), { message: m, filename: '', lineno: 0, colno: 0 }));
+    const fire = (m: string) =>
+      t.dispatchEvent(Object.assign(new Event('error'), { message: m, filename: '', lineno: 0, colno: 0 }));
     fire('same');
     fire('same');
     expect(recentErrors()).toHaveLength(1);
@@ -119,7 +156,11 @@ describe('JavaScript errors', () => {
   });
 
   it('finds the first frame of a stack', () => {
-    expect(frameOf('Error: x\n    at a (https://h.example/assets/app-1.js:5:9)\n    at b (https://h.example/assets/app-2.js:6:1)')).toBe('app-1.js:5:9');
+    expect(
+      frameOf(
+        'Error: x\n    at a (https://h.example/assets/app-1.js:5:9)\n    at b (https://h.example/assets/app-2.js:6:1)',
+      ),
+    ).toBe('app-1.js:5:9');
     expect(frameOf('no frames here')).toBe('');
     expect(frameOf(undefined)).toBe('');
   });

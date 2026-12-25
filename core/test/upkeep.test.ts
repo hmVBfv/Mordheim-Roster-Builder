@@ -11,17 +11,36 @@ const ctx = (s: WarbandState) => core.ctxOf(data, s);
 function band(hired: string[] = [], dp: string[] = [], ledger = false): WarbandState {
   let s = { ...core.newWarband(data, 'merc'), campaign: { on: true, round: 1, districts: {} } } as WarbandState;
   for (const u of data.WARBANDS.merc!.units.filter((x) => x.req)) s = core.addUnit(ctx(s), u.id);
-  s = { ...s, hired: hired.map((k, i) => ({ key: k, uid: `hs${i}` })), dp: dp.map((k, i) => ({ key: k, uid: `dp${i}` })) } as WarbandState;
+  s = {
+    ...s,
+    hired: hired.map((k, i) => ({ key: k, uid: `hs${i}` })),
+    dp: dp.map((k, i) => ({ key: k, uid: `dp${i}` })),
+  } as WarbandState;
   return ledger ? core.openLedger(ctx(s)) : s;
 }
 const upkeepOf = (key: string) => data.HIREDSWORDS[key]!.upkeep as number;
-const rec = (s: WarbandState) => (s.campaign as { postbattle?: Record<string, { upkeep?: { paid: { uid: string; gc: number }[]; dismissed: string[] }; finds?: { source: string; amount?: number; uid?: string }[] }> }).postbattle?.['1'];
+const rec = (s: WarbandState) =>
+  (
+    s.campaign as {
+      postbattle?: Record<
+        string,
+        {
+          upkeep?: { paid: { uid: string; gc: number }[]; dismissed: string[] };
+          finds?: { source: string; amount?: number; uid?: string }[];
+        }
+      >;
+    }
+  ).postbattle?.['1'];
 
 describe('what is due', () => {
   it('one line for each Hired Sword and Dramatis Persona, with his upkeep', () => {
     const s = band(['elfranger', 'beggar'], ['marianna']);
     const due = core.upkeepDue(ctx(s), 1);
-    expect(due.map((x) => [x.uid, x.kind, x.gc])).toEqual([['hs0', 'hs', upkeepOf('elfranger')], ['hs1', 'hs', upkeepOf('beggar')], ['dp0', 'dp', 75]]);
+    expect(due.map((x) => [x.uid, x.kind, x.gc])).toEqual([
+      ['hs0', 'hs', upkeepOf('elfranger')],
+      ['hs1', 'hs', upkeepOf('beggar')],
+      ['dp0', 'dp', 75],
+    ]);
     expect(due.every((x) => !x.paid)).toBe(true);
   });
 
@@ -45,11 +64,15 @@ describe('what is due', () => {
 describe('who joined after the battle', () => {
   /** The battle of round 1 taken over: the stage before it is closed with the roster as it stood. */
   const fought = (hired: string[]) => {
-    const s = core.advanceRound(ctx({ ...band(hired), campaign: { on: true, round: 0, districts: {} } } as WarbandState), '2026-12-25');
+    const s = core.advanceRound(
+      ctx({ ...band(hired), campaign: { on: true, round: 0, districts: {} } } as WarbandState),
+      '2026-12-25',
+    );
     return { ...s, campaign: { ...s.campaign, battles: [{ id: 1, round: 1 }] } } as WarbandState;
   };
   const uids = (s: WarbandState) => core.upkeepDue(ctx(s), 1).map((x) => x.uid);
-  const join = (s: WarbandState, rec: Record<string, unknown>) => ({ ...s, hired: [...(s.hired ?? []), rec] }) as WarbandState;
+  const join = (s: WarbandState, rec: Record<string, unknown>) =>
+    ({ ...s, hired: [...(s.hired ?? []), rec] }) as WarbandState;
 
   it('owes nothing for it: the upkeep is for a battle he fought', () => {
     expect(uids(fought(['elfranger']))).toEqual(['hs0']);
@@ -74,7 +97,18 @@ describe('who joined after the battle', () => {
 
   it('in doubt he is due: the round has a second battle, or the stage before it was never closed', () => {
     const s = join(fought([]), { key: 'elfranger', uid: 'hs1' });
-    expect(uids({ ...s, campaign: { ...s.campaign, battles: [{ id: 1, round: 1 }, { id: 2, round: 1 }] } } as WarbandState)).toEqual(['hs1']);
+    expect(
+      uids({
+        ...s,
+        campaign: {
+          ...s.campaign,
+          battles: [
+            { id: 1, round: 1 },
+            { id: 2, round: 1 },
+          ],
+        },
+      } as WarbandState),
+    ).toEqual(['hs1']);
     expect(uids({ ...s, campaign: { ...s.campaign, snapshots: {} } } as WarbandState)).toEqual(['hs1']);
   });
 });
@@ -86,7 +120,9 @@ describe('paying', () => {
     const t = core.payUpkeep(ctx(s), 1, ['hs0']);
     expect(core.goldCurrent(ctx(t))).toBe(before - upkeepOf('elfranger'));
     expect(rec(t)!.upkeep).toEqual({ paid: [{ uid: 'hs0', gc: upkeepOf('elfranger') }], dismissed: [] });
-    expect(rec(t)!.finds).toEqual([expect.objectContaining({ kind: 'gold', source: 'upkeep', amount: -upkeepOf('elfranger'), uid: 'hs0' })]);
+    expect(rec(t)!.finds).toEqual([
+      expect.objectContaining({ kind: 'gold', source: 'upkeep', amount: -upkeepOf('elfranger'), uid: 'hs0' }),
+    ]);
     expect(core.upkeepDue(ctx(t), 1).find((x) => x.uid === 'hs0')!.paid).toBe(true);
   });
 
@@ -104,7 +140,10 @@ describe('paying', () => {
 
   it('the gold is taken even if the treasury cannot bear it – the page warns, the player decides', () => {
     const s = band(['elfranger']);
-    const poor = { ...s, stash: { ...s.stash, gold: core.goldTreasury(ctx(s)) - core.goldCurrent(ctx(s)) } } as WarbandState; // gold in hand 0
+    const poor = {
+      ...s,
+      stash: { ...s.stash, gold: core.goldTreasury(ctx(s)) - core.goldCurrent(ctx(s)) },
+    } as WarbandState; // gold in hand 0
     expect(core.goldCurrent(ctx(poor))).toBe(0);
     expect(core.upkeepProblem(ctx(poor), 1, ['hs0'])).toMatch(/gold|afford/i);
     expect(core.goldCurrent(ctx(core.payUpkeep(ctx(poor), 1, ['hs0'])))).toBe(-upkeepOf('elfranger'));

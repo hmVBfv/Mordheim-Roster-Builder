@@ -8,18 +8,59 @@ import { db } from '../db/db.ts';
 import { asker, ownerId, ownKey } from '../account/owner.ts';
 
 export type CampaignRole = 'leader' | 'player' | 'viewer';
-export interface Totals { rating: number; spent: number; models: number; heroes: number; gold: number; fallen: number }
+export interface Totals {
+  rating: number;
+  spent: number;
+  models: number;
+  heroes: number;
+  gold: number;
+  fallen: number;
+}
 export interface Tag {
-  id: string; kind: 'start' | 'after_battle' | 'sat_out'; rev: number; round: number; battleId: string | null; totals: Totals; createdBy: string; createdAt: string;
+  id: string;
+  kind: 'start' | 'after_battle' | 'sat_out';
+  rev: number;
+  round: number;
+  battleId: string | null;
+  totals: Totals;
+  createdBy: string;
+  createdAt: string;
   /** What changed, frozen with the mark (phase 4a4): in the warband's own read only. */
   changes?: FrozenChange[];
 }
 /** archived: filed away by this user for themselves – shown in the list's own section. */
-export interface CampaignSummary { id: string; name: string; round: number; role: CampaignRole; members: number; warbands: number; createdAt: string; archived?: boolean }
-export interface Member { userId: string; displayName: string; username: string; role: CampaignRole; joinedAt: string }
+export interface CampaignSummary {
+  id: string;
+  name: string;
+  round: number;
+  role: CampaignRole;
+  members: number;
+  warbands: number;
+  createdAt: string;
+  archived?: boolean;
+}
+export interface Member {
+  userId: string;
+  displayName: string;
+  username: string;
+  role: CampaignRole;
+  joinedAt: string;
+}
 export interface Enrolment {
-  id: string; warbandId: string; playerId: string; player: string; status: 'pending' | 'active'; fromRound: number | null;
-  createdAt: string; confirmedAt: string | null; name: string; wbType: string; wbName: string; headRev: number; updatedAt: string; tag: Tag | null;
+  id: string;
+  warbandId: string;
+  playerId: string;
+  player: string;
+  status: 'pending' | 'active';
+  fromRound: number | null;
+  createdAt: string;
+  confirmedAt: string | null;
+  name: string;
+  wbType: string;
+  wbName: string;
+  headRev: number;
+  updatedAt: string;
+  tag: Tag | null;
   /** The subtype of its newest version (a city): picks the crest. Absent in a view kept from before. */
   subtype?: string | null;
   /** Phase 4a4, from its newest version: the house rules (keys) in which it differs from the campaign's, the districts it holds. */
@@ -27,7 +68,17 @@ export interface Enrolment {
   districts?: { id: string; name: string; hold: string }[];
 }
 export interface CampaignView {
-  campaign: { id: string; name: string; round: number; /** A key of the lore, or '' (#66); absent in a view kept from before it. */ place?: string; /** Plays Vanilla Mordheim: only the rulebook (#167); absent in a view kept from before it. */ vanilla?: boolean; /** What the leaders wrote of the opening scene; empty: the Lore's text of the place stands in (#169). */ opening?: string; houseRules: unknown; createdAt: string; updatedAt: string };
+  campaign: {
+    id: string;
+    name: string;
+    round: number;
+    /** A key of the lore, or '' (#66); absent in a view kept from before it. */ place?: string;
+    /** Plays Vanilla Mordheim: only the rulebook (#167); absent in a view kept from before it. */ vanilla?: boolean;
+    /** What the leaders wrote of the opening scene; empty: the Lore's text of the place stands in (#169). */ opening?: string;
+    houseRules: unknown;
+    createdAt: string;
+    updatedAt: string;
+  };
   role: CampaignRole;
   members: Member[];
   enrolments: Enrolment[];
@@ -63,10 +114,12 @@ export async function cachedCampaigns(userId: string): Promise<CampaignSummary[]
 }
 
 /** Keeps a campaign's view for the account that asked – take it before the request (account/owner.ts, asker). */
-const keep = (a = asker()) => async (v: CampaignView): Promise<CampaignView> => {
-  await a.keep('campaign:', v.campaign.id, v);
-  return v;
-};
+const keep =
+  (a = asker()) =>
+  async (v: CampaignView): Promise<CampaignView> => {
+    await a.keep('campaign:', v.campaign.id, v);
+    return v;
+  };
 export const getCampaign = (id: string) => api<CampaignView>(`/campaigns/${id}`).then(keep());
 export async function cachedCampaign(id: string): Promise<CampaignView | null> {
   return ((await db.meta.get(viewKey(id)))?.value as CampaignView | undefined) ?? null;
@@ -74,60 +127,133 @@ export async function cachedCampaign(id: string): Promise<CampaignView | null> {
 /** Forgets a campaign the user is no longer part of. */
 export const forgetCampaign = (id: string) => db.meta.delete(viewKey(id));
 
-export const startCampaign = (name: string, place = '', vanilla = false) => api<CampaignView>('/campaigns', { body: { name, ...(place ? { place } : {}), ...(vanilla ? { vanilla: true } : {}) } }).then(keep());
+export const startCampaign = (name: string, place = '', vanilla = false) =>
+  api<CampaignView>('/campaigns', {
+    body: { name, ...(place ? { place } : {}), ...(vanilla ? { vanilla: true } : {}) },
+  }).then(keep());
 /** A leader writes the opening scene of the campaign; empty puts the Lore's text of its place back (#169). */
-export const setOpening = (id: string, text: string) => api<CampaignView>(`/campaigns/${id}/opening`, { method: 'PUT', body: { text } }).then(keep());
+export const setOpening = (id: string, text: string) =>
+  api<CampaignView>(`/campaigns/${id}/opening`, { method: 'PUT', body: { text } }).then(keep());
 /** A leader turns Vanilla Mordheim off, for good (#167); nobody can turn it on for a running campaign. */
-export const endVanilla = (id: string) => api<CampaignView>(`/campaigns/${id}/vanilla`, { method: 'PUT', body: { vanilla: false } }).then(keep());
-export const renameCampaign = (id: string, name: string) => api<CampaignView>(`/campaigns/${id}`, { method: 'PATCH', body: { name } }).then(keep());
-export const setMember = (id: string, userId: string, role: CampaignRole) => api<CampaignView>(`/campaigns/${id}/members/${userId}`, { method: 'PUT', body: { role } }).then(keep());
-export const removeMember = (id: string, userId: string) => api<CampaignView | { left: true }>(`/campaigns/${id}/members/${userId}`, { method: 'DELETE' });
-export const confirmEnrolment = (id: string, eid: string) => api<CampaignView>(`/campaigns/${id}/enrolments/${eid}/confirm`, { body: {} }).then(keep());
-export const declineEnrolment = (id: string, eid: string) => api<CampaignView>(`/campaigns/${id}/enrolments/${eid}/decline`, { body: {} }).then(keep());
-export const withdrawEnrolment = (id: string, eid: string) => api<CampaignView>(`/campaigns/${id}/enrolments/${eid}`, { method: 'DELETE' }).then(keep());
+export const endVanilla = (id: string) =>
+  api<CampaignView>(`/campaigns/${id}/vanilla`, { method: 'PUT', body: { vanilla: false } }).then(keep());
+export const renameCampaign = (id: string, name: string) =>
+  api<CampaignView>(`/campaigns/${id}`, { method: 'PATCH', body: { name } }).then(keep());
+export const setMember = (id: string, userId: string, role: CampaignRole) =>
+  api<CampaignView>(`/campaigns/${id}/members/${userId}`, { method: 'PUT', body: { role } }).then(keep());
+export const removeMember = (id: string, userId: string) =>
+  api<CampaignView | { left: true }>(`/campaigns/${id}/members/${userId}`, { method: 'DELETE' });
+export const confirmEnrolment = (id: string, eid: string) =>
+  api<CampaignView>(`/campaigns/${id}/enrolments/${eid}/confirm`, { body: {} }).then(keep());
+export const declineEnrolment = (id: string, eid: string) =>
+  api<CampaignView>(`/campaigns/${id}/enrolments/${eid}/decline`, { body: {} }).then(keep());
+export const withdrawEnrolment = (id: string, eid: string) =>
+  api<CampaignView>(`/campaigns/${id}/enrolments/${eid}`, { method: 'DELETE' }).then(keep());
 /** A leader deletes the campaign, with its name typed to be sure (Rob, 19.10.2026): gone for everyone, the warbands free again. */
 export async function deleteCampaign(id: string, name: string): Promise<void> {
   await api<{ deleted: true }>(`/campaigns/${id}`, { method: 'DELETE', body: { name } });
   await forgetCampaign(id);
 }
 /** Files the campaign away in one's own list, or takes it back. */
-export const archiveCampaign = (id: string, archived: boolean) => api<{ archived: boolean }>(`/campaigns/${id}/archive`, { method: 'PUT', body: { archived } });
+export const archiveCampaign = (id: string, archived: boolean) =>
+  api<{ archived: boolean }>(`/campaigns/${id}/archive`, { method: 'PUT', body: { archived } });
 /** The campaign's house rules (a leader): for every warband in it. */
-export const setHouseRules = (id: string, rules: Record<string, unknown>) => api<CampaignView>(`/campaigns/${id}/house-rules`, { method: 'PUT', body: { rules } }).then(keep());
+export const setHouseRules = (id: string, rules: Record<string, unknown>) =>
+  api<CampaignView>(`/campaigns/${id}/house-rules`, { method: 'PUT', body: { rules } }).then(keep());
 /** Moves the campaign on (a leader), once the battles of the next round are closed; who fought none sat it out. */
-export const advanceRound = (id: string) => api<CampaignView>(`/campaigns/${id}/rounds/advance`, { body: {} }).then(keep());
+export const advanceRound = (id: string) =>
+  api<CampaignView>(`/campaigns/${id}/rounds/advance`, { body: {} }).then(keep());
 /** The rating of each warband of a campaign over its marks (server/src/campaigns.ts campaignRatings). */
-export interface WarbandRatings { warbandId: string; name: string; active: boolean; points: { round: number; kind: string; rating: number; at: string }[] }
+export interface WarbandRatings {
+  warbandId: string;
+  name: string;
+  active: boolean;
+  points: { round: number; kind: string; rating: number; at: string }[];
+}
 /** The numbers of every mark of each warband, for the statistics (server/src/campaigns.ts campaignStatistics): the totals frozen with it and core's stageMetrics (P14). */
 export type StatMetrics = Record<string, number>;
-export interface WarbandStatistics { warbandId: string; name: string; active: boolean; points: { round: number; kind: string; at: string; metrics: StatMetrics }[] }
+export interface WarbandStatistics {
+  warbandId: string;
+  name: string;
+  active: boolean;
+  points: { round: number; kind: string; at: string; metrics: StatMetrics }[];
+}
 export const readStatistics = (id: string) => api<{ statistics: WarbandStatistics[] }>(`/campaigns/${id}/statistics`);
 /** Experience per roster entry and the dead by unit at each mark (server/src/campaigns.ts campaignWarriorStats). */
-export interface WarriorMark { round: number; kind: string; at: string; warriors: { uid: number; label: string; unit: string; hero: boolean; exp: number }[]; fallen: { unit: string; count: number }[] }
-export interface WarbandWarriors { warbandId: string; name: string; active: boolean; points: WarriorMark[] }
-export const readWarriorStats = (id: string) => api<{ warbands: WarbandWarriors[] }>(`/campaigns/${id}/statistics/warriors`);
+export interface WarriorMark {
+  round: number;
+  kind: string;
+  at: string;
+  warriors: { uid: number; label: string; unit: string; hero: boolean; exp: number }[];
+  fallen: { unit: string; count: number }[];
+}
+export interface WarbandWarriors {
+  warbandId: string;
+  name: string;
+  active: boolean;
+  points: WarriorMark[];
+}
+export const readWarriorStats = (id: string) =>
+  api<{ warbands: WarbandWarriors[] }>(`/campaigns/${id}/statistics/warriors`);
 /** The battles by warband (server/src/campaigns.ts campaignBattleStats): how each ended for it, casualties dealt and taken, and who dealt the most. */
-export interface BattleStats { warbandId: string; name: string; active: boolean; battles: number; victory: number; defeat: number; draw: number; routed: number; inflicted: number; suffered: number }
-export interface Killer { warbandId: string; warband: string; name: string; count: number }
-export const readBattleStats = (id: string) => api<{ warbands: BattleStats[]; killers: Killer[] }>(`/campaigns/${id}/statistics/battles`);
+export interface BattleStats {
+  warbandId: string;
+  name: string;
+  active: boolean;
+  battles: number;
+  victory: number;
+  defeat: number;
+  draw: number;
+  routed: number;
+  inflicted: number;
+  suffered: number;
+}
+export interface Killer {
+  warbandId: string;
+  warband: string;
+  name: string;
+  count: number;
+}
+export const readBattleStats = (id: string) =>
+  api<{ warbands: BattleStats[]; killers: Killer[] }>(`/campaigns/${id}/statistics/battles`);
 export const readRatings = (id: string) => api<{ ratings: WarbandRatings[] }>(`/campaigns/${id}/ratings`);
 export const readWarband = (id: string, wid: string) => api<CampaignWarband>(`/campaigns/${id}/warbands/${wid}`);
 
 /** A battle of the campaign's history (phase 4a5): played before the app, recorded afterwards by a leader. `outcomes`: who fought, and how it ended for them ('' not known). */
-export interface PastBattle { round: number; title: string; district: string; playedOn: string | null; outcomes: Record<string, Outcome> }
+export interface PastBattle {
+  round: number;
+  title: string;
+  district: string;
+  playedOn: string | null;
+  outcomes: Record<string, Outcome>;
+}
 /** Records a battle of the history, or corrects it (the same id) – while the campaign has no battle of its own. */
-export const putPastBattle = (id: string, bid: string, b: PastBattle) => api<CampaignView>(`/campaigns/${id}/history/${bid}`, { method: 'PUT', body: b }).then(keep());
+export const putPastBattle = (id: string, bid: string, b: PastBattle) =>
+  api<CampaignView>(`/campaigns/${id}/history/${bid}`, { method: 'PUT', body: b }).then(keep());
 /** `withContent`: the notes and pictures about it go too, for good. */
-export const removePastBattle = (id: string, bid: string, withContent = false) => api<CampaignView>(`/campaigns/${id}/history/${bid}${withContent ? '?content=1' : ''}`, { method: 'DELETE' }).then(keep());
+export const removePastBattle = (id: string, bid: string, withContent = false) =>
+  api<CampaignView>(`/campaigns/${id}/history/${bid}${withContent ? '?content=1' : ''}`, { method: 'DELETE' }).then(
+    keep(),
+  );
 
 /** "12 June 2026" from "2026-06-12" (the day a battle of the history was played). */
 export function dayName(d: string): string {
   const [y, m, day] = d.split('-').map(Number);
-  return new Date(Date.UTC(y ?? 2000, (m ?? 1) - 1, day ?? 1)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return new Date(Date.UTC(y ?? 2000, (m ?? 1) - 1, day ?? 1)).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }
 
 /** The campaign's history: its battles before the app, the round it ends with, the warbands that fought in it; open while no battle of the app is there. */
-export function historyOf(view: Pick<CampaignView, 'battles'>): { battles: BattleSummary[]; round: number; warbandIds: string[]; open: boolean } {
+export function historyOf(view: Pick<CampaignView, 'battles'>): {
+  battles: BattleSummary[];
+  round: number;
+  warbandIds: string[];
+  open: boolean;
+} {
   const battles = (view.battles ?? []).filter((b) => b.takenOver);
   return {
     battles,

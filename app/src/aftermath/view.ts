@@ -10,7 +10,12 @@ import { openSteps, type StepOpen } from './open.ts';
 import { localBattle, type LocalBattle } from './takeover.ts';
 
 export interface StepView {
-  key: string; title: string; link: string; done: boolean; active: boolean; locked: boolean;
+  key: string;
+  title: string;
+  link: string;
+  done: boolean;
+  active: boolean;
+  locked: boolean;
   /** What the step has brought so far, in a few words; null while there is nothing to say. */
   summary: string | null;
   /** What it still waits for, null when nothing: a done step with something open was skipped, or left unfinished (ADR 0034). */
@@ -18,11 +23,20 @@ export interface StepView {
 }
 
 /** How a step stands, in one word for the eye and the screen reader. */
-export const stepStateOf = (s: StepView): '' | 'done' | 'skipped' | 'not finished' => (!s.done ? '' : !s.open ? 'done' : s.open.begun ? 'not finished' : 'skipped');
+export const stepStateOf = (s: StepView): '' | 'done' | 'skipped' | 'not finished' =>
+  !s.done ? '' : !s.open ? 'done' : s.open.begun ? 'not finished' : 'skipped';
 export interface CasualtyView {
-  id: number; text: string; result: string; ours: boolean; uid: number | null; hero: boolean; open: boolean;
+  id: number;
+  text: string;
+  result: string;
+  ours: boolean;
+  uid: number | null;
+  hero: boolean;
+  open: boolean;
   /** The victim's name, the roll as it was made ('' while pending) and what it means (core's wording of the result). */
-  name: string; roll: string; meaning: string;
+  name: string;
+  roll: string;
+  meaning: string;
   /** Who put him out of action, with his warband ('' if unknown). */
   by: string;
 }
@@ -56,7 +70,18 @@ export interface AftermathView {
 }
 
 /** The result line of each step, from the save: what it has brought so far (N2). Null where there is nothing to say yet. */
-function stepSummaries(ctx: core.Ctx, round: number, o: { casualties: CasualtyView[]; xpAwarded: boolean; pendingXp: number; shards: number; sold: core.WyrdSale | null; rating: number }): Record<string, string | null> {
+function stepSummaries(
+  ctx: core.Ctx,
+  round: number,
+  o: {
+    casualties: CasualtyView[];
+    xpAwarded: boolean;
+    pendingXp: number;
+    shards: number;
+    sold: core.WyrdSale | null;
+    rating: number;
+  },
+): Record<string, string | null> {
   const ours = o.casualties.filter((c) => c.ours);
   const rolled = ours.filter((c) => c.result !== 'pending').length;
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -66,12 +91,20 @@ function stepSummaries(ctx: core.Ctx, round: number, o: { casualties: CasualtyVi
   const vet = core.veteransOf(ctx);
   return {
     injuries: ours.length === 0 ? 'No casualties' : `${rolled} of ${ours.length} rolled`,
-    experience: !o.xpAwarded ? null : o.pendingXp > 0 ? `${plural(o.pendingXp, 'point')} held` : 'Written onto the roster',
+    experience: !o.xpAwarded
+      ? null
+      : o.pendingXp > 0
+        ? `${plural(o.pendingXp, 'point')} held`
+        : 'Written onto the roster',
     exploration: o.shards > 0 ? `${plural(o.shards, 'shard')} in the stash` : null,
     wyrdstone: o.sold ? `Sold ${plural(o.sold.shards, 'shard')} for ${o.sold.gc} gc` : null,
     veterans: vet ? `Roll ${vet.roll}, ${vet.spent} used` : null,
-    rare: searches.length ? `${plural(searches.length, 'search')}, ${searches.filter((e) => e.found).length} found` : null,
-    recruits: buys.length ? `${plural(buys.length, 'purchase')} for ${-buys.reduce((n, e) => n + e.amount, 0)} gc` : null,
+    rare: searches.length
+      ? `${plural(searches.length, 'search')}, ${searches.filter((e) => e.found).length} found`
+      : null,
+    recruits: buys.length
+      ? `${plural(buys.length, 'purchase')} for ${-buys.reduce((n, e) => n + e.amount, 0)} gc`
+      : null,
     rating: `Rating ${o.rating}`,
   };
 }
@@ -87,7 +120,19 @@ export function aftermathView(data: GameData, s: WarbandState, battleId: string)
   const casualties = cas.map((c) => {
     const ours = core.casualtyIsOurs(c);
     const onRoster = ours && s.models.some((m) => m.uid === c.victim.uid);
-    return { id: c.id, text: core.casualtyText(ctx, c), result: c.result, name: c.victim.name || 'a warrior', roll: c.code ?? '', meaning: c.detail || '', by: c.attacker.name ? `${c.attacker.name}${c.attacker.wb ? ` (${core.wbName(ctx, c.attacker.wb)})` : ''}` : '', ours, uid: c.victim.uid ?? null, hero: core.casualtyIsHero(ctx, c), open: ours && onRoster && c.result === 'pending' };
+    return {
+      id: c.id,
+      text: core.casualtyText(ctx, c),
+      result: c.result,
+      name: c.victim.name || 'a warrior',
+      roll: c.code ?? '',
+      meaning: c.detail || '',
+      by: c.attacker.name ? `${c.attacker.name}${c.attacker.wb ? ` (${core.wbName(ctx, c.attacker.wb)})` : ''}` : '',
+      ours,
+      uid: c.victim.uid ?? null,
+      hero: core.casualtyIsHero(ctx, c),
+      open: ours && onRoster && c.result === 'pending',
+    };
   });
   const v = rosterView(data, s);
   const size = core.warbandSize(ctx);
@@ -95,49 +140,107 @@ export function aftermathView(data: GameData, s: WarbandState, battleId: string)
   const rating = core.totalRating(ctx);
   const pendingPoints = core.pendingXpTotal(ctx);
   const deathsToApply = core.outstandingCasualties(ctx, round).length;
-  const summaries = stepSummaries(ctx, round, { casualties, xpAwarded: !!local.xpAwarded, pendingXp: pendingPoints, shards: Number(s.stash?.wyrd) || 0, sold: pb.wyrd?.done ? pb.wyrd : null, rating });
+  const summaries = stepSummaries(ctx, round, {
+    casualties,
+    xpAwarded: !!local.xpAwarded,
+    pendingXp: pendingPoints,
+    shards: Number(s.stash?.wyrd) || 0,
+    sold: pb.wyrd?.done ? pb.wyrd : null,
+    rating,
+  });
   // the duties of the warband (Always Hungry …) and the upkeep of its Hired Swords and Dramatis Personae are one phase after the wyrdstone sale:
   // what the warband owes after the battle, and what it chooses about it – only for a warband that has either
   const duties = [...core.dutiesDue(ctx, round), ...core.rollDutiesDue(ctx, round)];
   const upkeep = core.upkeepDue(ctx, round);
-  const order: { key: string; title: string; link: string }[] = core.PB_STEPS.map(([key, title, link]) => ({ key, title, link }));
-  if (duties.length || upkeep.length) order.splice(order.findIndex((x) => x.key === 'wyrdstone') + 1, 0, { key: 'duties', title: upkeep.length && duties.length ? 'Upkeep and duties' : duties.length ? 'Warband duties' : 'Upkeep', link: core.PB_LINK.wyrdstone });
-  summaries.duties = [
-    duties.length ? `${duties.filter((d) => d.resolved).length} of ${duties.length} duties settled` : null,
-    upkeep.length ? `upkeep ${upkeep.filter((u) => u.paid).length} of ${upkeep.length} paid` : null,
-  ].filter(Boolean).join(' · ') || null;
+  const order: { key: string; title: string; link: string }[] = core.PB_STEPS.map(([key, title, link]) => ({
+    key,
+    title,
+    link,
+  }));
+  if (duties.length || upkeep.length)
+    order.splice(order.findIndex((x) => x.key === 'wyrdstone') + 1, 0, {
+      key: 'duties',
+      title: upkeep.length && duties.length ? 'Upkeep and duties' : duties.length ? 'Warband duties' : 'Upkeep',
+      link: core.PB_LINK.wyrdstone,
+    });
+  summaries.duties =
+    [
+      duties.length ? `${duties.filter((d) => d.resolved).length} of ${duties.length} duties settled` : null,
+      upkeep.length ? `upkeep ${upkeep.filter((u) => u.paid).length} of ${upkeep.length} paid` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ') || null;
   const doneOf = (k: string) => (k === 'duties' ? !!pb.duties?.done : !!pb.done[k]);
   const firstOpen = order.findIndex((x) => !doneOf(x.key));
   const at = firstOpen < 0 ? order.length : firstOpen;
   const toRoll = casualties.filter((c) => c.open).length;
-  const open = openSteps(ctx, round, { rolled: casualties.filter((c) => c.ours && c.result !== 'pending').length, toRoll, xpAwarded: !!local.xpAwarded, pendingXp: pendingPoints, deaths: deathsToApply, heroes: ex.survivors });
-  const steps = order.map(({ key, title, link }, i) => ({ key, title, link, done: doneOf(key), active: i === at, locked: i > at, summary: summaries[key] ?? null, open: open[key] ?? null }));
+  const open = openSteps(ctx, round, {
+    rolled: casualties.filter((c) => c.ours && c.result !== 'pending').length,
+    toRoll,
+    xpAwarded: !!local.xpAwarded,
+    pendingXp: pendingPoints,
+    deaths: deathsToApply,
+    heroes: ex.survivors,
+  });
+  const steps = order.map(({ key, title, link }, i) => ({
+    key,
+    title,
+    link,
+    done: doneOf(key),
+    active: i === at,
+    locked: i > at,
+    summary: summaries[key] ?? null,
+    open: open[key] ?? null,
+  }));
   return {
-    local, round, steps, casualties,
+    local,
+    round,
+    steps,
+    casualties,
     toRoll,
     xpAwarded: !!local.xpAwarded,
     pendingXp: core.pendingXp(ctx).map((x) => ({ id: x.id, name: x.name, amount: x.amount, reason: x.reason })),
     deathsToApply,
     advancesDue: [...v.heroes, ...v.henchmen, ...v.hires].filter((w) => w.advanceDue).map((w) => w.name),
-    advanceList: [...v.heroes, ...v.henchmen, ...v.hires].filter((w) => w.advanceDue).map((w) => ({ id: w.uid, name: w.name })),
-    explore: { capped: ex.capped, base: ex.base, survivors: ex.survivors, winDie: ex.winDie, searching: core.pbSearchingHeroes(ctx, round) },
+    advanceList: [...v.heroes, ...v.henchmen, ...v.hires]
+      .filter((w) => w.advanceDue)
+      .map((w) => ({ id: w.uid, name: w.name })),
+    explore: {
+      capped: ex.capped,
+      base: ex.base,
+      survivors: ex.survivors,
+      winDie: ex.winDie,
+      searching: core.pbSearchingHeroes(ctx, round),
+    },
     wyrd: {
-      shards: Number(s.stash?.wyrd) || 0, size, band: core.WYRD_BANDS[core.wyrdSizeBand(size)]?.[1] ?? '',
-      sold: pb.wyrd?.done ? pb.wyrd : null, price: (n: number) => core.wyrdPrice(ctx, n, size),
+      shards: Number(s.stash?.wyrd) || 0,
+      size,
+      band: core.WYRD_BANDS[core.wyrdSizeBand(size)]?.[1] ?? '',
+      sold: pb.wyrd?.done ? pb.wyrd : null,
+      price: (n: number) => core.wyrdPrice(ctx, n, size),
     },
     rating,
     gold: core.goldCurrent(ctx),
-    locationRecord: pb.location ? { key: pb.location.key, finds: (pb.finds ?? []).filter((f) => f.source === `location:${pb.location!.key}`) } : null,
+    locationRecord: pb.location
+      ? { key: pb.location.key, finds: (pb.finds ?? []).filter((f) => f.source === `location:${pb.location!.key}`) }
+      : null,
     perks: (s.campaign?.perks ?? []) as core.Perk[],
     exploreRecord: pb.explore ?? null,
-    xpRecord: (pb.xp ? { underdog: Number(pb.xp.underdog) || 0, scenario: pb.xp.scenario ?? [] } : null),
+    xpRecord: pb.xp ? { underdog: Number(pb.xp.underdog) || 0, scenario: pb.xp.scenario ?? [] } : null,
   };
 }
 
 /** Grants the battle's experience once, and counts the battle for those who took part: +1 to whoever survived, +1 to the leader if it was won
     (core awardBattleXp), the underdog bonus and the scenario's points when given (N4), noted on the battle. */
-export function grantBattleXp(data: GameData, ctx: core.Ctx, localId: number, opts?: core.BattleXpOptions): WarbandState {
+export function grantBattleXp(
+  data: GameData,
+  ctx: core.Ctx,
+  localId: number,
+  opts?: core.BattleXpOptions,
+): WarbandState {
   const s = core.awardBattleXp(ctx, localId, opts);
   // the same step counts the battle for each who took part (#166); the button is gone once it was granted, so it is counted once
-  return core.editBattle(core.ctxOf(data, core.countBattle(core.ctxOf(data, s), localId)), localId, { xpAwarded: true });
+  return core.editBattle(core.ctxOf(data, core.countBattle(core.ctxOf(data, s), localId)), localId, {
+    xpAwarded: true,
+  });
 }

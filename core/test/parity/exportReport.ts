@@ -32,16 +32,26 @@ export function coreExportReport(ctx: Ctx, canon: (s: unknown) => unknown): unkn
 function coreReport(ctx: Ctx, canon: (s: unknown) => unknown): unknown {
   const s = ctx.s;
   const models = s.models;
-  const rec = (list: HireRecord[] | undefined, tab: 'HIREDSWORDS' | 'DRAMATIS') => (list ?? []).map((r) => {
-    const e = ctx.data[tab][r.key];
-    return e ? core.ttsTextHS(ctx, e, r.name, r) : null;
-  });
+  const rec = (list: HireRecord[] | undefined, tab: 'HIREDSWORDS' | 'DRAMATIS') =>
+    (list ?? []).map((r) => {
+      const e = ctx.data[tab][r.key];
+      return e ? core.ttsTextHS(ctx, e, r.name, r) : null;
+    });
   return {
     text: splitText(core.buildText(ctx), canon),
     tts: models.map((m) => [core.ttsName(ctx, m), core.ttsText(ctx, m)]),
-    hs: rec(s.hired, 'HIREDSWORDS'), dp: rec(s.dp, 'DRAMATIS'),
-    eq: models.map((m: Model) => [core.eqDisplayParts(ctx, m), core.eqSummaryParts(ctx, m), core.rareDisplayParts(ctx, m), core.markRulesFor(ctx, m)]),
-    fallen: core.fallenEqAgg(ctx, (s.fallen ?? []).map((f) => f.m)),
+    hs: rec(s.hired, 'HIREDSWORDS'),
+    dp: rec(s.dp, 'DRAMATIS'),
+    eq: models.map((m: Model) => [
+      core.eqDisplayParts(ctx, m),
+      core.eqSummaryParts(ctx, m),
+      core.rareDisplayParts(ctx, m),
+      core.markRulesFor(ctx, m),
+    ]),
+    fallen: core.fallenEqAgg(
+      ctx,
+      (s.fallen ?? []).map((f) => f.m),
+    ),
     house: core.houseDeviations(ctx),
     names: [core.wbTypeSlug(ctx), core.safeName(ctx), undated(core.stampedName(ctx, TODAY))],
     narrative: core.narrativeReport(ctx),
@@ -50,16 +60,20 @@ function coreReport(ctx: Ctx, canon: (s: unknown) => unknown): unknown {
 }
 
 export function legacyExportReport(L: Legacy, data: GameData, canon: (s: unknown) => unknown): unknown {
-  const a = L.app, t = L.tts, S = L.state.S as WarbandState;
+  const a = L.app,
+    t = L.tts,
+    S = L.state.S as WarbandState;
   // the entries are handed in as the data defines them; legacy only reads them
-  const rec = (list: HireRecord[] | undefined, tab: Record<string, unknown>) => (list ?? []).map((r) => {
-    const e = tab[r.key];
-    return e ? t.ttsTextHS(e, r.name, r) : null;
-  });
+  const rec = (list: HireRecord[] | undefined, tab: Record<string, unknown>) =>
+    (list ?? []).map((r) => {
+      const e = tab[r.key];
+      return e ? t.ttsTextHS(e, r.name, r) : null;
+    });
   return {
     text: splitText(a.buildText(), canon),
     tts: S.models.map((m) => [t.ttsName(m), t.ttsText(m)]),
-    hs: rec(S.hired, data.HIREDSWORDS), dp: rec(S.dp, data.DRAMATIS),
+    hs: rec(S.hired, data.HIREDSWORDS),
+    dp: rec(S.dp, data.DRAMATIS),
     eq: S.models.map((m) => [a.eqDisplayParts(m), a.eqSummaryParts(m), a.rareDisplayParts(m), a.markRulesFor(m)]),
     fallen: a.fallenEqAgg((S.fallen ?? []).map((f) => f.m)),
     house: a.houseDeviations(),

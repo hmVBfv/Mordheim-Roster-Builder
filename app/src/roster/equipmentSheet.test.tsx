@@ -13,13 +13,27 @@ import { createWarband } from './view.ts';
 beforeAll(polyfillDialog);
 afterEach(cleanup);
 
-const act: EquipmentActions = { qty: vi.fn(), addRare: vi.fn(), rareQty: vi.fn(), upgrade: vi.fn(), paid: vi.fn(), listPaid: vi.fn(), sellStart: vi.fn(), addBeast: vi.fn(), dropBeast: vi.fn(), mutation: vi.fn() };
+const act: EquipmentActions = {
+  qty: vi.fn(),
+  addRare: vi.fn(),
+  rareQty: vi.fn(),
+  upgrade: vi.fn(),
+  paid: vi.fn(),
+  listPaid: vi.fn(),
+  sellStart: vi.fn(),
+  addBeast: vi.fn(),
+  dropBeast: vi.fn(),
+  mutation: vi.fn(),
+};
 
 function sheet(wb = 'merc', unit = 'capt', round = 0) {
   const c = (s: core.WarbandState) => core.ctxOf(data, s);
   let s = createWarband(data, wb, null, 'The Grey Company');
   s = core.addUnit(c(s), unit);
-  if (round) { s = structuredClone(s); s.campaign = { ...s.campaign, on: true, round }; }
+  if (round) {
+    s = structuredClone(s);
+    s.campaign = { ...s.campaign, on: true, round };
+  }
   const uid = s.models[0]!.uid;
   const view = equipmentView(c(s), uid)!;
   const ref = { current: null } as React.RefObject<HTMLDialogElement | null>;
@@ -88,14 +102,20 @@ describe('what a Hero starts with (#181)', () => {
   it('is among what he carries, free and staying with him, next to what he buys', () => {
     const d = sheet('reavers', 'conqueror');
     const carried = d.querySelector('section[aria-label="Carried"]')!;
-    const rows = [...carried.querySelectorAll('tbody tr')].map((tr) => [tr.querySelector('th')!.textContent, tr.children[1]!.textContent, tr.textContent!.includes('stays')]);
+    const rows = [...carried.querySelectorAll('tbody tr')].map((tr) => [
+      tr.querySelector('th')!.textContent,
+      tr.children[1]!.textContent,
+      tr.textContent!.includes('stays'),
+    ]);
     for (const name of ['Masterwork Heavy Armour', 'Bec de Corbin', 'Helmet']) {
       const row = rows.find((r) => (r[0] as string).startsWith(name))!;
       expect(row, `${name} is carried`).toBeTruthy();
       expect(row[1], name).toBe('in his price');
       expect(row[2], `${name} stays`).toBe(true);
     }
-    expect(within(carried as HTMLElement).queryByRole('button', { name: /Take .*Masterwork/i, hidden: true })).toBeNull();
+    expect(
+      within(carried as HTMLElement).queryByRole('button', { name: /Take .*Masterwork/i, hidden: true }),
+    ).toBeNull();
   });
 
   it('can be sold for half its price once the warband has fought, and not before', async () => {
@@ -115,7 +135,7 @@ describe('what a Hero starts with (#181)', () => {
   });
 });
 
-describe('the Saurus Slayer\'s Lizardman Sword is an upgrade of one of his swords', () => {
+describe("the Saurus Slayer's Lizardman Sword is an upgrade of one of his swords", () => {
   it('is offered on each fixed sword, not on the Misericordia', async () => {
     const d = sheet('reavers', 'slayer');
     const swords = within(d).getAllByRole('combobox', { name: 'Upgrade Sword', hidden: true });
@@ -128,7 +148,7 @@ describe('the Saurus Slayer\'s Lizardman Sword is an upgrade of one of his sword
 });
 
 describe('the War Beasts section of the Beastmaster', () => {
-  it('has its own section with each beast\'s stats and abilities, and buttons to take one on and let one go', async () => {
+  it("has its own section with each beast's stats and abilities, and buttons to take one on and let one go", async () => {
     const d = sheet('reavers', 'beastmaster');
     const sec = d.querySelector('section[aria-label="War Beasts"]')!;
     expect(sec).toBeTruthy();
@@ -136,12 +156,17 @@ describe('the War Beasts section of the Beastmaster', () => {
     const hound = within(sec as HTMLElement).getByRole('listitem', { name: 'Estalian Warhound', hidden: true });
     expect(hound.textContent).toMatch(/25 gc/);
     expect(hound.textContent).toMatch(/0 of 2/);
-    expect(within(hound).getByRole('img', { name: /^M 6, WS 4, BS 0, S 4, T 3, W 1, I 4, A 1, Ld 5/, hidden: true })).toBeTruthy();
+    expect(
+      within(hound).getByRole('img', { name: /^M 6, WS 4, BS 0, S 4, T 3, W 1, I 4, A 1, Ld 5/, hidden: true }),
+    ).toBeTruthy();
     expect(hound.textContent).toMatch(/Animal/);
     const user = userEvent.setup();
     await user.click(within(hound).getByRole('button', { name: 'Add Estalian Warhound', hidden: true }));
     expect(act.addBeast).toHaveBeenCalledWith('warhound');
-    expect((within(hound).getByRole('button', { name: 'Let Estalian Warhound go', hidden: true }) as HTMLButtonElement).disabled).toBe(true); // none to let go yet
+    expect(
+      (within(hound).getByRole('button', { name: 'Let Estalian Warhound go', hidden: true }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true); // none to let go yet
   });
 
   it('is not there for a warrior with no beasts', () => {
@@ -149,7 +174,6 @@ describe('the War Beasts section of the Beastmaster', () => {
     expect(d.querySelector('section[aria-label="War Beasts"]')).toBeNull();
   });
 });
-
 
 /* Wish #224: what a warrior may buy as a mutation (a Mutant, a Tainted One, one with the Mutant skill) is bought in the same Gear sheet, in a category
    of its own, as well as in the sheet of its own. */
@@ -204,7 +228,9 @@ describe('an item with a dice price in the list', () => {
     const user = userEvent.setup();
     const d = horror();
     vi.mocked(act.listPaid).mockClear();
-    const field = within(d).getByLabelText('Paid for Chainsaw Sword, 16 to 21 gc', { selector: 'input' }) as HTMLInputElement;
+    const field = within(d).getByLabelText('Paid for Chainsaw Sword, 16 to 21 gc', {
+      selector: 'input',
+    }) as HTMLInputElement;
     expect([field.min, field.max]).toEqual(['16', '21']);
     await user.type(field, '99');
     await user.tab();

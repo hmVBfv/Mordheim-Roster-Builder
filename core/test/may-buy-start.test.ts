@@ -10,17 +10,22 @@ const ctx = (s: WarbandState) => core.ctxOf(data, s);
 const ITEMS = ['Echsenhaut-Umhang', 'Schädelmaske', 'Slann-Kopfschmuck'];
 const slayer = (afterBattle = false) => {
   let s = core.addUnit(ctx(core.newWarband(data, 'reavers')), 'slayer');
-  if (afterBattle) { s = structuredClone(s); s.campaign = { ...s.campaign, on: true, round: 1 }; }
+  if (afterBattle) {
+    s = structuredClone(s);
+    s.campaign = { ...s.campaign, on: true, round: 1 };
+  }
   return { s, m: s.models[0]! };
 };
 
 describe('"May buy" is no rule of a unit', () => {
-  it('stands in no unit\'s rule text in any warband', () => {
-    const found = Object.entries(data.WARBANDS).flatMap(([k, w]) => w.units.filter((u) => /\bMay buy\s*:/i.test(u.sp ?? '')).map((u) => `${k}/${u.id}`));
+  it("stands in no unit's rule text in any warband", () => {
+    const found = Object.entries(data.WARBANDS).flatMap(([k, w]) =>
+      w.units.filter((u) => /\bMay buy\s*:/i.test(u.sp ?? '')).map((u) => `${k}/${u.id}`),
+    );
     expect(found).toEqual([]);
   });
 
-  it('and so the Slayer\'s rules (and their tooltips) do not list it', () => {
+  it("and so the Slayer's rules (and their tooltips) do not list it", () => {
     const def = core.unitDef(ctx(slayer().s), 'slayer')!;
     expect(core.ruleDefs(def.sp ?? '', 'x').map((r) => r.name)).not.toContain('May buy');
   });
@@ -50,6 +55,10 @@ describe('what the Saurus Slayer may buy when the warband is founded', () => {
   it('is not offered to the others as rare items either, and never before the first battle', () => {
     const { s, m } = slayer();
     expect(core.rareEligibleItems(ctx(s), m).map((i) => i.de)).not.toEqual(expect.arrayContaining(ITEMS));
-    for (const nm of ITEMS) expect(core.rareEligibleItems(ctx(s), m).map((i) => i.de), nm).not.toContain(nm);
+    for (const nm of ITEMS)
+      expect(
+        core.rareEligibleItems(ctx(s), m).map((i) => i.de),
+        nm,
+      ).not.toContain(nm);
   });
 });

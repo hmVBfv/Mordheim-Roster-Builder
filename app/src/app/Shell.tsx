@@ -22,10 +22,18 @@ import { ACCOUNT, HOME } from './paths.ts';
 /* Which groups of the side navigation the player opened or closed, on this device. */
 const OPEN_KEY = 'mordheim-nav-open';
 function readOpen(): Partial<Record<Section, boolean>> {
-  try { return JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}') as Partial<Record<Section, boolean>>; } catch { return {}; }
+  try {
+    return JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}') as Partial<Record<Section, boolean>>;
+  } catch {
+    return {};
+  }
 }
 function writeOpen(v: Partial<Record<Section, boolean>>) {
-  try { localStorage.setItem(OPEN_KEY, JSON.stringify(v)); } catch { /* a private window: only for now */ }
+  try {
+    localStorage.setItem(OPEN_KEY, JSON.stringify(v));
+  } catch {
+    /* a private window: only for now */
+  }
 }
 
 /** The entries under a group, and under the campaign one is in its sections. */
@@ -34,14 +42,30 @@ function SubList({ items, id }: { items: NavChild[]; id: string }) {
     <ul className={styles.sub} id={id}>
       {items.map((c) => (
         <li key={c.to}>
-          {c.jump
-            ? <Link to={c.to} className={c.head ? `${styles.subLink} ${styles.subHead}` : styles.subLink}>{c.label}</Link>
-            : <NavLink to={c.to} end={c.end ?? !c.children} className={({ isActive }) => (isActive ? `${styles.subLink} ${styles.active}` : styles.subLink)}>{c.label}</NavLink>}
+          {c.jump ? (
+            <Link to={c.to} className={c.head ? `${styles.subLink} ${styles.subHead}` : styles.subLink}>
+              {c.label}
+            </Link>
+          ) : (
+            <NavLink
+              to={c.to}
+              end={c.end ?? !c.children}
+              className={({ isActive }) => (isActive ? `${styles.subLink} ${styles.active}` : styles.subLink)}
+            >
+              {c.label}
+            </NavLink>
+          )}
           {c.children && (
             <ul className={styles.subSub} aria-label={`${c.label}: ${c.childrenLabel ?? 'sections'}`}>
               {c.children.map((t) => (
                 <li key={t.to}>
-                  <NavLink to={t.to} end={t.end} className={({ isActive }) => (isActive ? `${styles.subLink} ${styles.active}` : styles.subLink)}>{t.label}</NavLink>
+                  <NavLink
+                    to={t.to}
+                    end={t.end}
+                    className={({ isActive }) => (isActive ? `${styles.subLink} ${styles.active}` : styles.subLink)}
+                  >
+                    {t.label}
+                  </NavLink>
                 </li>
               ))}
             </ul>
@@ -67,13 +91,33 @@ export function Shell({ children }: { children: ReactNode }) {
   const roster = !!warband && warband.params.id !== 'new';
   // the screens the reporter passed, for a problem report (as patterns, never with the ids)
   const { pathname } = useLocation();
-  useEffect(() => { note('screen', routePattern(pathname)); }, [pathname]);
+  useEffect(() => {
+    note('screen', routePattern(pathname));
+  }, [pathname]);
   // a group is open where one is, unless the player closed it; the player's choice stays on the device
-  const inSection = (sec: Section) => (sec === 'warbands' ? pathname.startsWith('/warbands') : sec === 'campaign' ? pathname.startsWith('/campaign') : sec === 'admin' ? pathname.startsWith('/admin') : sec === 'library' ? pathname.startsWith('/library') : sec === 'account' ? pathname.startsWith(ACCOUNT) : false);
+  const inSection = (sec: Section) =>
+    sec === 'warbands'
+      ? pathname.startsWith('/warbands')
+      : sec === 'campaign'
+        ? pathname.startsWith('/campaign')
+        : sec === 'admin'
+          ? pathname.startsWith('/admin')
+          : sec === 'library'
+            ? pathname.startsWith('/library')
+            : sec === 'account'
+              ? pathname.startsWith(ACCOUNT)
+              : false;
   const isOpen = (sec: Section) => opened[sec] ?? inSection(sec);
-  const toggle = (sec: Section) => setOpened((cur) => { const next = { ...cur, [sec]: !isOpen(sec) }; writeOpen(next); return next; });
+  const toggle = (sec: Section) =>
+    setOpened((cur) => {
+      const next = { ...cur, [sec]: !isOpen(sec) };
+      writeOpen(next);
+      return next;
+    });
   // who is signed in: asked once, never waited for (the builder works without)
-  useEffect(() => { if (FLAVOUR === 'campaign') startSession(); }, []);
+  useEffect(() => {
+    if (FLAVOUR === 'campaign') startSession();
+  }, []);
   // the sync runs while someone is signed in (also offline: changes wait on the device)
   useEffect(() => {
     if (FLAVOUR !== 'campaign') return;
@@ -89,27 +133,53 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className={`${styles.shell} ${bare ? styles.bare : ''}`}>
       <header className={styles.header}>
-        <Link to={HOME} className={styles.title}>{APP_NAME}</Link>
+        <Link to={HOME} className={styles.title}>
+          {APP_NAME}
+        </Link>
         <SyncState />
         <WhatsNewHeaderButton />
         <ReportProblem />
       </header>
       <nav className={styles.nav} aria-label="Main">
         {/* up to five places share the width; more than that are as wide as their words, so that none runs into the next */}
-        <ul className={items.length > 5 ? styles.crowded : undefined} style={{ gridTemplateColumns: `repeat(${items.length}, ${items.length > 5 ? 'auto' : 'minmax(0, 1fr)'})` }}>
+        <ul
+          className={items.length > 5 ? styles.crowded : undefined}
+          style={{ gridTemplateColumns: `repeat(${items.length}, ${items.length > 5 ? 'auto' : 'minmax(0, 1fr)'})` }}
+        >
           {items.map((it) => {
-            const sub = it.section === 'warbands' ? groups.warbands : it.section === 'campaign' ? groups.campaign : it.section === 'admin' ? groups.admin : it.section === 'library' ? groups.library : it.section === 'account' ? groups.account : [];
+            const sub =
+              it.section === 'warbands'
+                ? groups.warbands
+                : it.section === 'campaign'
+                  ? groups.campaign
+                  : it.section === 'admin'
+                    ? groups.admin
+                    : it.section === 'library'
+                      ? groups.library
+                      : it.section === 'account'
+                        ? groups.account
+                        : [];
             const open = sub.length > 0 && isOpen(it.section);
             return (
               <li key={it.to} className={sub.length ? styles.group : undefined}>
                 <div className={styles.groupHead}>
-                  <NavLink to={it.to} end={it.to === HOME} className={({ isActive }) => (isActive ? `${styles.navLink} ${styles.active}` : styles.navLink)}>
+                  <NavLink
+                    to={it.to}
+                    end={it.to === HOME}
+                    className={({ isActive }) => (isActive ? `${styles.navLink} ${styles.active}` : styles.navLink)}
+                  >
                     <it.icon />
                     <span>{it.label}</span>
                   </NavLink>
                   {sub.length > 0 && (
-                    <button type="button" className={`${styles.toggle} ${open ? styles.toggleOpen : ''}`} aria-expanded={open} aria-controls={`nav-${it.section}`}
-                      aria-label={`${open ? 'Close' : 'Open'} ${it.label}`} onClick={() => toggle(it.section)}>
+                    <button
+                      type="button"
+                      className={`${styles.toggle} ${open ? styles.toggleOpen : ''}`}
+                      aria-expanded={open}
+                      aria-controls={`nav-${it.section}`}
+                      aria-label={`${open ? 'Close' : 'Open'} ${it.label}`}
+                      onClick={() => toggle(it.section)}
+                    >
                       <ArrowIcon />
                     </button>
                   )}

@@ -14,7 +14,16 @@ import { readSave, writeSave } from './engine.ts';
 import { newOwnership } from './local.ts';
 import { requestSync } from './runner.ts';
 
-export interface VersionInfo { rev: number; format: number; appVersion: string; source: 'save' | 'import' | 'copy' | 'restore' | 'migration'; createdBy: string | null; createdAt: string; note: string; bytes: number }
+export interface VersionInfo {
+  rev: number;
+  format: number;
+  appVersion: string;
+  source: 'save' | 'import' | 'copy' | 'restore' | 'migration';
+  createdBy: string | null;
+  createdAt: string;
+  note: string;
+  bytes: number;
+}
 
 const stampAfter = (prev: string) => new Date(Math.max(Date.now(), Date.parse(prev) + 1)).toISOString();
 
@@ -22,22 +31,50 @@ const stampAfter = (prev: string) => new Date(Math.max(Date.now(), Date.parse(pr
 function adopt(data: GameData, rec: StoredWarband, state: WarbandState, rev: number): Partial<StoredWarband> {
   const stamp = stampAfter(rec.updatedAt);
   const wb = data.WARBANDS[state.wb as string];
-  return { state, name: state.name || wb?.name || 'Warband', wb: state.wb as string, wbName: wb?.name ?? rec.wbName, updatedAt: stamp, syncedAt: stamp, serverRev: rev, draftSeq: null, conflict: undefined };
+  return {
+    state,
+    name: state.name || wb?.name || 'Warband',
+    wb: state.wb as string,
+    wbName: wb?.name ?? rec.wbName,
+    updatedAt: stamp,
+    syncedAt: stamp,
+    serverRev: rev,
+    draftSeq: null,
+    conflict: undefined,
+  };
 }
 
-export const listVersions = (id: string) => api<{ versions: VersionInfo[] }>(`/warbands/${id}/versions`).then((r) => r.versions);
+export const listVersions = (id: string) =>
+  api<{ versions: VersionInfo[] }>(`/warbands/${id}/versions`).then((r) => r.versions);
 
 export type SaveOutcome = { ok: true; rev: number } | { ok: false; headRev: number };
 
 /** "Save a version": the state as it is now, on top of the version it builds on. */
-export async function saveVersion(data: GameData, rec: StoredWarband, note: string, source: 'save' | 'import' = 'save'): Promise<SaveOutcome> {
+export async function saveVersion(
+  data: GameData,
+  rec: StoredWarband,
+  note: string,
+  source: 'save' | 'import' = 'save',
+): Promise<SaveOutcome> {
   if (rec.serverRev === undefined) throw new Error('This warband is not on the server yet.');
   await requireSaved();
   const sent = rec.updatedAt;
   try {
-    const r = await api<{ rev: number }>(`/warbands/${rec.id}/versions`, { body: { baseRev: rec.serverRev, data: writeSave(data, rec, __APP_VERSION__), source, note: note.trim(), appVersion: __APP_VERSION__ } });
+    const r = await api<{ rev: number }>(`/warbands/${rec.id}/versions`, {
+      body: {
+        baseRev: rec.serverRev,
+        data: writeSave(data, rec, __APP_VERSION__),
+        source,
+        note: note.trim(),
+        appVersion: __APP_VERSION__,
+      },
+    });
     // the draft is the version now; a change made meanwhile still waits
-    await db.warbands.update(rec.id, { serverRev: r.rev, draftSeq: null, ...((await db.warbands.get(rec.id))?.updatedAt === sent ? { syncedAt: sent } : {}) });
+    await db.warbands.update(rec.id, {
+      serverRev: r.rev,
+      draftSeq: null,
+      ...((await db.warbands.get(rec.id))?.updatedAt === sent ? { syncedAt: sent } : {}),
+    });
     return { ok: true, rev: r.rev };
   } catch (e) {
     if (e instanceof ApiError && e.code === 'stale') return { ok: false, headRev: Number(e.body?.headRev) };
@@ -59,7 +96,15 @@ export async function restoreVersion(data: GameData, rec: StoredWarband, rev: nu
   const state = readSave(data, v.data);
   if (!state) throw new Error('That version could not be read.');
   try {
-    const r = await api<{ rev: number }>(`/warbands/${rec.id}/versions`, { body: { baseRev: rec.serverRev, data: core.writeSave(core.ctxOf(data, state), __APP_VERSION__), source: 'restore', note: `back to version ${rev}`, appVersion: __APP_VERSION__ } });
+    const r = await api<{ rev: number }>(`/warbands/${rec.id}/versions`, {
+      body: {
+        baseRev: rec.serverRev,
+        data: core.writeSave(core.ctxOf(data, state), __APP_VERSION__),
+        source: 'restore',
+        note: `back to version ${rev}`,
+        appVersion: __APP_VERSION__,
+      },
+    });
     await db.warbands.update(rec.id, adopt(data, rec, state, r.rev));
     return { ok: true, rev: r.rev };
   } catch (e) {
@@ -77,14 +122,27 @@ export async function versionState(data: GameData, id: string, rev: number): Pro
 }
 
 /** A new warband from this one (or one of its versions): the blueprint's copy. Works offline and without an account. */
-export async function makeCopy(rec: StoredWarband, state: WarbandState = rec.state, rev?: number, now = new Date(), kind = 'copy'): Promise<string> {
+export async function makeCopy(
+  rec: StoredWarband,
+  state: WarbandState = rec.state,
+  rev?: number,
+  now = new Date(),
+  kind = 'copy',
+): Promise<string> {
   const id = newId();
   const name = `${state.name || rec.name} (${kind})`.slice(0, 80);
   const from = rec.serverRev !== undefined ? { id: rec.id, rev: rev ?? rec.serverRev } : undefined;
   const stamp = now.toISOString();
   await db.warbands.add({
-    id, name, wb: rec.wb, wbName: rec.wbName, state: { ...structuredClone(state), name }, format: core.FORMAT,
-    createdAt: stamp, updatedAt: stamp, ...newOwnership('copy', from),
+    id,
+    name,
+    wb: rec.wb,
+    wbName: rec.wbName,
+    state: { ...structuredClone(state), name },
+    format: core.FORMAT,
+    createdAt: stamp,
+    updatedAt: stamp,
+    ...newOwnership('copy', from),
   });
   requestSync();
   void askForNew();
@@ -93,7 +151,12 @@ export async function makeCopy(rec: StoredWarband, state: WarbandState = rec.sta
 
 /** A copy that is a planner (wish #88, Rob, 26.10.2026): the same men and gear, kept to plan the late game – its value shown in place of gold,
     its Trading Post open. The warband it comes from stays as it is. */
-export async function makePlannerCopy(data: GameData, rec: StoredWarband, state: WarbandState = rec.state, now = new Date()): Promise<string> {
+export async function makePlannerCopy(
+  data: GameData,
+  rec: StoredWarband,
+  state: WarbandState = rec.state,
+  now = new Date(),
+): Promise<string> {
   const ctx = core.ctxOf(data, state);
   const planner = core.setPlannerTrade(core.ctxOf(data, core.asPlanner(ctx)), true);
   return makeCopy(rec, planner, undefined, now, 'planner');
@@ -110,7 +173,15 @@ export async function importAsVersion(data: GameData, rec: StoredWarband, state:
     return { ok: true, rev: 0 };
   }
   try {
-    const r = await api<{ rev: number }>(`/warbands/${rec.id}/versions`, { body: { baseRev: rec.serverRev, data: core.writeSave(core.ctxOf(data, state), __APP_VERSION__), source: 'import', note: 'from the Quick Build', appVersion: __APP_VERSION__ } });
+    const r = await api<{ rev: number }>(`/warbands/${rec.id}/versions`, {
+      body: {
+        baseRev: rec.serverRev,
+        data: core.writeSave(core.ctxOf(data, state), __APP_VERSION__),
+        source: 'import',
+        note: 'from the Quick Build',
+        appVersion: __APP_VERSION__,
+      },
+    });
     await db.warbands.update(rec.id, adopt(data, rec, state, r.rev));
     return { ok: true, rev: r.rev };
   } catch (e) {

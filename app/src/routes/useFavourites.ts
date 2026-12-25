@@ -9,8 +9,10 @@ export function useFavourites(enabled: boolean) {
   const { items, setItems, error } = useLibrary(enabled);
   const lists = warbandFavouritesOf(items);
   const ids = new Set(lists.flatMap((l) => l.body.warbands));
-  const keep = (saved: LibraryWarbandFavourites) => setItems((cur) => [saved, ...(cur ?? []).filter((x) => x.id !== saved.id)]);
-  const write = async (l: LibraryWarbandFavourites | null, warbands: string[]) => keep(await putWarbandFavourites(l?.id ?? newId(), 'Favourites', { warbands }, l?.seq));
+  const keep = (saved: LibraryWarbandFavourites) =>
+    setItems((cur) => [saved, ...(cur ?? []).filter((x) => x.id !== saved.id)]);
+  const write = async (l: LibraryWarbandFavourites | null, warbands: string[]) =>
+    keep(await putWarbandFavourites(l?.id ?? newId(), 'Favourites', { warbands }, l?.seq));
 
   return {
     error,
@@ -20,7 +22,12 @@ export function useFavourites(enabled: boolean) {
     /** Marks the warband, or takes the mark away from it. */
     toggle: async (warbandId: string) => {
       if (ids.has(warbandId)) {
-        for (const l of lists) if (l.body.warbands.includes(warbandId)) await write(l, l.body.warbands.filter((x) => x !== warbandId));
+        for (const l of lists)
+          if (l.body.warbands.includes(warbandId))
+            await write(
+              l,
+              l.body.warbands.filter((x) => x !== warbandId),
+            );
       } else {
         const first = lists[0] ?? null;
         await write(first, [...(first?.body.warbands ?? []), warbandId]);

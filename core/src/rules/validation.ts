@@ -8,7 +8,18 @@ import type { Model } from '../state/types.ts';
 import { houseRules } from '../state/house.ts';
 import type { Ctx } from './context.ts';
 import { isPlanner } from './planner.ts';
-import { beastMasterOf, countOf, goldCurrent, modelsOf, ratioMen, totalHeroes, totalModels, unitMax, markAllows, warbandMax } from './costs.ts';
+import {
+  beastMasterOf,
+  countOf,
+  goldCurrent,
+  modelsOf,
+  ratioMen,
+  totalHeroes,
+  totalModels,
+  unitMax,
+  markAllows,
+  warbandMax,
+} from './costs.ts';
 import { eqWeaponLimit } from './equipment.ts';
 import { eqListFor, itemFamily, unitDef, unitGear, warbandDef } from './lookup.ts';
 import { isMarauderSeer, leaderUid } from './profile.ts';
@@ -22,17 +33,22 @@ export function modelHasRanged(ctx: Ctx, m: Model): boolean {
   if (!def) return false;
   if (def.eq) {
     const list = eqListFor(ctx, def);
-    if (list) for (const cat of Object.keys(list)) for (const [nm] of list[cat] ?? []) {
-      if ((Number((m.eq ?? {})[nm]) || 0) > 0 && RANGED.includes(itemFamily(ctx.data, nm) as string)) return true;
-    }
+    if (list)
+      for (const cat of Object.keys(list))
+        for (const [nm] of list[cat] ?? []) {
+          if ((Number((m.eq ?? {})[nm]) || 0) > 0 && RANGED.includes(itemFamily(ctx.data, nm) as string)) return true;
+        }
   }
   for (const g of unitGear(ctx, m)) if (RANGED.includes(itemFamily(ctx.data, g) as string)) return true;
   const r = m.rare || {};
-  for (const de of Object.keys(r)) { const it = ctx.data.CATALOG.find((x) => x.de === de); if (it && (it.cat === 'missile' || it.cat === 'bp')) return true; }
+  for (const de of Object.keys(r)) {
+    const it = ctx.data.CATALOG.find((x) => x.de === de);
+    if (it && (it.cat === 'missile' || it.cat === 'bp')) return true;
+  }
   return false;
 }
 
-const groupSize = (def: UnitDef | undefined, m: Model) => (def && def.t === 'hen') ? (Number(m.qty) || 1) : 1;
+const groupSize = (def: UnitDef | undefined, m: Model) => (def && def.t === 'hen' ? Number(m.qty) || 1 : 1);
 
 /** Men carrying a ranged weapon (house rule: ranged cap). */
 export function rangedModelCount(ctx: Ctx): number {
@@ -48,8 +64,8 @@ export function rerollItemCount(ctx: Ctx): number {
     for (const nm of Object.keys(m.eq || {})) if ((Number(m.eq![nm]) || 0) > 0 && RX.test(nm)) n++;
     for (const de of Object.keys(m.rare || {})) {
       const it = ctx.data.CATALOG.find((x) => x.de === de);
-      const nm = it ? (it.de + ' ' + it.en) : de;
-      if (RX.test(nm)) n += (Number(m.rare![de]!.q) || 1);
+      const nm = it ? it.de + ' ' + it.en : de;
+      if (RX.test(nm)) n += Number(m.rare![de]!.q) || 1;
     }
     return s + n * q;
   }, 0);
@@ -61,10 +77,12 @@ export function warbandWarnings(ctx: Ctx): string[] {
   const s = ctx.s;
   const wb = warbandDef(ctx);
   if (!wb) return [];
-  const gold = goldCurrent(ctx), mc = totalModels(ctx), hc = totalHeroes(ctx);
+  const gold = goldCurrent(ctx),
+    mc = totalModels(ctx),
+    hc = totalHeroes(ctx);
   const w: string[] = [];
   const h = houseRules(s);
-  const minReq = (h.min !== '' && h.min != null) ? Number(h.min) : wb.min;
+  const minReq = h.min !== '' && h.min != null ? Number(h.min) : wb.min;
   const heroCap = Number(h.heroes) || 6;
   const has = (m: Model, nm: string) => !!m.eq && Number(m.eq[nm]) > 0;
   // a planner has no gold to run out of (wish #77): only its value is shown
@@ -73,21 +91,33 @@ export function warbandWarnings(ctx: Ctx): string[] {
   if (mc > warbandMax(ctx)) w.push(`At most ${warbandMax(ctx)} models allowed (currently ${mc}).`);
   if (hc > heroCap) w.push(`A warband may have at most ${heroCap} Heroes (currently ${hc}).`);
   if (h.rangedCapOn) {
-    const rngM = rangedModelCount(ctx), cap = Math.floor(mc * Number(h.rangedCap) / 100);
-    if (rngM > cap) w.push(`House rule: at most ${h.rangedCap}% of the warband may carry ranged weapons — max ${cap} of ${mc} (currently ${rngM}).`);
+    const rngM = rangedModelCount(ctx),
+      cap = Math.floor((mc * Number(h.rangedCap)) / 100);
+    if (rngM > cap)
+      w.push(
+        `House rule: at most ${h.rangedCap}% of the warband may carry ranged weapons — max ${cap} of ${mc} (currently ${rngM}).`,
+      );
   }
-  if (h.rerollOne) { const rr = rerollItemCount(ctx); if (rr > 1) w.push(`House rule: only one re-roll item per warband allowed (currently ${rr}).`); }
+  if (h.rerollOne) {
+    const rr = rerollItemCount(ctx);
+    if (rr > 1) w.push(`House rule: only one re-roll item per warband allowed (currently ${rr}).`);
+  }
   if (s.wb === 'pirates') {
     const swivels = s.models.reduce((n, m) => n + (has(m, 'Swivel Gun') ? 1 : 0), 0);
     if (swivels > 1) w.push(`A Pirate warband may include only one Swivel Gun (currently ${swivels}).`);
   }
   if (s.wb === 'tombguardians') {
-    const chariots = s.models.reduce((n, m) => n + ((m.rare && m.rare['Skelettstreitwagen']) ? (Number(m.rare['Skelettstreitwagen'].q) || 1) : 0), 0);
-    if (chariots > 1) w.push(`A Tomb Guardian warband may include only one Skeleton Chariot (0-1, currently ${chariots}).`);
+    const chariots = s.models.reduce(
+      (n, m) => n + (m.rare && m.rare['Skelettstreitwagen'] ? Number(m.rare['Skelettstreitwagen'].q) || 1 : 0),
+      0,
+    );
+    if (chariots > 1)
+      w.push(`A Tomb Guardian warband may include only one Skeleton Chariot (0-1, currently ${chariots}).`);
   }
   if (s.wb === 'outlaws') {
     const bows = ['Kurzbogen', 'Bogen', 'Langbogen'];
-    let noBow = 0, multiMissile = 0;
+    let noBow = 0,
+      multiMissile = 0;
     for (const m of s.models) {
       const d = unitDef(ctx, m.uid_def);
       if (!d || d.vehicle) continue;
@@ -95,23 +125,30 @@ export function warbandWarnings(ctx: Ctx): string[] {
       if (d.id !== 'ocleric' && !bows.some((b) => has(m, b))) noBow++;
     }
     if (noBow > 0) w.push(`Bow duty: every warrior except the Cleric must carry a bow — ${noBow} model(s) have none.`);
-    if (multiMissile > 0) w.push(`Outlaws may carry only one missile weapon each — ${multiMissile} model(s) carry more.`);
+    if (multiMissile > 0)
+      w.push(`Outlaws may carry only one missile weapon each — ${multiMissile} model(s) carry more.`);
   }
   if (s.wb === 'bretonnian') {
     const ridesWarhorse = (id: string) => s.models.some((m) => m.uid_def === id && has(m, 'Warhorse'));
     const qkWH = ridesWarhorse('paladin');
     const errants = s.models.filter((m) => m.uid_def === 'errant');
-    if (errants.some((m) => has(m, 'Warhorse')) && !qkWH) w.push('Bretonnian: a Knight Errant may not ride a warhorse unless the Questing Knight also rides one.');
+    if (errants.some((m) => has(m, 'Warhorse')) && !qkWH)
+      w.push('Bretonnian: a Knight Errant may not ride a warhorse unless the Questing Knight also rides one.');
     const allKnightsWH = qkWH && errants.every((m) => has(m, 'Warhorse'));
-    if (s.models.some((m) => m.uid_def === 'squire' && has(m, 'Pferd')) && !allKnightsWH) w.push('Bretonnian: a Squire may not ride a horse unless the Questing Knight and every Knight Errant ride warhorses.');
+    if (s.models.some((m) => m.uid_def === 'squire' && has(m, 'Pferd')) && !allKnightsWH)
+      w.push(
+        'Bretonnian: a Squire may not ride a horse unless the Questing Knight and every Knight Errant ride warhorses.',
+      );
   }
   if (h.eqLimitOn) {
     for (const m of s.models) {
       const d = unitDef(ctx, m.uid_def);
       if (!d || d.vehicle) continue;
       const lim = eqWeaponLimit(ctx, m);
-      if (lim.cc > 2) w.push(`${m.name || d.name}: ${lim.cc} close combat weapons — max. 2 (in addition to the free dagger).`);
-      if (lim.missile > 2) w.push(`${m.name || d.name}: ${lim.missile} missile weapons — max. 2 (a brace of pistols counts as 1).`);
+      if (lim.cc > 2)
+        w.push(`${m.name || d.name}: ${lim.cc} close combat weapons — max. 2 (in addition to the free dagger).`);
+      if (lim.missile > 2)
+        w.push(`${m.name || d.name}: ${lim.missile} missile weapons — max. 2 (a brace of pistols counts as 1).`);
     }
   }
   const req = wb.units.find((u) => u.req);
@@ -120,24 +157,48 @@ export function warbandWarnings(ctx: Ctx): string[] {
   if (req && !leaderDead && countOf(ctx, req.id) < 1) w.push(`A ${req.name} is required.`);
   if (leaderDead) {
     if (s.wb === 'undead' && !s.models.some((m) => m.uid_def === 'necro')) {
-      w.push('The Vampire is slain and no Necromancer remains to take over — the warband collapses into a pile of bones (you may buy a new Vampire after the next game).');
+      w.push(
+        'The Vampire is slain and no Necromancer remains to take over — the warband collapses into a pile of bones (you may buy a new Vampire after the next game).',
+      );
     } else if (['possessed', 'carnival'].includes(s.wb as string) && leaderUid(ctx)) {
-      w.push(`Leader slain: ${successorName()} takes command and, the first time they would advance, may learn a spell/prayer instead of rolling on the Advance table.`);
+      w.push(
+        `Leader slain: ${successorName()} takes command and, the first time they would advance, may learn a spell/prayer instead of rolling on the Advance table.`,
+      );
     } else if (s.wb === 'caravans') {
-      if (leaderUid(ctx)) w.push(`Merchant slain: ${successorName()} takes command, counts as the Merchant for all purposes and may choose from the Merchant's special skills.`);
-      else w.push('The Merchant is lost and no model can become the leader — buy an Apprentice as soon as possible (after the next game) to take over as the new Merchant.');
+      if (leaderUid(ctx))
+        w.push(
+          `Merchant slain: ${successorName()} takes command, counts as the Merchant for all purposes and may choose from the Merchant's special skills.`,
+        );
+      else
+        w.push(
+          'The Merchant is lost and no model can become the leader — buy an Apprentice as soon as possible (after the next game) to take over as the new Merchant.',
+        );
     }
   }
-  for (const u of wb.units) { const umx = unitMax(ctx, u); if (umx != null && modelsOf(ctx, u.id) > umx) { const why = ratioReason(ctx, u); w.push(`Too many ${u.name} (max. ${umx})${why ? `: ${why}` : ''}.`); } }
-  for (const u of wb.units) if (u.min && modelsOf(ctx, u.id) < u.min) w.push(`At least ${u.min} ${u.name} required (currently ${modelsOf(ctx, u.id)}).`);
+  for (const u of wb.units) {
+    const umx = unitMax(ctx, u);
+    if (umx != null && modelsOf(ctx, u.id) > umx) {
+      const why = ratioReason(ctx, u);
+      w.push(`Too many ${u.name} (max. ${umx})${why ? `: ${why}` : ''}.`);
+    }
+  }
+  for (const u of wb.units)
+    if (u.min && modelsOf(ctx, u.id) < u.min)
+      w.push(`At least ${u.min} ${u.name} required (currently ${modelsOf(ctx, u.id)}).`);
   // a man who picks a fixed kit (a Pit Fighter's fighting style) has to have one – a group man by man; the kits may differ (Pit Fighters, 2.11.2026)
   for (const m of s.models) {
     const d = unitDef(ctx, m.uid_def);
     const list = d?.kit ? eqListFor(ctx, d) : undefined;
     if (!d || !list) continue;
     const men = groupSize(d, m);
-    const held = Object.keys(list).reduce((n, cat) => n + (list[cat] ?? []).reduce((k, [nm]) => k + (Number((m.eq ?? {})[nm]) || 0), 0), 0);
-    if (held < men) w.push(`${m.name || d.name}: pick a fighting style – one set of equipment for each man${men > 1 ? ` (${held} of ${men})` : ''}.`);
+    const held = Object.keys(list).reduce(
+      (n, cat) => n + (list[cat] ?? []).reduce((k, [nm]) => k + (Number((m.eq ?? {})[nm]) || 0), 0),
+      0,
+    );
+    if (held < men)
+      w.push(
+        `${m.name || d.name}: pick a fighting style – one set of equipment for each man${men > 1 ? ` (${held} of ${men})` : ''}.`,
+      );
   }
   for (const m of s.models) {
     const d = unitDef(ctx, m.uid_def);
@@ -153,7 +214,8 @@ export function warbandWarnings(ctx: Ctx): string[] {
     ("at most 2 for each Orc Boss … in the warband (1 now)"); null otherwise (report #51). */
 export function ratioReason(ctx: Ctx, u: UnitDef): string | null {
   const master = beastMasterOf(ctx, u);
-  if (master) return `${master.name}: up to ${master.beastMax ?? 'any number of'} War Beasts together, none without him`;
+  if (master)
+    return `${master.name}: up to ${master.beastMax ?? 'any number of'} War Beasts together, none without him`;
   if (u.needsMark && !markAllows(ctx, u.needsMark)) {
     const mark = ctx.data.MARAUDER_MARKS.find((m) => m[0] === u.needsMark?.mark)?.[1] ?? u.needsMark.mark;
     return `only with a ${unitDef(ctx, u.needsMark.unit)?.name ?? u.needsMark.unit} and the ${mark}`;
@@ -193,6 +255,16 @@ export function recruitStatus(ctx: Ctx, unitId: string): RecruitStatus | null {
   const cnt = modelsOf(ctx, u.id);
   const umx = unitMax(ctx, u);
   const leaderGone = !!u.req && leaderUnitDied(ctx) && !houseRules(ctx.s).hireNewLeader;
-  const atMax = leaderGone || (umx != null && cnt >= umx) || (u.t === 'hero' && !u.vehicle && totalHeroes(ctx) >= (Number(houseRules(ctx.s).heroes) || 6));
-  return { unitId: u.id, count: cnt, max: umx, limit: umx === null ? 'any' : (u.req ? `=${umx}` : `0–${umx}`), leaderGone, atMax };
+  const atMax =
+    leaderGone ||
+    (umx != null && cnt >= umx) ||
+    (u.t === 'hero' && !u.vehicle && totalHeroes(ctx) >= (Number(houseRules(ctx.s).heroes) || 6));
+  return {
+    unitId: u.id,
+    count: cnt,
+    max: umx,
+    limit: umx === null ? 'any' : u.req ? `=${umx}` : `0–${umx}`,
+    leaderGone,
+    atMax,
+  };
 }

@@ -3,7 +3,9 @@
 export function polyfillDialog(): void {
   const proto = HTMLDialogElement.prototype as HTMLDialogElement & { showModal?: () => void };
   if (typeof proto.showModal === 'function') return;
-  proto.showModal = function (this: HTMLDialogElement) { this.setAttribute('open', ''); };
+  proto.showModal = function (this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
   proto.close = function (this: HTMLDialogElement) {
     if (!this.hasAttribute('open')) return;
     this.removeAttribute('open');

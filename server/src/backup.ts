@@ -19,7 +19,11 @@ export class BackupError extends Error {
 }
 
 /** 20260930T143012Z */
-export const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+export const stamp = (d: Date) =>
+  d
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d+Z$/, 'Z');
 
 function fsyncPath(path: string) {
   const fd = openSync(path, 'r');
@@ -32,7 +36,8 @@ function fsyncPath(path: string) {
 
 /** Writes <dataDir>/snapshots/<stamp>-<label>.sqlite and returns its file name. */
 export function snapshot(db: DB, dataDir: string, label: string, now: () => Date): string {
-  if (!LABEL.test(label)) throw new BackupError(`label "${label}": lower-case letters, digits, dot, dash, underscore; at most 64`);
+  if (!LABEL.test(label))
+    throw new BackupError(`label "${label}": lower-case letters, digits, dot, dash, underscore; at most 64`);
   const dir = join(dataDir, SNAPSHOT_DIR);
   mkdirSync(dir, { recursive: true, mode: 0o750 });
   // left over from an interrupted snapshot
@@ -45,7 +50,8 @@ export function snapshot(db: DB, dataDir: string, label: string, now: () => Date
   try {
     const hasMeta = copy.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'").get();
     if (hasMeta) {
-      copy.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value')
+      copy
+        .prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value')
         .run(RESTORED_FROM, JSON.stringify({ label, at: at.toISOString() }));
     }
   } finally {
@@ -61,13 +67,17 @@ export function snapshot(db: DB, dataDir: string, label: string, now: () => Date
 /** Snapshot file names, oldest first. */
 export function listSnapshots(dataDir: string): string[] {
   try {
-    return readdirSync(join(dataDir, SNAPSHOT_DIR)).filter((f) => f.endsWith('.sqlite')).sort();
+    return readdirSync(join(dataDir, SNAPSHOT_DIR))
+      .filter((f) => f.endsWith('.sqlite'))
+      .sort();
   } catch {
     return [];
   }
 }
 
 function prune(dir: string) {
-  const all = readdirSync(dir).filter((f) => f.endsWith('.sqlite')).sort();
+  const all = readdirSync(dir)
+    .filter((f) => f.endsWith('.sqlite'))
+    .sort();
   for (const f of all.slice(0, Math.max(0, all.length - KEEP))) rmSync(join(dir, f), { force: true });
 }

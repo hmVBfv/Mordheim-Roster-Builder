@@ -18,25 +18,50 @@ const OPENINGS = [
 function hireRules() {
   const out: { wb: string; name: string; text: string }[] = [];
   for (const [wb, w] of Object.entries(data.WARBANDS)) {
-    for (const d of core.ruleDefs(w.rules, 'x')) if (/Hired Sword/i.test(d.text) && /\bhire\b|\btake\b|\binclude\b/i.test(d.text)) out.push({ wb, name: d.name, text: d.text });
+    for (const d of core.ruleDefs(w.rules, 'x'))
+      if (/Hired Sword/i.test(d.text) && /\bhire\b|\btake\b|\binclude\b/i.test(d.text))
+        out.push({ wb, name: d.name, text: d.text });
   }
   return out;
 }
 
 describe('the Hired Swords of a warband', () => {
-  it('are restricted in words that cannot be read two ways: one of five openings, in every warband (the Dwarfs\' Grudgebearers too)', () => {
-    const bad = hireRules().filter((r) => !OPENINGS.some((re) => re.test(r.text))).map((r) => `${r.wb}: ${r.name}: ${r.text.slice(0, 60)}`);
+  it("are restricted in words that cannot be read two ways: one of five openings, in every warband (the Dwarfs' Grudgebearers too)", () => {
+    const bad = hireRules()
+      .filter((r) => !OPENINGS.some((re) => re.test(r.text)))
+      .map((r) => `${r.wb}: ${r.name}: ${r.text.slice(0, 60)}`);
     expect(bad).toEqual([]);
   });
 
   it('are said under the heading "Hired Swords" wherever the rule has no name of its own', () => {
     const rules = hireRules();
-    for (const wb of ['orcmob', 'reavers', 'maraudersofchaos', 'outriders', 'kislev', 'hochland', 'caravans', 'pirates', 'outlaws', 'pitfighters', 'sonsofhashut', 'blackdwarfs', 'beastmen', 'carnival', 'cavalcade']) {
-      expect(rules.some((r) => r.wb === wb && r.name === 'Hired Swords'), wb).toBe(true);
+    for (const wb of [
+      'orcmob',
+      'reavers',
+      'maraudersofchaos',
+      'outriders',
+      'kislev',
+      'hochland',
+      'caravans',
+      'pirates',
+      'outlaws',
+      'pitfighters',
+      'sonsofhashut',
+      'blackdwarfs',
+      'beastmen',
+      'carnival',
+      'cavalcade',
+    ]) {
+      expect(
+        rules.some((r) => r.wb === wb && r.name === 'Hired Swords'),
+        wb,
+      ).toBe(true);
     }
   });
 
   it('read for the Orc Mob: only three, no others', () => {
-    expect(hireRules().find((r) => r.wb === 'orcmob')!.text).toBe('May hire only these Hired Swords, no others – Pit Fighter, Ogre Bodyguard, Warlock.');
+    expect(hireRules().find((r) => r.wb === 'orcmob')!.text).toBe(
+      'May hire only these Hired Swords, no others – Pit Fighter, Ogre Bodyguard, Warlock.',
+    );
   });
 });

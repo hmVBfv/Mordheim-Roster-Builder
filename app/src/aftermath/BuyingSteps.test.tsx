@@ -15,12 +15,39 @@ import { aftermathView } from './view.ts';
 
 beforeAll(polyfillDialog);
 afterEach(() => cleanup());
-const ME = 'w-me', T = '2026-10-05T20:00:00.000Z';
-const battle = (): BattleView => ({
-  battle: { id: 'b-1', campaignId: 'c-1', round: 1, title: 'Ferry', scenario: '', district: '', status: 'closed', turn: 3, createdAt: T, updatedAt: T, closedAt: T },
-  seq: 1, entries: [], proposals: [],
-  participants: [{ warbandId: ME, name: 'Us', wbType: 'merc', wbName: 'Mercenaries', playerId: 'u1', player: 'Kai', outcome: 'victory', revBefore: 1 }],
-}) as BattleView;
+const ME = 'w-me',
+  T = '2026-10-05T20:00:00.000Z';
+const battle = (): BattleView =>
+  ({
+    battle: {
+      id: 'b-1',
+      campaignId: 'c-1',
+      round: 1,
+      title: 'Ferry',
+      scenario: '',
+      district: '',
+      status: 'closed',
+      turn: 3,
+      createdAt: T,
+      updatedAt: T,
+      closedAt: T,
+    },
+    seq: 1,
+    entries: [],
+    proposals: [],
+    participants: [
+      {
+        warbandId: ME,
+        name: 'Us',
+        wbType: 'merc',
+        wbName: 'Mercenaries',
+        playerId: 'u1',
+        player: 'Kai',
+        outcome: 'victory',
+        revBefore: 1,
+      },
+    ],
+  }) as BattleView;
 const base = () => core.openLedger(core.ctxOf(data, takeOverBattle(data, sampleSave(), battle(), ME, '2026-10-05')));
 const ctxOf = (s: WarbandState) => core.ctxOf(data, s);
 const view = (s: WarbandState) => aftermathView(data, s, 'b-1')!;
@@ -32,11 +59,22 @@ describe('step 6: rare items', () => {
     const hero = s.models.find((m) => core.isHeroModel(ctxOf(s), m))!;
     wrap(<RareStep a={view(s)} ctx={ctxOf(s)} tradeLink="/t" edit={() => undefined} />);
     const table = screen.getByRole('table', { name: 'Searches this round' });
-    expect(within(table).getAllByRole('row').slice(1).every((r) => /may search|cannot search/.test(r.textContent ?? ''))).toBe(true);
+    expect(
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .every((r) => /may search|cannot search/.test(r.textContent ?? '')),
+    ).toBe(true);
     cleanup();
-    s = (() => { const t = core.recordSearch(ctxOf(s), hero.uid, 'Mordheim-Karte', { found: false }); expect(t.reason).toBe(''); return t.state; })();
+    s = (() => {
+      const t = core.recordSearch(ctxOf(s), hero.uid, 'Mordheim-Karte', { found: false });
+      expect(t.reason).toBe('');
+      return t.state;
+    })();
     wrap(<RareStep a={view(s)} ctx={ctxOf(s)} tradeLink="/t" edit={() => undefined} />);
-    expect(within(screen.getByRole('table', { name: 'Searches this round' })).getByText('searched, not found')).toBeTruthy();
+    expect(
+      within(screen.getByRole('table', { name: 'Searches this round' })).getByText('searched, not found'),
+    ).toBeTruthy();
     expect(screen.getByText('1 search so far, 0 found.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Trading Post' }).getAttribute('href')).toBe('/t');
   });
@@ -72,7 +110,10 @@ describe('step 8: recruits and common items', () => {
 
 describe('step 9: reallocate the equipment', () => {
   it('shows the stash with where the things came from', () => {
-    const s = { ...base(), stash: { wyrd: 0, gold: null, items: [{ name: 'Dolch', qty: 2, source: 'location:3 3' }] } } as WarbandState;
+    const s = {
+      ...base(),
+      stash: { wyrd: 0, gold: null, items: [{ name: 'Dolch', qty: 2, source: 'location:3 3' }] },
+    } as WarbandState;
     wrap(<EquipmentStep ctx={ctxOf(s)} rosterLink="/r" tradeLink="/t" />);
     const row = within(screen.getByRole('table', { name: 'In the stash' })).getAllByRole('row')[1]!;
     expect(row.textContent).toMatch(/Dagger.*2.*place 3 3/);
@@ -88,7 +129,12 @@ describe('step 6: searching on this page', () => {
   function Harness({ s0 }: { s0: WarbandState }) {
     const [s, setS] = useState(s0);
     const ctx = ctxOf(s);
-    return <MemoryRouter><RareStep a={view(s)} ctx={ctx} tradeLink="/t" edit={(f) => setS(f(ctx))} /><output data-testid="searches">{(s.ledger ?? []).filter((e) => e.kind === 'search').length}</output></MemoryRouter>;
+    return (
+      <MemoryRouter>
+        <RareStep a={view(s)} ctx={ctx} tradeLink="/t" edit={(f) => setS(f(ctx))} />
+        <output data-testid="searches">{(s.ledger ?? []).filter((e) => e.kind === 'search').length}</output>
+      </MemoryRouter>
+    );
   }
 
   it('opens the search here with nobody chosen: he is picked from the list, and the search is recorded', async () => {
@@ -103,7 +149,11 @@ describe('step 6: searching on this page', () => {
     const hero = ctxOf(s).s.models.find((m) => core.isHeroModel(ctxOf(s), m))!;
     await user.selectOptions(select, String(hero.uid));
     expect(select.value).toBe(String(hero.uid));
-    await user.click(within(dlg).getAllByRole('button', { hidden: true }).find((b) => b.className.includes('rareRow'))!);
+    await user.click(
+      within(dlg)
+        .getAllByRole('button', { hidden: true })
+        .find((b) => b.className.includes('rareRow'))!,
+    );
     await user.click(within(dlg).getByRole('button', { name: 'Not found', hidden: true }));
     await waitFor(() => expect(screen.getByTestId('searches').textContent).toBe('1'));
     expect(screen.getByText('1 search so far, 0 found.')).toBeTruthy();
@@ -112,8 +162,31 @@ describe('step 6: searching on this page', () => {
   it('a Hero taken out of action in the battle stays home: the table says so', () => {
     const s0 = base();
     const hero = s0.models.find((m) => core.isHeroModel(ctxOf(s0), m))!;
-    const s = { ...s0, campaign: { ...s0.campaign, casualties: [...(s0.campaign?.casualties ?? []), { id: 901, round: s0.campaign?.round ?? 1, battleId: 1, victim: { uid: hero.uid, name: 'x', wb: '', grade: '', value: null }, attacker: { uid: null, name: 'y', wb: '', grade: '', value: null }, result: 'injured', detail: '', fallenId: null, note: '' }] } } as WarbandState;
+    const s = {
+      ...s0,
+      campaign: {
+        ...s0.campaign,
+        casualties: [
+          ...(s0.campaign?.casualties ?? []),
+          {
+            id: 901,
+            round: s0.campaign?.round ?? 1,
+            battleId: 1,
+            victim: { uid: hero.uid, name: 'x', wb: '', grade: '', value: null },
+            attacker: { uid: null, name: 'y', wb: '', grade: '', value: null },
+            result: 'injured',
+            detail: '',
+            fallenId: null,
+            note: '',
+          },
+        ],
+      },
+    } as WarbandState;
     wrap(<RareStep a={view(s)} ctx={ctxOf(s)} tradeLink="/t" edit={() => undefined} />);
-    expect(within(screen.getByRole('table', { name: 'Searches this round' })).getByText('taken out of action in the last battle')).toBeTruthy();
+    expect(
+      within(screen.getByRole('table', { name: 'Searches this round' })).getByText(
+        'taken out of action in the last battle',
+      ),
+    ).toBeTruthy();
   });
 });

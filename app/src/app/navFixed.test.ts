@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 
 const shell = readFileSync('src/app/Shell.module.css', 'utf8');
 const base = readFileSync('src/theme/base.css', 'utf8');
-const rule = (css: string, sel: string) => new RegExp(`(?:^|\\n)${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+const rule = (css: string, sel: string) =>
+  new RegExp(`(?:^|\\n)${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
 
 describe('the bottom bar of a phone', () => {
   const nav = rule(shell, '.nav');

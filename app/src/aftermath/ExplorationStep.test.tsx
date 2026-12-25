@@ -13,13 +13,43 @@ import { ExplorationStep } from './ExplorationStep.tsx';
 import { takeOverBattle } from './takeover.ts';
 import { aftermathView } from './view.ts';
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
-const ME = 'w-me', T = '2026-10-05T20:00:00.000Z';
-const battle = (): BattleView => ({
-  battle: { id: 'b-1', campaignId: 'c-1', round: 1, title: 'Ferry', scenario: '', district: '', status: 'closed', turn: 3, createdAt: T, updatedAt: T, closedAt: T },
-  seq: 1, entries: [], proposals: [],
-  participants: [{ warbandId: ME, name: 'Us', wbType: 'merc', wbName: 'Mercenaries', playerId: 'u1', player: 'Kai', outcome: 'victory', revBefore: 1 }],
-}) as BattleView;
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+const ME = 'w-me',
+  T = '2026-10-05T20:00:00.000Z';
+const battle = (): BattleView =>
+  ({
+    battle: {
+      id: 'b-1',
+      campaignId: 'c-1',
+      round: 1,
+      title: 'Ferry',
+      scenario: '',
+      district: '',
+      status: 'closed',
+      turn: 3,
+      createdAt: T,
+      updatedAt: T,
+      closedAt: T,
+    },
+    seq: 1,
+    entries: [],
+    proposals: [],
+    participants: [
+      {
+        warbandId: ME,
+        name: 'Us',
+        wbType: 'merc',
+        wbName: 'Mercenaries',
+        playerId: 'u1',
+        player: 'Kai',
+        outcome: 'victory',
+        revBefore: 1,
+      },
+    ],
+  }) as BattleView;
 
 function Harness() {
   const [s, setS] = useState<WarbandState>(() => takeOverBattle(data, sampleSave(), battle(), ME, '2026-10-05'));
@@ -33,7 +63,8 @@ function Harness() {
   );
 }
 const stash = () => Number(screen.getByTestId('stash').textContent);
-const para = (re: RegExp) => screen.getByText((_, el) => el?.tagName === 'P' && re.test(el.textContent ?? ''), { selector: 'p' });
+const para = (re: RegExp) =>
+  screen.getByText((_, el) => el?.tagName === 'P' && re.test(el.textContent ?? ''), { selector: 'p' });
 const dice = () => screen.getAllByRole('textbox', { name: /^Die \d+$/ });
 
 describe('the exploration step', () => {
@@ -89,11 +120,13 @@ describe('the exploration step', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.99);
     render(<Harness />);
     await user.click(screen.getByRole('button', { name: 'Roll all' }));
-    await user.clear(dice()[0]!); await user.type(dice()[0]!, '1');
+    await user.clear(dice()[0]!);
+    await user.type(dice()[0]!, '1');
     await user.click(screen.getByRole('button', { name: /^Record: \d+ shards? into the stash$/ }));
     expect(screen.queryByText(/rolled in the app/)).toBeNull();
     const first = stash();
-    await user.clear(dice()[1]!); await user.type(dice()[1]!, '1');
+    await user.clear(dice()[1]!);
+    await user.type(dice()[1]!, '1');
     await user.click(screen.getByRole('button', { name: /^Record: \d+ shards? into the stash$/ }));
     expect(first).toBe(4); // 1 + 6 + 6 + 6 = 19
     expect(stash()).toBe(3); // 1 + 1 + 6 + 6 = 14: the first roll's shards are replaced, not added to
@@ -108,7 +141,9 @@ describe('the exploration step', () => {
     expect(para(/6 kept: 2 \+ 6 \+ 6 \+ 5 \+ 4 \+ 3 = 26/)).toBeTruthy();
     const keep = screen.getAllByRole('checkbox', { name: /^Keep die/ });
     expect(keep.filter((k) => (k as HTMLInputElement).checked)).toHaveLength(6);
-    expect((within(document.body).getByRole('checkbox', { name: 'Keep die 1' }) as HTMLInputElement).checked).toBe(false);
+    expect((within(document.body).getByRole('checkbox', { name: 'Keep die 1' }) as HTMLInputElement).checked).toBe(
+      false,
+    );
   });
 });
 
@@ -118,7 +153,12 @@ describe('what helps the warband (N6)', () => {
     const [s, setS] = useState<WarbandState>({ ...base, hired: [{ key: hire, uid: `hs-${hire}` }] } as WarbandState);
     const a = aftermathView(data, s, 'b-1')!;
     const ctx = core.ctxOf(data, s);
-    return <MemoryRouter><ExplorationStep a={a} data={data} acts={{ ctx, edit: (f) => setS(f(ctx)) }} /><output data-testid="stash">{s.stash?.wyrd ?? 0}</output></MemoryRouter>;
+    return (
+      <MemoryRouter>
+        <ExplorationStep a={a} data={data} acts={{ ctx, edit: (f) => setS(f(ctx)) }} />
+        <output data-testid="stash">{s.stash?.wyrd ?? 0}</output>
+      </MemoryRouter>
+    );
   }
 
   it('lists what the roster has, and a Beggar’s die adds a field and is kept with the roll', async () => {

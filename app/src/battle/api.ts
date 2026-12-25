@@ -7,27 +7,88 @@ import { campaignKey, type CampaignView } from '../campaign/api.ts';
 import { db } from '../db/db.ts';
 
 export type Outcome = '' | 'victory' | 'defeat' | 'draw' | 'routed';
-export const OUTCOME_NAMES: Record<Exclude<Outcome, ''>, string> = { victory: 'Victory', defeat: 'Defeat', draw: 'Draw', routed: 'Routed' };
+export const OUTCOME_NAMES: Record<Exclude<Outcome, ''>, string> = {
+  victory: 'Victory',
+  defeat: 'Defeat',
+  draw: 'Draw',
+  routed: 'Routed',
+};
 
 /** One side of a casualty (as server/src/battles.ts checks it). */
-export interface Side { warbandId?: string; uid?: number | null; idx?: number; fallenIdx?: number; name: string; grade?: 'hero' | 'hench'; wb?: string; env?: true }
-export interface CasualtyPayload { victim: Side; attacker: Side | null; note: string }
-export interface EventPayload { text: string }
-export type EntryBody = { turn: number; kind: 'casualty'; payload: CasualtyPayload } | { turn: number; kind: 'event'; payload: EventPayload };
+export interface Side {
+  warbandId?: string;
+  uid?: number | null;
+  idx?: number;
+  fallenIdx?: number;
+  name: string;
+  grade?: 'hero' | 'hench';
+  wb?: string;
+  env?: true;
+}
+export interface CasualtyPayload {
+  victim: Side;
+  attacker: Side | null;
+  note: string;
+}
+export interface EventPayload {
+  text: string;
+}
+export type EntryBody =
+  { turn: number; kind: 'casualty'; payload: CasualtyPayload } | { turn: number; kind: 'event'; payload: EventPayload };
 export type Entry = EntryBody & { id: string; author: string; createdAt: string; updatedAt: string };
-export interface Proposal { id: string; targetType: 'battle' | 'protocol_entry'; targetId: string; authorId: string; author: string; payload: { text: string }; status: 'open' | 'accepted' | 'rejected'; decidedBy: string | null; createdAt: string }
+export interface Proposal {
+  id: string;
+  targetType: 'battle' | 'protocol_entry';
+  targetId: string;
+  authorId: string;
+  author: string;
+  payload: { text: string };
+  status: 'open' | 'accepted' | 'rejected';
+  decidedBy: string | null;
+  createdAt: string;
+}
 /** `revBefore`: the version that goes in; confirmed once `confirmedAt` is set (before that only the head when the battle was set up). `beforeTotals` are frozen with the confirmation, `headRev` is the newest version now. Absent in a view kept from before the confirmation. */
 export interface Participant {
-  warbandId: string; name: string; wbType: string; subtype?: string | null; wbName: string; playerId: string; player: string; outcome: Outcome; revBefore: number | null;
-  confirmedAt?: string | null; confirmedBy?: string | null; beforeTotals?: unknown; headRev?: number;
+  warbandId: string;
+  name: string;
+  wbType: string;
+  subtype?: string | null;
+  wbName: string;
+  playerId: string;
+  player: string;
+  outcome: Outcome;
+  revBefore: number | null;
+  confirmedAt?: string | null;
+  confirmedBy?: string | null;
+  beforeTotals?: unknown;
+  headRev?: number;
 }
 /** A warband marked "after battle N" (phase 4a4): its version, and how many changes were frozen with it. */
-export interface Mark { tagId: string; rev: number; totals: unknown; /** The balance of the round, frozen with the mark (N13); null for an older mark. */ summary?: unknown; changes: number; unexplained: number; createdAt: string }
+export interface Mark {
+  tagId: string;
+  rev: number;
+  totals: unknown;
+  /** The balance of the round, frozen with the mark (N13); null for an older mark. */ summary?: unknown;
+  changes: number;
+  unexplained: number;
+  createdAt: string;
+}
 export interface BattleView {
   battle: {
-    id: string; campaignId: string; round: number; title: string; scenario: string; district: string; status: 'open' | 'closed'; turn: number; createdAt: string; updatedAt: string; closedAt: string | null;
+    id: string;
+    campaignId: string;
+    round: number;
+    title: string;
+    scenario: string;
+    district: string;
+    status: 'open' | 'closed';
+    turn: number;
+    createdAt: string;
+    updatedAt: string;
+    closedAt: string | null;
     /** Phase 4a5 (absent in a view kept from before): a battle of the history, played before the app, and the day it was played. */
-    takenOver?: boolean; playedAt?: string | null;
+    takenOver?: boolean;
+    playedAt?: string | null;
   };
   seq: number;
   participants: Participant[];
@@ -37,41 +98,74 @@ export interface BattleView {
   marks?: Record<string, Mark>;
 }
 /** A change frozen with a mark, as core found and explained it (server/src/aftermath.ts). */
-export interface FrozenChange { kind: string; uid: number | string | null; name: string; changeKey: string; payload: Record<string, unknown>; eventRef: string | null; unexplained: boolean }
+export interface FrozenChange {
+  kind: string;
+  uid: number | string | null;
+  name: string;
+  changeKey: string;
+  payload: Record<string, unknown>;
+  eventRef: string | null;
+  unexplained: boolean;
+}
 /** `warbandIds`, `marked`: phase 4a4 (who fought, whose warband is marked after it); `takenOver`, `playedAt`: phase 4a5 (a battle of the
     history, played before the app; the day it was played). Absent in a summary kept from before. */
 export interface BattleSummary {
-  id: string; round: number; title: string; status: 'open' | 'closed'; turn: number; warbands: string[]; warbandIds?: string[]; marked?: string[]; confirmed?: string[]; createdAt: string; closedAt: string | null;
-  takenOver?: boolean; playedAt?: string | null;
+  id: string;
+  round: number;
+  title: string;
+  status: 'open' | 'closed';
+  turn: number;
+  warbands: string[];
+  warbandIds?: string[];
+  marked?: string[];
+  confirmed?: string[];
+  createdAt: string;
+  closedAt: string | null;
+  takenOver?: boolean;
+  playedAt?: string | null;
 }
 
 const key = (bid: string) => ownKey('battle:', bid);
-export const battleTitle = (b: { round: number; title: string }) => `Battle ${b.round}${b.title ? ` · ${b.title}` : ''}`;
+export const battleTitle = (b: { round: number; title: string }) =>
+  `Battle ${b.round}${b.title ? ` · ${b.title}` : ''}`;
 
 export async function cachedBattle(bid: string): Promise<BattleView | null> {
   return ((await db.meta.get(key(bid)))?.value as BattleView | undefined) ?? null;
 }
 /** Keeps a battle's view for the account that asked – take it before the request (account/owner.ts, asker). */
-const keep = (a = asker()) => async (v: BattleView): Promise<BattleView> => {
-  await a.keep('battle:', v.battle.id, v);
-  return v;
-};
+const keep =
+  (a = asker()) =>
+  async (v: BattleView): Promise<BattleView> => {
+    await a.keep('battle:', v.battle.id, v);
+    return v;
+  };
 
 /** The battle; with `since`, null when nothing is newer than that. */
 export async function getBattle(cid: string, bid: string, since?: number): Promise<BattleView | null> {
   const who = keep();
-  const r = await api<BattleView | { unchanged: true; seq: number }>(`/campaigns/${cid}/battles/${bid}${since !== undefined ? `?since=${since}` : ''}`);
+  const r = await api<BattleView | { unchanged: true; seq: number }>(
+    `/campaigns/${cid}/battles/${bid}${since !== undefined ? `?since=${since}` : ''}`,
+  );
   return 'unchanged' in r ? null : who(r);
 }
-export const createBattle = (cid: string, b: { id: string; round?: number; title: string; district: string; warbandIds: string[] }) => api<BattleView>(`/campaigns/${cid}/battles`, { body: b }).then(keep());
-export const patchBattle = (cid: string, bid: string, p: { title?: string; district?: string; turn?: number; outcomes?: Record<string, Outcome> }) =>
-  api<BattleView>(`/campaigns/${cid}/battles/${bid}`, { method: 'PATCH', body: p }).then(keep());
+export const createBattle = (
+  cid: string,
+  b: { id: string; round?: number; title: string; district: string; warbandIds: string[] },
+) => api<BattleView>(`/campaigns/${cid}/battles`, { body: b }).then(keep());
+export const patchBattle = (
+  cid: string,
+  bid: string,
+  p: { title?: string; district?: string; turn?: number; outcomes?: Record<string, Outcome> },
+) => api<BattleView>(`/campaigns/${cid}/battles/${bid}`, { method: 'PATCH', body: p }).then(keep());
 /** Closes the battle (a leader): the protocol is fixed, its sealed notes open. */
-export const closeBattle = (cid: string, bid: string) => api<BattleView>(`/campaigns/${cid}/battles/${bid}/close`, { body: {} }).then(keep());
+export const closeBattle = (cid: string, bid: string) =>
+  api<BattleView>(`/campaigns/${cid}/battles/${bid}/close`, { body: {} }).then(keep());
 /** Takes an open battle out (a leader; one made by mistake): its protocol goes with it. `withContent`: its notes, pictures and the rest go too, for good (reports #34, #35). What was kept of it on this device goes too; a battle already gone is as good. */
 export async function deleteBattle(cid: string, bid: string, withContent = false): Promise<void> {
   try {
-    await api<{ removed: true }>(`/campaigns/${cid}/battles/${bid}${withContent ? '?content=1' : ''}`, { method: 'DELETE' });
+    await api<{ removed: true }>(`/campaigns/${cid}/battles/${bid}${withContent ? '?content=1' : ''}`, {
+      method: 'DELETE',
+    });
   } catch (e) {
     if (!(e instanceof ApiError && e.status === 404)) throw e;
   }
@@ -79,15 +173,22 @@ export async function deleteBattle(cid: string, bid: string, withContent = false
   await db.outbox.where('battleId').equals(bid).delete();
   // the campaign as last seen no longer lists it
   const seen = (await db.meta.get(campaignKey(cid)))?.value as CampaignView | undefined;
-  if (seen?.battles) await db.meta.put({ key: campaignKey(cid), value: { ...seen, battles: seen.battles.filter((b) => b.id !== bid) } });
+  if (seen?.battles)
+    await db.meta.put({ key: campaignKey(cid), value: { ...seen, battles: seen.battles.filter((b) => b.id !== bid) } });
 }
 /** Confirms the version of a warband that goes into the battle (its player, or a leader for them) – before it is fought. */
 export const confirmBattle = (cid: string, bid: string, warbandId: string, rev: number) =>
   api<BattleView>(`/campaigns/${cid}/battles/${bid}/confirm`, { body: { warbandId, rev } }).then(keep());
 /** Marks a version of one's warband "after" this battle; marked again, the newer mark corrects the earlier. */
 export const markBattle = (cid: string, bid: string, warbandId: string, rev: number) =>
-  api<{ tag: { id: string; rev: number; round: number }; changes: FrozenChange[] }>(`/campaigns/${cid}/battles/${bid}/marks`, { body: { warbandId, rev } });
-export const decideProposal = (cid: string, bid: string, pid: string, accept: boolean) => api<BattleView>(`/campaigns/${cid}/battles/${bid}/proposals/${pid}/${accept ? 'accept' : 'reject'}`, { body: {} }).then(keep());
+  api<{ tag: { id: string; rev: number; round: number }; changes: FrozenChange[] }>(
+    `/campaigns/${cid}/battles/${bid}/marks`,
+    { body: { warbandId, rev } },
+  );
+export const decideProposal = (cid: string, bid: string, pid: string, accept: boolean) =>
+  api<BattleView>(`/campaigns/${cid}/battles/${bid}/proposals/${pid}/${accept ? 'accept' : 'reject'}`, {
+    body: {},
+  }).then(keep());
 
 /** A casualty in words: "Magda (The Silver Caravan) is out of action – by Skritch (Clan Skrittle)." */
 export function casualtyText(c: CasualtyPayload, names: Record<string, string>): { victim: string; by: string | null } {

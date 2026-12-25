@@ -13,20 +13,50 @@ export function StorageCard() {
   const only = (useWarbands() ?? []).filter((w) => w.serverRev === undefined).length;
   useEffect(() => {
     let live = true;
-    void storageKept().then((k) => { if (live) setKept(k); });
-    return () => { live = false; };
+    void storageKept().then((k) => {
+      if (live) setKept(k);
+    });
+    return () => {
+      live = false;
+    };
   }, []);
-  const ask = () => { void askToKeep().then((k) => { setKept(k); setRefused(k !== 'kept'); }); };
+  const ask = () => {
+    void askToKeep().then((k) => {
+      setKept(k);
+      setRefused(k !== 'kept');
+    });
+  };
   return (
     <section className={`${ui.card} ${ui.stack}`} aria-labelledby="storage-h">
       <h2 id="storage-h">Storage on this device</h2>
       {ready && <p>✓ Ready to work offline: the app is stored here and starts without a connection.</p>}
       {kept === 'kept' && <p>✓ Protected: the browser does not clear the app’s data by itself.</p>}
-      {kept === 'open' && <p>Not protected: the browser may clear the app’s data when space runs short or the app is not used for a while.</p>}
-      {kept === 'unknown' && <p>This browser does not say whether it keeps the app’s data. It may clear it when space runs short.</p>}
-      {refused && <p role="status">The browser did not agree. It is more likely to once the app is on your home screen and used often.</p>}
-      {only > 0 && <p className={ui.muted}>{only === 1 ? 'One warband is' : `${only} warbands are`} only on this device. Save {only === 1 ? 'it' : 'them'} as a file now and then: open the warband, then Export.</p>}
-      {kept === 'open' && <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={ask}>Ask the browser to keep it</button></div>}
+      {kept === 'open' && (
+        <p>
+          Not protected: the browser may clear the app’s data when space runs short or the app is not used for a while.
+        </p>
+      )}
+      {kept === 'unknown' && (
+        <p>This browser does not say whether it keeps the app’s data. It may clear it when space runs short.</p>
+      )}
+      {refused && (
+        <p role="status">
+          The browser did not agree. It is more likely to once the app is on your home screen and used often.
+        </p>
+      )}
+      {only > 0 && (
+        <p className={ui.muted}>
+          {only === 1 ? 'One warband is' : `${only} warbands are`} only on this device. Save{' '}
+          {only === 1 ? 'it' : 'them'} as a file now and then: open the warband, then Export.
+        </p>
+      )}
+      {kept === 'open' && (
+        <div className={ui.row}>
+          <button type="button" className={ui.buttonQuiet} onClick={ask}>
+            Ask the browser to keep it
+          </button>
+        </div>
+      )}
     </section>
   );
 }

@@ -540,11 +540,23 @@
   text-align: left;
 }
 
-.rareRow .rn { grid-area: n; min-width: 0; }
-.rareRow .rr { grid-area: r; }
-.rareRow .rc { grid-area: c; }
-.rareRow .rp { grid-area: p; }
-.rareRow .re { grid-area: e; text-align: left; }
+.rareRow .rn {
+  grid-area: n;
+  min-width: 0;
+}
+.rareRow .rr {
+  grid-area: r;
+}
+.rareRow .rc {
+  grid-area: c;
+}
+.rareRow .rp {
+  grid-area: p;
+}
+.rareRow .re {
+  grid-area: e;
+  text-align: left;
+}
 
 .rareRow .rr,
 .rareRow .rc,
@@ -618,5 +630,11 @@
 }
 
 /* a page title with the warband's crest beside it */
-.crestRow { display: flex; align-items: center; gap: var(--space-3); }
-.crestRow h1 { margin: 0; }
+.crestRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.crestRow h1 {
+  margin: 0;
+}

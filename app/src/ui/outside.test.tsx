@@ -11,13 +11,39 @@ import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-afterEach(async () => { cleanup(); vi.unstubAllGlobals(); await db.warbands.clear(); await db.meta.clear(); });
+afterEach(async () => {
+  cleanup();
+  vi.unstubAllGlobals();
+  await db.warbands.clear();
+  await db.meta.clear();
+});
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
-const out = () => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ user: null, pending: false }))));
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
+const out = () =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify({ user: null, pending: false }))),
+  );
 
 /** The sheet's box, as a browser would say it: jsdom has no layout. */
-const boxed = (d: HTMLElement) => { d.getBoundingClientRect = () => ({ left: 100, top: 50, right: 700, bottom: 450, width: 600, height: 400, x: 100, y: 50, toJSON: () => ({}) }); };
+const boxed = (d: HTMLElement) => {
+  d.getBoundingClientRect = () => ({
+    left: 100,
+    top: 50,
+    right: 700,
+    bottom: 450,
+    width: 600,
+    height: 400,
+    x: 100,
+    y: 50,
+    toJSON: () => ({}),
+  });
+};
 const backdrop = (d: HTMLElement) => fireEvent.click(d, { clientX: 20, clientY: 20 });
 
 describe('a click beside a sheet', () => {

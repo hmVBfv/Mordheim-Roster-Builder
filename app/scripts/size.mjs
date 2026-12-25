@@ -19,7 +19,10 @@ export const LIMITS = { campaign: 250 * 1024, quickbuild: 250 * 1024 };
 export function verdict(flavour, total) {
   const limit = LIMITS[flavour];
   if (limit === undefined) throw new Error(`no first-load limit for the flavour "${flavour}"`);
-  return { over: total > limit, line: `${flavour}: JavaScript on first load ${(total / 1024).toFixed(1)} kB gzipped (limit ${limit / 1024} kB)` };
+  return {
+    over: total > limit,
+    line: `${flavour}: JavaScript on first load ${(total / 1024).toFixed(1)} kB gzipped (limit ${limit / 1024} kB)`,
+  };
 }
 
 /** The scripts index.html loads at once: the module entry and its preloads, each once. */
@@ -33,7 +36,12 @@ export function firstLoad(html) {
 function measure(flavour) {
   const dir = new URL(`../dist/${flavour}/`, import.meta.url).pathname;
   const html = readFileSync(join(dir, 'index.html'), 'utf8');
-  const files = [...firstLoad(html), ...readdirSync(join(dir, 'assets')).filter((f) => f.startsWith('workbox-window')).map((f) => `/assets/${f}`)];
+  const files = [
+    ...firstLoad(html),
+    ...readdirSync(join(dir, 'assets'))
+      .filter((f) => f.startsWith('workbox-window'))
+      .map((f) => `/assets/${f}`),
+  ];
   if (!files.length) throw new Error(`${flavour}: index.html loads no module script`);
   const sizes = files.map((f) => ({ f, gz: gzipSync(readFileSync(join(dir, f.replace(/^\//, '')))).length }));
   return { flavour, total: sizes.reduce((n, s) => n + s.gz, 0), sizes };
@@ -46,7 +54,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const v = verdict(flavour, r.total);
     over ||= v.over;
     console.log(v.line);
-    for (const s of r.sizes.sort((a, b) => b.gz - a.gz)) console.log(`  ${(s.gz / 1024).toFixed(1).padStart(6)} kB  ${s.f}`);
+    for (const s of r.sizes.sort((a, b) => b.gz - a.gz))
+      console.log(`  ${(s.gz / 1024).toFixed(1).padStart(6)} kB  ${s.f}`);
   }
-  if (over) { console.error('over the budget (docs/ui.md)'); process.exit(1); }
+  if (over) {
+    console.error('over the budget (docs/ui.md)');
+    process.exit(1);
+  }
 }

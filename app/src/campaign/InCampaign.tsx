@@ -21,17 +21,30 @@ import { stageBehind } from './stage.ts';
 import type { WarbandState } from '@mordheim/core';
 
 /** The warband fought battles before the app, and its save still stands before them (4a5): one tap takes the campaign's stage. */
-export function CampaignStage({ rec, state, onTake }: { rec: StoredWarband; state: WarbandState; onTake: (round: number) => void }) {
+export function CampaignStage({
+  rec,
+  state,
+  onTake,
+}: {
+  rec: StoredWarband;
+  state: WarbandState;
+  onTake: (round: number) => void;
+}) {
   const camp = useCampaignRules(rec.campaignId);
   const behind = camp ? stageBehind(state, rec.id, camp.history) : null;
   if (behind == null) return null;
   return (
     <div className={`${ui.card} ${ui.page}`} role="status">
       <p>
-        {camp!.name} stands after battle {behind}, which {rec.name} fought before the app; its own stage is {roundName(Number(state.campaign?.round) || 0)}.
-        Taking the campaign’s stage switches the campaign layer on: from now on equipment changes at the Trading Post.
+        {camp!.name} stands after battle {behind}, which {rec.name} fought before the app; its own stage is{' '}
+        {roundName(Number(state.campaign?.round) || 0)}. Taking the campaign’s stage switches the campaign layer on:
+        from now on equipment changes at the Trading Post.
       </p>
-      <div className={ui.row}><button type="button" className={ui.button} onClick={() => onTake(behind)}>Take the campaign’s stage</button></div>
+      <div className={ui.row}>
+        <button type="button" className={ui.button} onClick={() => onTake(behind)}>
+          Take the campaign’s stage
+        </button>
+      </div>
     </div>
   );
 }
@@ -50,7 +63,14 @@ export function CampaignName({ id, onNotice }: { id: string; onNotice: (t: strin
   }, [fresh, navigate, onNotice]);
   if (!name) return null;
   // a line of its own inside the subtitle: a row more in the head would lift the toolbar off the tiles on a desktop
-  return <span className={board.campaignLine}>In <Link to={`/campaign/${id}`} className={board.houseLink}>{name}</Link></span>;
+  return (
+    <span className={board.campaignLine}>
+      In{' '}
+      <Link to={`/campaign/${id}`} className={board.houseLink}>
+        {name}
+      </Link>
+    </span>
+  );
 }
 
 export function InCampaign({ rec, onNotice }: { rec: StoredWarband; onNotice: (t: string) => void }) {
@@ -66,27 +86,62 @@ export function InCampaign({ rec, onNotice }: { rec: StoredWarband; onNotice: (t
     setError(null);
     try {
       const view = (await db.meta.get(campaignKey(id)))?.value as CampaignView | undefined;
-      const e = (view?.enrolments.find((x) => x.warbandId === rec.id) ? view : await getCampaign(id)).enrolments.find((x) => x.warbandId === rec.id);
+      const e = (view?.enrolments.find((x) => x.warbandId === rec.id) ? view : await getCampaign(id)).enrolments.find(
+        (x) => x.warbandId === rec.id,
+      );
       if (e) await withdrawEnrolment(id, e.id);
       // the sheet closes first: free again, the roster shows no sheet of this kind
       close(() => {
-        void db.warbands.update(rec.id, { campaignId: null }).then(() => { requestSync(); onNotice('The warband has left the campaign.'); });
+        void db.warbands.update(rec.id, { campaignId: null }).then(() => {
+          requestSync();
+          onNotice('The warband has left the campaign.');
+        });
       });
-    } catch (x) { setError(errorText(x)); } finally { setBusy(false); }
+    } catch (x) {
+      setError(errorText(x));
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <>
-      <Link to={`/campaign/${id}`} className={ui.buttonQuiet}>In {name ?? 'a campaign'}</Link>
-      {differs.length > 0 && <Link to={`/warbands/${rec.id}/house`} className={ui.buttonQuiet}>⚠ House rules differ from the campaign’s</Link>}
-      <button type="button" className={ui.buttonQuiet} onClick={() => { setError(null); open(); }}>Leave the campaign…</button>
+      <Link to={`/campaign/${id}`} className={ui.buttonQuiet}>
+        In {name ?? 'a campaign'}
+      </Link>
+      {differs.length > 0 && (
+        <Link to={`/warbands/${rec.id}/house`} className={ui.buttonQuiet}>
+          ⚠ House rules differ from the campaign’s
+        </Link>
+      )}
+      <button
+        type="button"
+        className={ui.buttonQuiet}
+        onClick={() => {
+          setError(null);
+          open();
+        }}
+      >
+        Leave the campaign…
+      </button>
       <SheetDialog dialogRef={ref} labelledBy="leave-title">
         <div className={ui.page}>
           <h2 id="leave-title">Leave {name ?? 'the campaign'}?</h2>
-          <p className={ui.muted}>{rec.name} takes no further part. It stays yours, free again; what the campaign marked of it stays in its history. To take part again it is entered anew.</p>
-          {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+          <p className={ui.muted}>
+            {rec.name} takes no further part. It stays yours, free again; what the campaign marked of it stays in its
+            history. To take part again it is entered anew.
+          </p>
+          {error && (
+            <p className={`${ui.message} ${ui.error}`} role="alert">
+              {error}
+            </p>
+          )}
           <div className={ui.actions}>
-            <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Stay</button>
-            <button type="button" className={ui.button} disabled={busy} onClick={() => void leave()}>Leave the campaign</button>
+            <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
+              Stay
+            </button>
+            <button type="button" className={ui.button} disabled={busy} onClick={() => void leave()}>
+              Leave the campaign
+            </button>
           </div>
         </div>
       </SheetDialog>

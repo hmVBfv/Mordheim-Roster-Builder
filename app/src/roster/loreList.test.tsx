@@ -9,13 +9,30 @@ import type { UnitActs } from './Detail.tsx';
 import { createWarband, rosterView } from './view.ts';
 
 const ctx = (s: core.WarbandState) => core.ctxOf(data, s);
-const acts = (): UnitActs => ({
-  xp: vi.fn(), setXp: vi.fn(), advance: vi.fn(), injury: vi.fn(), captive: vi.fn(), addMan: vi.fn(), man: vi.fn(), lead: vi.fn(),
-  equipSheet: vi.fn(), rename: vi.fn(), nameLabel: 'Name', nameValue: '', story: '/story', card: '/card',
-  taken: null, chaos: [], leave: { label: 'Remove', run: vi.fn() },
-} as unknown as UnitActs); // cast: the test names only what it needs, so a new action does not touch it
+const acts = (): UnitActs =>
+  ({
+    xp: vi.fn(),
+    setXp: vi.fn(),
+    advance: vi.fn(),
+    injury: vi.fn(),
+    captive: vi.fn(),
+    addMan: vi.fn(),
+    man: vi.fn(),
+    lead: vi.fn(),
+    equipSheet: vi.fn(),
+    rename: vi.fn(),
+    nameLabel: 'Name',
+    nameValue: '',
+    story: '/story',
+    card: '/card',
+    taken: null,
+    chaos: [],
+    leave: { label: 'Remove', run: vi.fn() },
+  }) as unknown as UnitActs; // cast: the test names only what it needs, so a new action does not touch it
 
-beforeEach(() => { Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1000 }); });
+beforeEach(() => {
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1000 });
+});
 afterEach(cleanup);
 
 describe('the spell list marks what the caster has learned (#149)', () => {
@@ -27,7 +44,11 @@ describe('the spell list marks what the caster has learned (#149)', () => {
     const school = core.casterLore(ctx(s), wiz)!;
     const name = data.SPELLS[school]!.spells.find(([n]) => /\(\d+\)\s*$/.test(String(n)))![0];
     wiz.spells = [{ name, red: 1 }];
-    render(<MemoryRouter><Board v={rosterView(data, s)} acts={acts} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Board v={rosterView(data, s)} acts={acts} />
+      </MemoryRouter>,
+    );
     const list = screen.getByRole('list', { name: /^Spell list:/ });
     const rows = within(list).getAllByRole('listitem');
     const known = rows.filter((r) => r.getAttribute('data-known') === 'true');
@@ -48,7 +69,11 @@ describe('the spell list marks what the caster has learned (#149)', () => {
     const school = core.casterLore(ctx(s), wiz)!;
     const name = data.SPELLS[school]!.spells.find(([n]) => /\(\d+\)\s*$/.test(String(n)))![0];
     wiz.spells = [{ name, red: 0 }];
-    render(<MemoryRouter><Board v={rosterView(data, s)} acts={acts} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Board v={rosterView(data, s)} acts={acts} />
+      </MemoryRouter>,
+    );
     const rows = within(screen.getByRole('list', { name: /^Spell list:/ })).getAllByRole('listitem');
     const casts = rows.map((r) => r.querySelector('[data-cast]')).filter((c): c is Element => c !== null);
     expect(casts.length).toBeGreaterThan(0);

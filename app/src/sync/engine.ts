@@ -23,17 +23,41 @@ import { newId } from '../db/ids.ts';
 import { UNDO_MS } from '../ui/UndoToast.tsx';
 import { countPending, isDirty } from './pending.ts';
 
-export interface ServerVersion { rev: number; data: unknown; createdAt: string }
-export interface ServerDraft { baseRev: number; data: unknown; device: string; updatedAt: string; seq: number }
+export interface ServerVersion {
+  rev: number;
+  data: unknown;
+  createdAt: string;
+}
+export interface ServerDraft {
+  baseRev: number;
+  data: unknown;
+  device: string;
+  updatedAt: string;
+  seq: number;
+}
 export interface ServerWarband {
-  id: string; name: string; wbType: string; headRev: number; createdAt: string; updatedAt: string; archivedAt: string | null;
+  id: string;
+  name: string;
+  wbType: string;
+  headRev: number;
+  createdAt: string;
+  updatedAt: string;
+  archivedAt: string | null;
   copiedFrom: { id: string; rev: number } | null;
   /** The campaign it is entered in (phase 4a); null: free. */
   campaignId?: string | null;
-  head: ServerVersion | null; draft: ServerDraft | null;
+  head: ServerVersion | null;
+  draft: ServerDraft | null;
 }
-interface SyncAnswer { epoch: string | null; cursor: number; warbands: ServerWarband[] }
-interface SyncMeta { epoch: string | null; cursor: number }
+interface SyncAnswer {
+  epoch: string | null;
+  cursor: number;
+  warbands: ServerWarband[];
+}
+interface SyncMeta {
+  epoch: string | null;
+  cursor: number;
+}
 
 export interface SyncDeps {
   userId: string;
@@ -72,12 +96,24 @@ export function readSave(data: GameData, raw: unknown): WarbandState | null {
 }
 
 /** What goes to the server: the save as the app writes it to a file. */
-export const writeSave = (data: GameData, w: StoredWarband, appVersion?: string) => core.writeSave(core.ctxOf(data, w.state), appVersion);
+export const writeSave = (data: GameData, w: StoredWarband, appVersion?: string) =>
+  core.writeSave(core.ctxOf(data, w.state), appVersion);
 
 /** The fields of a record that carry a state from the server. */
-function fromServer(data: GameData, state: WarbandState, stamp: string): Pick<StoredWarband, 'state' | 'name' | 'wb' | 'wbName' | 'updatedAt' | 'syncedAt'> {
+function fromServer(
+  data: GameData,
+  state: WarbandState,
+  stamp: string,
+): Pick<StoredWarband, 'state' | 'name' | 'wb' | 'wbName' | 'updatedAt' | 'syncedAt'> {
   const wb = data.WARBANDS[state.wb as string];
-  return { state, name: state.name || wb?.name || 'Warband', wb: state.wb as string, wbName: wb?.name ?? String(state.wb), updatedAt: stamp, syncedAt: stamp };
+  return {
+    state,
+    name: state.name || wb?.name || 'Warband',
+    wb: state.wb as string,
+    wbName: wb?.name ?? String(state.wb),
+    updatedAt: stamp,
+    syncedAt: stamp,
+  };
 }
 
 async function applyRemote(deps: SyncDeps, data: GameData, w: ServerWarband, now: Date): Promise<boolean> {
@@ -94,12 +130,21 @@ async function applyRemote(deps: SyncDeps, data: GameData, w: ServerWarband, now
   });
 }
 
-async function takeRemote(deps: SyncDeps, data: GameData, w: ServerWarband, now: Date, local: StoredWarband | undefined): Promise<boolean> {
+async function takeRemote(
+  deps: SyncDeps,
+  data: GameData,
+  w: ServerWarband,
+  now: Date,
+  local: StoredWarband | undefined,
+): Promise<boolean> {
   {
     if (w.archivedAt || !w.head) {
       if (!local || local.removedAt) return false;
       // removed elsewhere while this device has changes: the player decides
-      if (isDirty(local)) { await db.warbands.update(w.id, { conflict: { kind: 'removed' } }); return true; }
+      if (isDirty(local)) {
+        await db.warbands.update(w.id, { conflict: { kind: 'removed' } });
+        return true;
+      }
       await db.warbands.delete(w.id);
       return true;
     }
@@ -113,9 +158,16 @@ async function takeRemote(deps: SyncDeps, data: GameData, w: ServerWarband, now:
       if (!state) return false;
       const stamp = stampAfter(draft?.updatedAt ?? head.createdAt, new Date(0));
       await db.warbands.add({
-        id: w.id, ...fromServer(data, state, stamp), format: core.FORMAT, createdAt: w.createdAt,
-        ownerId: deps.userId, serverRev: head.rev, draftSeq: seq, origin: 'save',
-        ...(w.copiedFrom ? { copiedFrom: w.copiedFrom } : {}), campaignId: w.campaignId ?? null,
+        id: w.id,
+        ...fromServer(data, state, stamp),
+        format: core.FORMAT,
+        createdAt: w.createdAt,
+        ownerId: deps.userId,
+        serverRev: head.rev,
+        draftSeq: seq,
+        origin: 'save',
+        ...(w.copiedFrom ? { copiedFrom: w.copiedFrom } : {}),
+        campaignId: w.campaignId ?? null,
       });
       return true;
     }
@@ -134,7 +186,11 @@ async function takeRemote(deps: SyncDeps, data: GameData, w: ServerWarband, now:
       if (head.rev === local.serverRev && seq === (local.draftSeq ?? null)) return false;
       const state = readSave(data, remote);
       if (!state) return false;
-      await db.warbands.update(w.id, { ...fromServer(data, state, stampAfter(local.updatedAt, now)), serverRev: head.rev, draftSeq: seq });
+      await db.warbands.update(w.id, {
+        ...fromServer(data, state, stampAfter(local.updatedAt, now)),
+        serverRev: head.rev,
+        draftSeq: seq,
+      });
       return true;
     }
     if (head.rev > local.serverRev) {
@@ -157,14 +213,20 @@ async function push(deps: SyncDeps, data: GameData, now: Date): Promise<number> 
       if (w.removedAt) {
         if (now.getTime() - Date.parse(w.removedAt) < undoMs) continue;
         if (w.serverRev !== undefined) {
-          const kept = await api(`/warbands/${w.id}`, { method: 'DELETE', as: deps.userId }).then(() => false, (e: unknown) => {
-            // entered in a campaign: it stays until it has left the campaign
-            if (e instanceof ApiError && e.code === 'enrolled') return true;
-            if (!(e instanceof ApiError && e.status === 404)) throw e;
-            return false;
-          });
+          const kept = await api(`/warbands/${w.id}`, { method: 'DELETE', as: deps.userId }).then(
+            () => false,
+            (e: unknown) => {
+              // entered in a campaign: it stays until it has left the campaign
+              if (e instanceof ApiError && e.code === 'enrolled') return true;
+              if (!(e instanceof ApiError && e.status === 404)) throw e;
+              return false;
+            },
+          );
           pushed++;
-          if (kept) { await db.warbands.update(w.id, { removedAt: undefined }); continue; }
+          if (kept) {
+            await db.warbands.update(w.id, { removedAt: undefined });
+            continue;
+          }
         }
         await db.warbands.delete(w.id);
         continue;
@@ -176,21 +238,45 @@ async function push(deps: SyncDeps, data: GameData, now: Date): Promise<number> 
           const copy = w.origin === 'copy' && w.copiedFrom ? await db.warbands.get(w.copiedFrom.id) : undefined;
           const asCopy = !!copy && copy.ownerId === deps.userId && copy.serverRev !== undefined;
           const source = w.origin === 'copy' ? (asCopy ? 'copy' : 'save') : (w.origin ?? 'save');
-          await api('/warbands', { body: { id: w.id, data: writeSave(data, w, deps.appVersion), source, ...(asCopy ? { copiedFrom: w.copiedFrom } : {}), appVersion: deps.appVersion ?? '' }, as: deps.userId });
+          await api('/warbands', {
+            body: {
+              id: w.id,
+              data: writeSave(data, w, deps.appVersion),
+              source,
+              ...(asCopy ? { copiedFrom: w.copiedFrom } : {}),
+              appVersion: deps.appVersion ?? '',
+            },
+            as: deps.userId,
+          });
           await db.warbands.update(w.id, { serverRev: 1, syncedAt: sent, draftSeq: null });
         } catch (e) {
           if (!(e instanceof ApiError && e.code === 'exists')) throw e;
           // the id is taken – by this account (the server knows it already) or by nobody we may see
-          const there = await api<{ warband: { headRev: number } }>(`/warbands/${w.id}`, { as: deps.userId }).catch(() => null);
+          const there = await api<{ warband: { headRev: number } }>(`/warbands/${w.id}`, { as: deps.userId }).catch(
+            () => null,
+          );
           if (there) await db.warbands.update(w.id, { serverRev: there.warband.headRev });
-          else await db.transaction('rw', db.warbands, async () => { await db.warbands.delete(w.id); await db.warbands.add({ ...w, id: newId() }); });
+          else
+            await db.transaction('rw', db.warbands, async () => {
+              await db.warbands.delete(w.id);
+              await db.warbands.add({ ...w, id: newId() });
+            });
         }
         pushed++;
         continue;
       }
       if (w.restore) {
         const sent = w.updatedAt;
-        const r = await api<{ rev: number }>(`/warbands/${w.id}/versions`, { body: { baseRev: w.serverRev, data: writeSave(data, w, deps.appVersion), source: 'restore', note: 'from a device, after the server was restored', appVersion: deps.appVersion ?? '' }, as: deps.userId });
+        const r = await api<{ rev: number }>(`/warbands/${w.id}/versions`, {
+          body: {
+            baseRev: w.serverRev,
+            data: writeSave(data, w, deps.appVersion),
+            source: 'restore',
+            note: 'from a device, after the server was restored',
+            appVersion: deps.appVersion ?? '',
+          },
+          as: deps.userId,
+        });
         await db.warbands.update(w.id, { serverRev: r.rev, restore: undefined, syncedAt: sent, draftSeq: null });
         pushed++;
         continue;
@@ -198,7 +284,16 @@ async function push(deps: SyncDeps, data: GameData, now: Date): Promise<number> 
       if (isDirty(w)) {
         const sent = w.updatedAt;
         try {
-          const r = await api<{ seq: number }>(`/warbands/${w.id}/autosave`, { method: 'PUT', body: { baseRev: w.serverRev, data: writeSave(data, w, deps.appVersion), device: deps.device ?? '', afterSeq: w.draftSeq ?? null }, as: deps.userId });
+          const r = await api<{ seq: number }>(`/warbands/${w.id}/autosave`, {
+            method: 'PUT',
+            body: {
+              baseRev: w.serverRev,
+              data: writeSave(data, w, deps.appVersion),
+              device: deps.device ?? '',
+              afterSeq: w.draftSeq ?? null,
+            },
+            as: deps.userId,
+          });
           await db.warbands.update(w.id, { syncedAt: sent, draftSeq: r.seq });
         } catch (e) {
           if (!(e instanceof ApiError) || e.unreachable) throw e;
@@ -210,7 +305,12 @@ async function push(deps: SyncDeps, data: GameData, now: Date): Promise<number> 
           } else if (e.status === 404) {
             // gone from the account: it stays on this device. (Sent for deps.userId: if the device's cookie
             // belongs to somebody else by now, the answer is other_user, never this 404 – independent review.)
-            await db.warbands.update(w.id, { ownerId: undefined, serverRev: undefined, syncedAt: undefined, draftSeq: undefined });
+            await db.warbands.update(w.id, {
+              ownerId: undefined,
+              serverRev: undefined,
+              syncedAt: undefined,
+              draftSeq: undefined,
+            });
           } else throw e;
         }
         pushed++;
@@ -240,7 +340,9 @@ export async function syncOnce(deps: SyncDeps): Promise<SyncResult> {
   if (restored) {
     // what the restored server does not know at all goes back as new
     const known = new Set(answer.warbands.map((w) => w.id));
-    for (const w of mine) if (w.serverRev !== undefined && !known.has(w.id) && !w.removedAt) await db.warbands.update(w.id, { serverRev: undefined, syncedAt: undefined, draftSeq: null });
+    for (const w of mine)
+      if (w.serverRev !== undefined && !known.has(w.id) && !w.removedAt)
+        await db.warbands.update(w.id, { serverRev: undefined, syncedAt: undefined, draftSeq: null });
   }
   await db.meta.put({ key, value: { epoch: answer.epoch, cursor: answer.cursor } satisfies SyncMeta });
   const pushed = data ? await push(deps, data, now()) : 0;

@@ -13,18 +13,55 @@ import { aftermathView } from './view.ts';
 import { WyrdStep } from './WyrdStep.tsx';
 
 afterEach(() => cleanup());
-const ME = 'w-me', T = '2026-10-05T20:00:00.000Z';
-const battle = (): BattleView => ({
-  battle: { id: 'b-1', campaignId: 'c-1', round: 1, title: 'Ferry', scenario: '', district: '', status: 'closed', turn: 3, createdAt: T, updatedAt: T, closedAt: T },
-  seq: 1, entries: [], proposals: [],
-  participants: [{ warbandId: ME, name: 'Us', wbType: 'merc', wbName: 'Mercenaries', playerId: 'u1', player: 'Kai', outcome: 'victory', revBefore: 1 }],
-}) as BattleView;
+const ME = 'w-me',
+  T = '2026-10-05T20:00:00.000Z';
+const battle = (): BattleView =>
+  ({
+    battle: {
+      id: 'b-1',
+      campaignId: 'c-1',
+      round: 1,
+      title: 'Ferry',
+      scenario: '',
+      district: '',
+      status: 'closed',
+      turn: 3,
+      createdAt: T,
+      updatedAt: T,
+      closedAt: T,
+    },
+    seq: 1,
+    entries: [],
+    proposals: [],
+    participants: [
+      {
+        warbandId: ME,
+        name: 'Us',
+        wbType: 'merc',
+        wbName: 'Mercenaries',
+        playerId: 'u1',
+        player: 'Kai',
+        outcome: 'victory',
+        revBefore: 1,
+      },
+    ],
+  }) as BattleView;
 
 function Harness({ tweak = (s: WarbandState) => s }: { tweak?: (s: WarbandState) => WarbandState }) {
-  const [s, setS] = useState<WarbandState>(() => tweak(core.stashAdjust(core.ctxOf(data, takeOverBattle(data, sampleSave(), battle(), ME, '2026-10-05')), 'wyrd', 3)));
+  const [s, setS] = useState<WarbandState>(() =>
+    tweak(
+      core.stashAdjust(core.ctxOf(data, takeOverBattle(data, sampleSave(), battle(), ME, '2026-10-05')), 'wyrd', 3),
+    ),
+  );
   const a = aftermathView(data, s, 'b-1')!;
   const ctx = core.ctxOf(data, s);
-  return <MemoryRouter><WyrdStep a={a} data={data} acts={{ ctx, edit: (f) => setS(f(ctx)) }} /><output data-testid="gold">{core.goldCurrent(ctx)}</output><output data-testid="stash">{s.stash?.wyrd ?? 0}</output></MemoryRouter>;
+  return (
+    <MemoryRouter>
+      <WyrdStep a={a} data={data} acts={{ ctx, edit: (f) => setS(f(ctx)) }} />
+      <output data-testid="gold">{core.goldCurrent(ctx)}</output>
+      <output data-testid="stash">{s.stash?.wyrd ?? 0}</output>
+    </MemoryRouter>
+  );
 }
 const gold = () => Number(screen.getByTestId('gold').textContent);
 
@@ -50,7 +87,8 @@ describe('selling wyrdstone', () => {
   it('the size can be corrected by hand and the price follows', async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    const price = () => Number(/(\d+)/.exec(screen.getByRole('button', { name: /^Sell for \d+ gc$/ }).textContent!)![1]);
+    const price = () =>
+      Number(/(\d+)/.exec(screen.getByRole('button', { name: /^Sell for \d+ gc$/ }).textContent!)![1]);
     const first = price();
     for (let i = 0; i < 12; i++) await user.click(screen.getByRole('button', { name: 'One model more' }));
     expect(price()).toBeLessThan(first); // a larger warband earns less
@@ -71,7 +109,13 @@ describe('selling wyrdstone', () => {
 
   it('a Halfling Cook asks for his roll: yes lowers the band', async () => {
     const user = userEvent.setup();
-    render(<Harness tweak={(s) => ({ ...s, models: [...s.models, { ...s.models[0]!, uid: 99, uid_def: 'halflingco' }] }) as WarbandState} />);
+    render(
+      <Harness
+        tweak={(s) =>
+          ({ ...s, models: [...s.models, { ...s.models[0]!, uid: 99, uid_def: 'halflingco' }] }) as WarbandState
+        }
+      />,
+    );
     expect(screen.getByText(/Master Chef/)).toBeTruthy();
     const band = () => /band (\S+)/.exec(screen.getByText(/Size for selling:/).textContent!)![1];
     const before = band();

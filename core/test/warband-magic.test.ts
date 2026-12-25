@@ -22,7 +22,10 @@ describe('the schools in the facts of a warband', () => {
   it('agree with the box of spells and prayers of a new warband, for every warband', () => {
     const bad: string[] = [];
     for (const f of facts) {
-      const boxed = core.warbandSpells(core.ctxOf(data, core.newWarband(data, f.key))).filter((s) => s.label === null).flatMap((s) => s.schools.map((x) => x.key));
+      const boxed = core
+        .warbandSpells(core.ctxOf(data, core.newWarband(data, f.key)))
+        .filter((s) => s.label === null)
+        .flatMap((s) => s.schools.map((x) => x.key));
       if (JSON.stringify(boxed) !== JSON.stringify(f.schools)) bad.push(`${f.key}: ${f.schools} vs ${boxed}`);
     }
     expect(bad).toEqual([]);
@@ -31,7 +34,10 @@ describe('the schools in the facts of a warband', () => {
 
 describe('the filter by school', () => {
   it('passes the warbands of a school, or those with none', () => {
-    const waaagh = core.filterWarbands(facts, { magic: 'waaagh' }).map((f) => f.key).sort();
+    const waaagh = core
+      .filterWarbands(facts, { magic: 'waaagh' })
+      .map((f) => f.key)
+      .sort();
     expect(waaagh).toEqual(['forestgoblins', 'nightgoblins', 'orcmob']);
     const none = core.filterWarbands(facts, { magic: 'none' });
     expect(none.every((f) => f.schools.length === 0)).toBe(true);

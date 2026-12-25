@@ -41,7 +41,14 @@ function Form({ close, edit, titleId }: { close: Sheet['close']; edit: FieldsEdi
   const ids = useId();
   const changed = edit.fields.some((f) => (values[f.key] ?? '').trim() !== (edit.values[f.key] ?? '').trim());
   return (
-    <form method="dialog" className={ui.page} onSubmit={(e) => { e.preventDefault(); close(() => edit.save(values)); }}>
+    <form
+      method="dialog"
+      className={ui.page}
+      onSubmit={(e) => {
+        e.preventDefault();
+        close(() => edit.save(values));
+      }}
+    >
       <h2 id={titleId}>{edit.title}</h2>
       {edit.intro && <p className={ui.muted}>{edit.intro}</p>}
       {edit.fields.map((f) => {
@@ -51,26 +58,66 @@ function Form({ close, edit, titleId }: { close: Sheet['close']; edit: FieldsEdi
         return (
           <div key={f.key} className={ui.field}>
             <label htmlFor={id}>{f.label}</label>
-            {f.kind === 'choice'
-              ? <select id={id} className={ui.select} value={v} onChange={(e) => set(e.target.value)}>{(f.options ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-              : f.kind === 'line'
-                ? <input id={id} className={ui.input} value={v} maxLength={f.max} placeholder={f.placeholder} autoComplete="off" onChange={(e) => set(e.target.value)} />
-                : <textarea id={id} className={`${ui.textarea} ${ui.writing}`} rows={f.rows ?? 5} value={v} maxLength={f.max} placeholder={f.placeholder} onChange={(e) => set(e.target.value)} />}
+            {f.kind === 'choice' ? (
+              <select id={id} className={ui.select} value={v} onChange={(e) => set(e.target.value)}>
+                {(f.options ?? []).map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            ) : f.kind === 'line' ? (
+              <input
+                id={id}
+                className={ui.input}
+                value={v}
+                maxLength={f.max}
+                placeholder={f.placeholder}
+                autoComplete="off"
+                onChange={(e) => set(e.target.value)}
+              />
+            ) : (
+              <textarea
+                id={id}
+                className={`${ui.textarea} ${ui.writing}`}
+                rows={f.rows ?? 5}
+                value={v}
+                maxLength={f.max}
+                placeholder={f.placeholder}
+                onChange={(e) => set(e.target.value)}
+              />
+            )}
             {f.hint && <small className={ui.muted}>{f.hint}</small>}
-            {v.length > f.max * 0.8 && <small className={styles.count}>{v.length} / {f.max}</small>}
+            {v.length > f.max * 0.8 && (
+              <small className={styles.count}>
+                {v.length} / {f.max}
+              </small>
+            )}
           </div>
         );
       })}
       {edit.note && <p className={ui.muted}>{edit.note}</p>}
       <div className={ui.actions}>
-        <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Cancel</button>
-        <button type="submit" className={ui.button} disabled={!changed}>Save</button>
+        <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
+          Cancel
+        </button>
+        <button type="submit" className={ui.button} disabled={!changed}>
+          Save
+        </button>
       </div>
     </form>
   );
 }
 
-export function FieldsSheet({ dialogRef, close, edit }: { dialogRef: Sheet['ref']; close: Sheet['close']; edit: FieldsEdit | null }) {
+export function FieldsSheet({
+  dialogRef,
+  close,
+  edit,
+}: {
+  dialogRef: Sheet['ref'];
+  close: Sheet['close'];
+  edit: FieldsEdit | null;
+}) {
   const id = useId();
   return (
     <SheetDialog dialogRef={dialogRef} labelledBy={id}>

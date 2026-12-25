@@ -1,13 +1,26 @@
 /* An NPC's values while the form is open, and the NPCs as templates to copy
    from. Pure; the form itself (NpcFields) is loaded when a leader opens it. */
-import { emptyNpcProfile, hasValues, npcStatline, npcTemplate, parseStatline, type NpcProfile, type OpponentTemplate } from '@mordheim/core';
+import {
+  emptyNpcProfile,
+  hasValues,
+  npcStatline,
+  npcTemplate,
+  parseStatline,
+  type NpcProfile,
+  type OpponentTemplate,
+} from '@mordheim/core';
 import { LIMITS, nameOf, type Faction, type Npc } from './api.ts';
 
 /** `values`: the grid of characteristics (the way to write an NPC); `text`: the plain text the Tabletop Simulator copy reads – the fallback. */
-export interface NpcDraft { mode: 'values' | 'text'; profile: NpcProfile; text: string }
+export interface NpcDraft {
+  mode: 'values' | 'text';
+  profile: NpcProfile;
+  text: string;
+}
 
 /** Whether nothing was filled in: no characteristic, no save, no skill, equipment or rule. */
-export const isBlank = (p: NpcProfile): boolean => !hasValues(p) && p.skills.length === 0 && !p.equipment.trim() && !p.rules.trim();
+export const isBlank = (p: NpcProfile): boolean =>
+  !hasValues(p) && p.skills.length === 0 && !p.equipment.trim() && !p.rules.trim();
 
 /** The form's start: an NPC with values opens as values, one written as text opens as text, a new one opens as an empty grid. */
 export function draftOf(n: Pick<Npc, 'profile' | 'statlineTts'> | null): NpcDraft {
@@ -24,7 +37,8 @@ export function bodyOf(d: NpcDraft): Pick<Npc, 'profile' | 'statlineTts'> {
 }
 
 /** The values of an NPC: the ones filled in, or what can be read from its text. */
-export const valuesOf = (n: Pick<Npc, 'profile' | 'statlineTts'>): NpcProfile | null => n.profile ?? parseStatline(n.statlineTts);
+export const valuesOf = (n: Pick<Npc, 'profile' | 'statlineTts'>): NpcProfile | null =>
+  n.profile ?? parseStatline(n.statlineTts);
 
 /** The NPCs of the world as templates for the copy picker, `except` one (the one being changed). */
 export function npcTemplates(npcs: Npc[], factions: Faction[], except?: string): OpponentTemplate[] {

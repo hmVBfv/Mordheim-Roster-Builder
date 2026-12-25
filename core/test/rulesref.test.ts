@@ -4,12 +4,26 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-type Block = { t: 'h'; l: number; id: string; text: string } | { t: 'p'; text: string } | { t: 'table'; head: string[]; rows: string[][] };
-const doc = JSON.parse(readFileSync(new URL('../../data/rulesref.json', import.meta.url), 'utf8')) as { CHAPTERS: { id: string; title: string; url: string; blocks: Block[] }[] };
+type Block =
+  | { t: 'h'; l: number; id: string; text: string }
+  | { t: 'p'; text: string }
+  | { t: 'table'; head: string[]; rows: string[][] };
+const doc = JSON.parse(readFileSync(new URL('../../data/rulesref.json', import.meta.url), 'utf8')) as {
+  CHAPTERS: { id: string; title: string; url: string; blocks: Block[] }[];
+};
 
 describe('the rules reference', () => {
   it('has the eight chapters of the Core rules, in the rulebook’s order, each with its page', () => {
-    expect(doc.CHAPTERS.map((c) => c.id)).toEqual(['characteristics', 'the-turn', 'movement', 'shooting', 'close-combat', 'wounds-and-injuries', 'recovery', 'leadership-psychology']);
+    expect(doc.CHAPTERS.map((c) => c.id)).toEqual([
+      'characteristics',
+      'the-turn',
+      'movement',
+      'shooting',
+      'close-combat',
+      'wounds-and-injuries',
+      'recovery',
+      'leadership-psychology',
+    ]);
     for (const c of doc.CHAPTERS) {
       expect(c.title.trim(), c.id).not.toBe('');
       expect(c.url, c.id).toBe(`https://mordheimer.net/docs/rules/${c.id}`);

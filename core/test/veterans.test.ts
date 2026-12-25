@@ -54,7 +54,7 @@ describe('the veterans roll', () => {
     expect(core.moreMenProblem(ctx(two), vets, 1)).toBe('1 man brings 3 experience; 1 of the roll of 7 is left');
   });
 
-  it('each new man costs his unit, his gear and 2 gc for each point of the group\'s experience', () => {
+  it("each new man costs his unit, his gear and 2 gc for each point of the group's experience", () => {
     const { s, vets } = band();
     const r = core.setVeteransRoll(ctx(s), 12);
     const each = core.henchRecruitCost(ctx(r), model(r, vets));
@@ -82,7 +82,7 @@ describe('the veterans roll', () => {
 });
 
 describe('more men', () => {
-  it('stay within five to a group and the warband\'s limits, and get their names', () => {
+  it("stay within five to a group and the warband's limits, and get their names", () => {
     const { s, fresh } = band();
     expect(core.moreMenMax(ctx(s), model(s, fresh))).toBe(3);
     expect(core.addMen(ctx(s), fresh, 4)).toBe(s);
@@ -107,7 +107,13 @@ describe('more men', () => {
 
 it('leaves frozen inputs alone', () => {
   const { s, vets, fresh } = band();
-  const deepFreeze = <T>(v: T): T => { if (v && typeof v === 'object') { Object.freeze(v); for (const x of Object.values(v)) deepFreeze(x); } return v; };
+  const deepFreeze = <T>(v: T): T => {
+    if (v && typeof v === 'object') {
+      Object.freeze(v);
+      for (const x of Object.values(v)) deepFreeze(x);
+    }
+    return v;
+  };
   const frozen = deepFreeze(structuredClone(core.setVeteransRoll(ctx(s), 10)));
   expect(() => {
     core.setVeteransRoll(ctx(frozen), 11);

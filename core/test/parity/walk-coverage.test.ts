@@ -64,7 +64,6 @@ describe('roster actions without a legacy counterpart', () => {
   });
 });
 
-
 describe('casualty actions without a legacy counterpart', () => {
   it('never hands out a casualty or experience id again, even in a save without logSeq', () => {
     // A legacy save: the casualty's chronicle entry was deleted by hand, so
@@ -72,7 +71,10 @@ describe('casualty actions without a legacy counterpart', () => {
     let s: WarbandState = { ...core.newWarband(data, 'merc'), campaign: { on: true, districts: {} } };
     const ctx = () => core.ctxOf(data, s);
     s = core.addUnit(ctx(), 'capt');
-    s = core.addCasualty(ctx(), { victim: { name: 'Clanrat', wb: 'skaven' }, attacker: { uid: s.models[0]!.uid, name: 'Captain' } });
+    s = core.addCasualty(ctx(), {
+      victim: { name: 'Clanrat', wb: 'skaven' },
+      attacker: { uid: s.models[0]!.uid, name: 'Captain' },
+    });
     const camp = s.campaign!;
     const taken = [...(camp.casualties ?? []).map((r) => r.id), ...(camp.xp ?? []).map((x) => x.id)];
     s = { ...s, campaign: { ...camp, log: [], logSeq: undefined } };
@@ -80,7 +82,7 @@ describe('casualty actions without a legacy counterpart', () => {
     expect((s.campaign?.casualties ?? []).at(-1)!.id).toBeGreaterThan(Math.max(...taken));
   });
 
-  it('asks nothing: the answers to the chart\'s questions are arguments', () => {
+  it("asks nothing: the answers to the chart's questions are arguments", () => {
     let s: WarbandState = core.newWarband(data, 'merc');
     const ctx = () => core.ctxOf(data, s);
     s = core.addUnit(ctx(), 'capt');
@@ -107,7 +109,10 @@ describe('campaign actions without a legacy counterpart', () => {
 
   it('keeps a battle apart from the objects it was given', () => {
     const sides = [{ key: 'me', name: 'Us', wb: 'merc', outcome: 'Victory' }];
-    const s = core.addBattle(core.ctxOf(data, { ...core.newWarband(data, 'merc'), campaign: { on: true, districts: {} } }), { sides });
+    const s = core.addBattle(
+      core.ctxOf(data, { ...core.newWarband(data, 'merc'), campaign: { on: true, districts: {} } }),
+      { sides },
+    );
     sides[0]!.outcome = 'Defeat';
     expect((s.campaign?.battles?.[0]?.sides as { outcome: string }[])[0]?.outcome).toBe('Victory');
     expect(Object.isFrozen(sides[0])).toBe(false);

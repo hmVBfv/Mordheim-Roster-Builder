@@ -14,7 +14,15 @@ import type { WarbandState } from '../state/types.ts';
 import { houseRules } from '../state/house.ts';
 import { ctxOf, type Ctx } from '../rules/context.ts';
 import { totalHeroes } from '../rules/costs.ts';
-import { dpCount, dpEligibility, dpGradeAllowed, hireEligibility, hsCount, hsGradeAllowed, hsPersonasAllowed } from '../rules/hire.ts';
+import {
+  dpCount,
+  dpEligibility,
+  dpGradeAllowed,
+  hireEligibility,
+  hsCount,
+  hsGradeAllowed,
+  hsPersonasAllowed,
+} from '../rules/hire.ts';
 import { hireDP, hireHS, setHsOption } from './hiring.ts';
 
 export type HireKind = 'hs' | 'dp';
@@ -46,7 +54,8 @@ export function hireChoices(ctx: Ctx, kind: HireKind, key: string): { label: str
 export function hireProblem(ctx: Ctx, kind: HireKind, key: string, opt?: string): string {
   const e = hireEntry(ctx, kind, key);
   if (!e) return 'not in the rules data';
-  if (!(kind === 'hs' ? hsGradeAllowed(ctx, e.grade) : dpGradeAllowed(ctx, e.grade))) return `grade ${e.grade} is not played by this warband (house rule)`;
+  if (!(kind === 'hs' ? hsGradeAllowed(ctx, e.grade) : dpGradeAllowed(ctx, e.grade)))
+    return `grade ${e.grade} is not played by this warband (house rule)`;
   const el = kind === 'hs' ? hireEligibility(ctx) : dpEligibility(ctx);
   const blocked = el.blocked.find((b) => b.key === key);
   if (blocked || !el.allowed.some((a) => a.key === key)) return blocked?.reason || 'not available to this warband';
@@ -54,9 +63,11 @@ export function hireProblem(ctx: Ctx, kind: HireKind, key: string, opt?: string)
     return kind === 'hs' ? 'already with the warband: one of each Hired Sword' : 'already with the warband';
   }
   const max = Number(houseRules(ctx.s).heroes) || 6;
-  if (kind === 'hs' && e.slot && totalHeroes(ctx) >= max) return `he takes a Hero’s place, and the warband has its ${max} Heroes`;
+  if (kind === 'hs' && e.slot && totalHeroes(ctx) >= max)
+    return `he takes a Hero’s place, and the warband has its ${max} Heroes`;
   const ch = hireChoices(ctx, kind, key);
-  if (ch && !(opt && ch.choices.includes(opt))) return `choose ${ch.label === 'Which one' ? 'which one' : ch.label.toLowerCase()} first`;
+  if (ch && !(opt && ch.choices.includes(opt)))
+    return `choose ${ch.label === 'Which one' ? 'which one' : ch.label.toLowerCase()} first`;
   return '';
 }
 

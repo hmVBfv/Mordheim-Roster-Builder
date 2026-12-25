@@ -37,7 +37,12 @@ export function ruleSummary(house: unknown): RuleValues {
   for (const k of HOUSE_RULE_KEYS) {
     if (JSON.stringify(have[k]) === JSON.stringify(base[k])) continue;
     const v = have[k];
-    out[k] = typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? (typeof v === 'string' ? v.slice(0, 80) : v) : JSON.stringify(v).slice(0, 80);
+    out[k] =
+      typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+        ? typeof v === 'string'
+          ? v.slice(0, 80)
+          : v
+        : JSON.stringify(v).slice(0, 80);
   }
   return out;
 }

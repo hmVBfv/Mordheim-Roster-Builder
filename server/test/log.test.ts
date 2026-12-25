@@ -11,7 +11,10 @@ const FILTER = readFileSync(new URL('../../ops/fail2ban/filter.d/roster-auth.con
 /** The filter's failregex as a JS regex; <HOST> as Fail2Ban reads an address. */
 function failregex(): RegExp {
   const line = /^failregex\s*=\s*(.+)$/m.exec(FILTER)![1]!.trim();
-  const escaped = line.split('<HOST>').map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(?<host>[0-9a-fA-F.:]+)');
+  const escaped = line
+    .split('<HOST>')
+    .map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('(?<host>[0-9a-fA-F.:]+)');
   return new RegExp(escaped);
 }
 
@@ -38,7 +41,11 @@ describe('Fail2Ban', () => {
     expect(JSON.parse(log.lines[0]!)).toMatchObject({ event: 'login_failed', ip: 'invalid' });
     expect(JSON.parse(log.lines[1]!)).toMatchObject({ event: 'login_braked', ip: 'invalid' });
     expect(failregex().exec(log.lines[0]!)).toBeNull();
-    expect(/^usedns\s*=\s*no$/m.test(readFileSync(new URL('../../ops/fail2ban/jail.d/roster.local', import.meta.url), 'utf8'))).toBe(true);
+    expect(
+      /^usedns\s*=\s*no$/m.test(
+        readFileSync(new URL('../../ops/fail2ban/jail.d/roster.local', import.meta.url), 'utf8'),
+      ),
+    ).toBe(true);
   });
 
   it('watches the app’s container by name', () => {
@@ -49,7 +56,14 @@ describe('Fail2Ban', () => {
 describe('secrets', () => {
   it('known secret fields are redacted', () => {
     const log = captureLog();
-    log.logger.info({ password: 'hunter2hunter2', body: { token: 'abc', totp: '123456' }, headers: { cookie: 'sid=1', authorization: 'Bearer x' } }, 'x');
+    log.logger.info(
+      {
+        password: 'hunter2hunter2',
+        body: { token: 'abc', totp: '123456' },
+        headers: { cookie: 'sid=1', authorization: 'Bearer x' },
+      },
+      'x',
+    );
     expect(log.lines[0]).not.toMatch(/hunter2|abc|123456|sid=1|Bearer/);
   });
 });

@@ -8,9 +8,28 @@ import { api, ApiError } from '../account/api.ts';
 import { asker, ownKey } from '../account/owner.ts';
 import { db } from '../db/db.ts';
 
-export interface Group { id: string; name: string; note: string; profiles: OpponentProfile[]; updatedBy: string; updatedAt: string; seq: number }
-export interface OwnSkill { id: string; name: string; text: string; updatedBy: string; updatedAt: string; seq: number }
-export interface Opponents { groups: Group[]; skills: OwnSkill[]; seq: number }
+export interface Group {
+  id: string;
+  name: string;
+  note: string;
+  profiles: OpponentProfile[];
+  updatedBy: string;
+  updatedAt: string;
+  seq: number;
+}
+export interface OwnSkill {
+  id: string;
+  name: string;
+  text: string;
+  updatedBy: string;
+  updatedAt: string;
+  seq: number;
+}
+export interface Opponents {
+  groups: Group[];
+  skills: OwnSkill[];
+  seq: number;
+}
 
 /** The limits the server holds to (server/src/opponents.ts). */
 export const MAX_PROFILES = 40;
@@ -35,31 +54,62 @@ async function keepWith(cid: string, change: (o: Opponents) => Opponents): Promi
   await who.keep('opponents:', cid, change(cur));
 }
 
-const byName = <T extends { name: string }>(xs: T[]) => [...xs].sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
+const byName = <T extends { name: string }>(xs: T[]) =>
+  [...xs].sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
 
-export async function putGroup(cid: string, id: string, body: { name: string; note: string; profiles: OpponentProfile[] }, baseSeq: number): Promise<Group> {
-  const r = await api<{ group: Group }>(`/campaigns/${cid}/opponents/groups/${id}`, { method: 'PUT', body: { ...body, baseSeq } });
-  await keepWith(cid, (o) => ({ ...o, groups: byName([...o.groups.filter((g) => g.id !== id), r.group]), seq: Math.max(o.seq, r.group.seq) }));
+export async function putGroup(
+  cid: string,
+  id: string,
+  body: { name: string; note: string; profiles: OpponentProfile[] },
+  baseSeq: number,
+): Promise<Group> {
+  const r = await api<{ group: Group }>(`/campaigns/${cid}/opponents/groups/${id}`, {
+    method: 'PUT',
+    body: { ...body, baseSeq },
+  });
+  await keepWith(cid, (o) => ({
+    ...o,
+    groups: byName([...o.groups.filter((g) => g.id !== id), r.group]),
+    seq: Math.max(o.seq, r.group.seq),
+  }));
   return r.group;
 }
 
 export async function removeGroup(cid: string, id: string): Promise<void> {
-  const r = await api<{ removed: boolean; seq: number }>(`/campaigns/${cid}/opponents/groups/${id}`, { method: 'DELETE' });
+  const r = await api<{ removed: boolean; seq: number }>(`/campaigns/${cid}/opponents/groups/${id}`, {
+    method: 'DELETE',
+  });
   await keepWith(cid, (o) => ({ ...o, groups: o.groups.filter((g) => g.id !== id), seq: Math.max(o.seq, r.seq) }));
 }
 
-export async function putSkill(cid: string, id: string, body: { name: string; text: string }, baseSeq: number): Promise<OwnSkill> {
-  const r = await api<{ skill: OwnSkill }>(`/campaigns/${cid}/opponents/skills/${id}`, { method: 'PUT', body: { ...body, baseSeq } });
-  await keepWith(cid, (o) => ({ ...o, skills: byName([...o.skills.filter((s) => s.id !== id), r.skill]), seq: Math.max(o.seq, r.skill.seq) }));
+export async function putSkill(
+  cid: string,
+  id: string,
+  body: { name: string; text: string },
+  baseSeq: number,
+): Promise<OwnSkill> {
+  const r = await api<{ skill: OwnSkill }>(`/campaigns/${cid}/opponents/skills/${id}`, {
+    method: 'PUT',
+    body: { ...body, baseSeq },
+  });
+  await keepWith(cid, (o) => ({
+    ...o,
+    skills: byName([...o.skills.filter((s) => s.id !== id), r.skill]),
+    seq: Math.max(o.seq, r.skill.seq),
+  }));
   return r.skill;
 }
 
 export async function removeSkill(cid: string, id: string): Promise<void> {
-  const r = await api<{ removed: boolean; seq: number }>(`/campaigns/${cid}/opponents/skills/${id}`, { method: 'DELETE' });
+  const r = await api<{ removed: boolean; seq: number }>(`/campaigns/${cid}/opponents/skills/${id}`, {
+    method: 'DELETE',
+  });
   await keepWith(cid, (o) => ({ ...o, skills: o.skills.filter((s) => s.id !== id), seq: Math.max(o.seq, r.seq) }));
 }
 
 /** What stands on the server now, when another leader changed it first (409 `stale`). */
 export function staleOf<T>(e: unknown): T | null {
-  return e instanceof ApiError && e.status === 409 && e.code === 'stale' ? ((e.body as { current?: T } | undefined)?.current ?? null) : null;
+  return e instanceof ApiError && e.status === 409 && e.code === 'stale'
+    ? ((e.body as { current?: T } | undefined)?.current ?? null)
+    : null;
 }

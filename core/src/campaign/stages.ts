@@ -16,15 +16,31 @@ const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 /* ---- stage snapshots ---- */
 
-export interface StageTotals { rating: number; spent: number; models: number; heroes: number; gold: number; fallen: number }
-export interface StageSnapshot { round: number; at: string; state: WarbandState; totals: StageTotals }
+export interface StageTotals {
+  rating: number;
+  spent: number;
+  models: number;
+  heroes: number;
+  gold: number;
+  fallen: number;
+}
+export interface StageSnapshot {
+  round: number;
+  at: string;
+  state: WarbandState;
+  totals: StageTotals;
+}
 
 /** The totals of a warband as they stand now, as a stage snapshot freezes
     them – and, on the campaign server, a tag (ADR 0003). */
 export function stageTotals(ctx: Ctx): StageTotals {
   return {
-    rating: totalRating(ctx), spent: totalSpent(ctx), models: totalModels(ctx),
-    heroes: totalHeroes(ctx), gold: goldCurrent(ctx), fallen: (ctx.s.fallen ?? []).length,
+    rating: totalRating(ctx),
+    spent: totalSpent(ctx),
+    models: totalModels(ctx),
+    heroes: totalHeroes(ctx),
+    gold: goldCurrent(ctx),
+    fallen: (ctx.s.fallen ?? []).length,
   };
 }
 
@@ -34,9 +50,20 @@ export function stageSnapshots(ctx: Ctx): Record<string, StageSnapshot> {
 }
 
 export interface SnapRow {
-  uid: number; uid_def: string; name: string; grade: 'hero' | 'hench'; qty: number; exp: number;
-  adv: Record<string, unknown>; skills: string[]; spells: string[]; inj: string[];
-  eq: Record<string, unknown>; rare: string[]; names: string[]; alive: boolean;
+  uid: number;
+  uid_def: string;
+  name: string;
+  grade: 'hero' | 'hench';
+  qty: number;
+  exp: number;
+  adv: Record<string, unknown>;
+  skills: string[];
+  spells: string[];
+  inj: string[];
+  eq: Record<string, unknown>;
+  rare: string[];
+  names: string[];
+  alive: boolean;
 }
 
 /** One row per warrior of a snapshot, living and fallen; reads the earlier
@@ -46,13 +73,18 @@ export function snapRows(ctx: Ctx, snapshot: StageSnapshot | SnapRow[] | null | 
   if (Array.isArray(snapshot)) return snapshot;
   const st = snapshot.state || ({} as WarbandState);
   const row = (m: Model, alive: boolean): SnapRow => ({
-    uid: m.uid, uid_def: m.uid_def,
+    uid: m.uid,
+    uid_def: m.uid_def,
     name: m.name || unitDef(ctx, m.uid_def)?.name || '?',
-    grade: (m.promoted || unitDef(ctx, m.uid_def)?.t === 'hero') ? 'hero' : 'hench',
-    qty: Number(m.qty) || 1, exp: Number(m.exp) || 0,
-    adv: Object.assign({}, m.adv || {}), skills: [...(m.skills || [])],
-    spells: (m.spells || []).map((x) => (x as { name?: string }).name || (x as unknown as string)), inj: (m.inj || []).map((j) => (j.name || j.code) as string),
-    eq: Object.assign({}, m.eq || {}), rare: Object.keys(m.rare || {}),
+    grade: m.promoted || unitDef(ctx, m.uid_def)?.t === 'hero' ? 'hero' : 'hench',
+    qty: Number(m.qty) || 1,
+    exp: Number(m.exp) || 0,
+    adv: Object.assign({}, m.adv || {}),
+    skills: [...(m.skills || [])],
+    spells: (m.spells || []).map((x) => (x as { name?: string }).name || (x as unknown as string)),
+    inj: (m.inj || []).map((j) => (j.name || j.code) as string),
+    eq: Object.assign({}, m.eq || {}),
+    rare: Object.keys(m.rare || {}),
     names: (m.names || []).slice(),
     alive,
   });
@@ -62,7 +94,8 @@ export function snapRows(ctx: Ctx, snapshot: StageSnapshot | SnapRow[] | null | 
 }
 
 export interface StageDiff {
-  from: number; to: number;
+  from: number;
+  to: number;
   joined: { uid: number; name: string; grade: string }[];
   died: { uid: number; name: string; grade: string }[];
   left: { uid: number; name: string }[];
@@ -73,36 +106,74 @@ export interface StageDiff {
     experience, characteristics, skills, spells, injuries, gear or men. */
 export function diffStages(ctx: Ctx, a: number, b: number): StageDiff {
   const snaps = stageSnapshots(ctx);
-  const A = snapRows(ctx, snaps[String(a)]), B = snapRows(ctx, snaps[String(b)]);
-  const byUid = (list: SnapRow[]) => { const m: Record<string, SnapRow> = {}; list.forEach((x) => { m[x.uid] = x; }); return m; };
-  const ma = byUid(A), mb = byUid(B);
+  const A = snapRows(ctx, snaps[String(a)]),
+    B = snapRows(ctx, snaps[String(b)]);
+  const byUid = (list: SnapRow[]) => {
+    const m: Record<string, SnapRow> = {};
+    list.forEach((x) => {
+      m[x.uid] = x;
+    });
+    return m;
+  };
+  const ma = byUid(A),
+    mb = byUid(B);
   const out: StageDiff = { from: Number(a), to: Number(b), joined: [], died: [], left: [], changed: [] };
   B.forEach((x) => {
     const prev = ma[x.uid];
-    if (!prev) { out.joined.push({ uid: x.uid, name: x.name, grade: x.grade }); return; }
+    if (!prev) {
+      out.joined.push({ uid: x.uid, name: x.name, grade: x.grade });
+      return;
+    }
     if (prev.alive && !x.alive) out.died.push({ uid: x.uid, name: x.name, grade: x.grade });
     const ch: Record<string, unknown> = { uid: x.uid, name: x.name };
     let any = false;
-    if (x.exp !== prev.exp) { ch.exp = { from: prev.exp, to: x.exp, gained: x.exp - prev.exp }; any = true; }
+    if (x.exp !== prev.exp) {
+      ch.exp = { from: prev.exp, to: x.exp, gained: x.exp - prev.exp };
+      any = true;
+    }
     const stats: Record<string, number> = {};
     Object.keys(Object.assign({}, prev.adv, x.adv)).forEach((k) => {
-      const d = (Number(x.adv[k]) || 0) - (Number(prev.adv[k]) || 0); if (d) stats[k] = d;
+      const d = (Number(x.adv[k]) || 0) - (Number(prev.adv[k]) || 0);
+      if (d) stats[k] = d;
     });
-    if (Object.keys(stats).length) { ch.stats = stats; any = true; }
+    if (Object.keys(stats).length) {
+      ch.stats = stats;
+      any = true;
+    }
     const newSk = (x.skills || []).filter((v) => !(prev.skills || []).includes(v));
-    if (newSk.length) { ch.skills = newSk; any = true; }
+    if (newSk.length) {
+      ch.skills = newSk;
+      any = true;
+    }
     const newSp = (x.spells || []).filter((v) => !(prev.spells || []).includes(v));
-    if (newSp.length) { ch.spells = newSp; any = true; }
+    if (newSp.length) {
+      ch.spells = newSp;
+      any = true;
+    }
     const newInj = (x.inj || []).filter((v) => !(prev.inj || []).includes(v));
-    if (newInj.length) { ch.injuries = newInj; any = true; }
+    if (newInj.length) {
+      ch.injuries = newInj;
+      any = true;
+    }
     const newEq = Object.keys(x.eq || {}).filter((k) => (Number(x.eq[k]) || 0) > (Number((prev.eq || {})[k]) || 0));
-    if (newEq.length) { ch.equipment = newEq; any = true; }
+    if (newEq.length) {
+      ch.equipment = newEq;
+      any = true;
+    }
     const newRare = (x.rare || []).filter((v) => !(prev.rare || []).includes(v));
-    if (newRare.length) { ch.rare = newRare; any = true; }
-    if (x.qty !== prev.qty) { ch.qty = { from: prev.qty, to: x.qty }; any = true; }
+    if (newRare.length) {
+      ch.rare = newRare;
+      any = true;
+    }
+    if (x.qty !== prev.qty) {
+      ch.qty = { from: prev.qty, to: x.qty };
+      any = true;
+    }
     if (any) out.changed.push(ch);
   });
-  A.forEach((x) => { if (!mb[x.uid]) out.left.push({ uid: x.uid, name: x.name }); });
+  A.forEach((x) => {
+    if (!mb[x.uid]) out.left.push({ uid: x.uid, name: x.name });
+  });
   return out;
 }
 
@@ -115,7 +186,9 @@ export function foundingMembers(ctx: Ctx): { uid: number; name: string; grade: s
 export function districtsAt(ctx: Ctx, round: number): { id: string; name: string; state: string }[] {
   const sn = stageSnapshots(ctx)[String(round)];
   const d = (sn && sn.state && sn.state.campaign && sn.state.campaign.districts) || {};
-  return Object.keys(d).filter((k) => d[k] && d[k] !== 'none').map((k) => ({ id: k, name: districtName(ctx, k), state: d[k] as string }));
+  return Object.keys(d)
+    .filter((k) => d[k] && d[k] !== 'none')
+    .map((k) => ({ id: k, name: districtName(ctx, k), state: d[k] as string }));
 }
 
 /** The totals of a stage as they stood then (never recomputed). */
@@ -129,9 +202,15 @@ export function totalsAt(ctx: Ctx, round: number): StageTotals | null {
 /** Screen state (keys starting with `_`) has no place in a historical record. */
 function stripTransient(o: unknown): unknown {
   if (!o || typeof o !== 'object') return o;
-  if (Array.isArray(o)) { o.forEach(stripTransient); return o; }
+  if (Array.isArray(o)) {
+    o.forEach(stripTransient);
+    return o;
+  }
   const r = o as Record<string, unknown>;
-  for (const k of Object.keys(r)) { if (k.charAt(0) === '_') delete r[k]; else stripTransient(r[k]); }
+  for (const k of Object.keys(r)) {
+    if (k.charAt(0) === '_') delete r[k];
+    else stripTransient(r[k]);
+  }
   return o;
 }
 
@@ -156,7 +235,9 @@ function snapshotStageOn(d: WarbandDraft, c: Ctx, round: unknown, today: string)
 }
 
 export function snapshotStage(ctx: Ctx, round: number, today: string): WarbandState {
-  return update(ctx, (d, c) => { snapshotStageOn(d, c, round, today); });
+  return update(ctx, (d, c) => {
+    snapshotStageOn(d, c, round, today);
+  });
 }
 
 /** Warriors who sat the battle out are recorded, and the game they missed is
@@ -170,13 +251,23 @@ function recordSitOutsOn(d: WarbandDraft, c: Ctx, round: unknown): void {
     // one kept away until he is switched back sits the battle out without a count to tick down
     if (n <= 0 && m.sitsOut) {
       const who = m.name || unitDef(c, m.uid_def)?.name;
-      logEventAt(d, round, 'missed', `${who} sat out the battle (not taking part).`, { uid: m.uid, name: who, uid_def: m.uid_def });
+      logEventAt(d, round, 'missed', `${who} sat out the battle (not taking part).`, {
+        uid: m.uid,
+        name: who,
+        uid_def: m.uid_def,
+      });
       continue;
     }
     if (n <= 0) continue;
     const who = m.name || unitDef(c, m.uid_def)?.name;
-    const why = m.missWhy || (m.inj || []).map((j) => (j.name || j.code) as string).filter((x) => /old battle wound/i.test(x))[0];
-    logEventAt(d, round, 'missed', `${who} sat out the battle${why ? ` (${why})` : ''}.`, { uid: m.uid, name: who, uid_def: m.uid_def, remaining: n - 1 });
+    const why =
+      m.missWhy || (m.inj || []).map((j) => (j.name || j.code) as string).filter((x) => /old battle wound/i.test(x))[0];
+    logEventAt(d, round, 'missed', `${who} sat out the battle${why ? ` (${why})` : ''}.`, {
+      uid: m.uid,
+      name: who,
+      uid_def: m.uid_def,
+      remaining: n - 1,
+    });
     m.miss = n - 1;
     if (m.miss <= 0) delete m.missWhy;
   }

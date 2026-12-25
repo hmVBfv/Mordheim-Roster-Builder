@@ -41,7 +41,10 @@ describe('a save that holds only under a condition', () => {
     expect(core.ttsTextHS(c, e, null, rec)).toContain(`Sv ${label.replace('—', '-')}`);
   });
 
-  it.each([['strigos', 'domnu'], ['nightgoblins', 'snotmob']])('is no save of its own: %s %s', (wb, id) => {
+  it.each([
+    ['strigos', 'domnu'],
+    ['nightgoblins', 'snotmob'],
+  ])('is no save of its own: %s %s', (wb, id) => {
     const { c, m } = unit(wb, id);
     expect(core.svShownLabel(c, m)).toBe('—*');
     expect(core.ttsText(c, m)).toContain('Sv -*');

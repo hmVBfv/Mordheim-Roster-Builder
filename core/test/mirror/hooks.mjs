@@ -20,7 +20,9 @@ const RECORDER = new URL('./recorder.ts', import.meta.url).href;
    another legacy module) is already that module's wrapper, since the
    original imports it by its plain URL. */
 function ownFunctions(src) {
-  const out = new Set([...src.matchAll(/^export\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]));
+  const out = new Set(
+    [...src.matchAll(/^export\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]),
+  );
   // functions declared here and exported in a list (pdf.js, tts.js)
   const declared = new Set([...src.matchAll(/^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]));
   for (const m of src.matchAll(/^export\s*\{([^}]*)\}\s*;/gm)) {
@@ -45,7 +47,9 @@ export async function load(url, context, nextLoad) {
     `import * as M from ${JSON.stringify(orig)};`,
     `__reg(${mod}, M);`,
     `export * from ${JSON.stringify(orig)};`,
-    ...ownFunctions(src).map((n) => `export function ${n}(...a) { return __call(${mod}, ${JSON.stringify(n)}, M.${n}, this, a); }`),
+    ...ownFunctions(src).map(
+      (n) => `export function ${n}(...a) { return __call(${mod}, ${JSON.stringify(n)}, M.${n}, this, a); }`,
+    ),
   ];
   return { format: 'module', shortCircuit: true, source: lines.join('\n') };
 }

@@ -16,20 +16,31 @@ export interface SpellEntry {
   heading?: boolean;
 }
 
-export interface SpellSchool { key: string; name: string; note: string | null; spells: SpellEntry[] }
+export interface SpellSchool {
+  key: string;
+  name: string;
+  note: string | null;
+  spells: SpellEntry[];
+}
 
 /** The warband's own schools (`label` null), then one source for each Hired Sword and Dramatis Personae on the roster who has one. */
-export interface SpellSource { label: string | null; schools: SpellSchool[] }
+export interface SpellSource {
+  label: string | null;
+  schools: SpellSchool[];
+}
 
 function schoolOf(ctx: Ctx, key: string): SpellSchool | null {
   const list = ctx.data.SPELLS[key];
   if (!list) return null;
   return {
-    key, name: list.name, note: list.note ?? null,
+    key,
+    name: list.name,
+    note: list.note ?? null,
     spells: list.spells.map(([full, text]) => {
       const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(full);
       const name = m ? m[1]! : full;
-      if (full.startsWith('▸')) return { name: full.replace(/^▸\s*/, ''), difficulty: '', text, lore: null, heading: true };
+      if (full.startsWith('▸'))
+        return { name: full.replace(/^▸\s*/, ''), difficulty: '', text, lore: null, heading: true };
       return { name, difficulty: m ? m[2]! : '', text, lore: list.lore?.[name] ?? null };
     }),
   };
@@ -68,7 +79,10 @@ export function warbandSpells(ctx: Ctx): SpellSource[] {
   const keys = ownSchoolKeys(ctx);
   const own = keys.map((k) => schoolOf(ctx, k)).filter((x): x is SpellSchool => !!x);
   if (own.length) out.push({ label: null, schools: own });
-  for (const [list, kind, recs] of [[ctx.data.HIREDSWORDS, 'Hired Sword', ctx.s.hired ?? []], [ctx.data.DRAMATIS, 'Dramatis Personae', ctx.s.dp ?? []]] as const) {
+  for (const [list, kind, recs] of [
+    [ctx.data.HIREDSWORDS, 'Hired Sword', ctx.s.hired ?? []],
+    [ctx.data.DRAMATIS, 'Dramatis Personae', ctx.s.dp ?? []],
+  ] as const) {
     for (const h of recs) {
       const def = (list as Record<string, { name?: string; magic?: string }>)[h.key];
       const school = def?.magic ? schoolOf(ctx, def.magic) : null;

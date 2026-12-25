@@ -20,22 +20,41 @@ async function roster(page: Page, theme: string) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-const edges = (l: Locator) => l.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right) }; }));
+const edges = (l: Locator) =>
+  l.evaluateAll((els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { left: Math.round(r.left), right: Math.round(r.right) };
+    }),
+  );
 
 for (const theme of ['chronicle', 'ashes', 'codex']) {
   test(`tiles, buttons and navigation stand in the same columns in ${theme}`, async ({ page }) => {
     await roster(page, theme);
-    const tiles = await edges(page.locator('dl > div:has(> dt)').filter({ has: page.locator('dd') }).filter({ hasText: /^(Gold|Rating|Models|Worth)/ }));
-    const buttons = page.getByRole('button', { name: /Recruit$/ }).first().locator('xpath=..').locator(':scope > *');
+    const tiles = await edges(
+      page
+        .locator('dl > div:has(> dt)')
+        .filter({ has: page.locator('dd') })
+        .filter({ hasText: /^(Gold|Rating|Models|Worth)/ }),
+    );
+    const buttons = page
+      .getByRole('button', { name: /Recruit$/ })
+      .first()
+      .locator('xpath=..')
+      .locator(':scope > *');
     expect(tiles).toHaveLength(4);
     expect(await edges(buttons)).toEqual(tiles);
     // a word that does not fit its button would stick out of it
-    expect(await buttons.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
+    expect(
+      await buttons.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent)),
+    ).toEqual([]);
     const nav = await edges(page.getByRole('navigation').first().locator('ul').first().locator(':scope > li'));
     // the bar has five places over four tiles: equal ones, from the same left edge to the same right edge
     if (test.info().project.name === 'campaign') {
       expect([nav[0]!.left, nav.at(-1)!.right]).toEqual([tiles[0]!.left, tiles.at(-1)!.right]);
-      expect(Math.max(...nav.map((n) => n.right - n.left)) - Math.min(...nav.map((n) => n.right - n.left))).toBeLessThanOrEqual(1);
+      expect(
+        Math.max(...nav.map((n) => n.right - n.left)) - Math.min(...nav.map((n) => n.right - n.left)),
+      ).toBeLessThanOrEqual(1);
     }
 
     // what a warrior is stands at the left edge of his name when it goes under it
@@ -46,11 +65,27 @@ for (const theme of ['chronicle', 'ashes', 'codex']) {
 
     // his card: − value + for the experience and for the battles, part under part, and no word wider than its button
     const card = await unit(page, 'Ulrich the Grey');
-    const xp = await edges(card.getByRole('button', { name: /^One experience less/ }).locator('xpath=..').locator(':scope > *'));
-    const battles = await edges(card.getByRole('button', { name: /^One battle less/ }).locator('xpath=..').locator(':scope > *'));
+    const xp = await edges(
+      card
+        .getByRole('button', { name: /^One experience less/ })
+        .locator('xpath=..')
+        .locator(':scope > *'),
+    );
+    const battles = await edges(
+      card
+        .getByRole('button', { name: /^One battle less/ })
+        .locator('xpath=..')
+        .locator(':scope > *'),
+    );
     expect(xp).toHaveLength(3);
     expect(battles).toEqual(xp);
-    expect(await card.getByRole('button').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth && !e.hasAttribute('data-tip')).map((e) => e.textContent))).toEqual([]);
+    expect(
+      await card
+        .getByRole('button')
+        .evaluateAll((els) =>
+          els.filter((e) => e.scrollWidth > e.clientWidth && !e.hasAttribute('data-tip')).map((e) => e.textContent),
+        ),
+    ).toEqual([]);
 
     // buttons that take more than one line: two columns, not one offset a line
     await page.getByRole('link', { name: 'Home' }).click();
@@ -73,22 +108,27 @@ for (const theme of ['ashes', 'codex']) {
   test(`home, roster, warrior and settings in ${theme}`, async ({ page }) => {
     await roster(page, theme);
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-roster`);
     await page.getByRole('button', { name: 'Compact list' }).click();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-roster-compact`);
     await page.getByRole('button', { name: 'Show full profiles' }).click();
     await unit(page, 'Ulrich the Grey');
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-roster-open`);
     await page.getByRole('link', { name: test.info().project.name === 'quickbuild' ? 'Settings' : 'Account' }).click();
     await expect(page.getByRole('radio', { name: /Burnt codex/ })).toBeVisible();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-more`);
     await page.goto('./');
     await expect(page.getByRole('heading', { name: 'Your latest warbands' })).toBeVisible();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-home`);
   });
 

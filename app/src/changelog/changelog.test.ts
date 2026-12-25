@@ -12,7 +12,12 @@ const files = readdirSync(dir).filter((f) => f.endsWith('.md'));
 describe('one changelog file', () => {
   it('is a date and one line a change, each New, Changed or Fixed', () => {
     expect(parseEntry('a', 'date: 2026-10-30\n- New: a pencil.\n- Fixed: a break.\n')).toEqual({
-      id: 'a', date: '2026-10-30', changes: [{ kind: 'New', text: 'a pencil.' }, { kind: 'Fixed', text: 'a break.' }],
+      id: 'a',
+      date: '2026-10-30',
+      changes: [
+        { kind: 'New', text: 'a pencil.' },
+        { kind: 'Fixed', text: 'a break.' },
+      ],
     });
   });
 

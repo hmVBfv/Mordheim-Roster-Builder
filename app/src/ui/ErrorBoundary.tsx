@@ -7,8 +7,13 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { addError } from '../bugs/trail.ts';
 import ui from './ui.module.css';
 
-interface Props { children: ReactNode; resetKey: string }
-interface State { error: Error | null }
+interface Props {
+  children: ReactNode;
+  resetKey: string;
+}
+interface State {
+  error: Error | null;
+}
 
 export class ErrorBoundary extends Component<Props, State> {
   override state: State = { error: null };
@@ -32,9 +37,20 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <section className={ui.page} role="alert">
         <h1>Something went wrong on this page</h1>
-        <p className={ui.muted}>Nothing you entered is lost. Reload to try again, or use “Bug” at the top to tell us what happened – the details go with the report.</p>
-        <p><button type="button" className={ui.button} onClick={() => window.location.reload()}>Reload</button></p>
-        <p className={ui.muted}><small>{error.name}: {error.message}</small></p>
+        <p className={ui.muted}>
+          Nothing you entered is lost. Reload to try again, or use “Bug” at the top to tell us what happened – the
+          details go with the report.
+        </p>
+        <p>
+          <button type="button" className={ui.button} onClick={() => window.location.reload()}>
+            Reload
+          </button>
+        </p>
+        <p className={ui.muted}>
+          <small>
+            {error.name}: {error.message}
+          </small>
+        </p>
       </section>
     );
   }

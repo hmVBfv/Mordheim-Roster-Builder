@@ -4,15 +4,34 @@ import type { HouseRules, WarbandState } from './types.ts';
     everything off, prices at 100 %. */
 export function houseDefaults(): HouseRules {
   return {
-    startGold: '', startGoldPlus: '', startGoldPct: '', min: '', max: '', heroes: 6,
-    priceAll: 100, priceArmour: 100, priceBP: 100, priceMissile: 100,
-    clubSurcharge: 0, slingSurcharge: 0,
-    armourBodyOnly: false, freeDagger: false, miscHench: false, freeMarket: false,
-    allSkills: false, showRarity: false, rangedCapOn: false, rangedCap: 0,
-    rerollOne: false, eqLimitOn: true, hireNewLeader: false, noRacialMax: false,
+    startGold: '',
+    startGoldPlus: '',
+    startGoldPct: '',
+    min: '',
+    max: '',
+    heroes: 6,
+    priceAll: 100,
+    priceArmour: 100,
+    priceBP: 100,
+    priceMissile: 100,
+    clubSurcharge: 0,
+    slingSurcharge: 0,
+    armourBodyOnly: false,
+    freeDagger: false,
+    miscHench: false,
+    freeMarket: false,
+    allSkills: false,
+    showRarity: false,
+    rangedCapOn: false,
+    rangedCap: 0,
+    rerollOne: false,
+    eqLimitOn: true,
+    hireNewLeader: false,
+    noRacialMax: false,
     hsGrades: { '1a': true, '1b': true, '1c': true, '2a': true },
     dpGrades: { core: true, '1a': true, '1b': true, '1c': true, '2a': true },
-    hsEquip: false, notes: '',
+    hsEquip: false,
+    notes: '',
   };
 }
 
@@ -38,7 +57,9 @@ export function houseActive(s: WarbandState): boolean {
    words, and "Show rarity" is a display setting. */
 
 /** The keys that are rules – not the notes, not the display setting. */
-export const HOUSE_RULE_KEYS: readonly string[] = Object.keys(houseDefaults()).filter((k) => k !== 'notes' && k !== 'showRarity');
+export const HOUSE_RULE_KEYS: readonly string[] = Object.keys(houseDefaults()).filter(
+  (k) => k !== 'notes' && k !== 'showRarity',
+);
 
 /** House rules as they act: defaults for anything missing, the grades in
     full, a value that only counts with its switch (the ranged cap, armour
@@ -57,6 +78,7 @@ export function effectiveHouse(raw: unknown): HouseRules {
 export function houseDifferences(a: unknown, b: unknown): string[] {
   const x = effectiveHouse(a) as unknown as Record<string, unknown>;
   const y = effectiveHouse(b) as unknown as Record<string, unknown>;
-  const same = (p: unknown, q: unknown) => (p && typeof p === 'object' ? JSON.stringify(p) === JSON.stringify(q) : String(p) === String(q));
+  const same = (p: unknown, q: unknown) =>
+    p && typeof p === 'object' ? JSON.stringify(p) === JSON.stringify(q) : String(p) === String(q);
   return HOUSE_RULE_KEYS.filter((k) => !same(x[k], y[k]));
 }

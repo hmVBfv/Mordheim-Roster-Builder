@@ -37,7 +37,12 @@ describe('game data', () => {
   it('does not modify the raw input', () => {
     const raw = JSON.parse(readFileSync(`${DEFAULT_DATA_DIR}warbands.json`, 'utf8')) as Record<string, unknown>;
     const before = JSON.stringify(raw);
-    const files = Object.fromEntries(core.DATA_FILES.map((f) => [f, JSON.parse(readFileSync(`${DEFAULT_DATA_DIR}${f}.json`, 'utf8')) as Record<string, unknown>]));
+    const files = Object.fromEntries(
+      core.DATA_FILES.map((f) => [
+        f,
+        JSON.parse(readFileSync(`${DEFAULT_DATA_DIR}${f}.json`, 'utf8')) as Record<string, unknown>,
+      ]),
+    );
     files.warbands = raw;
     createGameData(files);
     expect(JSON.stringify(raw)).toBe(before);
@@ -55,18 +60,33 @@ describe('rules never modify the warband', () => {
     const s: WarbandState = deepFreeze(structuredClone(f.state));
     const ctx = core.ctxOf(data, s);
     expect(() => {
-      core.houseRules(s); core.houseActive(s);
-      core.totalSpent(ctx); core.goldCurrent(ctx); core.totalRating(ctx); core.warbandWorth(ctx); core.warbandMax(ctx);
-      core.totalModels(ctx); core.totalHeroes(ctx); core.totalLarge(ctx);
-      core.hireEligibility(ctx); core.dpEligibility(ctx); core.activeDistrictEffects(ctx);
+      core.houseRules(s);
+      core.houseActive(s);
+      core.totalSpent(ctx);
+      core.goldCurrent(ctx);
+      core.totalRating(ctx);
+      core.warbandWorth(ctx);
+      core.warbandMax(ctx);
+      core.totalModels(ctx);
+      core.totalHeroes(ctx);
+      core.totalLarge(ctx);
+      core.hireEligibility(ctx);
+      core.dpEligibility(ctx);
+      core.activeDistrictEffects(ctx);
       for (const m of s.models as Model[]) {
-        core.modelTotalCost(ctx, m); core.lossValueOf(ctx, m); core.henchRecruitCost(ctx, m);
-        core.modelMarketValue(ctx, m); core.svOfModel(ctx, m); core.rareEligibleItems(ctx, m);
+        core.modelTotalCost(ctx, m);
+        core.lossValueOf(ctx, m);
+        core.henchRecruitCost(ctx, m);
+        core.modelMarketValue(ctx, m);
+        core.svOfModel(ctx, m);
+        core.rareEligibleItems(ctx, m);
         core.withFreeDagger(ctx, m);
         for (const w of core.eqWeaponsOf(ctx, m)) core.weaponUpgradesFor(ctx, m, w.nm);
       }
       for (const h of [...(s.hired ?? []), ...(s.dp ?? [])]) {
-        core.hsEqCost(ctx, h); core.svOfEntry(ctx, core.entryOf(ctx, h), h); core.hsChosenEq(ctx, h, core.entryOf(ctx, h));
+        core.hsEqCost(ctx, h);
+        core.svOfEntry(ctx, core.entryOf(ctx, h), h);
+        core.hsChosenEq(ctx, h, core.entryOf(ctx, h));
       }
     }).not.toThrow();
   });

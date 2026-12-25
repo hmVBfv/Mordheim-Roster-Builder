@@ -36,8 +36,8 @@ describe('Goblin Warriors: at most two for each Orc', () => {
   });
 
   it('every Orc counts, Heroes and Boyz alike; Goblins, Squigs and Trolls do not', () => {
-    let s = mob(3);                                    // Boss + 3 Boyz = 4 Orcs
-    s = core.addUnit(ctx(s), 'shaman');                // 5
+    let s = mob(3); // Boss + 3 Boyz = 4 Orcs
+    s = core.addUnit(ctx(s), 'shaman'); // 5
     expect(status(s, 'goblin').max).toBe(10);
     s = core.addUnit(ctx(s), 'troll');
     s = goblins(s, 5);
@@ -53,11 +53,13 @@ describe('Goblin Warriors: at most two for each Orc', () => {
   });
 
   it('warns when the Orcs go and leave too many Goblins', () => {
-    let s = mob(2);                                    // 3 Orcs, up to 6 Goblins
+    let s = mob(2); // 3 Orcs, up to 6 Goblins
     s = goblins(s, 5);
     expect(core.warbandWarnings(ctx(s)).some((w) => /Goblin/.test(w))).toBe(false);
-    s = core.removeUnit(ctx(s), s.models.find((m) => m.uid_def === 'boyz')!.uid);   // 1 Orc: 2 Goblins
-    expect(core.warbandWarnings(ctx(s))).toContain("Too many Goblin (max. 2): at most 2 for each Orc Boss, Orc Shaman, Orc Big 'Un or Orc Boyz in the warband (1 now).");
+    s = core.removeUnit(ctx(s), s.models.find((m) => m.uid_def === 'boyz')!.uid); // 1 Orc: 2 Goblins
+    expect(core.warbandWarnings(ctx(s))).toContain(
+      "Too many Goblin (max. 2): at most 2 for each Orc Boss, Orc Shaman, Orc Big 'Un or Orc Boyz in the warband (1 now).",
+    );
   });
 });
 
@@ -69,7 +71,7 @@ describe('Cave Squigs: up to five, never more than the Goblins', () => {
   });
 
   it('as many as the Goblins, and not past five', () => {
-    let s = goblins(mob(4), 3);                       // 5 Orcs, 3 Goblins
+    let s = goblins(mob(4), 3); // 5 Orcs, 3 Goblins
     expect(status(s, 'squig').max).toBe(3);
     s = core.addUnit(ctx(s), 'squig');
     s = core.setQty(ctx(s), s.models.find((m) => m.uid_def === 'squig')!.uid, 5);
@@ -80,12 +82,14 @@ describe('Cave Squigs: up to five, never more than the Goblins', () => {
     expect(count(s, 'squig')).toBe(5);
     s = goblins(s, 4);
     s = goblins(s, 4);
-    expect(core.warbandWarnings(ctx(s))).toContain('Too many Cave Squig (max. 4): never more than the Goblin in the warband (4 now).');
+    expect(core.warbandWarnings(ctx(s))).toContain(
+      'Too many Cave Squig (max. 4): never more than the Goblin in the warband (4 now).',
+    );
   });
 });
 
 describe('the warning names what the limit rests on (report #51)', () => {
-  it('says so for a ratio, and keeps the plain text where the unit\'s own maximum is what is exceeded', () => {
+  it("says so for a ratio, and keeps the plain text where the unit's own maximum is what is exceeded", () => {
     // six Squigs: five is the Squigs' own maximum, with plenty of Goblins to allow more
     let s = goblins(mob(5), 8);
     s = core.addUnit(ctx(s), 'squig');

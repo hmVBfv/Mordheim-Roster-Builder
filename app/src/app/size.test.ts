@@ -27,7 +27,9 @@ describe('the first-load budget', () => {
     expect(verdict('quickbuild', LIMITS.quickbuild).over).toBe(false);
     expect(verdict('quickbuild', LIMITS.quickbuild + 1).over).toBe(true);
     expect(verdict('campaign', LIMITS.campaign + 1).over).toBe(true);
-    expect(verdict('campaign', kB(190)).line).toBe('campaign: JavaScript on first load 190.0 kB gzipped (limit 250 kB)');
+    expect(verdict('campaign', kB(190)).line).toBe(
+      'campaign: JavaScript on first load 190.0 kB gzipped (limit 250 kB)',
+    );
     expect(() => verdict('desktop', 1)).toThrow(/no first-load limit/);
   });
 

@@ -5,16 +5,24 @@ import { useId } from 'react';
 import styles from './Sparkline.module.css';
 import ui from './ui.module.css';
 
-export interface SparkPoint { /** what the point stands for ("After battle 2") */ label: string; value: number }
+export interface SparkPoint {
+  /** what the point stands for ("After battle 2") */ label: string;
+  value: number;
+}
 
-const W = 320, H = 96, PAD_X = 16, PAD_TOP = 14, PAD_BOTTOM = 14;
+const W = 320,
+  H = 96,
+  PAD_X = 16,
+  PAD_TOP = 14,
+  PAD_BOTTOM = 14;
 /** room under the baseline for the x axis: its ticks and their words */
 const AXIS_H = 20;
 
 /** The pixel place of each point: spread evenly from left to right, the lowest value at the bottom and the highest at the top (all equal: in the middle). */
 export function sparkGeometry(values: number[]): { x: number; y: number }[] {
   if (!values.length) return [];
-  const lo = Math.min(...values), hi = Math.max(...values);
+  const lo = Math.min(...values),
+    hi = Math.max(...values);
   const span = hi - lo;
   return values.map((v, i) => ({
     x: values.length === 1 ? W / 2 : PAD_X + (i * (W - 2 * PAD_X)) / (values.length - 1),
@@ -48,24 +56,64 @@ export function Sparkline({ title, unit, points }: { title: string; unit: string
   return (
     <figure className={styles.figure} aria-labelledby={`${id}-t`}>
       <figcaption id={`${id}-t`} className={styles.title}>
-        {title} <span className={styles.muted}>{first.value} → {last.value} {unit}{change === 0 ? '' : ` (${change > 0 ? '+' : '−'}${Math.abs(change)})`}</span>
+        {title}{' '}
+        <span className={styles.muted}>
+          {first.value} → {last.value} {unit}
+          {change === 0 ? '' : ` (${change > 0 ? '+' : '−'}${Math.abs(change)})`}
+        </span>
       </figcaption>
       <svg viewBox={`0 0 ${W} ${H + AXIS_H}`} className={styles.svg} role="img" aria-label={summary}>
         <line x1={PAD_X} x2={W - PAD_X} y1={H - PAD_BOTTOM + 6} y2={H - PAD_BOTTOM + 6} className={styles.base} />
-        {g.map((p, i) => tickShown(i, g.length) && axisTick(points[i]!.label) && (
-          <text key={`t${i}`} data-axis x={p.x} y={H - PAD_BOTTOM + 6 + 14} textAnchor={i === 0 ? 'start' : i === g.length - 1 ? 'end' : 'middle'} className={styles.tick}>{axisTick(points[i]!.label)}</text>
-        ))}
+        {g.map(
+          (p, i) =>
+            tickShown(i, g.length) &&
+            axisTick(points[i]!.label) && (
+              <text
+                key={`t${i}`}
+                data-axis
+                x={p.x}
+                y={H - PAD_BOTTOM + 6 + 14}
+                textAnchor={i === 0 ? 'start' : i === g.length - 1 ? 'end' : 'middle'}
+                className={styles.tick}
+              >
+                {axisTick(points[i]!.label)}
+              </text>
+            ),
+        )}
         <polyline points={g.map((p) => `${p.x},${p.y}`).join(' ')} className={styles.line} />
         {g.map((p, i) => (
-          <circle key={i} cx={p.x} cy={p.y} r={4} className={styles.dot}><title>{`${points[i]!.label}: ${points[i]!.value} ${unit}`}</title></circle>
+          <circle key={i} cx={p.x} cy={p.y} r={4} className={styles.dot}>
+            <title>{`${points[i]!.label}: ${points[i]!.value} ${unit}`}</title>
+          </circle>
         ))}
-        <text x={Math.min(W - 2, g.at(-1)!.x)} y={Math.max(10, g.at(-1)!.y - 9)} textAnchor="end" className={styles.value}>{last.value}</text>
+        <text
+          x={Math.min(W - 2, g.at(-1)!.x)}
+          y={Math.max(10, g.at(-1)!.y - 9)}
+          textAnchor="end"
+          className={styles.value}
+        >
+          {last.value}
+        </text>
       </svg>
       <details className={styles.table}>
         <summary className={ui.fold}>The numbers</summary>
         <table>
-          <thead><tr><th scope="col">When</th><th scope="col" className={styles.num}>{unit}</th></tr></thead>
-          <tbody>{points.map((p, i) => <tr key={i}><th scope="row">{p.label}</th><td className={styles.num}>{p.value}</td></tr>)}</tbody>
+          <thead>
+            <tr>
+              <th scope="col">When</th>
+              <th scope="col" className={styles.num}>
+                {unit}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {points.map((p, i) => (
+              <tr key={i}>
+                <th scope="row">{p.label}</th>
+                <td className={styles.num}>{p.value}</td>
+              </tr>
+            ))}
+          </tbody>
         </table>
       </details>
     </figure>

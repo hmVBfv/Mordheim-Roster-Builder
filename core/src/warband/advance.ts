@@ -9,14 +9,29 @@ import { ctxOf, type Ctx } from '../rules/context.ts';
 import { goldTreasury, modelUnitCost, totalHeroes } from '../rules/costs.ts';
 import { enItem } from '../export/rulesText.ts';
 import { unitDef } from '../rules/lookup.ts';
-import { canAdv, canBeLeader, hsCanAdv, isMarauderChief, isMarauderSeer, lockedSkills, magicOfModel, memberCount, memberName, memberNamed, spellBase } from '../rules/profile.ts';
+import {
+  canAdv,
+  canBeLeader,
+  hsCanAdv,
+  isMarauderChief,
+  isMarauderSeer,
+  lockedSkills,
+  magicOfModel,
+  memberCount,
+  memberName,
+  memberNamed,
+  spellBase,
+} from '../rules/profile.ts';
 import { logEvent } from './log.ts';
 import { findModel, nextModelUid, update, type WarbandDraft } from './update.ts';
 
 const nameOf = (c: Ctx, m: Model) => m.name || unitDef(c, m.uid_def)?.name;
 
 export function incExp(ctx: Ctx, uid: number, delta: number): WarbandState {
-  return update(ctx, (d) => { const m = findModel(d, uid); if (m) m.exp = Math.max(0, (Number(m.exp) || 0) + delta); });
+  return update(ctx, (d) => {
+    const m = findModel(d, uid);
+    if (m) m.exp = Math.max(0, (Number(m.exp) || 0) + delta);
+  });
 }
 
 /** A stat advance, if allowed (henchmen once per stat, racial maxima). */
@@ -27,7 +42,13 @@ export function addAdvance(ctx: Ctx, uid: number, stat: StatKey): WarbandState {
     const m = findModel(d, uid) as Model;
     m.adv = m.adv || {};
     m.adv[stat] = ((m.adv[stat] as number) || 0) + 1;
-    logEvent(d, 'advance', `${nameOf(c, m)} advanced +1 ${stat}.`, { uid: m.uid, name: nameOf(c, m), uid_def: m.uid_def, stat, exp: Number(m.exp) || 0 });
+    logEvent(d, 'advance', `${nameOf(c, m)} advanced +1 ${stat}.`, {
+      uid: m.uid,
+      name: nameOf(c, m),
+      uid_def: m.uid_def,
+      stat,
+      exp: Number(m.exp) || 0,
+    });
   });
 }
 
@@ -51,7 +72,13 @@ export function addSkill(ctx: Ctx, uid: number, value: string): WarbandState {
     if (!m) return;
     m.skills = m.skills || [];
     m.skills.push(v);
-    logEvent(d, 'advance', `${nameOf(c, m)} learned ${v}.`, { uid: m.uid, name: nameOf(c, m), uid_def: m.uid_def, skill: v, exp: Number(m.exp) || 0 });
+    logEvent(d, 'advance', `${nameOf(c, m)} learned ${v}.`, {
+      uid: m.uid,
+      name: nameOf(c, m),
+      uid_def: m.uid_def,
+      skill: v,
+      exp: Number(m.exp) || 0,
+    });
   });
 }
 
@@ -67,8 +94,17 @@ export function addSkillFromList(ctx: Ctx, uid: number, value: string): WarbandS
     m.skills = m.skills || [];
     m.skills.push(value);
     const opt = unitDef(c, m.statsOf ?? m.uid_def)?.upgradeOption;
-    if (m.upgraded && opt && opt.skill === value && !m.statsOf) { m.statsOf = m.uid_def; m.uid_def = opt.becomes; }
-    logEvent(d, 'advance', `${nameOf(c, m)} learned ${value}.`, { uid: m.uid, name: nameOf(c, m), uid_def: m.uid_def, skill: value, exp: Number(m.exp) || 0 });
+    if (m.upgraded && opt && opt.skill === value && !m.statsOf) {
+      m.statsOf = m.uid_def;
+      m.uid_def = opt.becomes;
+    }
+    logEvent(d, 'advance', `${nameOf(c, m)} learned ${value}.`, {
+      uid: m.uid,
+      name: nameOf(c, m),
+      uid_def: m.uid_def,
+      skill: value,
+      exp: Number(m.exp) || 0,
+    });
   });
 }
 
@@ -78,7 +114,10 @@ export function removeSkill(ctx: Ctx, uid: number, index: number): WarbandState 
     if (!m || !m.skills) return;
     const [gone] = m.skills.splice(index, 1);
     // without the skill that made him a Black Orc he is the Young'un again
-    if (m.statsOf && unitDef(c, m.statsOf)?.upgradeOption?.skill === gone) { m.uid_def = m.statsOf; delete m.statsOf; }
+    if (m.statsOf && unitDef(c, m.statsOf)?.upgradeOption?.skill === gone) {
+      m.uid_def = m.statsOf;
+      delete m.statsOf;
+    }
   });
 }
 
@@ -88,8 +127,17 @@ export function setUnitUpgrade(ctx: Ctx, uid: number, on: boolean): WarbandState
   const m0 = findModel(ctx.s, uid);
   const def = m0 ? unitDef(ctx, m0.statsOf ?? m0.uid_def) : undefined;
   if (!m0 || !def?.upgradeOption || !!m0.upgraded === !!on || (on && upgradeBlock(ctx, uid))) return ctx.s;
-  if (on ? ctx.s.models.filter((m) => m.upgraded && (m.statsOf ?? m.uid_def) === def.id).length >= def.upgradeOption.max : !!m0.statsOf) return ctx.s;
-  return update(ctx, (d) => { const m = findModel(d, uid) as Model; if (on) m.upgraded = true; else delete m.upgraded; });
+  if (
+    on
+      ? ctx.s.models.filter((m) => m.upgraded && (m.statsOf ?? m.uid_def) === def.id).length >= def.upgradeOption.max
+      : !!m0.statsOf
+  )
+    return ctx.s;
+  return update(ctx, (d) => {
+    const m = findModel(d, uid) as Model;
+    if (on) m.upgraded = true;
+    else delete m.upgraded;
+  });
 }
 
 /** A promoted henchman picks two of the warband's Hero skill lists. */
@@ -141,19 +189,35 @@ export function promoteHench(ctx: Ctx, uid: number, i?: number | null, text?: st
       dropMemberName(m, idx);
       heroUid = nextModelUid(d);
       d.models.push({
-        uid: heroUid, uid_def: m.uid_def,
+        uid: heroUid,
+        uid_def: m.uid_def,
         name: named ? who : m.name ? m.name + ' (Hero)' : (def?.name ?? '') + ' (Hero)',
-        exp: Number(m.exp) || 0, qty: 1,
-        eq: JSON.parse(JSON.stringify(m.eq || {})) as Model['eq'], mut: [...(m.mut || [])], adv: { ...(m.adv || {}) },
-        skills: [...(m.skills || [])], inj: [...(m.inj || [])], spells: [...(m.spells || [])],
-        miss: Number(m.miss) || 0, promoted: true, promoCats: def?.promoCatsFixed ? [...def.promoCatsFixed] : [],
+        exp: Number(m.exp) || 0,
+        qty: 1,
+        eq: JSON.parse(JSON.stringify(m.eq || {})) as Model['eq'],
+        mut: [...(m.mut || [])],
+        adv: { ...(m.adv || {}) },
+        skills: [...(m.skills || [])],
+        inj: [...(m.inj || [])],
+        spells: [...(m.spells || [])],
+        miss: Number(m.miss) || 0,
+        promoted: true,
+        promoCats: def?.promoCatsFixed ? [...def.promoCatsFixed] : [],
       });
     } else {
       m.promoted = true;
       m.promoCats = def?.promoCatsFixed ? [...def.promoCatsFixed] : m.promoCats || [];
-      if (named && !m.name) { m.name = who; delete m.names; }
+      if (named && !m.name) {
+        m.name = who;
+        delete m.names;
+      }
     }
-    logEvent(d, 'promote', text ?? `${who} was promoted to Hero (The Lad's Got Talent).`, { uid: heroUid, name: who, uid_def: m.uid_def, exp: Number(m.exp) || 0 });
+    logEvent(d, 'promote', text ?? `${who} was promoted to Hero (The Lad's Got Talent).`, {
+      uid: heroUid,
+      name: who,
+      uid_def: m.uid_def,
+      exp: Number(m.exp) || 0,
+    });
   });
 }
 
@@ -163,7 +227,9 @@ export function replaceableHeroes(ctx: Ctx, uid: number): FallenRecord[] {
   const m = findModel(ctx.s, uid);
   if (!m || m.promoted || !unitDef(ctx, m.uid_def)?.promotionOnly) return [];
   if (totalHeroes(ctx) >= (Number(houseRules(ctx.s).heroes) || 6)) return [];
-  return (ctx.s.fallen ?? []).filter((f) => f.kind === 'hero' && f.heir == null && f.id != null && unitDef(ctx, f.m.uid_def)?.t === 'hero');
+  return (ctx.s.fallen ?? []).filter(
+    (f) => f.kind === 'hero' && f.heir == null && f.id != null && unitDef(ctx, f.m.uid_def)?.t === 'hero',
+  );
 }
 
 /** A Prospect takes the place of a fallen Hero ("Promotion Only"; Rob, 3.11.2026). He becomes that Hero – a Conqueror, no longer a Prospect –
@@ -196,7 +262,8 @@ export function promoteProspect(ctx: Ctx, uid: number, fallenId: number, i?: num
       if (!(qty > 0)) return;
       const name = enItem(c.data, key);
       const ex = stash.items!.find((it) => it.name === name);
-      if (ex) ex.qty += qty; else stash.items!.push({ name, qty });
+      if (ex) ex.qty += qty;
+      else stash.items!.push({ name, qty });
     };
     // his own gear goes to the stash; it is not paid out
     const withOwn = modelUnitCost(c, h);
@@ -207,12 +274,17 @@ export function promoteProspect(ctx: Ctx, uid: number, fallenId: number, i?: num
     h.uid_def = rec.m.uid_def;
     // an unnamed man is just the Hero ("Conqueror"), not "Prospect (Hero)"
     if (!named && (!h.name || h.name === def.name || h.name === `${def.name} (Hero)`)) delete h.name;
-    h.eq = {}; h.rare = {}; h.heirloom = null;
+    h.eq = {};
+    h.rare = {};
+    h.heirloom = null;
     const bare = modelUnitCost(c, h);
     if (withOwn > bare) stash.gold = Math.max(0, goldTreasury(c) - (withOwn - bare));
     // the fallen Hero's gear comes to him; his worth was already lost with him
-    h.eq = copy(rec.m.eq ?? {}); h.rare = copy(rec.m.rare ?? {}); h.heirloom = rec.m.heirloom ?? null;
-    if (rec.m.gearSold?.length) h.gearSold = [...rec.m.gearSold]; else delete h.gearSold;
+    h.eq = copy(rec.m.eq ?? {});
+    h.rare = copy(rec.m.rare ?? {});
+    h.heirloom = rec.m.heirloom ?? null;
+    if (rec.m.gearSold?.length) h.gearSold = [...rec.m.gearSold];
+    else delete h.gearSold;
     const taken = modelUnitCost(c, h) - bare;
     if (taken > 0) stash.gold = goldTreasury(c) + taken;
     rec.heir = h.uid;
@@ -220,7 +292,10 @@ export function promoteProspect(ctx: Ctx, uid: number, fallenId: number, i?: num
 }
 
 export function unpromote(ctx: Ctx, uid: number): WarbandState {
-  return update(ctx, (d) => { const m = findModel(d, uid); if (m) delete m.promoted; });
+  return update(ctx, (d) => {
+    const m = findModel(d, uid);
+    if (m) delete m.promoted;
+  });
 }
 
 /* ---- spells ---- */
@@ -230,7 +305,11 @@ export function addSpell(ctx: Ctx, uid: number, name: string): WarbandState {
   if (!name || name === '—') return ctx.s;
   const m0 = findModel(ctx.s, uid);
   if (!m0 || (m0.spells || []).some((s) => s.name === name)) return ctx.s;
-  return update(ctx, (d) => { const m = findModel(d, uid) as Model; m.spells = m.spells || []; m.spells.push({ name, red: 0 }); });
+  return update(ctx, (d) => {
+    const m = findModel(d, uid) as Model;
+    m.spells = m.spells || [];
+    m.spells.push({ name, red: 0 });
+  });
 }
 
 /** Learns a spell as an advance (units with their own magic). */
@@ -238,11 +317,18 @@ export function addSpellFromAdvance(ctx: Ctx, uid: number, name: string): Warban
   if (!name || name === '—') return ctx.s;
   const m0 = findModel(ctx.s, uid);
   if (!m0 || !magicOfModel(ctx, m0) || (m0.spells || []).some((x) => x.name === name)) return ctx.s;
-  return update(ctx, (d) => { const m = findModel(d, uid) as Model; m.spells = m.spells || []; m.spells.push({ name }); });
+  return update(ctx, (d) => {
+    const m = findModel(d, uid) as Model;
+    m.spells = m.spells || [];
+    m.spells.push({ name });
+  });
 }
 
 export function removeSpell(ctx: Ctx, uid: number, index: number): WarbandState {
-  return update(ctx, (d) => { const m = findModel(d, uid); if (m && m.spells) m.spells.splice(index, 1); });
+  return update(ctx, (d) => {
+    const m = findModel(d, uid);
+    if (m && m.spells) m.spells.splice(index, 1);
+  });
 }
 
 /** Lowers (or raises back) a spell's difficulty; never below 2. */
@@ -275,7 +361,10 @@ export function setWizard(ctx: Ctx, uid: number, on: boolean): WarbandState {
     const m = findModel(d, uid) as Model;
     m.caster = !!on;
     if (on) m.lore = (c.data.WBEXTRA[c.s.wb ?? ''] as { magic?: string } | undefined)?.magic || m.lore || '';
-    else { m.spells = []; m.lore = ''; }
+    else {
+      m.spells = [];
+      m.lore = '';
+    }
   });
 }
 
@@ -304,18 +393,26 @@ export function setMark(ctx: Ctx, v: string | null): WarbandState {
 export function setLeader(ctx: Ctx, uid: number): WarbandState {
   const m = findModel(ctx.s, uid);
   if (!m || !canBeLeader(ctx, m)) return ctx.s;
-  return update(ctx, (d) => { d.leaderUid = uid; });
+  return update(ctx, (d) => {
+    d.leaderUid = uid;
+  });
 }
 
 /* ---- Hired Swords ---- */
 
-const hired = (d: WarbandDraft | WarbandState, uid: string): HireRecord | undefined => (d.hired ?? []).find((h) => h.uid === uid);
-const hiredOrDp = (d: WarbandDraft | WarbandState, uid: string): HireRecord | undefined => hired(d, uid) ?? (d.dp ?? []).find((x) => x.uid === uid);
+const hired = (d: WarbandDraft | WarbandState, uid: string): HireRecord | undefined =>
+  (d.hired ?? []).find((h) => h.uid === uid);
+const hiredOrDp = (d: WarbandDraft | WarbandState, uid: string): HireRecord | undefined =>
+  hired(d, uid) ?? (d.dp ?? []).find((x) => x.uid === uid);
 
 export function addHsAdvance(ctx: Ctx, uid: string, stat: StatKey): WarbandState {
   const r0 = hired(ctx.s, uid);
   if (!r0 || !hsCanAdv(ctx, r0, ctx.data.HIREDSWORDS[r0.key], stat)) return ctx.s;
-  return update(ctx, (d) => { const r = hired(d, uid) as HireRecord; if (!r.adv) r.adv = {}; r.adv[stat] = (Number(r.adv[stat]) || 0) + 1; });
+  return update(ctx, (d) => {
+    const r = hired(d, uid) as HireRecord;
+    if (!r.adv) r.adv = {};
+    r.adv[stat] = (Number(r.adv[stat]) || 0) + 1;
+  });
 }
 
 export function removeHsAdvance(ctx: Ctx, uid: string, stat: StatKey): WarbandState {
@@ -328,7 +425,10 @@ export function removeHsAdvance(ctx: Ctx, uid: string, stat: StatKey): WarbandSt
 }
 
 export function removeHsSkillAt(ctx: Ctx, uid: string, index: number): WarbandState {
-  return update(ctx, (d) => { const r = hired(d, uid); if (r) (r.skills || []).splice(index, 1); });
+  return update(ctx, (d) => {
+    const r = hired(d, uid);
+    if (r) (r.skills || []).splice(index, 1);
+  });
 }
 
 /** Adds a spell to a casting Hired Sword or Dramatis Personae (once). */
@@ -339,11 +439,18 @@ export function addHsSpell(ctx: Ctx, uid: string, name: string): WarbandState {
   if (!e || !e.magic) return ctx.s;
   if (!name || name === '—') return ctx.s;
   if ((r0.spells || []).some((x) => x.name === name)) return ctx.s;
-  return update(ctx, (d) => { const r = hiredOrDp(d, uid) as HireRecord; r.spells = r.spells || []; r.spells.push({ name }); });
+  return update(ctx, (d) => {
+    const r = hiredOrDp(d, uid) as HireRecord;
+    r.spells = r.spells || [];
+    r.spells.push({ name });
+  });
 }
 
 export function removeHsSpell(ctx: Ctx, uid: string, index: number): WarbandState {
-  return update(ctx, (d) => { const r = hiredOrDp(d, uid); if (r) (r.spells || []).splice(index, 1); });
+  return update(ctx, (d) => {
+    const r = hiredOrDp(d, uid);
+    if (r) (r.spells || []).splice(index, 1);
+  });
 }
 
 export function hsSpellReduce(ctx: Ctx, uid: string, index: number, delta: number): WarbandState {
@@ -356,7 +463,6 @@ export function hsSpellReduce(ctx: Ctx, uid: string, index: number, delta: numbe
   });
 }
 
-
 /** Why a man may not buy the upgrade of his unit yet, or null: the experience its skill asks for ("may only be taken by a Young'un with the Black Orc
     blood ability and 25 experience"), or that the warband has its one already. */
 export function upgradeBlock(ctx: Ctx, uid: number): string | null {
@@ -364,6 +470,7 @@ export function upgradeBlock(ctx: Ctx, uid: number): string | null {
   const opt = m ? unitDef(ctx, m.statsOf ?? m.uid_def)?.upgradeOption : undefined;
   if (!m || !opt || m.upgraded) return null;
   const need = opt.minExp ?? 0;
-  if ((Number(m.exp) || 0) < need) return `${opt.name} may be taken by a unit of this kind with ${need} experience (he has ${Number(m.exp) || 0}).`;
+  if ((Number(m.exp) || 0) < need)
+    return `${opt.name} may be taken by a unit of this kind with ${need} experience (he has ${Number(m.exp) || 0}).`;
   return null;
 }

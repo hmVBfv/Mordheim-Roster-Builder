@@ -13,27 +13,51 @@ export const MAX_SECTIONS = 200;
 export const MAX_SECTION_TEXT = 60_000;
 export const MAX_BACKSTORY = 400_000;
 
-const Section = z.object({
-  heading: z.string().trim().min(1).max(160),
-  /** The battle it tells of; empty: the time before the first one (a prologue, the founding). */
-  battleNo: z.number().int().min(1).max(999).nullable(),
-  text: z.string().max(MAX_SECTION_TEXT),
-}).strict();
+const Section = z
+  .object({
+    heading: z.string().trim().min(1).max(160),
+    /** The battle it tells of; empty: the time before the first one (a prologue, the founding). */
+    battleNo: z.number().int().min(1).max(999).nullable(),
+    text: z.string().max(MAX_SECTION_TEXT),
+  })
+  .strict();
 
-export const BackstoryBody = z.object({
-  sections: z.array(Section).max(MAX_SECTIONS).refine((s) => s.reduce((n, x) => n + x.text.length, 0) <= MAX_BACKSTORY, { message: `more than ${MAX_BACKSTORY} characters` }),
-  /** The `seq` the device read; 0 while there is no backstory yet. Another leader got in first: 409 `stale`. */
-  baseSeq: z.number().int().min(0).default(0),
-}).strict();
+export const BackstoryBody = z
+  .object({
+    sections: z
+      .array(Section)
+      .max(MAX_SECTIONS)
+      .refine((s) => s.reduce((n, x) => n + x.text.length, 0) <= MAX_BACKSTORY, {
+        message: `more than ${MAX_BACKSTORY} characters`,
+      }),
+    /** The `seq` the device read; 0 while there is no backstory yet. Another leader got in first: 409 `stale`. */
+    baseSeq: z.number().int().min(0).default(0),
+  })
+  .strict();
 export type BackstoryInput = z.infer<typeof BackstoryBody>;
 
-export interface Backstory { sections: z.infer<typeof Section>[]; updatedBy: string | null; updatedAt: string | null; seq: number }
+export interface Backstory {
+  sections: z.infer<typeof Section>[];
+  updatedBy: string | null;
+  updatedAt: string | null;
+  seq: number;
+}
 const EMPTY: Backstory = { sections: [], updatedBy: null, updatedAt: null, seq: 0 };
 
 export function getBackstory(db: DB, campaignId: string): Backstory {
-  const r = db.prepare('SELECT b.sections, b.updated_at, b.seq, u.display_name AS by FROM backstory b JOIN users u ON u.id = b.updated_by WHERE b.campaign_id = ?')
+  const r = db
+    .prepare(
+      'SELECT b.sections, b.updated_at, b.seq, u.display_name AS by FROM backstory b JOIN users u ON u.id = b.updated_by WHERE b.campaign_id = ?',
+    )
     .get(campaignId) as { sections: string; updated_at: string; seq: number; by: string } | undefined;
-  return r ? { sections: JSON.parse(r.sections) as Backstory['sections'], updatedBy: r.by, updatedAt: r.updated_at, seq: r.seq } : EMPTY;
+  return r
+    ? {
+        sections: JSON.parse(r.sections) as Backstory['sections'],
+        updatedBy: r.by,
+        updatedAt: r.updated_at,
+        seq: r.seq,
+      }
+    : EMPTY;
 }
 
 export type Put = { ok: true; backstory: Backstory } | { ok: false; status: 409; error: 'stale'; current: Backstory };
@@ -42,12 +66,26 @@ export type Put = { ok: true; backstory: Backstory } | { ok: false; status: 409;
 export function putBackstory(db: DB, campaignId: string, input: BackstoryInput, by: string, now: Date): Put {
   return db.transaction((): Put => {
     const cur = getBackstory(db, campaignId);
-    if (cur.seq !== 0 && JSON.stringify(cur.sections) === JSON.stringify(input.sections)) return { ok: true, backstory: cur };
+    if (cur.seq !== 0 && JSON.stringify(cur.sections) === JSON.stringify(input.sections))
+      return { ok: true, backstory: cur };
     if (cur.seq !== input.baseSeq) return { ok: false, status: 409, error: 'stale', current: cur };
-    const seq = audit(db, { actorId: by, action: 'backstory.edit', targetType: 'campaign', targetId: campaignId, campaignId, visibility: 'public', payload: { sections: input.sections.length } }, now);
-    db.prepare(`INSERT INTO backstory (campaign_id, sections, updated_by, updated_at, seq) VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT (campaign_id) DO UPDATE SET sections = excluded.sections, updated_by = excluded.updated_by, updated_at = excluded.updated_at, seq = excluded.seq`)
-      .run(campaignId, JSON.stringify(input.sections), by, now.toISOString(), seq);
+    const seq = audit(
+      db,
+      {
+        actorId: by,
+        action: 'backstory.edit',
+        targetType: 'campaign',
+        targetId: campaignId,
+        campaignId,
+        visibility: 'public',
+        payload: { sections: input.sections.length },
+      },
+      now,
+    );
+    db.prepare(
+      `INSERT INTO backstory (campaign_id, sections, updated_by, updated_at, seq) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT (campaign_id) DO UPDATE SET sections = excluded.sections, updated_by = excluded.updated_by, updated_at = excluded.updated_at, seq = excluded.seq`,
+    ).run(campaignId, JSON.stringify(input.sections), by, now.toISOString(), seq);
     return { ok: true, backstory: getBackstory(db, campaignId) };
   })();
 }

@@ -20,7 +20,14 @@ describe('the balance of a round', () => {
     const { s } = base();
     const r = core.postBattleSummary(ctx(s), 1);
     expect(r).toMatchObject({
-      round: 1, injuries: { total: 0 }, exploration: null, income: { total: 0 }, spending: { total: 0 }, finds: [], lootValue: 0, wyrd: { found: 0, sold: 0, held: 0 },
+      round: 1,
+      injuries: { total: 0 },
+      exploration: null,
+      income: { total: 0 },
+      spending: { total: 0 },
+      finds: [],
+      lootValue: 0,
+      wyrd: { found: 0, sold: 0, held: 0 },
     });
   });
 
@@ -41,7 +48,11 @@ describe('the balance of a round', () => {
 
   it('a place’s gold is income from locations, and what it brings is listed with its worth', () => {
     const answers: Record<string, core.Answer> = {};
-    for (let i = 0; i < 6; i++) { const q = core.resolveLocation(ctx(base().s), '5 5 5', answers); if (q.done) break; answers[q.question!.id] = q.question!.min as number; }
+    for (let i = 0; i < 6; i++) {
+      const q = core.resolveLocation(ctx(base().s), '5 5 5', answers);
+      if (q.done) break;
+      answers[q.question!.id] = q.question!.min as number;
+    }
     const t = core.applyLocation(ctx(base().s), 1, { key: '5 5 5', answers });
     const r = core.postBattleSummary(ctx(t), 1);
     expect(r.income.locations).toBeGreaterThan(0);
@@ -51,7 +62,10 @@ describe('the balance of a round', () => {
 
   it('injuries: what was rolled this round', () => {
     const b = base();
-    const s = core.addCasualty(ctx(b.s), { victim: { uid: b.hero, name: 'Hero', wb: 'merc' }, attacker: { name: 'Enemy' } });
+    const s = core.addCasualty(ctx(b.s), {
+      victim: { uid: b.hero, name: 'Hero', wb: 'merc' },
+      attacker: { name: 'Enemy' },
+    });
     expect(core.postBattleSummary(ctx(s), 1).injuries).toMatchObject({ total: 1, pending: 1, dead: 0 });
   });
 
@@ -71,10 +85,27 @@ describe('the balance of a round', () => {
 
   it('before and after: rating, gold and models from the stage snapshot and the save', () => {
     const { s } = base();
-    const withSnap = { ...s, campaign: { ...s.campaign, snapshots: { 0: { round: 0, at: 'x', state: s, totals: { rating: 100, spent: 300, models: 2, heroes: 1, gold: 200, fallen: 0 } } } } } as WarbandState;
+    const withSnap = {
+      ...s,
+      campaign: {
+        ...s.campaign,
+        snapshots: {
+          0: {
+            round: 0,
+            at: 'x',
+            state: s,
+            totals: { rating: 100, spent: 300, models: 2, heroes: 1, gold: 200, fallen: 0 },
+          },
+        },
+      },
+    } as WarbandState;
     const r = core.postBattleSummary(ctx(withSnap), 1);
     expect(r.before).toMatchObject({ rating: 100, gold: 200, models: 2 });
-    expect(r.after).toMatchObject({ rating: core.totalRating(ctx(withSnap)), gold: core.goldCurrent(ctx(withSnap)), models: core.totalModels(ctx(withSnap)) });
+    expect(r.after).toMatchObject({
+      rating: core.totalRating(ctx(withSnap)),
+      gold: core.goldCurrent(ctx(withSnap)),
+      models: core.totalModels(ctx(withSnap)),
+    });
     expect(core.postBattleSummary(ctx(s), 1).before).toBeNull();
   });
 });

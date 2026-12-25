@@ -7,12 +7,21 @@ type View = { campaign: { id: string; opening: string } };
 
 async function world() {
   const s = await startAccounts();
-  const u = { anna: await s.user('anna', { totp: true }), kai: await s.user('kai'), vic: await s.user('vic'), out: await s.user('out') };
+  const u = {
+    anna: await s.user('anna', { totp: true }),
+    kai: await s.user('kai'),
+    vic: await s.user('vic'),
+    out: await s.user('out'),
+  };
   const as = (x: { session: () => string }) => {
     const token = x.session();
-    return (method: 'GET' | 'PUT' | 'POST', url: string, body?: unknown) => s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token });
+    return (method: 'GET' | 'PUT' | 'POST', url: string, body?: unknown) =>
+      s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token });
   };
-  const anna = as(u.anna), kai = as(u.kai), vic = as(u.vic), out = as(u.out);
+  const anna = as(u.anna),
+    kai = as(u.kai),
+    vic = as(u.vic),
+    out = as(u.out);
   const id = ((await anna('POST', '/campaigns', { name: 'The Hel Fenn Campaign' })).json() as View).campaign.id;
   await anna('PUT', `/campaigns/${id}/members/${u.kai.id}`, { role: 'player' });
   await anna('PUT', `/campaigns/${id}/members/${u.vic.id}`, { role: 'viewer' });
@@ -26,18 +35,20 @@ describe('the opening scene of a campaign', () => {
     const w = await anna('PUT', `/campaigns/${id}/opening`, { text: '  Rain over the Stir.  ' });
     expect(w.statusCode).toBe(200);
     expect((w.json() as View).campaign.opening).toBe('Rain over the Stir.');
-    for (const who of [anna, kai, vic]) expect(((await who('GET', `/campaigns/${id}`)).json() as View).campaign.opening).toBe('Rain over the Stir.');
+    for (const who of [anna, kai, vic])
+      expect(((await who('GET', `/campaigns/${id}`)).json() as View).campaign.opening).toBe('Rain over the Stir.');
     expect((await out('GET', `/campaigns/${id}`)).statusCode).toBe(404);
   });
 
   it('is written by a leader only: a player and a viewer get a 403, an outsider a 404', async () => {
     const { id, kai, vic, out, anna } = await world();
-    for (const who of [kai, vic]) expect((await who('PUT', `/campaigns/${id}/opening`, { text: 'Me too' })).statusCode).toBe(403);
+    for (const who of [kai, vic])
+      expect((await who('PUT', `/campaigns/${id}/opening`, { text: 'Me too' })).statusCode).toBe(403);
     expect((await out('PUT', `/campaigns/${id}/opening`, { text: 'Me too' })).statusCode).toBe(404);
     expect(((await anna('GET', `/campaigns/${id}`)).json() as View).campaign.opening).toBe('');
   });
 
-  it('can be emptied again, which brings back the Lore\'s text; and is no longer than a page', async () => {
+  it("can be emptied again, which brings back the Lore's text; and is no longer than a page", async () => {
     const { id, anna } = await world();
     await anna('PUT', `/campaigns/${id}/opening`, { text: 'Rain over the Stir.' });
     expect(((await anna('PUT', `/campaigns/${id}/opening`, { text: '   ' })).json() as View).campaign.opening).toBe('');

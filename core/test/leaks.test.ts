@@ -6,8 +6,12 @@ import { checkLeaks, ruleAtRound, MAX_FINDINGS, MAX_TERMS } from '../src/index.t
 import type { LeakEntry } from '../src/index.ts';
 
 const entry = (o: Partial<LeakEntry> = {}): LeakEntry => ({
-  title: 'The Countess’s ferryman', rule: 'hidden', hintLimits: '', playersKnow: 'A woman pays for the crossing.',
-  truth: 'Gerhard Voss ferries the Countess across the Stir. He serves the Grey Penitents and kills witnesses.', ...o,
+  title: 'The Countess’s ferryman',
+  rule: 'hidden',
+  hintLimits: '',
+  playersKnow: 'A woman pays for the crossing.',
+  truth: 'Gerhard Voss ferries the Countess across the Stir. He serves the Grey Penitents and kills witnesses.',
+  ...o,
 });
 
 describe('ruleAtRound', () => {
@@ -58,7 +62,9 @@ describe('checkLeaks', () => {
   });
 
   it('a hint may be told within its limits: the finding carries them for the leader', () => {
-    const r = checkLeaks('Eine Gräfin zahlte den Fährmann Gerhard.', [entry({ rule: 'hint', hintLimits: 'A ferryman may be mentioned, no name, no master.' })]);
+    const r = checkLeaks('Eine Gräfin zahlte den Fährmann Gerhard.', [
+      entry({ rule: 'hint', hintLimits: 'A ferryman may be mentioned, no name, no master.' }),
+    ]);
     expect(r.findings).toHaveLength(1);
     expect(r.findings[0]).toMatchObject({ rule: 'hint', allowed: 'A ferryman may be mentioned, no name, no master.' });
     expect(r.findings[0]!.terms.map((t) => t.term)).toEqual(['Gerhard']);
@@ -67,7 +73,11 @@ describe('checkLeaks', () => {
   it('leaves out words the players know: from the piece’s own “players know”, and from the public names', () => {
     const e = entry({ playersKnow: 'Everybody knows that Gerhard Voss ferries people.' });
     expect(checkLeaks('Gerhard Voss ferried.', [e]).findings).toEqual([]);
-    const secret = entry({ title: 'The mole', truth: 'Brother Aldous sells the plans to the Penitents.', playersKnow: '' });
+    const secret = entry({
+      title: 'The mole',
+      truth: 'Brother Aldous sells the plans to the Penitents.',
+      playersKnow: '',
+    });
     expect(checkLeaks('Aldous schwieg.', [secret]).findings).toHaveLength(1);
     expect(checkLeaks('Aldous schwieg.', [secret], ['Brother Aldous']).findings).toEqual([]);
     // a part of a known name counts as known, and so does a part of the warband’s name
@@ -75,7 +85,11 @@ describe('checkLeaks', () => {
   });
 
   it('leaves function words and plain words alone: only capitalised, only names, at least four letters', () => {
-    const e = entry({ title: '', playersKnow: '', truth: 'The ferryman will kill. The Countess waits. They sail. Kill is what he does.' });
+    const e = entry({
+      title: '',
+      playersKnow: '',
+      truth: 'The ferryman will kill. The Countess waits. They sail. Kill is what he does.',
+    });
     // “They”, “The” are function words; “Kill” is a plain word the truth also writes in lower case
     const r = checkLeaks('They sail. The ferryman waits. Kill them. The Countess nods.', [e]);
     expect(r.findings.flatMap((f) => f.terms.map((t) => t.term))).toEqual(['Countess']);
@@ -97,7 +111,13 @@ describe('checkLeaks', () => {
   });
 
   it('puts what must not appear before what may be hinted, and caps the list and the words', () => {
-    const many = Array.from({ length: MAX_FINDINGS + 5 }, (_, i) => entry({ title: `Secret${String.fromCharCode(97 + (i % 26))}${i}`, truth: '', rule: i === MAX_FINDINGS + 4 ? 'hidden' : 'hint' }));
+    const many = Array.from({ length: MAX_FINDINGS + 5 }, (_, i) =>
+      entry({
+        title: `Secret${String.fromCharCode(97 + (i % 26))}${i}`,
+        truth: '',
+        rule: i === MAX_FINDINGS + 4 ? 'hidden' : 'hint',
+      }),
+    );
     const text = many.map((e) => e.title).join(' ');
     const r = checkLeaks(text, many);
     expect(r.findings).toHaveLength(MAX_FINDINGS);

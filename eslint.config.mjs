@@ -7,7 +7,21 @@ import reactHooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
   {
-    ignores: ['js/**', 'data/**', 'test/**', 'build.js', 'dist/**', 'vendor/**', 'assets/**', '**/node_modules/**', 'app/dist/**', 'app/public/**', 'server/dist/**', 'app/test-results/**', 'app/playwright-report/**'],
+    ignores: [
+      'js/**',
+      'data/**',
+      'test/**',
+      'build.js',
+      'dist/**',
+      'vendor/**',
+      'assets/**',
+      '**/node_modules/**',
+      'app/dist/**',
+      'app/public/**',
+      'server/dist/**',
+      'app/test-results/**',
+      'app/playwright-report/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -16,7 +30,7 @@ export default tseslint.config(
     languageOptions: { globals: {} },
     rules: {
       '@typescript-eslint/consistent-type-imports': 'error',
-      'eqeqeq': ['error', 'always', { null: 'ignore' }],
+      eqeqeq: ['error', 'always', { null: 'ignore' }],
     },
   },
   {
@@ -25,15 +39,33 @@ export default tseslint.config(
     files: ['core/src/**/*.ts'],
     ignores: ['core/src/node.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [{ group: ['node:*', 'fs', 'path', 'url'], message: 'core/src must not use Node APIs (only core/src/node.ts may).' }] }],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['node:*', 'fs', 'path', 'url'],
+              message: 'core/src must not use Node APIs (only core/src/node.ts may).',
+            },
+          ],
+        },
+      ],
       'no-restricted-globals': ['error', 'window', 'document', 'localStorage', 'navigator', 'fetch', 'process'],
-      'no-restricted-properties': ['error',
+      'no-restricted-properties': [
+        'error',
         { object: 'Math', property: 'random', message: 'Pass randomness in; core must be deterministic.' },
-        { object: 'Date', property: 'now', message: 'Pass the clock in; core must be deterministic.' }],
+        { object: 'Date', property: 'now', message: 'Pass the clock in; core must be deterministic.' },
+      ],
     },
   },
   {
-    files: ['core/test/**/*.ts', 'core/test/**/*.mjs', 'core/scripts/**/*.ts', 'core/src/node.ts', 'core/vitest.config.ts'],
+    files: [
+      'core/test/**/*.ts',
+      'core/test/**/*.mjs',
+      'core/scripts/**/*.ts',
+      'core/src/node.ts',
+      'core/vitest.config.ts',
+    ],
     languageOptions: { globals: { ...globals.node } },
   },
   {
@@ -44,12 +76,20 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.flat['recommended-latest'].rules,
       '@typescript-eslint/consistent-type-imports': 'error',
-      'eqeqeq': ['error', 'always', { null: 'ignore' }],
-      'no-restricted-syntax': ['error',
-        { selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']", message: 'No raw HTML in the app (CLAUDE.md).' },
+      eqeqeq: ['error', 'always', { null: 'ignore' }],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: 'No raw HTML in the app (CLAUDE.md).',
+        },
         { selector: "MemberExpression[property.name='innerHTML']", message: 'No raw HTML in the app (CLAUDE.md).' },
         // only in a secure context; plain http in a home network has none (Rob, 05.10.2026)
-        { selector: "CallExpression[callee.object.name='crypto'][callee.property.name='randomUUID']", message: 'Use newId() from src/db/ids.ts: crypto.randomUUID exists only over https.' }],
+        {
+          selector: "CallExpression[callee.object.name='crypto'][callee.property.name='randomUUID']",
+          message: 'Use newId() from src/db/ids.ts: crypto.randomUUID exists only over https.',
+        },
+      ],
     },
   },
   {
@@ -62,7 +102,7 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node } },
     rules: {
       '@typescript-eslint/consistent-type-imports': 'error',
-      'eqeqeq': ['error', 'always', { null: 'ignore' }],
+      eqeqeq: ['error', 'always', { null: 'ignore' }],
     },
   },
   {

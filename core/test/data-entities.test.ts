@@ -18,7 +18,8 @@ describe('the text of the data files', () => {
     for (const f of readdirSync(DIR).filter((n) => n.endsWith('.json'))) {
       const all: [string, string][] = [];
       strings(JSON.parse(readFileSync(join(DIR, f), 'utf8')), f, all);
-      for (const [path, s] of all) for (const m of s.matchAll(/&(?:[a-z]+|#\d+|#x[0-9a-f]+);/gi)) found.push(`${path}: ${m[0]}`);
+      for (const [path, s] of all)
+        for (const m of s.matchAll(/&(?:[a-z]+|#\d+|#x[0-9a-f]+);/gi)) found.push(`${path}: ${m[0]}`);
     }
     expect(found).toEqual([]);
   });

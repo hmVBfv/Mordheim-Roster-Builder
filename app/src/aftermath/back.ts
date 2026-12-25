@@ -12,5 +12,7 @@ export const fromAftermath = (battleId: string): string => `?from=${encodeURICom
 export function useAftermathBack(warbandId: string): { to: string; label: string } | null {
   const [params] = useSearchParams();
   const from = params.get('from');
-  return from && ID.test(from) ? { to: `/warbands/${warbandId}/aftermath/${from}`, label: 'Back to the aftermath' } : null;
+  return from && ID.test(from)
+    ? { to: `/warbands/${warbandId}/aftermath/${from}`, label: 'Back to the aftermath' }
+    : null;
 }

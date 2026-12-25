@@ -11,20 +11,46 @@ import { stopSync } from '../sync/runner.ts';
 import { resetSession } from './session.ts';
 import { ADMIN, fakeServer, ME } from './testServer.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-afterEach(() => { cleanup(); stopSync(); resetSession(); localStorage.clear(); });
+afterEach(() => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+});
 
 describe('signing in', () => {
   it('password, then the authenticator’s code, then the account', async () => {
     let stage: 'out' | 'pending' | 'in' = 'out';
     const s = fakeServer({
       'GET /auth/me': () => ({ user: stage === 'in' ? { ...ME, totp: true } : null, pending: stage === 'pending' }),
-      'POST /auth/login': (b) => (b.password === 'correct horse battery' ? (stage = 'pending', { stage: 'totp' }) : [401, { error: 'invalid_login' }]),
-      'POST /auth/totp': (b) => (b.code === '123456' ? (stage = 'in', { stage: 'full', user: { ...ME, totp: true } }) : [401, { error: 'invalid_code' }]),
-      'GET /auth/sessions': () => ({ sessions: [{ id: 's1', device: 'Chrome on Android', createdAt: new Date().toISOString(), lastSeenAt: new Date().toISOString(), current: true }] }),
+      'POST /auth/login': (b) =>
+        b.password === 'correct horse battery'
+          ? ((stage = 'pending'), { stage: 'totp' })
+          : [401, { error: 'invalid_login' }],
+      'POST /auth/totp': (b) =>
+        b.code === '123456'
+          ? ((stage = 'in'), { stage: 'full', user: { ...ME, totp: true } })
+          : [401, { error: 'invalid_code' }],
+      'GET /auth/sessions': () => ({
+        sessions: [
+          {
+            id: 's1',
+            device: 'Chrome on Android',
+            createdAt: new Date().toISOString(),
+            lastSeenAt: new Date().toISOString(),
+            current: true,
+          },
+        ],
+      }),
     });
     const user = userEvent.setup();
     at('/sign-in');
@@ -36,7 +62,10 @@ describe('signing in', () => {
     await user.type(screen.getByLabelText('Password'), 'correct horse battery');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
     const code = await screen.findByLabelText('Code from your authenticator app');
-    expect(s.calls.find((c) => c.path === '/auth/login')!.body).toMatchObject({ username: 'kai', device: expect.any(String) });
+    expect(s.calls.find((c) => c.path === '/auth/login')!.body).toMatchObject({
+      username: 'kai',
+      device: expect.any(String),
+    });
     // the sixth digit sends the code; nobody presses Confirm (Rob, 20.10.2026)
     await user.type(code, '654321');
     expect((await screen.findByRole('alert')).textContent).toMatch(/That code is not right/);
@@ -60,7 +89,10 @@ describe('signing in', () => {
     let stage: 'pending' | 'in' = 'pending';
     const s = fakeServer({
       'GET /auth/me': () => ({ user: stage === 'in' ? { ...ME, totp: true } : null, pending: stage === 'pending' }),
-      'POST /auth/totp': (b) => (b.code === '123456' || b.code === '123 456' || b.code === 'abcd-efgh' ? (stage = 'in', { stage: 'full', user: { ...ME, totp: true } }) : [401, { error: 'invalid_code' }]),
+      'POST /auth/totp': (b) =>
+        b.code === '123456' || b.code === '123 456' || b.code === 'abcd-efgh'
+          ? ((stage = 'in'), { stage: 'full', user: { ...ME, totp: true } })
+          : [401, { error: 'invalid_code' }],
       'GET /auth/sessions': () => ({ sessions: [] }),
     });
     return { sent: () => s.calls.filter((c) => c.path === '/auth/totp').map((c) => (c.body as { code: string }).code) };
@@ -73,7 +105,9 @@ describe('signing in', () => {
     const code = await screen.findByLabelText('Code from your authenticator app');
     // the player is told before typing: a change of context nobody announced would be wrong (WCAG 3.2.2)
     expect(code.getAttribute('aria-describedby')).toBeTruthy();
-    expect(document.getElementById(code.getAttribute('aria-describedby')!)!.textContent).toMatch(/signs you in as soon as the sixth digit is in/i);
+    expect(document.getElementById(code.getAttribute('aria-describedby')!)!.textContent).toMatch(
+      /signs you in as soon as the sixth digit is in/i,
+    );
     await user.type(code, '12345');
     expect(sent()).toEqual([]);
     expect((screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement).disabled).toBe(false);
@@ -123,7 +157,17 @@ describe('signing in', () => {
   it('Account, signed in: the theme comes before the devices', async () => {
     fakeServer({
       'GET /auth/me': () => ({ user: ME, pending: false }),
-      'GET /auth/sessions': () => ({ sessions: [{ id: 's1', device: 'Firefox on Linux', createdAt: '2026-10-20T10:00:00.000Z', lastSeenAt: '2026-10-20T10:00:00.000Z', current: true }] }),
+      'GET /auth/sessions': () => ({
+        sessions: [
+          {
+            id: 's1',
+            device: 'Firefox on Linux',
+            createdAt: '2026-10-20T10:00:00.000Z',
+            lastSeenAt: '2026-10-20T10:00:00.000Z',
+            current: true,
+          },
+        ],
+      }),
     });
     at('/account');
     const devices = await screen.findByRole('region', { name: 'Devices' });
@@ -143,7 +187,10 @@ describe('signing in', () => {
   it('Account, the server unreachable: the warbands still work, the last user is named', async () => {
     localStorage.setItem('mordheim-me', JSON.stringify(ME));
     // Caddy's answer while the app is down: no JSON
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 502, headers: { 'content-type': 'text/plain' } })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', { status: 502, headers: { 'content-type': 'text/plain' } })),
+    );
     at('/account');
     expect(await screen.findByText(/does not answer right now/)).toBeTruthy();
     expect(screen.getByText('Kai')).toBeTruthy();
@@ -156,7 +203,10 @@ describe('a link from the admin', () => {
     const s = fakeServer({
       'GET /auth/me': () => ({ user: null, pending: false }),
       'POST /invites/check': () => ({ kind: 'register', expiresAt: '2026-10-10T12:00:00.000Z', username: null }),
-      'POST /invites/accept': (b) => (b.username === 'taken' ? [400, { error: 'invalid', problem: 'that username is taken' }] : { stage: 'full', user: { ...ME, username: String(b.username) } }),
+      'POST /invites/accept': (b) =>
+        b.username === 'taken'
+          ? [400, { error: 'invalid', problem: 'that username is taken' }]
+          : { stage: 'full', user: { ...ME, username: String(b.username) } },
       'GET /auth/sessions': () => ({ sessions: [] }),
     });
     const user = userEvent.setup();
@@ -179,19 +229,29 @@ describe('a link from the admin', () => {
     await user.type(screen.getByLabelText('Username'), 'kai');
     await user.click(screen.getByRole('button', { name: 'Create the account' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Account' })).toBeTruthy();
-    expect(s.calls.filter((c) => c.path === '/invites/accept').at(-1)!.body).toMatchObject({ token: 'tok-123', username: 'kai', password: 'correct horse battery' });
+    expect(s.calls.filter((c) => c.path === '/invites/accept').at(-1)!.body).toMatchObject({
+      token: 'tok-123',
+      username: 'kai',
+      password: 'correct horse battery',
+    });
   });
 
   it('a used link says so', async () => {
     window.history.replaceState(null, '', '/reset#gone');
-    fakeServer({ 'GET /auth/me': () => ({ user: null, pending: false }), 'POST /invites/check': () => [404, { error: 'invalid_link' }] });
+    fakeServer({
+      'GET /auth/me': () => ({ user: null, pending: false }),
+      'POST /invites/check': () => [404, { error: 'invalid_link' }],
+    });
     at('/reset');
     expect((await screen.findByRole('alert')).textContent).toMatch(/no longer valid/);
   });
 
   it('a reset link names the account', async () => {
     window.history.replaceState(null, '', '/reset#tok-9');
-    fakeServer({ 'GET /auth/me': () => ({ user: null, pending: false }), 'POST /invites/check': () => ({ kind: 'reset', expiresAt: '2026-10-04T12:00:00.000Z', username: 'kai' }) });
+    fakeServer({
+      'GET /auth/me': () => ({ user: null, pending: false }),
+      'POST /invites/check': () => ({ kind: 'reset', expiresAt: '2026-10-04T12:00:00.000Z', username: 'kai' }),
+    });
     at('/reset');
     expect(await screen.findByRole('heading', { name: 'A new password' })).toBeTruthy();
     expect(screen.getByText('kai')).toBeTruthy();
@@ -204,8 +264,14 @@ describe('the account', () => {
     const s = fakeServer({
       'GET /auth/me': () => ({ user: { ...ME, totp }, pending: false }),
       'GET /auth/sessions': () => ({ sessions: [] }),
-      'POST /account/totp/setup': () => ({ secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Mordheim%20Campaign%3Akai?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Mordheim%20Campaign' }),
-      'POST /account/totp/enable': (b) => (b.code === '123456' ? (totp = true, { recoveryCodes: ['abcd-efgh', 'jkmn-pqrs'] }) : [400, { error: 'invalid', problem: 'the code is not right – check the time on your phone' }]),
+      'POST /account/totp/setup': () => ({
+        secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+        uri: 'otpauth://totp/Mordheim%20Campaign%3Akai?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Mordheim%20Campaign',
+      }),
+      'POST /account/totp/enable': (b) =>
+        b.code === '123456'
+          ? ((totp = true), { recoveryCodes: ['abcd-efgh', 'jkmn-pqrs'] })
+          : [400, { error: 'invalid', problem: 'the code is not right – check the time on your phone' }],
     });
     const user = userEvent.setup();
     at('/account');
@@ -213,16 +279,24 @@ describe('the account', () => {
     const sheet = screen.getByRole('dialog', { name: 'Authenticator' });
     await user.click(within(sheet).getByRole('button', { name: 'Set up' }));
     expect(await within(sheet).findByRole('img', { name: 'QR code for your authenticator app' })).toBeTruthy();
-    expect(within(sheet).getByRole('link', { name: 'Open in the app' }).getAttribute('href')).toMatch(/^otpauth:\/\/totp\//);
+    expect(within(sheet).getByRole('link', { name: 'Open in the app' }).getAttribute('href')).toMatch(
+      /^otpauth:\/\/totp\//,
+    );
     expect(within(sheet).getByText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')).toBeTruthy();
     await user.type(within(sheet).getByLabelText('2. The code the app shows now'), '000000');
     await user.click(within(sheet).getByRole('button', { name: 'Turn on' }));
-    expect((await within(sheet).findByRole('alert')).textContent).toBe('The code is not right – check the time on your phone.');
+    expect((await within(sheet).findByRole('alert')).textContent).toBe(
+      'The code is not right – check the time on your phone.',
+    );
     await user.clear(within(sheet).getByLabelText('2. The code the app shows now'));
     await user.type(within(sheet).getByLabelText('2. The code the app shows now'), '123456');
     await user.click(within(sheet).getByRole('button', { name: 'Turn on' }));
     const codes = await within(sheet).findByRole('list', { name: 'Recovery codes' });
-    expect(within(codes).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['abcd-efgh', 'jkmn-pqrs']);
+    expect(
+      within(codes)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['abcd-efgh', 'jkmn-pqrs']);
     await user.click(within(sheet).getByRole('button', { name: 'I have kept them' }));
     expect(await screen.findByText(/On – a code after the password/)).toBeTruthy();
     expect(s.calls.filter((c) => c.path === '/auth/me').length).toBeGreaterThan(1);
@@ -233,9 +307,21 @@ describe('the account', () => {
     const s = fakeServer({
       'GET /auth/me': () => ({ user: { ...ME, totp }, pending: false }),
       'GET /auth/sessions': () => ({ sessions: [] }),
-      'POST /account/totp/setup': () => ({ secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Mordheim%20Campaign%3Akai?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Mordheim%20Campaign' }),
-      'POST /account/totp/enable': (b) => (b.current === '654321' ? { recoveryCodes: ['abcd-efgh'] } : [400, { error: 'invalid', problem: 'a code from your current authenticator (or a recovery code) is needed' }]),
-      'POST /account/totp/disable': (b) => (b.password === 'correct horse battery' && b.code === '111111' ? (totp = false, { ok: true }) : [400, { error: 'invalid', problem: 'the code is not right' }]),
+      'POST /account/totp/setup': () => ({
+        secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+        uri: 'otpauth://totp/Mordheim%20Campaign%3Akai?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Mordheim%20Campaign',
+      }),
+      'POST /account/totp/enable': (b) =>
+        b.current === '654321'
+          ? { recoveryCodes: ['abcd-efgh'] }
+          : [
+              400,
+              { error: 'invalid', problem: 'a code from your current authenticator (or a recovery code) is needed' },
+            ],
+      'POST /account/totp/disable': (b) =>
+        b.password === 'correct horse battery' && b.code === '111111'
+          ? ((totp = false), { ok: true })
+          : [400, { error: 'invalid', problem: 'the code is not right' }],
     });
     const user = userEvent.setup();
     at('/account');
@@ -243,7 +329,10 @@ describe('the account', () => {
     const sheet = screen.getByRole('dialog', { name: 'Authenticator' });
     await user.click(within(sheet).getByRole('button', { name: 'Set up on a new phone' }));
     await user.type(await within(sheet).findByLabelText('2. The code the new app shows now'), '123456');
-    await user.type(within(sheet).getByLabelText('3. A code from your current authenticator – or a recovery code'), '654321');
+    await user.type(
+      within(sheet).getByLabelText('3. A code from your current authenticator – or a recovery code'),
+      '654321',
+    );
     await user.click(within(sheet).getByRole('button', { name: 'Switch to the new phone' }));
     expect(await within(sheet).findByRole('list', { name: 'Recovery codes' })).toBeTruthy();
     expect(s.calls.find((c) => c.path === '/account/totp/enable')!.body).toEqual({ code: '123456', current: '654321' });
@@ -255,7 +344,10 @@ describe('the account', () => {
     await user.type(within(again).getByLabelText('A code from the authenticator – or a recovery code'), '111111');
     await user.click(within(again).getByRole('button', { name: 'Turn off' }));
     expect(await screen.findByText('Authenticator turned off.')).toBeTruthy();
-    expect(s.calls.find((c) => c.path === '/account/totp/disable')!.body).toEqual({ password: 'correct horse battery', code: '111111' });
+    expect(s.calls.find((c) => c.path === '/account/totp/disable')!.body).toEqual({
+      password: 'correct horse battery',
+      code: '111111',
+    });
   });
 
   it('changes the password and signs out other devices', async () => {
@@ -268,9 +360,18 @@ describe('the account', () => {
     const s = fakeServer({
       'GET /auth/me': () => ({ user: ME, pending: false }),
       'GET /auth/sessions': () => ({ sessions }),
-      'DELETE /auth/sessions/s2': () => { sessions = sessions.filter((x) => x.id !== 's2'); return { revoked: 1 }; },
-      'DELETE /auth/sessions/others': () => { sessions = sessions.filter((x) => x.current); return { revoked: 1 }; },
-      'POST /account/password': (b) => (b.current === 'correct horse battery' ? { ok: true, signedOut: 0 } : [400, { error: 'invalid', problem: 'the current password is not right' }]),
+      'DELETE /auth/sessions/s2': () => {
+        sessions = sessions.filter((x) => x.id !== 's2');
+        return { revoked: 1 };
+      },
+      'DELETE /auth/sessions/others': () => {
+        sessions = sessions.filter((x) => x.current);
+        return { revoked: 1 };
+      },
+      'POST /account/password': (b) =>
+        b.current === 'correct horse battery'
+          ? { ok: true, signedOut: 0 }
+          : [400, { error: 'invalid', problem: 'the current password is not right' }],
     });
     const user = userEvent.setup();
     at('/account');
@@ -294,11 +395,16 @@ describe('the account', () => {
     await user.type(within(sheet).getByLabelText('Current password'), 'correct horse battery');
     await user.click(within(sheet).getByRole('button', { name: 'Change the password' }));
     expect(await screen.findByText('Password changed.')).toBeTruthy();
-    expect(s.calls.find((c) => c.path === '/account/password' && c.body.current === 'correct horse battery')!.body.next).toBe('a much longer passphrase');
+    expect(
+      s.calls.find((c) => c.path === '/account/password' && c.body.current === 'correct horse battery')!.body.next,
+    ).toBe('a much longer passphrase');
   });
 
   it('an admin without the authenticator is told to set it up; the admin tools stay closed', async () => {
-    fakeServer({ 'GET /auth/me': () => ({ user: { ...ADMIN, totp: false, mustSetUpTotp: true }, pending: false }), 'GET /auth/sessions': () => ({ sessions: [] }) });
+    fakeServer({
+      'GET /auth/me': () => ({ user: { ...ADMIN, totp: false, mustSetUpTotp: true }, pending: false }),
+      'GET /auth/sessions': () => ({ sessions: [] }),
+    });
     at('/account');
     expect(await screen.findByText(/Set it up to open the admin tools/)).toBeTruthy();
     // the admin tools have their own place in the navigation, no box on the Account screen
@@ -309,8 +415,28 @@ describe('the account', () => {
 
 describe('the admin', () => {
   const users = [
-    { id: 'a1', username: 'rob', displayName: 'Rob', isAdmin: true, totp: true, createdAt: '2026-10-01T10:00:00Z', disabledAt: null, lastSeenAt: '2026-10-03T10:00:00Z', sessions: 2 },
-    { id: 'u1', username: 'kai', displayName: 'Kai', isAdmin: false, totp: true, createdAt: '2026-10-02T10:00:00Z', disabledAt: null, lastSeenAt: null, sessions: 1 },
+    {
+      id: 'a1',
+      username: 'rob',
+      displayName: 'Rob',
+      isAdmin: true,
+      totp: true,
+      createdAt: '2026-10-01T10:00:00Z',
+      disabledAt: null,
+      lastSeenAt: '2026-10-03T10:00:00Z',
+      sessions: 2,
+    },
+    {
+      id: 'u1',
+      username: 'kai',
+      displayName: 'Kai',
+      isAdmin: false,
+      totp: true,
+      createdAt: '2026-10-02T10:00:00Z',
+      disabledAt: null,
+      lastSeenAt: null,
+      sessions: 1,
+    },
   ];
 
   it('the users are a table; the admin tools have no way back to Account, they are a place of their own', async () => {
@@ -320,7 +446,11 @@ describe('the admin', () => {
     });
     at('/admin/users');
     const table = await screen.findByRole('table', { name: 'Users' });
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['User', 'Role', 'Authenticator', 'Last seen', 'Devices', 'Joined', 'What to do']);
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['User', 'Role', 'Authenticator', 'Last seen', 'Devices', 'Joined', 'What to do']);
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(2);
     expect(within(rows[1]!).getByText('Kai')).toBeTruthy();
@@ -358,11 +488,39 @@ describe('the admin', () => {
       'GET /admin/users/u1/signins': () => ({
         located: true,
         signins: [
-          { at: '2026-10-03T10:00:00Z', kind: 'signin', device: 'Safari on iPhone', place: 'Sydney, Australia', ip: '203.0.113.7', firstTime: true },
-          { at: '2026-10-02T20:00:00Z', kind: 'moved', device: 'Firefox on Linux', place: 'Paris, France', ip: '81.2.69.150', firstTime: false },
-          { at: '2026-10-02T10:00:00Z', kind: 'signin', device: 'Firefox on Linux', place: 'Berlin, Germany', ip: '81.2.69.142', firstTime: false },
+          {
+            at: '2026-10-03T10:00:00Z',
+            kind: 'signin',
+            device: 'Safari on iPhone',
+            place: 'Sydney, Australia',
+            ip: '203.0.113.7',
+            firstTime: true,
+          },
+          {
+            at: '2026-10-02T20:00:00Z',
+            kind: 'moved',
+            device: 'Firefox on Linux',
+            place: 'Paris, France',
+            ip: '81.2.69.150',
+            firstTime: false,
+          },
+          {
+            at: '2026-10-02T10:00:00Z',
+            kind: 'signin',
+            device: 'Firefox on Linux',
+            place: 'Berlin, Germany',
+            ip: '81.2.69.142',
+            firstTime: false,
+          },
         ],
-        devices: [{ device: 'Firefox on Linux', firstAt: '2026-10-01T10:00:00Z', firstIp: '81.2.69.142', firstPlace: 'Berlin, Germany' }],
+        devices: [
+          {
+            device: 'Firefox on Linux',
+            firstAt: '2026-10-01T10:00:00Z',
+            firstIp: '81.2.69.142',
+            firstPlace: 'Berlin, Germany',
+          },
+        ],
       }),
     });
     const user = userEvent.setup();
@@ -372,12 +530,22 @@ describe('the admin', () => {
     expect(s.calls.map((c) => c.path)).not.toContain('/admin/users/u1/signins');
     await user.click(within(sheet).getByRole('button', { name: 'Show sign-ins' }));
     const table = await within(sheet).findByRole('table', { name: 'Recent sign-ins' });
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['When', 'Device', 'Place', 'Address']);
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['When', 'Device', 'Place', 'Address']);
     // the addresses wait to be asked for (#72)
     expect(within(table).queryByText('203.0.113.7')).toBeNull();
     await user.click(within(sheet).getByRole('button', { name: 'Show addresses' }));
     const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows.map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))).toEqual([
+    expect(
+      rows.map((r) =>
+        within(r)
+          .getAllByRole('cell')
+          .map((c) => c.textContent),
+      ),
+    ).toEqual([
       [expect.stringMatching(/^3 Oct/), 'Safari on iPhone new device', 'Sydney, Australia', '203.0.113.7'],
       [expect.stringMatching(/^2 Oct/), 'Firefox on Linux session used from here', 'Paris, France', '81.2.69.150'],
       [expect.stringMatching(/^2 Oct/), 'Firefox on Linux', 'Berlin, Germany', '81.2.69.142'],
@@ -388,7 +556,20 @@ describe('the admin', () => {
     fakeServer({
       'GET /auth/me': () => ({ user: ADMIN, pending: false }),
       'GET /admin/users': () => ({ users }),
-      'GET /admin/users/u1/signins': () => ({ located: false, signins: [{ at: '2026-10-03T10:00:00Z', kind: 'signin', device: 'Firefox on Linux', place: '', ip: '81.2.69.142', firstTime: false }], devices: [] }),
+      'GET /admin/users/u1/signins': () => ({
+        located: false,
+        signins: [
+          {
+            at: '2026-10-03T10:00:00Z',
+            kind: 'signin',
+            device: 'Firefox on Linux',
+            place: '',
+            ip: '81.2.69.142',
+            firstTime: false,
+          },
+        ],
+        devices: [],
+      }),
     });
     const user = userEvent.setup();
     at('/admin/users');
@@ -399,12 +580,24 @@ describe('the admin', () => {
   });
 
   it('invites: make one with a note, revoke an open one', async () => {
-    let open = [{ id: 'i1', kind: 'register', note: 'for Ben', forUser: null, createdAt: '2026-10-03T09:00:00Z', expiresAt: '2026-10-10T09:00:00Z' }];
+    let open = [
+      {
+        id: 'i1',
+        kind: 'register',
+        note: 'for Ben',
+        forUser: null,
+        createdAt: '2026-10-03T09:00:00Z',
+        expiresAt: '2026-10-10T09:00:00Z',
+      },
+    ];
     const s = fakeServer({
       'GET /auth/me': () => ({ user: ADMIN, pending: false }),
       'GET /admin/invites': () => ({ invites: open }),
       'POST /admin/invites': () => ({ id: 'i2', link: 'https://mordheim.test/invite#xyz', token: 'xyz' }),
-      'DELETE /admin/invites/i1': () => { open = []; return { ok: true }; },
+      'DELETE /admin/invites/i1': () => {
+        open = [];
+        return { ok: true };
+      },
     });
     const user = userEvent.setup();
     at('/admin/invites');
@@ -412,17 +605,42 @@ describe('the admin', () => {
     await user.type(screen.getByLabelText(/Who is it for/), 'for Chris');
     await user.click(screen.getByRole('button', { name: 'Make an invite' }));
     expect(await screen.findByText('https://mordheim.test/invite#xyz')).toBeTruthy();
-    expect(s.calls.find((c) => c.method === 'POST' && c.path === '/admin/invites')!.body).toEqual({ note: 'for Chris' });
+    expect(s.calls.find((c) => c.method === 'POST' && c.path === '/admin/invites')!.body).toEqual({
+      note: 'for Chris',
+    });
     await user.click(screen.getByRole('button', { name: 'Revoke' }));
     expect(await screen.findByText('None open.')).toBeTruthy();
   });
 
   it('sign-ins and the audit log, page by page', async () => {
-    const attempts = Array.from({ length: 50 }, (_, i) => ({ id: 100 - i, username: 'kai', ip: '203.0.113.9', at: '2026-10-03T10:00:00Z', ok: i % 2 === 0, reason: i % 2 ? 'password' : '' }));
+    const attempts = Array.from({ length: 50 }, (_, i) => ({
+      id: 100 - i,
+      username: 'kai',
+      ip: '203.0.113.9',
+      at: '2026-10-03T10:00:00Z',
+      ok: i % 2 === 0,
+      reason: i % 2 ? 'password' : '',
+    }));
     const s = fakeServer({
       'GET /auth/me': () => ({ user: ADMIN, pending: false }),
-      'GET /admin/logins': (_b, url) => ({ attempts: url.searchParams.get('before') ? [{ id: 1, username: 'ben', ip: '198.51.100.7', at: '2026-10-01T10:00:00Z', ok: false, reason: 'braked' }] : attempts }),
-      'GET /admin/audit': () => ({ entries: [{ seq: 3, at: '2026-10-03T10:00:00Z', actor: 'rob', action: 'invite.create', targetType: 'invite', target: 'i1', payload: { note: 'for Ben' } }] }),
+      'GET /admin/logins': (_b, url) => ({
+        attempts: url.searchParams.get('before')
+          ? [{ id: 1, username: 'ben', ip: '198.51.100.7', at: '2026-10-01T10:00:00Z', ok: false, reason: 'braked' }]
+          : attempts,
+      }),
+      'GET /admin/audit': () => ({
+        entries: [
+          {
+            seq: 3,
+            at: '2026-10-03T10:00:00Z',
+            actor: 'rob',
+            action: 'invite.create',
+            targetType: 'invite',
+            target: 'i1',
+            payload: { note: 'for Ben' },
+          },
+        ],
+      }),
     });
     const user = userEvent.setup();
     at('/admin/logins');
@@ -441,8 +659,24 @@ describe('the admin', () => {
   /* Wish #72: addresses are hidden until asked for (and hidden again on the next visit), the device is shown, and the log is filtered by person, kind and day. */
   it('the sign-in log hides the addresses, shows the device and filters on the server (#72)', async () => {
     const attempts = [
-      { id: 2, username: 'kai', ip: '203.0.113.9', device: 'Firefox on Linux', at: '2026-10-03T10:00:00Z', ok: true, reason: '' },
-      { id: 1, username: 'mia', ip: '198.51.100.7', device: 'Safari on iPhone', at: '2026-10-02T10:00:00Z', ok: false, reason: 'password' },
+      {
+        id: 2,
+        username: 'kai',
+        ip: '203.0.113.9',
+        device: 'Firefox on Linux',
+        at: '2026-10-03T10:00:00Z',
+        ok: true,
+        reason: '',
+      },
+      {
+        id: 1,
+        username: 'mia',
+        ip: '198.51.100.7',
+        device: 'Safari on iPhone',
+        at: '2026-10-02T10:00:00Z',
+        ok: false,
+        reason: 'password',
+      },
     ];
     const s = fakeServer({
       'GET /auth/me': () => ({ user: ADMIN, pending: false }),
@@ -473,7 +707,12 @@ describe('the admin', () => {
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-10-03' } });
     await waitFor(() => {
       const q = s.calls.filter((c) => c.path === '/admin/logins').at(-1)!.url.searchParams;
-      expect([q.get('type'), q.get('user'), q.get('from'), q.get('to')]).toEqual(['failed', 'mi', '2026-10-02', '2026-10-03']);
+      expect([q.get('type'), q.get('user'), q.get('from'), q.get('to')]).toEqual([
+        'failed',
+        'mi',
+        '2026-10-02',
+        '2026-10-03',
+      ]);
     });
   });
 
@@ -481,7 +720,19 @@ describe('the admin', () => {
   it('the audit log is filtered by a word and by day and read oldest first, on the server (#101)', async () => {
     const s = fakeServer({
       'GET /auth/me': () => ({ user: ADMIN, pending: false }),
-      'GET /admin/audit': () => ({ entries: [{ seq: 3, at: '2026-10-03T10:00:00Z', actor: 'rob', action: 'invite.create', targetType: 'invite', target: 'i1', payload: null }] }),
+      'GET /admin/audit': () => ({
+        entries: [
+          {
+            seq: 3,
+            at: '2026-10-03T10:00:00Z',
+            actor: 'rob',
+            action: 'invite.create',
+            targetType: 'invite',
+            target: 'i1',
+            payload: null,
+          },
+        ],
+      }),
     });
     const user = userEvent.setup();
     at('/admin/audit');
@@ -492,13 +743,30 @@ describe('the admin', () => {
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-10-02' } });
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-10-03' } });
     await user.selectOptions(screen.getByLabelText('Order'), 'Oldest first');
-    await waitFor(() => expect([last().get('q'), last().get('from'), last().get('to'), last().get('order')]).toEqual(['invite', '2026-10-02', '2026-10-03', 'old']));
+    await waitFor(() =>
+      expect([last().get('q'), last().get('from'), last().get('to'), last().get('order')]).toEqual([
+        'invite',
+        '2026-10-02',
+        '2026-10-03',
+        'old',
+      ]),
+    );
     await user.click(screen.getByRole('button', { name: 'Clear filter' }));
     await waitFor(() => expect([last().get('q'), last().get('from'), last().get('order')]).toEqual([null, null, null]));
   });
 
   it('the audit log reads again when its tab is opened again', async () => {
-    const entries = [{ seq: 3, at: '2026-10-03T10:00:00Z', actor: 'rob', action: 'invite.create', targetType: 'invite', target: 'i1', payload: { note: 'for Ben' } }];
+    const entries = [
+      {
+        seq: 3,
+        at: '2026-10-03T10:00:00Z',
+        actor: 'rob',
+        action: 'invite.create',
+        targetType: 'invite',
+        target: 'i1',
+        payload: { note: 'for Ben' },
+      },
+    ];
     const s = fakeServer({
       'GET /auth/me': () => ({ user: ADMIN, pending: false }),
       'GET /admin/audit': () => ({ entries: [...entries] }),
@@ -507,7 +775,15 @@ describe('the admin', () => {
     at('/admin/audit');
     const audit = await screen.findByRole('table', { name: 'Audit log' });
     expect(await within(audit).findByText('“for Ben”')).toBeTruthy();
-    entries.unshift({ seq: 4, at: '2026-10-03T11:00:00Z', actor: 'rob', action: 'invite.create', targetType: 'invite', target: 'i2', payload: { note: 'for Mia' } });
+    entries.unshift({
+      seq: 4,
+      at: '2026-10-03T11:00:00Z',
+      actor: 'rob',
+      action: 'invite.create',
+      targetType: 'invite',
+      target: 'i2',
+      payload: { note: 'for Mia' },
+    });
     await user.click(screen.getByRole('link', { name: 'Audit log' }));
     expect(await within(screen.getByRole('table', { name: 'Audit log' })).findByText('“for Mia”')).toBeTruthy();
     expect(s.calls.filter((c) => c.path === '/admin/audit')).toHaveLength(2);

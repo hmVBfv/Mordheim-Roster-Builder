@@ -7,7 +7,12 @@ import { withBattles } from './metrics.ts';
 export function useStatistics(campaignId: string | null | undefined): { list: WarbandStatistics[]; loaded: boolean } {
   // what was read says whose it is: another campaign's numbers are never shown for this one
   const [got, setGot] = useState<{ id: string; list: WarbandStatistics[] } | null>(null);
-  const load = () => { if (campaignId) readStatistics(campaignId).then((r) => setGot({ id: campaignId, list: r.statistics })).catch(() => undefined); };
+  const load = () => {
+    if (campaignId)
+      readStatistics(campaignId)
+        .then((r) => setGot({ id: campaignId, list: r.statistics }))
+        .catch(() => undefined);
+  };
   useEffect(load, [campaignId]);
   useOnCampaign(campaignId ?? '', load);
   const ok = got && got.id === campaignId;

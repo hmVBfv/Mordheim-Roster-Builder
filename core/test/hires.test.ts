@@ -50,12 +50,17 @@ describe('who may join', () => {
     expect(core.hireProblem(ctx(s), 'hs', 'priestofmorr')).toBe('');
     s = structuredClone(s);
     s.house = { ...core.houseRules(s), heroes: 5 };
-    expect(core.hireProblem(ctx(s), 'hs', 'priestofmorr')).toBe('he takes a Hero’s place, and the warband has its 5 Heroes');
+    expect(core.hireProblem(ctx(s), 'hs', 'priestofmorr')).toBe(
+      'he takes a Hero’s place, and the warband has its 5 Heroes',
+    );
   });
 
   it('gold is no reason: the roster warns when the warband spends more than it has', () => {
     let s = band();
-    for (let i = 0; i < 3; i++) { s = core.addUnit(ctx(s), 'warr'); s = core.setQty(ctx(s), s.models.at(-1)!.uid, 5); }
+    for (let i = 0; i < 3; i++) {
+      s = core.addUnit(ctx(s), 'warr');
+      s = core.setQty(ctx(s), s.models.at(-1)!.uid, 5);
+    }
     s = core.hire(ctx(s), 'hs', 'ogre', data.HIREDSWORDS.ogre!.opts!.choices[0]);
     s = core.hire(ctx(s), 'hs', 'warlock');
     s = core.hire(ctx(s), 'hs', 'freelancer');
@@ -106,7 +111,16 @@ describe('Dramatis Personae', () => {
 });
 
 it('leaves frozen inputs alone', () => {
-  const deepFreeze = <T>(v: T): T => { if (v && typeof v === 'object') { Object.freeze(v); for (const x of Object.values(v)) deepFreeze(x); } return v; };
+  const deepFreeze = <T>(v: T): T => {
+    if (v && typeof v === 'object') {
+      Object.freeze(v);
+      for (const x of Object.values(v)) deepFreeze(x);
+    }
+    return v;
+  };
   const frozen = deepFreeze(structuredClone(band()));
-  expect(() => { core.hire(ctx(frozen), 'hs', 'ogre', data.HIREDSWORDS.ogre!.opts!.choices[0]); core.hire(ctx(frozen), 'hs', 'warlock'); }).not.toThrow();
+  expect(() => {
+    core.hire(ctx(frozen), 'hs', 'ogre', data.HIREDSWORDS.ogre!.opts!.choices[0]);
+    core.hire(ctx(frozen), 'hs', 'warlock');
+  }).not.toThrow();
 });

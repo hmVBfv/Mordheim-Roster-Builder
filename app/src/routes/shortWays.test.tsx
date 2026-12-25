@@ -16,16 +16,33 @@ import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
 const NOW = '2026-10-02T10:00:00.000Z';
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
 beforeEach(async () => {
   await db.warbands.clear();
   const s = core.addUnit(core.ctxOf(data, createWarband(data, 'merc', null, 'The Grey Company')), 'capt');
-  await db.warbands.add({ id: 'w1', name: 'The Grey Company', wb: 'merc', wbName: 'Mercenaries', state: s, format: core.FORMAT, createdAt: NOW, updatedAt: NOW });
+  await db.warbands.add({
+    id: 'w1',
+    name: 'The Grey Company',
+    wb: 'merc',
+    wbName: 'Mercenaries',
+    state: s,
+    format: core.FORMAT,
+    createdAt: NOW,
+    updatedAt: NOW,
+  });
 });
-afterEach(async () => { cleanup(); await db.warbands.clear(); });
+afterEach(async () => {
+  cleanup();
+  await db.warbands.clear();
+});
 
 const ways = (name: string) => screen.queryAllByRole('link', { name });
 
@@ -44,7 +61,8 @@ describe('the functions of a warband', () => {
   it('the ways to another screen carry an arrow, the actions are buttons without one', async () => {
     at('/warbands/w1');
     const panel = await screen.findByRole('region', { name: 'Warband' });
-    for (const name of ['House rules', 'Story']) expect(within(panel).getByRole('link', { name }).querySelector('svg')).toBeTruthy();
+    for (const name of ['House rules', 'Story'])
+      expect(within(panel).getByRole('link', { name }).querySelector('svg')).toBeTruthy();
     for (const name of ['Make a copy', 'Copy to the planner']) {
       const action = within(panel).getByRole('button', { name });
       expect(action.querySelector('svg')).toBeNull();
@@ -58,7 +76,11 @@ describe('one way back', () => {
     at('/warbands/w1/trade');
     expect(await screen.findByRole('heading', { level: 1, name: 'Trading Post' })).toBeTruthy();
     const main = screen.getByRole('main');
-    expect(within(main).getAllByRole('link').filter((a) => a.getAttribute('href') === '/warbands/w1')).toHaveLength(1);
+    expect(
+      within(main)
+        .getAllByRole('link')
+        .filter((a) => a.getAttribute('href') === '/warbands/w1'),
+    ).toHaveLength(1);
     expect(ways('Back to the roster')).toHaveLength(0);
   });
 
@@ -66,11 +88,17 @@ describe('one way back', () => {
     at('/warbands/w1/story');
     expect(await screen.findByRole('heading', { level: 1, name: 'Story' })).toBeTruthy();
     const main = screen.getByRole('main');
-    expect(within(main).getAllByRole('link').filter((a) => a.getAttribute('href') === '/warbands/w1')).toHaveLength(1);
+    expect(
+      within(main)
+        .getAllByRole('link')
+        .filter((a) => a.getAttribute('href') === '/warbands/w1'),
+    ).toHaveLength(1);
   });
 
   it('no page draws its way back with a letter of the font: the arrow is the icon', () => {
-    const files = (readdirSync('src', { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx') && !f.includes('.test.'));
+    const files = (readdirSync('src', { recursive: true }) as string[]).filter(
+      (f) => f.endsWith('.tsx') && !f.includes('.test.'),
+    );
     expect(files.filter((f) => /[‹←]\s*[{A-Z]|'←|>←</.test(flat(readFileSync(`src/${f}`, 'utf8'))))).toEqual([]);
   });
 });

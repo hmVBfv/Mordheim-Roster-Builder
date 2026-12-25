@@ -34,7 +34,13 @@ export interface LiveOptions {
   settleMs: number;
 }
 
-export const LIVE_DEFAULTS: LiveOptions = { heartbeatMs: 20_000, maxAgeMs: 15 * 60_000, perUser: 6, total: 150, settleMs: 40 };
+export const LIVE_DEFAULTS: LiveOptions = {
+  heartbeatMs: 20_000,
+  maxAgeMs: 15 * 60_000,
+  perUser: 6,
+  total: 150,
+  settleMs: 40,
+};
 
 /** A slow reader is let go rather than kept in memory. */
 const MAX_BACKLOG = 64 * 1024;
@@ -54,13 +60,15 @@ export function routesOf(db: DB, e: AuditEntry): Route[] {
     if (visibility === 'public') return [{ to: 'members', campaign: e.campaignId }];
     if (visibility === 'leader') return [{ to: 'leaders', campaign: e.campaignId }];
     // a sealed note or picture: the author alone is told (the others see a placeholder at best, and ask again when it opens)
-    if (visibility === 'sealed' && e.actorId) return [{ to: 'user', user: e.actorId, signal: { campaign: e.campaignId } }];
+    if (visibility === 'sealed' && e.actorId)
+      return [{ to: 'user', user: e.actorId, signal: { campaign: e.campaignId } }];
     return [];
   }
   if (e.targetType === 'warband' && e.targetId && e.actorId) {
     const routes: Route[] = [{ to: 'user', user: e.actorId, signal: { sync: true } }];
     if (CAMPAIGN_WARBAND.has(e.action)) {
-      const w = db.prepare('SELECT campaign_id FROM warbands WHERE id = ?').get(e.targetId) as { campaign_id: string | null } | undefined;
+      const w = db.prepare('SELECT campaign_id FROM warbands WHERE id = ?').get(e.targetId) as
+        { campaign_id: string | null } | undefined;
       if (w?.campaign_id) routes.push({ to: 'members', campaign: w.campaign_id });
     }
     return routes;
@@ -71,7 +79,11 @@ export function routesOf(db: DB, e: AuditEntry): Route[] {
 /** Who is told, for a route: users of the campaign, or the one. */
 function recipients(db: DB, r: Route): string[] {
   if (r.to === 'user') return [r.user];
-  const rows = db.prepare(`SELECT user_id FROM members WHERE campaign_id = ? AND left_at IS NULL${r.to === 'leaders' ? " AND role = 'leader'" : ''}`).all(r.campaign) as { user_id: string }[];
+  const rows = db
+    .prepare(
+      `SELECT user_id FROM members WHERE campaign_id = ? AND left_at IS NULL${r.to === 'leaders' ? " AND role = 'leader'" : ''}`,
+    )
+    .all(r.campaign) as { user_id: string }[];
   return rows.map((x) => x.user_id);
 }
 
@@ -93,7 +105,11 @@ export class Hub {
   private flushing: NodeJS.Timeout | null = null;
   private closed = false;
 
-  constructor(private readonly db: DB, private readonly now: () => Date, readonly opts: LiveOptions = LIVE_DEFAULTS) {}
+  constructor(
+    private readonly db: DB,
+    private readonly now: () => Date,
+    readonly opts: LiveOptions = LIVE_DEFAULTS,
+  ) {}
 
   /** How many streams are open (for tests and the log). */
   get open(): number {
@@ -128,7 +144,14 @@ export class Hub {
     // the oldest makes room: a reconnect after a lost connection must not be refused by its own ghost
     while (mine.size >= this.opts.perUser) this.end([...mine][0]!);
     this.conns.set(userId, mine);
-    const c: Conn = { userId, sessionId, res, born: this.now().getTime(), done: false, timer: setInterval(() => this.beat(c), this.opts.heartbeatMs) };
+    const c: Conn = {
+      userId,
+      sessionId,
+      res,
+      born: this.now().getTime(),
+      done: false,
+      timer: setInterval(() => this.beat(c), this.opts.heartbeatMs),
+    };
     c.timer.unref();
     mine.add(c);
     this.count++;
@@ -146,8 +169,12 @@ export class Hub {
 
   /** The session behind a stream is still open: not signed out, not expired, the account not disabled. */
   private sessionOpen(sessionId: string, t: Date): boolean {
-    return !!this.db.prepare(`SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id
-      WHERE s.id = ? AND s.stage = 'full' AND s.revoked_at IS NULL AND s.expires_at > ? AND u.disabled_at IS NULL`).get(sessionId, t.toISOString());
+    return !!this.db
+      .prepare(
+        `SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id
+      WHERE s.id = ? AND s.stage = 'full' AND s.revoked_at IS NULL AND s.expires_at > ? AND u.disabled_at IS NULL`,
+      )
+      .get(sessionId, t.toISOString());
   }
 
   private write(c: Conn, text: string): void {

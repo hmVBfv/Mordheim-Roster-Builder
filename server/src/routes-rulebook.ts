@@ -21,7 +21,8 @@ export function registerRulebookRoutes(app: FastifyInstance, deps: { dataDir: st
       }
       return { ENTRIES: cache.entries };
     } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') req.log.warn({ err: (e as Error).name }, 'rulebook.json is not readable');
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT')
+        req.log.warn({ err: (e as Error).name }, 'rulebook.json is not readable');
       return { ENTRIES: [] };
     }
   });

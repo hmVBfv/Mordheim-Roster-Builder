@@ -12,13 +12,43 @@ import { ExplorationStep } from './ExplorationStep.tsx';
 import { takeOverBattle } from './takeover.ts';
 import { aftermathView } from './view.ts';
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
-const ME = 'w-me', T = '2026-10-05T20:00:00.000Z';
-const battle = (): BattleView => ({
-  battle: { id: 'b-1', campaignId: 'c-1', round: 1, title: 'Ferry', scenario: '', district: '', status: 'closed', turn: 3, createdAt: T, updatedAt: T, closedAt: T },
-  seq: 1, entries: [], proposals: [],
-  participants: [{ warbandId: ME, name: 'Us', wbType: 'merc', wbName: 'Mercenaries', playerId: 'u1', player: 'Kai', outcome: 'victory', revBefore: 1 }],
-}) as BattleView;
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+const ME = 'w-me',
+  T = '2026-10-05T20:00:00.000Z';
+const battle = (): BattleView =>
+  ({
+    battle: {
+      id: 'b-1',
+      campaignId: 'c-1',
+      round: 1,
+      title: 'Ferry',
+      scenario: '',
+      district: '',
+      status: 'closed',
+      turn: 3,
+      createdAt: T,
+      updatedAt: T,
+      closedAt: T,
+    },
+    seq: 1,
+    entries: [],
+    proposals: [],
+    participants: [
+      {
+        warbandId: ME,
+        name: 'Us',
+        wbType: 'merc',
+        wbName: 'Mercenaries',
+        playerId: 'u1',
+        player: 'Kai',
+        outcome: 'victory',
+        revBefore: 1,
+      },
+    ],
+  }) as BattleView;
 
 function Harness() {
   const [s, setS] = useState<WarbandState>(() => takeOverBattle(data, sampleSave(), battle(), ME, '2026-10-05'));

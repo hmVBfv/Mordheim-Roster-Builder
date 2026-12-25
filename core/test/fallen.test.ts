@@ -13,14 +13,16 @@ const data = loadGameData();
 const ctx = (s: WarbandState) => core.ctxOf(data, s);
 const cas = (s: WarbandState) => s.campaign!.casualties as Casualty[];
 const fallen = (s: WarbandState) => s.fallen as FallenRecord[];
-const nameOf = (s: WarbandState, r: Casualty) => (r.fallenId == null ? null : fallen(s)[r.fallenId]?.m.name ?? null);
+const nameOf = (s: WarbandState, r: Casualty) => (r.fallenId == null ? null : (fallen(s)[r.fallenId]?.m.name ?? null));
 
 /** Three Heroes, each put out of action and rolled Dead in turn. */
 function threeDead() {
   let s = core.newWarband(data, 'merc');
   for (const id of ['capt', 'champ', 'young']) s = core.addUnit(ctx(s), id);
   const uids = s.models.map((m) => m.uid);
-  ['Ulrich', 'Magda', 'Pieter'].forEach((n, i) => { s = core.setModelName(ctx(s), uids[i]!, n); });
+  ['Ulrich', 'Magda', 'Pieter'].forEach((n, i) => {
+    s = core.setModelName(ctx(s), uids[i]!, n);
+  });
   s = structuredClone(s);
   s.campaign = { ...s.campaign, on: true, round: 1, districts: {} };
   for (const uid of uids) {
@@ -46,7 +48,9 @@ describe('a casualty points at its Fallen entry', () => {
     let s = core.newWarband(data, 'merc');
     for (const id of ['capt', 'champ', 'young']) s = core.addUnit(ctx(s), id);
     const uids = s.models.map((m) => m.uid);
-    ['Ulrich', 'Magda', 'Pieter'].forEach((n, i) => { s = core.setModelName(ctx(s), uids[i]!, n); });
+    ['Ulrich', 'Magda', 'Pieter'].forEach((n, i) => {
+      s = core.setModelName(ctx(s), uids[i]!, n);
+    });
     s = structuredClone(s);
     s.campaign = { ...s.campaign, on: true, round: 1, districts: {} };
     for (const uid of uids) s = core.injure(ctx(s), uid, { hero: { code: '11-15' } });
@@ -97,7 +101,7 @@ describe('older saves', () => {
     expect(cas(n).map((r) => nameOf(n, r))).toEqual([null, 'Magda', 'Pieter']);
   });
 
-  it('the old app\'s own edits are mended on the next load: its positions follow the ids', () => {
+  it("the old app's own edits are mended on the next load: its positions follow the ids", () => {
     // the old app deletes an entry and leaves the positions as they were
     const s = structuredClone(threeDead());
     (s.fallen as FallenRecord[]).splice(0, 1);

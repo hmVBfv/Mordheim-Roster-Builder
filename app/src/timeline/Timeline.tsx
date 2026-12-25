@@ -23,7 +23,16 @@ import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { useNotice } from '../ui/Notice.tsx';
 import { useSheet } from '../ui/useSheet.ts';
-import { cachedTimeline, getTimeline, moveBlock, removeChapter, type ChapterSummary, type Position, type TimelineData, type TimelineMark } from './api.ts';
+import {
+  cachedTimeline,
+  getTimeline,
+  moveBlock,
+  removeChapter,
+  type ChapterSummary,
+  type Position,
+  type TimelineData,
+  type TimelineMark,
+} from './api.ts';
 import { ChapterCard, ChapterSheet, chapterTitle, ImportChaptersSheet } from './ChapterParts.tsx';
 import type { Lang } from './chapters.ts';
 import { buildTimeline, stepPlace, type Block, type Segment } from './build.ts';
@@ -41,37 +50,77 @@ function useTimelineData(cid: string) {
   const moves = useRef(0);
   const refresh = useCallback(() => {
     const asked = moves.current;
-    return getTimeline(cid).then((d) => { if (asked === moves.current) setData(d); setError(null); }).catch((e: unknown) => setError(errorText(e)));
+    return getTimeline(cid)
+      .then((d) => {
+        if (asked === moves.current) setData(d);
+        setError(null);
+      })
+      .catch((e: unknown) => setError(errorText(e)));
   }, [cid]);
   useEffect(() => {
     let live = true;
-    void cachedTimeline(cid).then((d) => { if (live && d) setData((cur) => cur ?? d); });
+    void cachedTimeline(cid).then((d) => {
+      if (live && d) setData((cur) => cur ?? d);
+    });
     void refresh();
     const stop = pollWhileVisible(refresh, TIMELINE_EVERY_MS);
     const off = onCampaign(cid, refresh);
-    return () => { live = false; stop(); off(); };
+    return () => {
+      live = false;
+      stop();
+      off();
+    };
   }, [cid, refresh]);
   const place = useCallback((p: Position) => {
     moves.current++;
-    setData((d) => (d ? { ...d, positions: [...d.positions.filter((x) => !(x.itemType === p.itemType && x.itemId === p.itemId)), p] } : d));
+    setData((d) =>
+      d
+        ? { ...d, positions: [...d.positions.filter((x) => !(x.itemType === p.itemType && x.itemId === p.itemId)), p] }
+        : d,
+    );
   }, []);
   return { data, error, refresh, place };
 }
 
-const markText = (m: TimelineMark) => (m.kind === 'start'
-  ? `${m.round > 0 ? `Entered after battle ${m.round}` : 'Start'} · ${m.warband} (version ${m.rev})`
-  : m.kind === 'sat_out' ? `Sat out round ${m.round} · ${m.warband}`
-    : `✓ After battle ${m.round} · ${m.warband} · version ${m.rev}, ${m.changes} change${m.changes === 1 ? '' : 's'}${m.unexplained ? `, ⚠ ${m.unexplained} without a cause` : ''}`);
+const markText = (m: TimelineMark) =>
+  m.kind === 'start'
+    ? `${m.round > 0 ? `Entered after battle ${m.round}` : 'Start'} · ${m.warband} (version ${m.rev})`
+    : m.kind === 'sat_out'
+      ? `Sat out round ${m.round} · ${m.warband}`
+      : `✓ After battle ${m.round} · ${m.warband} · version ${m.rev}, ${m.changes} change${m.changes === 1 ? '' : 's'}${m.unexplained ? `, ⚠ ${m.unexplained} without a cause` : ''}`;
 
-function BlockBody({ b, cid, names, onRead }: { b: Block; cid: string; names: Record<string, string>; onRead: (c: ChapterSummary, lang: Lang) => void }) {
+function BlockBody({
+  b,
+  cid,
+  names,
+  onRead,
+}: {
+  b: Block;
+  cid: string;
+  names: Record<string, string>;
+  onRead: (c: ChapterSummary, lang: Lang) => void;
+}) {
   if (b.type === 'chapter') return <ChapterCard c={b.chapter} onRead={(lang) => onRead(b.chapter, lang)} />;
   if (b.type === 'picture') {
     const p = b.picture;
     const src = p.localUrl ?? (p.stored ? pictureUrl(cid, p.id) : undefined);
     return (
       <>
-        <small className={styles.meta}>Picture · {p.uploader}{p.turn ? ` · turn ${p.turn}` : ''}{p.visibility === 'leader' && <span className={styles.hidden}> · ⚑ Leaders only</span>}</small>
-        {src && <img className={styles.thumb} src={src} alt={p.caption || `A picture by ${p.uploader}`} width={p.width} height={p.height} loading="lazy" />}
+        <small className={styles.meta}>
+          Picture · {p.uploader}
+          {p.turn ? ` · turn ${p.turn}` : ''}
+          {p.visibility === 'leader' && <span className={styles.hidden}> · ⚑ Leaders only</span>}
+        </small>
+        {src && (
+          <img
+            className={styles.thumb}
+            src={src}
+            alt={p.caption || `A picture by ${p.uploader}`}
+            width={p.width}
+            height={p.height}
+            loading="lazy"
+          />
+        )}
         {p.caption && <p>{p.caption}</p>}
       </>
     );
@@ -82,21 +131,49 @@ function BlockBody({ b, cid, names, onRead }: { b: Block; cid: string; names: Re
     return (
       <>
         <small className={styles.meta}>Protocol · turn {e.turn}</small>
-        {what ? <p><strong>{what.victim}</strong> is out of action{what.by ? <> – by <strong>{what.by}</strong></> : ''}.</p> : <p>{(e.payload as { text: string }).text}</p>}
+        {what ? (
+          <p>
+            <strong>{what.victim}</strong> is out of action
+            {what.by ? (
+              <>
+                {' '}
+                – by <strong>{what.by}</strong>
+              </>
+            ) : (
+              ''
+            )}
+            .
+          </p>
+        ) : (
+          <p>{(e.payload as { text: string }).text}</p>
+        )}
       </>
     );
   }
   const n = b.note;
-  if (isSealed(n)) return <><small className={styles.meta}>🔒 Sealed · {n.author}</small><p className={ui.muted}>Opens when its battle is closed.</p></>;
+  if (isSealed(n))
+    return (
+      <>
+        <small className={styles.meta}>🔒 Sealed · {n.author}</small>
+        <p className={ui.muted}>Opens when its battle is closed.</p>
+      </>
+    );
   const speaker = n.kind === 'quote' ? n.mentions[0] : undefined;
   return (
     <>
       <small className={styles.meta}>
-        {KIND_NAMES[n.kind]} · {n.author}{n.turn ? ` · turn ${n.turn}` : ''}
+        {KIND_NAMES[n.kind]} · {n.author}
+        {n.turn ? ` · turn ${n.turn}` : ''}
         {n.visibility === 'leader' && <span className={styles.hidden}> · ⚑ Leaders only</span>}
         {n.visibility === 'sealed' && <span> · 🔓 written before, opened after the battle</span>}
       </small>
-      {n.kind === 'quote' ? <blockquote className={styles.quote}>“{n.text}”{speaker && <footer>— {speaker.name}</footer>}</blockquote> : <p>{n.text}</p>}
+      {n.kind === 'quote' ? (
+        <blockquote className={styles.quote}>
+          “{n.text}”{speaker && <footer>— {speaker.name}</footer>}
+        </blockquote>
+      ) : (
+        <p>{n.text}</p>
+      )}
     </>
   );
 }
@@ -118,9 +195,18 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
   // the AI pack (4b4a): a leader's prompt for whoever writes the next chapter
   const { ref: packRef, open: openPack, close: closePack } = useSheet();
   const [packKey, setPackKey] = useState<number | null>(null);
-  const crestOf = useMemo(() => Object.fromEntries(view.enrolments.map((e) => [e.warbandId, { wb: e.wbType, subtype: e.subtype }])), [view.enrolments]);
-  const names = useMemo(() => Object.fromEntries(view.enrolments.map((e) => [e.warbandId, e.name || e.wbName])), [view.enrolments]);
-  const segs: Segment[] = useMemo(() => (tl.data ? buildTimeline(view.battles ?? [], notes.notes ?? [], pics.pictures ?? [], tl.data) : []), [view.battles, notes.notes, pics.pictures, tl.data]);
+  const crestOf = useMemo(
+    () => Object.fromEntries(view.enrolments.map((e) => [e.warbandId, { wb: e.wbType, subtype: e.subtype }])),
+    [view.enrolments],
+  );
+  const names = useMemo(
+    () => Object.fromEntries(view.enrolments.map((e) => [e.warbandId, e.name || e.wbName])),
+    [view.enrolments],
+  );
+  const segs: Segment[] = useMemo(
+    () => (tl.data ? buildTimeline(view.battles ?? [], notes.notes ?? [], pics.pictures ?? [], tl.data) : []),
+    [view.battles, notes.notes, pics.pictures, tl.data],
+  );
   const writer = view.role !== 'viewer';
 
   /** Each moves their own, a leader all; the protocol only a leader; a sealed note only its author. */
@@ -133,11 +219,30 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
   };
   const go = (b: Block, segment: string, pos: string, text: string) => {
     const was = segs.find((s) => s.blocks.some((x) => x.id === b.id))!;
-    const back = { itemType: b.type, itemId: b.id, segment: was.key, pos: b.key, movedBy: user.id, movedAt: '' } as Position;
+    const back = {
+      itemType: b.type,
+      itemId: b.id,
+      segment: was.key,
+      pos: b.key,
+      movedBy: user.id,
+      movedAt: '',
+    } as Position;
     const p: Position = { itemType: b.type, itemId: b.id, segment, pos, movedBy: user.id, movedAt: '' };
     tl.place(p);
-    moveBlock(id, b.type, b.id, { segment, pos }).catch((e: unknown) => { tl.place(back); notify(errorText(e)); });
-    setUndo({ n: ++undoCount.current, text, back: () => { tl.place(back); moveBlock(id, b.type, b.id, { segment: back.segment, pos: back.pos }).catch((e: unknown) => notify(errorText(e))); } });
+    moveBlock(id, b.type, b.id, { segment, pos }).catch((e: unknown) => {
+      tl.place(back);
+      notify(errorText(e));
+    });
+    setUndo({
+      n: ++undoCount.current,
+      text,
+      back: () => {
+        tl.place(back);
+        moveBlock(id, b.type, b.id, { segment: back.segment, pos: back.pos }).catch((e: unknown) =>
+          notify(errorText(e)),
+        );
+      },
+    });
   };
   const step = (b: Block, dir: -1 | 1) => {
     const to = stepPlace(segs, b.id, dir);
@@ -151,46 +256,138 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
   return (
     <div className={ui.page}>
       <p className={ui.muted}>
-        The order below is the order of the story. {writer ? 'Move your blocks with ↑ ↓ or ⋯ to where they happen' : 'Players and leaders move blocks to where they happen'}{lead ? ' – as a leader, any block' : ''}.
-        Battles, their reports and the marks stay where they are. Moving changes only the place in the story, never when something was recorded.
+        The order below is the order of the story.{' '}
+        {writer
+          ? 'Move your blocks with ↑ ↓ or ⋯ to where they happen'
+          : 'Players and leaders move blocks to where they happen'}
+        {lead ? ' – as a leader, any block' : ''}. Battles, their reports and the marks stay where they are. Moving
+        changes only the place in the story, never when something was recorded.
       </p>
       {lead && (
         <div className={ui.row}>
-          <button type="button" className={ui.button} disabled={(view.battles ?? []).length === 0 || !tl.data || !notes.notes || !pics.pictures} onClick={() => { setPackKey((k) => (k ?? 0) + 1); openPack(); }}>AI pack…</button>
-          <button type="button" className={ui.buttonQuiet} onClick={() => { setImportKey((k) => k + 1); openImport(); }}>Import chapters…</button>
+          <button
+            type="button"
+            className={ui.button}
+            disabled={(view.battles ?? []).length === 0 || !tl.data || !notes.notes || !pics.pictures}
+            onClick={() => {
+              setPackKey((k) => (k ?? 0) + 1);
+              openPack();
+            }}
+          >
+            AI pack…
+          </button>
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            onClick={() => {
+              setImportKey((k) => k + 1);
+              openImport();
+            }}
+          >
+            Import chapters…
+          </button>
         </div>
       )}
-      {lead && <p className={ui.muted}>AI pack: one prompt with a battle’s material, to give to an AI that writes the chapter.</p>}
-      {tl.error && <p className={ui.message} role="status">{tl.error}{tl.data ? ' Shown as last seen.' : ''}</p>}
+      {lead && (
+        <p className={ui.muted}>
+          AI pack: one prompt with a battle’s material, to give to an AI that writes the chapter.
+        </p>
+      )}
+      {tl.error && (
+        <p className={ui.message} role="status">
+          {tl.error}
+          {tl.data ? ' Shown as last seen.' : ''}
+        </p>
+      )}
       {!tl.data && !tl.error && <p className={ui.muted}>Loading the timeline…</p>}
       <ol className={styles.timeline} aria-label="Timeline">
         {segs.map((s) => (
           <li key={s.key} className={styles.segment} aria-label={s.title}>
-            <div className={styles.anchor}><h2>{s.title}</h2><span className={styles.fixed}>fixed</span></div>
+            <div className={styles.anchor}>
+              <h2>{s.title}</h2>
+              <span className={styles.fixed}>fixed</span>
+            </div>
             <ol className={styles.blocks}>
               {s.report && (
                 <li className={`${styles.block} ${styles.fixedBlock}`}>
                   <small className={styles.meta}>Battle report · fixed</small>
-                  <p>{s.report.outcomes.length ? s.report.outcomes.map((o) => `${o.name}${o.outcome ? `: ${OUTCOME_NAMES[o.outcome]}` : ''}`).join(' · ') : 'Who fought is not known yet.'}{s.report.battle.status === 'open' ? ' – still being fought.' : ''}</p>
+                  <p>
+                    {s.report.outcomes.length
+                      ? s.report.outcomes
+                          .map((o) => `${o.name}${o.outcome ? `: ${OUTCOME_NAMES[o.outcome]}` : ''}`)
+                          .join(' · ')
+                      : 'Who fought is not known yet.'}
+                    {s.report.battle.status === 'open' ? ' – still being fought.' : ''}
+                  </p>
                 </li>
               )}
               {s.marks.map((m) => (
                 <li key={m.id} className={`${styles.block} ${styles.fixedBlock}`}>
                   <small className={styles.meta}>Marked state · fixed</small>
-                  <p className={styles.markLine}><Crest wb={crestOf[m.warbandId]?.wb} subtype={crestOf[m.warbandId]?.subtype} size={40} />{markText(m)}</p>
+                  <p className={styles.markLine}>
+                    <Crest wb={crestOf[m.warbandId]?.wb} subtype={crestOf[m.warbandId]?.subtype} size={40} />
+                    {markText(m)}
+                  </p>
                 </li>
               ))}
               {s.blocks.map((b) => {
-                const hidden = (b.type === 'note' && !isSealed(b.note) && b.note.visibility === 'leader') || (b.type === 'picture' && b.picture.visibility === 'leader');
-                const label = b.type === 'chapter' ? `the chapter ${chapterTitle(b.chapter)}` : b.type === 'picture' ? (b.picture.caption || 'the picture') : b.type === 'entry' ? `the protocol entry of turn ${b.entry.turn}` : isSealed(b.note) ? 'the sealed note' : b.note.text.slice(0, 40);
+                const hidden =
+                  (b.type === 'note' && !isSealed(b.note) && b.note.visibility === 'leader') ||
+                  (b.type === 'picture' && b.picture.visibility === 'leader');
+                const label =
+                  b.type === 'chapter'
+                    ? `the chapter ${chapterTitle(b.chapter)}`
+                    : b.type === 'picture'
+                      ? b.picture.caption || 'the picture'
+                      : b.type === 'entry'
+                        ? `the protocol entry of turn ${b.entry.turn}`
+                        : isSealed(b.note)
+                          ? 'the sealed note'
+                          : b.note.text.slice(0, 40);
                 return (
-                  <li key={`${b.type}:${b.id}`} className={`${styles.block} ${hidden ? styles.hiddenBlock : ''} ${b.type === 'chapter' ? styles.chapterBlock : ''}`}>
-                    <div className={styles.body}><BlockBody b={b} cid={id} names={names} onRead={(c, lang) => { setReading({ c, lang }); openRead(); }} /></div>
+                  <li
+                    key={`${b.type}:${b.id}`}
+                    className={`${styles.block} ${hidden ? styles.hiddenBlock : ''} ${b.type === 'chapter' ? styles.chapterBlock : ''}`}
+                  >
+                    <div className={styles.body}>
+                      <BlockBody
+                        b={b}
+                        cid={id}
+                        names={names}
+                        onRead={(c, lang) => {
+                          setReading({ c, lang });
+                          openRead();
+                        }}
+                      />
+                    </div>
                     {canMove(b) && (
                       <div className={styles.tools}>
-                        <button type="button" aria-label={`Move up: ${label}`} disabled={!stepPlace(segs, b.id, -1)} onClick={() => step(b, -1)}>↑</button>
-                        <button type="button" aria-label={`Move down: ${label}`} disabled={!stepPlace(segs, b.id, 1)} onClick={() => step(b, 1)}>↓</button>
-                        <button type="button" aria-label={`Move to…: ${label}`} onClick={() => { setMoving(b); openMove(); }}>⋯</button>
+                        <button
+                          type="button"
+                          aria-label={`Move up: ${label}`}
+                          disabled={!stepPlace(segs, b.id, -1)}
+                          onClick={() => step(b, -1)}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Move down: ${label}`}
+                          disabled={!stepPlace(segs, b.id, 1)}
+                          onClick={() => step(b, 1)}
+                        >
+                          ↓
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Move to…: ${label}`}
+                          onClick={() => {
+                            setMoving(b);
+                            openMove();
+                          }}
+                        >
+                          ⋯
+                        </button>
                       </div>
                     )}
                   </li>
@@ -206,26 +403,86 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
           <div className={styles.moveTo}>
             {segs.map((s) => {
               const here = !!moving && s.blocks.some((b) => b.id === moving.id);
-              return <button key={s.key} type="button" aria-current={here} onClick={() => closeMove(() => { if (moving && !here) moveTo(moving, s); })}>{s.title}</button>;
+              return (
+                <button
+                  key={s.key}
+                  type="button"
+                  aria-current={here}
+                  onClick={() =>
+                    closeMove(() => {
+                      if (moving && !here) moveTo(moving, s);
+                    })
+                  }
+                >
+                  {s.title}
+                </button>
+              );
             })}
           </div>
-          <div className={ui.actions}><button type="button" className={ui.buttonQuiet} onClick={() => closeMove()}>Cancel</button></div>
+          <div className={ui.actions}>
+            <button type="button" className={ui.buttonQuiet} onClick={() => closeMove()}>
+              Cancel
+            </button>
+          </div>
         </div>
       </SheetDialog>
-      <ChapterSheet dialogRef={readRef} close={closeRead} cid={id} chapter={reading?.c ?? null} lang={reading?.lang ?? 'de'} canRemove={lead}
-        onRemove={(c) => { removeChapter(id, c.id).then(() => { void tl.refresh(); notify(`${chapterTitle(c)} is out of the timeline.`); }).catch((e: unknown) => notify(errorText(e))); }} />
-      <ImportChaptersSheet dialogRef={importRef} close={closeImport} formKey={importKey} cid={id} segs={segs} battles={view.battles ?? []} chapters={tl.data?.chapters ?? []}
-        onDone={(n) => { void tl.refresh(); notify(`${n} chapter${n === 1 ? '' : 's'} imported.`); }} />
+      <ChapterSheet
+        dialogRef={readRef}
+        close={closeRead}
+        cid={id}
+        chapter={reading?.c ?? null}
+        lang={reading?.lang ?? 'de'}
+        canRemove={lead}
+        onRemove={(c) => {
+          removeChapter(id, c.id)
+            .then(() => {
+              void tl.refresh();
+              notify(`${chapterTitle(c)} is out of the timeline.`);
+            })
+            .catch((e: unknown) => notify(errorText(e)));
+        }}
+      />
+      <ImportChaptersSheet
+        dialogRef={importRef}
+        close={closeImport}
+        formKey={importKey}
+        cid={id}
+        segs={segs}
+        battles={view.battles ?? []}
+        chapters={tl.data?.chapters ?? []}
+        onDone={(n) => {
+          void tl.refresh();
+          notify(`${n} chapter${n === 1 ? '' : 's'} imported.`);
+        }}
+      />
       {lead && (
         <SheetDialog dialogRef={packRef} labelledBy="pack-title">
           {packKey !== null && (
             <Suspense fallback={<p className={ui.muted}>Loading…</p>}>
-              <PackForm key={packKey} titleId="pack-title" cid={id} campaign={view.campaign.name} view={view} segs={segs} close={() => closePack()} />
+              <PackForm
+                key={packKey}
+                titleId="pack-title"
+                cid={id}
+                campaign={view.campaign.name}
+                view={view}
+                segs={segs}
+                close={() => closePack()}
+              />
             </Suspense>
           )}
         </SheetDialog>
       )}
-      {undo && <UndoToast key={undo.n} text={undo.text} onUndo={() => { undo.back(); setUndo(null); }} onDone={() => setUndo(null)} />}
+      {undo && (
+        <UndoToast
+          key={undo.n}
+          text={undo.text}
+          onUndo={() => {
+            undo.back();
+            setUndo(null);
+          }}
+          onDone={() => setUndo(null)}
+        />
+      )}
       {!undo && notice}
     </div>
   );

@@ -3,7 +3,9 @@ import { battleOf, problemWith, splitBackstory } from './split.ts';
 
 describe('splitBackstory', () => {
   it('cuts at Markdown headings and reads the battle a heading names', () => {
-    const s = splitBackstory('# The Hel Fenn chronicle\n\nIt began in spring.\n\n## Battle 1 – the ferry\nRain over the Stir.\n\n## Battle 3: the quay\nA building collapsed.\n');
+    const s = splitBackstory(
+      '# The Hel Fenn chronicle\n\nIt began in spring.\n\n## Battle 1 – the ferry\nRain over the Stir.\n\n## Battle 3: the quay\nA building collapsed.\n',
+    );
     expect(s).toEqual([
       { heading: 'The Hel Fenn chronicle', battleNo: null, text: 'It began in spring.' },
       { heading: 'Battle 1 – the ferry', battleNo: 1, text: 'Rain over the Stir.' },
@@ -12,23 +14,36 @@ describe('splitBackstory', () => {
   });
 
   it('reads plain lines "Battle 3 …" and "Schlacht 3 …" as headings, bold ones too', () => {
-    const s = splitBackstory('Battle 2 – the quay\nA building collapsed.\n\n**Schlacht 3: Die Fähre**\nRegen.\n\nRunde 4\nNebel.');
-    expect(s.map((x) => [x.heading, x.battleNo])).toEqual([['Battle 2 – the quay', 2], ['Schlacht 3: Die Fähre', 3], ['Runde 4', 4]]);
+    const s = splitBackstory(
+      'Battle 2 – the quay\nA building collapsed.\n\n**Schlacht 3: Die Fähre**\nRegen.\n\nRunde 4\nNebel.',
+    );
+    expect(s.map((x) => [x.heading, x.battleNo])).toEqual([
+      ['Battle 2 – the quay', 2],
+      ['Schlacht 3: Die Fähre', 3],
+      ['Runde 4', 4],
+    ]);
     expect(s[1]!.text).toBe('Regen.');
   });
 
   it('does not take a sentence that begins with the word for a heading', () => {
     const s = splitBackstory('Battle 3 was the worst of them all.\nNobody spoke of it.');
-    expect(s).toEqual([{ heading: 'Backstory', battleNo: null, text: 'Battle 3 was the worst of them all.\nNobody spoke of it.' }]);
+    expect(s).toEqual([
+      { heading: 'Backstory', battleNo: null, text: 'Battle 3 was the worst of them all.\nNobody spoke of it.' },
+    ]);
   });
 
   it('calls what stands before the first heading a prologue, and drops a heading with nothing under it', () => {
     const s = splitBackstory('The caravan left Nuln.\n\n# Part one\n## Battle 1\nRain.');
-    expect(s).toEqual([{ heading: 'Prologue', battleNo: null, text: 'The caravan left Nuln.' }, { heading: 'Battle 1', battleNo: 1, text: 'Rain.' }]);
+    expect(s).toEqual([
+      { heading: 'Prologue', battleNo: null, text: 'The caravan left Nuln.' },
+      { heading: 'Battle 1', battleNo: 1, text: 'Rain.' },
+    ]);
   });
 
   it('keeps one section for a text without headings', () => {
-    expect(splitBackstory('Just a few lines\nof history.')).toEqual([{ heading: 'Backstory', battleNo: null, text: 'Just a few lines\nof history.' }]);
+    expect(splitBackstory('Just a few lines\nof history.')).toEqual([
+      { heading: 'Backstory', battleNo: null, text: 'Just a few lines\nof history.' },
+    ]);
     expect(splitBackstory('   \n\n')).toEqual([]);
   });
 
@@ -52,6 +67,8 @@ describe('problemWith', () => {
     expect(problemWith([])).toMatch(/no text/);
     expect(problemWith([{ ...ok, text: 'x'.repeat(60_001) }])).toMatch(/“Battle 1” is longer/);
     expect(problemWith(Array.from({ length: 201 }, () => ok))).toMatch(/More than 200 sections/);
-    expect(problemWith(Array.from({ length: 8 }, () => ({ ...ok, text: 'x'.repeat(55_000) })))).toMatch(/whole backstory/);
+    expect(problemWith(Array.from({ length: 8 }, () => ({ ...ok, text: 'x'.repeat(55_000) })))).toMatch(
+      /whole backstory/,
+    );
   });
 });

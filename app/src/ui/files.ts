@@ -40,11 +40,20 @@ function copyByCommand(text: string): boolean {
   field.select();
   field.setSelectionRange(0, text.length);
   let ok: boolean;
-  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
   field.remove();
   before?.focus();
   return ok;
 }
 
 /** A name safe for a file: lower case, letters and digits, dashes between. */
-export const fileSlug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'campaign';
+export const fileSlug = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'campaign';

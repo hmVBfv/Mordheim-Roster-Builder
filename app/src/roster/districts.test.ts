@@ -12,7 +12,10 @@ describe('districts', () => {
     expect(v0.areas.flatMap((a) => a.rows)).toHaveLength(data.DISTRICTS.length);
     expect(v0.held).toBe(0);
     s = core.setDistrict(core.ctxOf(data, s), 'artisanquarter', 'foothold');
-    const v = districtsView(data, s, [{ name: 'Clan Skrittle', districts: [{ id: 'artisanquarter' }] }, { name: 'The Grey Penitents', districts: [] }]);
+    const v = districtsView(data, s, [
+      { name: 'Clan Skrittle', districts: [{ id: 'artisanquarter' }] },
+      { name: 'The Grey Penitents', districts: [] },
+    ]);
     const row = v.areas.flatMap((a) => a.rows).find((r) => r.id === 'artisanquarter')!;
     expect(row).toMatchObject({ hold: 'foothold', others: ['Clan Skrittle'] });
     expect(v.held).toBe(1);

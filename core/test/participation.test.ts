@@ -13,7 +13,11 @@ const band = (wb: string, ...units: string[]) => {
   return s;
 };
 const uidOf = (s: core.WarbandState, def: string) => s.models.find((m) => m.uid_def === def)!.uid;
-const part = (s: core.WarbandState, def: string) => core.participation(ctx(s), s.models.find((m) => m.uid_def === def)!);
+const part = (s: core.WarbandState, def: string) =>
+  core.participation(
+    ctx(s),
+    s.models.find((m) => m.uid_def === def)!,
+  );
 
 describe('who takes part in the next battle', () => {
   it('everybody, unless marked or kept away', () => {
@@ -34,7 +38,11 @@ describe('who takes part in the next battle', () => {
   it('a unit kept away until it is switched back says so, and the count does not tick', () => {
     const s = band('merc', 'capt');
     const away = core.setParticipation(ctx(s), uidOf(s, 'capt'), { sitsOut: true });
-    expect(part(away, 'capt')).toMatchObject({ takesPart: false, text: 'Not taking part until switched back', own: true });
+    expect(part(away, 'capt')).toMatchObject({
+      takesPart: false,
+      text: 'Not taking part until switched back',
+      own: true,
+    });
     const back = core.setParticipation(ctx(away), uidOf(s, 'capt'), { sitsOut: false });
     expect(part(back, 'capt').takesPart).toBe(true);
   });
@@ -52,20 +60,35 @@ describe('a unit that depends on another', () => {
     expect(part(s, 'coldone').takesPart).toBe(true);
     // the Beastmaster leaves (dies, is dismissed): the beasts have nobody
     s = core.removeUnit(ctx(s), uidOf(s, 'beastmaster'));
-    expect(part(s, 'coldone')).toMatchObject({ takesPart: false, text: 'Stays behind: no Beastmaster in the warband', own: false });
+    expect(part(s, 'coldone')).toMatchObject({
+      takesPart: false,
+      text: 'Stays behind: no Beastmaster in the warband',
+      own: false,
+    });
   });
 
   it('stays behind while his master misses the battle', () => {
     let s = band('darkelves', 'highborn', 'beastmaster', 'coldone');
     s = core.setParticipation(ctx(s), uidOf(s, 'beastmaster'), { miss: 1 });
-    expect(part(s, 'coldone')).toMatchObject({ takesPart: false, text: 'Stays behind: the Beastmaster misses the battle' });
+    expect(part(s, 'coldone')).toMatchObject({
+      takesPart: false,
+      text: 'Stays behind: the Beastmaster misses the battle',
+    });
     s = core.setParticipation(ctx(s), uidOf(s, 'beastmaster'), { miss: 0 });
     expect(part(s, 'coldone').takesPart).toBe(true);
   });
 
   it('is one of five in the data, each with a page that says so: Beasthounds, Slavehounds, Scarecrows, Sabretusks and Wolves', () => {
-    const needs = Object.entries(data.WARBANDS).flatMap(([wb, w]) => w.units.filter((u) => u.needs).map((u) => `${wb}/${u.id}:${u.needs}`));
-    expect(needs.sort()).toEqual(['darkelves/coldone:beastmaster', 'druchii/slavehound:beastmaster', 'maneaters/sabretusk:guide', 'norse/wolf:wulfen', 'restless/scarecrow:liche,necromancer']);
+    const needs = Object.entries(data.WARBANDS).flatMap(([wb, w]) =>
+      w.units.filter((u) => u.needs).map((u) => `${wb}/${u.id}:${u.needs}`),
+    );
+    expect(needs.sort()).toEqual([
+      'darkelves/coldone:beastmaster',
+      'druchii/slavehound:beastmaster',
+      'maneaters/sabretusk:guide',
+      'norse/wolf:wulfen',
+      'restless/scarecrow:liche,necromancer',
+    ]);
   });
 
   it('is satisfied by either of two possible masters (the Scarecrow: the Liche or the Necromancer)', () => {
@@ -73,21 +96,32 @@ describe('a unit that depends on another', () => {
     s = core.setParticipation(ctx(s), uidOf(s, 'liche'), { miss: 1 });
     expect(part(s, 'scarecrow').takesPart).toBe(true);
     s = core.setParticipation(ctx(s), uidOf(s, 'necromancer'), { sitsOut: true });
-    expect(part(s, 'scarecrow')).toMatchObject({ takesPart: false, text: 'Stays behind: the Liche and the Necromancer miss the battle' });
+    expect(part(s, 'scarecrow')).toMatchObject({
+      takesPart: false,
+      text: 'Stays behind: the Liche and the Necromancer miss the battle',
+    });
   });
 
   it('is named by the master the page names, for the Wolves and the Sabretusks too', () => {
     const norse = band('norse', 'jarl', 'wulfen', 'wolf');
-    expect(part(core.removeUnit(ctx(norse), uidOf(norse, 'wulfen')), 'wolf').text).toBe('Stays behind: no Wulfen in the warband');
+    expect(part(core.removeUnit(ctx(norse), uidOf(norse, 'wulfen')), 'wolf').text).toBe(
+      'Stays behind: no Wulfen in the warband',
+    );
     const ogres = band('maneaters', 'captain', 'guide', 'sabretusk');
-    expect(part(core.removeUnit(ctx(ogres), uidOf(ogres, 'guide')), 'sabretusk').text).toBe('Stays behind: no Mountain Guide in the warband');
+    expect(part(core.removeUnit(ctx(ogres), uidOf(ogres, 'guide')), 'sabretusk').text).toBe(
+      'Stays behind: no Mountain Guide in the warband',
+    );
   });
 });
 
 describe('what staying out leaves unchanged', () => {
   it('still counts in the warband rating and the value', () => {
     const s = band('darkelves', 'highborn', 'beastmaster', 'coldone');
-    const out = core.setParticipation(ctx(core.setParticipation(ctx(s), uidOf(s, 'beastmaster'), { miss: 2 })), uidOf(s, 'highborn'), { sitsOut: true });
+    const out = core.setParticipation(
+      ctx(core.setParticipation(ctx(s), uidOf(s, 'beastmaster'), { miss: 2 })),
+      uidOf(s, 'highborn'),
+      { sitsOut: true },
+    );
     expect(core.totalRating(ctx(out))).toBe(core.totalRating(ctx(s)));
     expect(core.totalSpent(ctx(out))).toBe(core.totalSpent(ctx(s)));
   });

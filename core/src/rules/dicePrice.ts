@@ -5,7 +5,11 @@
 import type { EntryFlags } from '../data/types.ts';
 import type { Model } from '../state/types.ts';
 
-export interface DicePrice { dice: number; min: number; max: number }
+export interface DicePrice {
+  dice: number;
+  min: number;
+  max: number;
+}
 
 /** "D6" → one die, "3D6" → three; anything else is no dice price. */
 export function diceCount(spec: string | undefined): number {
@@ -20,13 +24,23 @@ export function dicePrice(price: number, flags: EntryFlags | undefined): DicePri
 }
 
 /** What each of `qty` pieces of a list item cost: the total entered for it, else the base price. */
-export function pieceTotals(m: Model, nm: string, price: number, qty: number): { paid: number | null; total: number }[] {
+export function pieceTotals(
+  m: Model,
+  nm: string,
+  price: number,
+  qty: number,
+): { paid: number | null; total: number }[] {
   const entered = m.eqPaid?.[nm] ?? [];
-  return Array.from({ length: qty }, (_, i) => { const p = entered[i]; return { paid: typeof p === 'number' ? p : null, total: typeof p === 'number' ? p : price }; });
+  return Array.from({ length: qty }, (_, i) => {
+    const p = entered[i];
+    return { paid: typeof p === 'number' ? p : null, total: typeof p === 'number' ? p : price };
+  });
 }
 
 /** The total of all pieces of a list item. */
-export const diceItemCost = (m: Model, nm: string, price: number, qty: number): number => pieceTotals(m, nm, price, qty).reduce((a, p) => a + p.total, 0);
+export const diceItemCost = (m: Model, nm: string, price: number, qty: number): number =>
+  pieceTotals(m, nm, price, qty).reduce((a, p) => a + p.total, 0);
 
 /** A total clamped into the range the dice allow, whole gold crowns. */
-export const clampPaid = (d: DicePrice, gc: unknown): number => Math.min(d.max, Math.max(d.min, Math.round(Number(gc) || d.min)));
+export const clampPaid = (d: DicePrice, gc: unknown): number =>
+  Math.min(d.max, Math.max(d.min, Math.round(Number(gc) || d.min)));

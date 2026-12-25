@@ -5,19 +5,26 @@ import { noSideScroll, boxOf, shot, tapTargets, unfoldGrades, unit, useTheme } f
 
 const SAVE = readFileSync(new URL('./fixtures/silver-caravan.json', import.meta.url), 'utf8');
 /* the same warband after its first battle: trading has begun (V4–V7) */
-const FOUGHT = JSON.stringify({ ...JSON.parse(SAVE) as Record<string, unknown>, campaign: { ...(JSON.parse(SAVE) as { campaign: object }).campaign, round: 1 } });
+const FOUGHT = JSON.stringify({
+  ...(JSON.parse(SAVE) as Record<string, unknown>),
+  campaign: { ...(JSON.parse(SAVE) as { campaign: object }).campaign, round: 1 },
+});
 const THEMES = ['ashes', 'codex'] as const;
 
 /* No errors in the console, Content Security Policy violations included. */
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
   errors = [];
-  page.on('console', (m) => { if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|net::ERR_/.test(m.text())) errors.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|net::ERR_/.test(m.text())) errors.push(m.text());
+  });
   page.on('pageerror', (e) => errors.push(String(e)));
   // the preview has no campaign server: nobody is signed in (account.spec.ts plays the server)
   await page.route('**/api/v1/**', (r) => r.fulfill({ json: { user: null, pending: false } }));
 });
-test.afterEach(() => { expect(errors, 'console errors').toEqual([]); });
+test.afterEach(() => {
+  expect(errors, 'console errors').toEqual([]);
+});
 
 async function importText(page: Page, text: string, heading = 'The Silver Caravan') {
   await page.getByRole('button', { name: 'Import a warband' }).first().click();
@@ -36,7 +43,10 @@ async function importSample(page: Page) {
 /* The warband is only on this device: it is asked about by its name first. */
 async function removeFromDevice(page: Page) {
   await page.getByRole('button', { name: 'Remove from this device…' }).click();
-  await page.getByRole('dialog', { name: 'Remove The Silver Caravan?' }).getByRole('button', { name: 'Remove the warband' }).click();
+  await page
+    .getByRole('dialog', { name: 'Remove The Silver Caravan?' })
+    .getByRole('button', { name: 'Remove the warband' })
+    .click();
 }
 
 for (const theme of THEMES) {
@@ -46,7 +56,8 @@ for (const theme of THEMES) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(page.getByRole('heading', { name: 'Your latest warbands' })).toBeVisible();
     await expect(page.getByTitle('Saved on this device')).toBeVisible();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-home`);
 
     await importSample(page);
@@ -54,25 +65,29 @@ for (const theme of THEMES) {
     await expect(page.getByRole('img', { name: /^M \S+, WS \S+, BS \S+/ })).toHaveCount(7);
     await expect(page.getByRole('button', { name: /^Ulrich the Grey/ })).toBeVisible();
     await expect(page.getByRole('article')).toHaveCount(0);
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-roster`);
     // opened under his row: experience as the framed steps of the track, not a bare number (Rob, 29.09.2026)
     const ulrich = await unit(page, 'Ulrich the Grey');
     await expect(ulrich.getByRole('list', { name: 'Experience steps' }).getByRole('listitem')).toHaveCount(21);
     await expect(page.getByRole('article')).toHaveCount(1);
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-roster-open`);
 
     await page.getByRole('link', { name: test.info().project.name === 'quickbuild' ? 'Settings' : 'Account' }).click();
     await expect(page.getByRole('radio', { name: /^Burnt codex/ })).toBeVisible();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-more`);
     // wish #154: what the updates changed, newest first, in a sheet
     await page.getByRole('button', { name: "What's new" }).click();
     const news = page.getByRole('dialog', { name: "What's new" });
     await expect(news.getByRole('heading', { level: 3 }).first()).toBeVisible();
     await expect(news.locator('li').first()).toBeVisible();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-whats-new`);
     await news.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(news).toBeHidden();
@@ -105,10 +120,14 @@ test('the tooltip of a long school of magic scrolls inside itself on a phone', a
   const box = (await boxOf(tip))!;
   expect(box.y, 'inside the screen, top').toBeGreaterThanOrEqual(0);
   expect(box.y + box.height, 'inside the screen, bottom').toBeLessThanOrEqual(420);
-  await tip.evaluate((e) => { e.scrollTop = 0; });
+  await tip.evaluate((e) => {
+    e.scrollTop = 0;
+  });
   // a swipe on the bubble scrolls it, and it stays
   await tip.dispatchEvent('pointerdown');
-  await tip.evaluate((e) => { e.scrollTop = 200; });
+  await tip.evaluate((e) => {
+    e.scrollTop = 200;
+  });
   await expect(tip).toBeVisible();
   expect(await tip.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
   await shot(page, 'tip-scrolling');
@@ -118,7 +137,9 @@ test('the tooltip of a long school of magic scrolls inside itself on a phone', a
 
 /* Plan P6: 67 warbands are a long page on a phone. The grades fold, Core open to begin with; a card that is not the chosen one is two lines;
    the chosen one shows all the list knows of it. */
-test('the new-warband list is short on a phone: grades fold, cards are small, the chosen one shows everything', async ({ page }) => {
+test('the new-warband list is short on a phone: grades fold, cards are small, the chosen one shows everything', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 360, height: 700 });
   await page.goto(test.info().project.name === 'quickbuild' ? '#/warbands/new' : 'warbands/new');
   const table = page.getByRole('table');
@@ -144,7 +165,8 @@ test('the new-warband list is short on a phone: grades fold, cards are small, th
   await expect(picked.locator('td[data-label="Heroes"]')).toBeVisible();
   await expect(picked.locator('td[data-label="School of magic"]')).toBeVisible();
   await expect(picked.locator('td[data-label="Big creature"]')).toBeVisible();
-  await noSideScroll(page); await tapTargets(page);
+  await noSideScroll(page);
+  await tapTargets(page);
   await shot(page, 'new-warband-picked');
 });
 
@@ -157,7 +179,10 @@ test('a list item with a dice price takes the total paid, within its range, or a
   await page.getByRole('radio', { name: 'Masters of Horror', exact: true }).check();
   await page.getByRole('button', { name: 'Start the warband' }).click();
   await page.getByRole('button', { name: /^\+ Recruit/ }).click();
-  await page.getByRole('dialog', { name: /Recruit/ }).getByRole('button', { name: /Mad Scientist/ }).click();
+  await page
+    .getByRole('dialog', { name: /Recruit/ })
+    .getByRole('button', { name: /Mad Scientist/ })
+    .click();
   await page.keyboard.press('Escape');
   await (await unit(page, 'Mad Scientist', 'Gear')).getByRole('button', { name: /Equipment & rare items/ }).click();
   const sheet = page.getByRole('dialog', { name: /Equipment/ });
@@ -172,7 +197,8 @@ test('a list item with a dice price takes the total paid, within its range, or a
   const rolled = Number(await field.inputValue());
   expect(rolled).toBeGreaterThanOrEqual(16);
   expect(rolled).toBeLessThanOrEqual(21);
-  await noSideScroll(page); await tapTargets(page);
+  await noSideScroll(page);
+  await tapTargets(page);
   await shot(page, 'dice-price-sheet');
 });
 
@@ -196,7 +222,9 @@ test('a long warband name wraps inside the side navigation', async ({ page }) =>
   await page.setViewportSize({ width: 1440, height: 900 });
   await unfoldGrades(page);
   await page.getByRole('radio', { name: 'Merchant Caravans', exact: true }).check();
-  await page.getByRole('textbox', { name: 'Name' }).fill('The Ever So Very Long Named Merchants of the Stirwood Road and All Their Friends');
+  await page
+    .getByRole('textbox', { name: 'Name' })
+    .fill('The Ever So Very Long Named Merchants of the Stirwood Road and All Their Friends');
   await page.getByRole('button', { name: 'Start the warband' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const outside = await page.evaluate(() => {
@@ -215,12 +243,14 @@ test('the headings of the export page sit closer to their text than to the block
   await page.getByRole('button', { name: 'Start the warband' }).click();
   await page.getByRole('link', { name: 'Export' }).click();
   await expect(page.getByRole('heading', { name: 'Readable text' })).toBeVisible();
-  const gaps = await page.evaluate(() => [...document.querySelectorAll('main h2')].map((h) => {
-    const r = h.getBoundingClientRect();
-    const above = (h.closest('section')?.previousElementSibling ?? h.previousElementSibling)!.getBoundingClientRect();
-    const below = h.nextElementSibling!.getBoundingClientRect();
-    return { title: h.textContent, up: Math.round(r.top - above.bottom), down: Math.round(below.top - r.bottom) };
-  }));
+  const gaps = await page.evaluate(() =>
+    [...document.querySelectorAll('main h2')].map((h) => {
+      const r = h.getBoundingClientRect();
+      const above = (h.closest('section')?.previousElementSibling ?? h.previousElementSibling)!.getBoundingClientRect();
+      const below = h.nextElementSibling!.getBoundingClientRect();
+      return { title: h.textContent, up: Math.round(r.top - above.bottom), down: Math.round(below.top - r.bottom) };
+    }),
+  );
   expect(gaps.length).toBeGreaterThan(3);
   for (const g of gaps) expect(g.up, `${g.title}: room above ${g.up}, room below ${g.down}`).toBeGreaterThan(g.down);
 });
@@ -245,7 +275,10 @@ test('a Wizard shows the spells of his school on his card', async ({ page }) => 
   expect(await list.getByRole('listitem').count()).toBeGreaterThan(3);
   await expect(list.getByRole('listitem').first()).toContainText(/cast on \d/);
   // #81: the wizard's starting spell is chosen from the list; once he has it, the choice is closed
-  await list.getByRole('button', { name: /^Choose / }).first().click();
+  await list
+    .getByRole('button', { name: /^Choose / })
+    .first()
+    .click();
   await expect(list.getByRole('listitem').filter({ hasText: 'known' })).toHaveCount(1);
   await expect(list.getByRole('button', { name: /^Choose / })).toHaveCount(0);
   await noSideScroll(page);
@@ -270,7 +303,8 @@ for (const theme of THEMES) {
     await page.getByRole('radio', { name: 'Mercenaries', exact: true }).check();
     await page.getByRole('combobox', { name: 'City' }).selectOption('midd');
     await page.getByRole('textbox', { name: 'Name' }).fill('The Grey Company');
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-new-warband`);
     await page.getByRole('button', { name: 'Start the warband' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'The Grey Company' })).toBeVisible();
@@ -280,7 +314,8 @@ for (const theme of THEMES) {
     await page.getByRole('button', { name: '+ Recruit' }).click();
     const sheet = page.locator('dialog[open]');
     await expect(sheet.getByRole('heading', { name: 'Recruit' })).toBeVisible();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-recruit`);
     await sheet.getByRole('button', { name: /^Mercenary Captain/ }).click();
     await expect(page.locator('dialog[open]')).toHaveCount(0);
@@ -293,7 +328,8 @@ for (const theme of THEMES) {
     const group = await unit(page, 'Warrior', 'Overview');
     await group.getByRole('button', { name: /\+ Man/ }).click();
     await sheet.getByRole('button', { name: 'One man more' }).click();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-more-men`);
     await sheet.getByRole('button', { name: 'Recruit' }).click();
     await expect(group.getByRole('list', { name: 'Men of Warrior' }).getByRole('listitem')).toHaveCount(3);
@@ -301,7 +337,8 @@ for (const theme of THEMES) {
     // name one man, then let another go
     await group.getByRole('button', { name: 'Warrior 2: name or dismiss' }).click();
     await page.locator('dialog[open]').getByRole('textbox').fill('Bruno');
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-name-a-man`);
     await page.locator('dialog[open]').getByRole('button', { name: 'Save' }).click();
     await expect(group.getByRole('button', { name: 'Bruno: name or dismiss' })).toBeVisible();
@@ -317,7 +354,8 @@ for (const theme of THEMES) {
 
     // the last tab: story and the way out; his name is no field down here any more
     await unit(page, 'Mercenary Captain', 'Story & more');
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-warrior-story`);
     await expect(captain.getByRole('textbox', { name: 'Name of this Mercenary Captain' })).toHaveCount(0);
     // #152, #153, #156: a pencil beside his name in his row opens the sheet to name him (no line of its own)
@@ -330,7 +368,8 @@ for (const theme of THEMES) {
     await expect(page.getByRole('article', { name: 'Ulrich the Grey' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Ulrich the Grey, Mercenary Captain/ })).toBeVisible();
 
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-roster-edited`);
 
     // everything is on the device: a reload shows the same
@@ -355,8 +394,11 @@ for (const theme of THEMES) {
     await expect(sheet.getByRole('button', { name: 'One Sword less' })).toBeEnabled();
     // no Trading Post before his first battle: no rare item to pick (#47)
     await expect(sheet.getByRole('combobox', { name: 'Rare item to add' })).toHaveCount(0);
-    await expect(sheet.getByText('Rare items are searched for at the Trading Post, after his first battle.')).toBeVisible();
-    await noSideScroll(page); await tapTargets(page);
+    await expect(
+      sheet.getByText('Rare items are searched for at the Trading Post, after his first battle.'),
+    ).toBeVisible();
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-equipment`);
     await sheet.getByRole('button', { name: 'Done' }).click();
     await expect(page.locator('dialog[open]')).toHaveCount(0);
@@ -367,7 +409,12 @@ for (const theme of THEMES) {
     await expect(page.getByText('Until its first battle the warband buys from its lists')).toBeVisible();
     // and shows what it will offer, rare items with their rarity, nothing to buy yet (wish of 6.11.2026)
     const look = page.getByRole('region', { name: 'Look at the Trading Post' });
-    await expect(look.getByRole('list', { name: 'Rare items' }).getByText(/^Rare \d+/).first()).toBeVisible();
+    await expect(
+      look
+        .getByRole('list', { name: 'Rare items' })
+        .getByText(/^Rare \d+/)
+        .first(),
+    ).toBeVisible();
     await expect(look.getByRole('button', { name: /^(Buy|Search|Sell|Give)/ })).toHaveCount(0);
     await look.getByRole('button', { name: 'Common items' }).click();
     await expect(look.getByRole('list', { name: 'Common items' }).getByRole('listitem').first()).toBeVisible();
@@ -384,12 +431,21 @@ test('the Trading Post to look at has a titled group and tidy rows on a phone', 
   await importSample(page);
   await page.getByRole('link', { name: 'Trade' }).click();
   const look = page.getByRole('region', { name: 'Look at the Trading Post' });
-  const above = (await boxOf(page.getByText('Until its first battle the warband buys from its lists').locator('xpath=ancestor::div[1]')))!;
+  const above = (await boxOf(
+    page.getByText('Until its first battle the warband buys from its lists').locator('xpath=ancestor::div[1]'),
+  ))!;
   const heading = (await boxOf(look.getByRole('heading', { name: 'Look at the Trading Post' })))!;
   const text = (await boxOf(look.getByText('What it offers from the first battle on')))!;
-  expect(heading.y - (above.y + above.height), 'room above the heading').toBeGreaterThan(text.y - (heading.y + heading.height));
+  expect(heading.y - (above.y + above.height), 'room above the heading').toBeGreaterThan(
+    text.y - (heading.y + heading.height),
+  );
   const row = look.getByRole('list', { name: 'Rare items' }).getByRole('listitem').first();
-  const cells = await row.evaluate((li) => [...li.children].map((c) => { const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
+  const cells = await row.evaluate((li) =>
+    [...li.children].map((c) => {
+      const r = c.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    }),
+  );
   const li = (await boxOf(row))!;
   const [name, rarity, chance, price] = cells as { x: number; y: number; w: number; h: number }[];
   expect(rarity!.y, 'the rarity under the name').toBeGreaterThanOrEqual(name!.y + name!.h - 1);
@@ -404,23 +460,31 @@ test('the Gold tile has the frame of the other tiles, only its figures are gold'
   test.skip(test.info().project.name === 'quickbuild', 'the same screen; one run is enough');
   await page.goto('./');
   await importText(page, FOUGHT);
-  const border = (label: string) => page.locator(`dt:text-is("${label}")`).locator('..').evaluate((el) => getComputedStyle(el).borderTopColor);
+  const border = (label: string) =>
+    page
+      .locator(`dt:text-is("${label}")`)
+      .locator('..')
+      .evaluate((el) => getComputedStyle(el).borderTopColor);
   await expect(page.locator('dt:text-is("Gold")')).toBeVisible();
   expect(await border('Gold')).toBe(await border('Rating'));
-  const figure = (label: string) => page.locator(`dt:text-is("${label}") + dd`).evaluate((el) => getComputedStyle(el).color);
+  const figure = (label: string) =>
+    page.locator(`dt:text-is("${label}") + dd`).evaluate((el) => getComputedStyle(el).color);
   expect(await figure('Gold')).not.toBe(await figure('Rating'));
 });
 
 /* Give on a wide screen (Rob, 20.10.2026; report #32): a card for every warrior and the stash, side by side in several columns,
    with his profile; pick an item, then give it where the card allows. */
-test('the Trading Post on a wide screen: Give is a grid of small cards, pick an item, then give it', async ({ page }) => {
+test('the Trading Post on a wide screen: Give is a grid of small cards, pick an item, then give it', async ({
+  page,
+}) => {
   test.skip(test.info().project.name === 'quickbuild', 'the same screen; one run is enough');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./');
   await importText(page, FOUGHT);
   await page.getByRole('link', { name: 'Trade' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Trading Post' })).toBeVisible();
-  const gold = async () => Number((await page.locator('dt:text-is("Gold in hand") + dd').textContent())!.replace(/\D/g, ''));
+  const gold = async () =>
+    Number((await page.locator('dt:text-is("Gold in hand") + dd').textContent())!.replace(/\D/g, ''));
   const start = await gold();
   await page.getByRole('button', { name: 'Give', exact: true }).click();
   const board = page.getByLabel('Warriors and the stash');
@@ -431,10 +495,15 @@ test('the Trading Post on a wide screen: Give is a grid of small cards, pick an 
   await expect(cards.nth(0)).toBeVisible();
   await expect(cards.nth(1)).toBeVisible();
   // the board lays itself out again once the window width is known, and a card measured in between is gone (CI of 7.11.2026: the box was null); measure until it holds
-  await expect.poll(async () => {
-    const [a, b] = await Promise.all([boxOf(cards.nth(0)), boxOf(cards.nth(1))]);
-    return !!a && !!b && Math.round(a.y) === Math.round(b.y) && b.x > a.x + a.width - 1 && a.width < 480;
-  }, { message: 'two cards side by side, each small' }).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const [a, b] = await Promise.all([boxOf(cards.nth(0)), boxOf(cards.nth(1))]);
+        return !!a && !!b && Math.round(a.y) === Math.round(b.y) && b.x > a.x + a.width - 1 && a.width < 480;
+      },
+      { message: 'two cards side by side, each small' },
+    )
+    .toBe(true);
   await expect(cards.nth(0).getByLabel('Profile')).toBeVisible();
   await shot(page, 'trade-give-wide');
   await board.getByRole('button', { name: 'Sword' }).first().click();
@@ -451,7 +520,12 @@ test('the Trading Post on a wide screen: Give is a grid of small cards, pick an 
   // the roster settles for a moment after the sync; a screenshot of the window needs no stable element (scrollIntoViewIfNeeded did, and failed on a slow runner)
   await page.screenshot({ path: `test-results/screens/${test.info().project.name}-roster-stash.png` });
   await stash.getByRole('button', { name: 'Give Sword' }).click();
-  await stash.getByRole('group', { name: 'Give Sword to' }).getByRole('button').filter({ hasNot: page.locator('[disabled]') }).first().click();
+  await stash
+    .getByRole('group', { name: 'Give Sword to' })
+    .getByRole('button')
+    .filter({ hasNot: page.locator('[disabled]') })
+    .first()
+    .click();
   await expect(stash).toHaveCount(0);
 });
 
@@ -462,7 +536,8 @@ test('the Trading Post on a wide screen: Buy and Sell use the cards of Give', as
   await page.goto('./');
   await importText(page, FOUGHT);
   await page.getByRole('link', { name: 'Trade' }).click();
-  const gold = async () => Number((await page.locator('dt:text-is("Gold in hand") + dd').textContent())!.replace(/\D/g, ''));
+  const gold = async () =>
+    Number((await page.locator('dt:text-is("Gold in hand") + dd').textContent())!.replace(/\D/g, ''));
   const board = page.getByLabel('Warriors and the stash');
   await page.getByRole('button', { name: 'Sell', exact: true }).click();
   expect(await board.getByRole('article').count()).toBeGreaterThan(2);
@@ -488,46 +563,72 @@ test('the rare items are readable on a narrow phone: a price says gc, the texts 
   await page.getByRole('link', { name: 'Trade' }).click();
   await page.getByRole('button', { name: 'Search rare' }).click();
   // the fonts decide where lines break: measure after they are in
-  const inspect = async (selector: string) => { await page.evaluate(() => document.fonts.ready); await expect(page.locator(selector).first()).toBeVisible(); return page.evaluate((sel) => {
-    const rows = Array.from(document.querySelectorAll<HTMLElement>(sel)).filter((r) => /Rare \d+/.test(r.innerText));
-    const problems: string[] = [];
-    for (const row of rows.slice(0, 40)) {
-      const text = (row.innerText || '').replace(/\s+/g, ' ').trim();
-      if (!/\b(gc|price)\b/i.test(text)) problems.push(`no unit: ${text.slice(0, 60)}`);
-      // a cell that holds nothing but the sign, or a figure and its sign on two lines, is a bad break
-      for (const cell of Array.from(row.querySelectorAll<HTMLElement>('*')).filter((e) => e.children.length === 0 && /%/.test(e.textContent || ''))) {
-        const range = document.createRange();
-        range.selectNodeContents(cell);
-        const lines = new Set(Array.from(range.getClientRects()).map((q) => Math.round(q.top)));
-        if (lines.size > 1 || (cell.textContent || '').trim().startsWith('%')) problems.push(`orphan %: ${text.slice(0, 60)}`);
+  const inspect = async (selector: string) => {
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator(selector).first()).toBeVisible();
+    return page.evaluate((sel) => {
+      const rows = Array.from(document.querySelectorAll<HTMLElement>(sel)).filter((r) => /Rare \d+/.test(r.innerText));
+      const problems: string[] = [];
+      for (const row of rows.slice(0, 40)) {
+        const text = (row.innerText || '').replace(/\s+/g, ' ').trim();
+        if (!/\b(gc|price)\b/i.test(text)) problems.push(`no unit: ${text.slice(0, 60)}`);
+        // a cell that holds nothing but the sign, or a figure and its sign on two lines, is a bad break
+        for (const cell of Array.from(row.querySelectorAll<HTMLElement>('*')).filter(
+          (e) => e.children.length === 0 && /%/.test(e.textContent || ''),
+        )) {
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          const lines = new Set(Array.from(range.getClientRects()).map((q) => Math.round(q.top)));
+          if (lines.size > 1 || (cell.textContent || '').trim().startsWith('%'))
+            problems.push(`orphan %: ${text.slice(0, 60)}`);
+        }
+        const leaves = Array.from(row.querySelectorAll<HTMLElement>('*')).filter(
+          (e) => e.children.length === 0 && (e.textContent || '').trim(),
+        );
+        const boxes = leaves.map((e) => ({
+          t: (e.textContent || '').trim().slice(0, 20),
+          r: e.getBoundingClientRect(),
+        }));
+        for (let i = 0; i < boxes.length; i++)
+          for (let j = i + 1; j < boxes.length; j++) {
+            const a = boxes[i]!.r,
+              b = boxes[j]!.r;
+            const w = Math.min(a.right, b.right) - Math.max(a.left, b.left),
+              h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (w > 1 && h > 1) problems.push(`overlap: "${boxes[i]!.t}" and "${boxes[j]!.t}"`);
+          }
+        const box = row.getBoundingClientRect();
+        if (box.right > window.innerWidth + 1) problems.push(`wider than the screen: ${text.slice(0, 40)}`);
+        // what the row holds must lie inside the row, or it runs over the next one
+        for (const b of boxes)
+          if (b.r.bottom > box.bottom + 1 || b.r.top < box.top - 1)
+            problems.push(`runs out of its row: "${b.t}" in ${text.slice(0, 30)}`);
+        // and the rows lie one under the other
+        const next = row.closest('li')?.nextElementSibling?.querySelector('button') ?? row.nextElementSibling;
+        if (next && next.getBoundingClientRect().top < box.bottom - 1)
+          problems.push(`row overlaps the next: ${text.slice(0, 30)}`);
       }
-      const leaves = Array.from(row.querySelectorAll<HTMLElement>('*')).filter((e) => e.children.length === 0 && (e.textContent || '').trim());
-      const boxes = leaves.map((e) => ({ t: (e.textContent || '').trim().slice(0, 20), r: e.getBoundingClientRect() }));
-      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-        const a = boxes[i]!.r, b = boxes[j]!.r;
-        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-        if (w > 1 && h > 1) problems.push(`overlap: "${boxes[i]!.t}" and "${boxes[j]!.t}"`);
-      }
-      const box = row.getBoundingClientRect();
-      if (box.right > window.innerWidth + 1) problems.push(`wider than the screen: ${text.slice(0, 40)}`);
-      // what the row holds must lie inside the row, or it runs over the next one
-      for (const b of boxes) if (b.r.bottom > box.bottom + 1 || b.r.top < box.top - 1) problems.push(`runs out of its row: "${b.t}" in ${text.slice(0, 30)}`);
-      // and the rows lie one under the other
-      const next = row.closest('li')?.nextElementSibling?.querySelector('button') ?? row.nextElementSibling;
-      if (next && next.getBoundingClientRect().top < box.bottom - 1) problems.push(`row overlaps the next: ${text.slice(0, 30)}`);
-    }
-    return { count: rows.length, problems };
-  }, selector); };
+      return { count: rows.length, problems };
+    }, selector);
+  };
   const list = await inspect('section[aria-label="Search for rare items"] ul li button');
   expect(list.count).toBeGreaterThan(5);
   expect(list.problems).toEqual([]);
   // by the campaign it was released with: the list shrinks, says where the items come from, and still reads well
-  const all = await page.getByText(/\d+ of \d+ shown/).first().textContent();
+  const all = await page
+    .getByText(/\d+ of \d+ shown/)
+    .first()
+    .textContent();
   await page.getByLabel('Released with').first().selectOption('border-town-burning');
   const bt = await inspect('section[aria-label="Search for rare items"] ul li button');
   expect(bt.count).toBeGreaterThan(0);
   expect(bt.problems).toEqual([]);
-  expect(await page.getByText(/\d+ of \d+ shown/).first().textContent()).not.toBe(all);
+  expect(
+    await page
+      .getByText(/\d+ of \d+ shown/)
+      .first()
+      .textContent(),
+  ).not.toBe(all);
   await page.getByLabel('Released with').first().selectOption('');
   await page.getByRole('heading', { name: 'What can be found' }).scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, 560));
@@ -536,7 +637,11 @@ test('the rare items are readable on a narrow phone: a price says gc, the texts 
   await page.getByRole('heading', { name: 'What can be found' }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: `test-results/screens/${test.info().project.name}-trade-rare-wide.png` });
   await page.setViewportSize({ width: 468, height: 911 });
-  await page.getByRole('listitem').filter({ hasText: 'Ulrich the Grey' }).getByRole('button', { name: 'Search' }).click();
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'Ulrich the Grey' })
+    .getByRole('button', { name: 'Search' })
+    .click();
   const sheet = await inspect('dialog[open] [role=group][aria-label="Rare items"] button');
   expect(sheet.count).toBeGreaterThan(5);
   expect(sheet.problems).toEqual([]);
@@ -556,16 +661,19 @@ for (const theme of THEMES) {
     await importText(page, FOUGHT);
     await page.getByRole('link', { name: 'Trade' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Trading Post' })).toBeVisible();
-    const gold = async () => Number((await page.locator('dt:text-is("Gold in hand") + dd').textContent())!.replace(/\D/g, ''));
+    const gold = async () =>
+      Number((await page.locator('dt:text-is("Gold in hand") + dd').textContent())!.replace(/\D/g, ''));
     const start = await gold();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-trade-buy`);
 
     // buy a helmet for Magda
     await page.getByRole('button', { name: /^Helmet/ }).click();
     const sheet = page.locator('dialog[open]');
     await sheet.getByRole('button', { name: /^Magda/ }).click();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-trade-buy-sheet`);
     await sheet.getByRole('button', { name: /^Buy · 10 gc/ }).click();
     await expect(page.locator('[role=status]', { hasText: 'Bought Helmet' })).toBeVisible();
@@ -575,7 +683,8 @@ for (const theme of THEMES) {
     await page.getByRole('button', { name: 'Give', exact: true }).click();
     await page.getByRole('button', { name: 'Give Sword of Ulrich the Grey' }).click();
     await sheet.getByRole('button', { name: /^Stash/ }).click();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-trade-give`);
     await sheet.getByRole('button', { name: 'Give', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Stash' }).getByText('Sword')).toBeVisible();
@@ -585,14 +694,16 @@ for (const theme of THEMES) {
     await page.getByRole('button', { name: 'Sell', exact: true }).click();
     await page.getByRole('button', { name: 'Sell Sword of Stash' }).click();
     await expect(sheet.getByRole('textbox', { name: 'Gold received' })).toHaveValue('5');
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-trade-sell`);
     await sheet.getByRole('button', { name: 'Sell · 5 gc' }).click();
     await expect.poll(gold).toBe(start - 5);
 
     // Ulrich searches; a 12 finds anything
     await page.getByRole('button', { name: 'Search rare' }).click();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     // the search mask: by name or effect, by the characteristic an item touches (wish #22)
     const find = page.getByRole('searchbox', { name: 'Find by name or effect' });
     await expect(page.getByText(/^\d+ of \d+ shown$/)).toBeVisible();
@@ -604,24 +715,40 @@ for (const theme of THEMES) {
     await page.getByLabel('Characteristic it touches').selectOption('');
     // sorted by rarity, the hardest to find first (wish #25)
     await page.getByLabel('Sort by').first().selectOption('rarity-desc');
-    const firstRarity = async () => Number(/Rare (\d+)/.exec((await page.locator('section[aria-label="Search for rare items"] ul li button', { hasText: /Rare \d+/ }).first().innerText()))![1]);
+    const firstRarity = async () =>
+      Number(
+        /Rare (\d+)/.exec(
+          await page
+            .locator('section[aria-label="Search for rare items"] ul li button', { hasText: /Rare \d+/ })
+            .first()
+            .innerText(),
+        )![1],
+      );
     const hardest = await firstRarity();
     await page.getByLabel('Sort by').first().selectOption('rarity-asc');
     expect(await firstRarity()).toBeLessThan(hardest);
     await page.getByLabel('Sort by').first().selectOption('name');
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-trade-search`);
-    await page.getByRole('listitem').filter({ hasText: 'Ulrich the Grey' }).getByRole('button', { name: 'Search' }).click();
+    await page
+      .getByRole('listitem')
+      .filter({ hasText: 'Ulrich the Grey' })
+      .getByRole('button', { name: 'Search' })
+      .click();
     await sheet.getByRole('group', { name: 'Rare items' }).getByRole('button').first().click();
     await sheet.getByRole('textbox', { name: '2D6 as rolled' }).fill('12');
     await expect(sheet.getByText('12 — found.')).toBeVisible();
     await sheet.getByRole('textbox', { name: /^Price/ }).fill('20');
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-trade-search-sheet`);
     await sheet.getByRole('button', { name: 'Buy · 20 gc' }).click();
     await expect(page.locator('[role=status]', { hasText: /^Found / })).toBeVisible();
     await expect.poll(gold).toBe(start - 25);
-    await expect(page.getByRole('listitem').filter({ hasText: 'Ulrich the Grey' }).getByRole('button', { name: 'Search' })).toBeDisabled();
+    await expect(
+      page.getByRole('listitem').filter({ hasText: 'Ulrich the Grey' }).getByRole('button', { name: 'Search' }),
+    ).toBeDisabled();
 
     // the ledger says why, each time
     const ledger = page.getByRole('list', { name: 'Ledger' });
@@ -643,7 +770,18 @@ for (const theme of THEMES) {
     await useTheme(page, theme);
     await page.goto('./');
     const sheet = page.locator('dialog[open]');
-    await importText(page, JSON.stringify({ wb: 'possessed', name: 'The Fallen Choir', models: [{ uid: 1, uid_def: 'mag' }, { uid: 2, uid_def: 'mut', name: 'Grell' }] }), 'The Fallen Choir');
+    await importText(
+      page,
+      JSON.stringify({
+        wb: 'possessed',
+        name: 'The Fallen Choir',
+        models: [
+          { uid: 1, uid_def: 'mag' },
+          { uid: 2, uid_def: 'mut', name: 'Grell' },
+        ],
+      }),
+      'The Fallen Choir',
+    );
     await expect(page.getByRole('list', { name: 'Warnings' })).toContainText('Mutant needs at least 1 mutation');
     await (await unit(page, 'Grell', 'Skills & injuries')).getByRole('button', { name: 'Mutations' }).click();
     await sheet.getByRole('button', { name: 'One Great Claw more' }).click();
@@ -654,7 +792,8 @@ for (const theme of THEMES) {
     await expect(sheet).toContainText('Together: 230 gc');
     await expect(sheet.getByRole('button', { name: 'One Tentacles more' })).toBeDisabled();
     await sheet.getByRole('button', { name: 'One Great Claw less' }).click();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-mutations`);
     await sheet.getByRole('button', { name: 'Close', exact: true }).click();
     const grell = page.getByRole('article', { name: 'Grell' });
@@ -667,14 +806,30 @@ for (const theme of THEMES) {
     await useTheme(page, theme);
     await page.goto('./');
     const sheet = page.locator('dialog[open]');
-    await importText(page, JSON.stringify({ wb: 'maraudersofchaos', name: 'Sons of the Crow', models: [{ uid: 1, uid_def: 'chieftain', name: 'Skarr' }, { uid: 2, uid_def: 'seer', name: 'Vala' }] }), 'Sons of the Crow');
+    await importText(
+      page,
+      JSON.stringify({
+        wb: 'maraudersofchaos',
+        name: 'Sons of the Crow',
+        models: [
+          { uid: 1, uid_def: 'chieftain', name: 'Skarr' },
+          { uid: 2, uid_def: 'seer', name: 'Vala' },
+        ],
+      }),
+      'Sons of the Crow',
+    );
     await (await unit(page, 'Vala', 'Skills & injuries')).getByRole('button', { name: /Mark of Chaos/ }).click();
     await sheet.getByRole('button', { name: /^Mark of Tchar/ }).click();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-mark`);
     await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(page.getByRole('article', { name: 'Vala' })).toContainText('Sorcerer of Tchar');
-    await (await unit(page, 'Skarr', 'Skills & injuries')).getByRole('button', { name: /^Take the Mark of Tchar/ }).click();
+    await (
+      await unit(page, 'Skarr', 'Skills & injuries')
+    )
+      .getByRole('button', { name: /^Take the Mark of Tchar/ })
+      .click();
     await expect(page.getByRole('article', { name: 'Skarr' })).toContainText('Touched by Tchar');
   });
 }
@@ -687,7 +842,8 @@ test('more men after the first battle: the veterans roll', async ({ page }) => {
   const sheet = page.locator('dialog[open]');
   const gold = async () => parseInt((await page.locator('dt:text-is("Gold") + dd').textContent())!, 10);
   const group = await unit(page, 'Warrior');
-  for (let i = 0; i < 3; i++) await group.getByRole('button', { name: 'One experience more for Warrior', exact: true }).click();
+  for (let i = 0; i < 3; i++)
+    await group.getByRole('button', { name: 'One experience more for Warrior', exact: true }).click();
   await expect(group).toContainText('Exp 3');
   const before = await gold();
   await group.getByRole('button', { name: /\+ Man/ }).click();
@@ -699,7 +855,8 @@ test('more men after the first battle: the veterans roll', async ({ page }) => {
   await expect(sheet.getByRole('button', { name: 'Recruit' })).toBeDisabled();
   await sheet.getByRole('button', { name: 'One man less' }).click();
   await sheet.getByRole('textbox', { name: 'Name of new man 1' }).fill('Kaspar');
-  await noSideScroll(page); await tapTargets(page);
+  await noSideScroll(page);
+  await tapTargets(page);
   await shot(page, 'more-men-veterans');
   await sheet.getByRole('button', { name: 'Recruit' }).click();
   await expect(group.getByRole('button', { name: 'Kaspar: name or dismiss' })).toBeVisible();
@@ -727,15 +884,21 @@ test('a recruit after the first battle buys from his list', async ({ page }) => 
   // the new one is open already
   await expect(rows.last()).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('tab', { name: 'Gear' }).click();
-  await page.getByRole('article', { name: 'Youngblood' }).getByRole('button', { name: 'Equipment & rare items' }).click();
+  await page
+    .getByRole('article', { name: 'Youngblood' })
+    .getByRole('button', { name: 'Equipment & rare items' })
+    .click();
   await expect(sheet).toContainText('until his own he buys from his list');
   await sheet.getByRole('button', { name: 'One Sword more' }).click();
   await expect.poll(gold).toBe(before - 10);
-  await noSideScroll(page); await tapTargets(page);
+  await noSideScroll(page);
+  await tapTargets(page);
   await shot(page, 'recruit-list');
   await sheet.getByRole('button', { name: 'Done' }).click();
   // a warrior who has fought goes to the Trading Post
-  await expect((await unit(page, 'Magda', 'Gear')).getByRole('link', { name: /Equipment – at the Trading Post/ })).toBeVisible();
+  await expect(
+    (await unit(page, 'Magda', 'Gear')).getByRole('link', { name: /Equipment – at the Trading Post/ }),
+  ).toBeVisible();
 });
 
 /* After the first battle a dismissed warrior refunds nothing; his
@@ -745,7 +908,11 @@ test('a warrior dismissed after the first battle leaves his equipment', async ({
   await importText(page, FOUGHT);
   const gold = async () => (await page.locator('dt:text-is("Gold") + dd').textContent())!;
   const before = await gold();
-  await (await unit(page, 'Ulrich the Grey', 'Story & more')).getByRole('button', { name: /Dismiss – his equipment goes to the stash/ }).click();
+  await (
+    await unit(page, 'Ulrich the Grey', 'Story & more')
+  )
+    .getByRole('button', { name: /Dismiss – his equipment goes to the stash/ })
+    .click();
   await expect(page.getByRole('button', { name: /^Ulrich the Grey/ })).toHaveCount(0);
   await expect(page.getByRole('article')).toHaveCount(0);
   await expect.poll(gold).toBe(before);
@@ -773,11 +940,14 @@ for (const theme of THEMES) {
     await fold.click();
     await expect(sheet.locator('details li').first()).toBeVisible();
     // #84: a result that needs a second roll says so in the table: 6 is a D6 for Strength or Attack
-    await expect(sheet.locator('details li', { hasText: '+1 Strength or +1 Attack' })).toContainText('Roll a D6: 1–3 Strength, 4–6 Attack.');
+    await expect(sheet.locator('details li', { hasText: '+1 Strength or +1 Attack' })).toContainText(
+      'Roll a D6: 1–3 Strength, 4–6 Attack.',
+    );
     await fold.click();
     await sheet.getByRole('textbox', { name: '2D6 as rolled' }).fill('7');
     await sheet.getByRole('button', { name: '+1 Weapon Skill' }).click();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-advance-stat`);
     await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(page.locator('[role=status]', { hasText: '+1 Weapon Skill' })).toBeVisible();
@@ -789,7 +959,8 @@ for (const theme of THEMES) {
     const skill = combat.getByRole('button', { disabled: false }).first();
     const name = (await skill.textContent())!;
     await skill.click();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-advance-skill`);
     await sheet.getByRole('button', { name: 'Apply' }).click();
     await unit(page, 'Ulrich the Grey', 'Skills & injuries');
@@ -802,7 +973,8 @@ for (const theme of THEMES) {
     await sheet.getByRole('group', { name: 'Who' }).getByRole('button', { name: 'Fritz' }).click();
     await sheet.getByRole('group', { name: 'Skill lists' }).getByRole('button').nth(0).click();
     await sheet.getByRole('group', { name: 'Skill lists' }).getByRole('button').nth(1).click();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-advance-talent`);
     await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(await unit(page, 'Fritz')).toContainText('Promoted');
@@ -810,8 +982,13 @@ for (const theme of THEMES) {
     await expect(group.getByRole('list', { name: 'Men of Warrior' }).getByRole('listitem')).toHaveCount(2);
 
     // a mistake taken back, from his skills
-    await (await unit(page, 'Ulrich the Grey', 'Skills & injuries')).getByRole('button', { name: /Advances taken – correct/ }).click();
-    await noSideScroll(page); await tapTargets(page);
+    await (
+      await unit(page, 'Ulrich the Grey', 'Skills & injuries')
+    )
+      .getByRole('button', { name: /Advances taken – correct/ })
+      .click();
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-advances-taken`);
     await sheet.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: 'Remove' }).click();
     await expect(ulrich).not.toContainText(name);
@@ -854,7 +1031,8 @@ for (const theme of THEMES) {
     await magda.getByRole('button', { name: 'Injury for Magda' }).click();
     await sheet.getByRole('textbox', { name: 'D66 as rolled' }).fill('23');
     await sheet.getByRole('button', { name: /^2–6 — misses the next game/ }).click();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-injury-arm`);
     await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(magda).toContainText('Misses next battle');
@@ -863,13 +1041,17 @@ for (const theme of THEMES) {
     const ulrich = await unit(page, 'Ulrich the Grey');
     await ulrich.getByRole('button', { name: 'Injury for Ulrich the Grey' }).click();
     await sheet.getByRole('textbox', { name: 'D66 as rolled' }).fill('21');
-    await sheet.getByRole('group', { name: 'D6: how many more' }).getByRole('button', { name: '2', exact: true }).click();
+    await sheet
+      .getByRole('group', { name: 'D6: how many more' })
+      .getByRole('button', { name: '2', exact: true })
+      .click();
     await sheet.getByRole('textbox', { name: 'Further result 1, D66' }).fill('22');
     await expect(sheet.getByRole('button', { name: 'Apply' })).toBeDisabled();
     await sheet.getByRole('textbox', { name: 'Further result 2, D66' }).fill('65');
     await sheet.getByRole('button', { name: /^Lost — loses his weapons and armour/ }).click();
     await sheet.getByRole('textbox', { name: 'Then D66, 11–35' }).fill('34');
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-injury-multiple`);
     await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(ulrich).toContainText('Leg Wound');
@@ -883,7 +1065,8 @@ for (const theme of THEMES) {
     await sheet.getByRole('group', { name: 'Who' }).getByRole('button', { name: 'Otto' }).click();
     await sheet.getByRole('textbox', { name: 'D6 as rolled' }).fill('2');
     await expect(sheet).toContainText('Otto is dead');
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-injury-hench`);
     await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(group.getByRole('list', { name: 'Men of Warrior' }).getByRole('listitem')).toHaveCount(2);
@@ -897,19 +1080,30 @@ for (const theme of THEMES) {
     await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(young).toContainText('Captive');
     await expect(young.getByRole('button', { name: 'Injury for Youngblood' })).toHaveCount(0);
-    const goldBefore = await page.locator('dl dt', { hasText: 'Gold' }).locator('xpath=following-sibling::dd').textContent();
+    const goldBefore = await page
+      .locator('dl dt', { hasText: 'Gold' })
+      .locator('xpath=following-sibling::dd')
+      .textContent();
     await young.getByRole('button', { name: /Captivity of Youngblood/ }).click();
     await sheet.getByRole('button', { name: 'Ransomed' }).click();
     await sheet.getByRole('textbox', { name: 'Ransom paid, in gc' }).fill('20');
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-captivity`);
     await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(young).not.toContainText('Captive');
-    await expect(page.locator('dl dt', { hasText: 'Gold' }).locator('xpath=following-sibling::dd')).toHaveText(`${parseInt(goldBefore!, 10) - 20} gc`);
+    await expect(page.locator('dl dt', { hasText: 'Gold' }).locator('xpath=following-sibling::dd')).toHaveText(
+      `${parseInt(goldBefore!, 10) - 20} gc`,
+    );
 
     // an injury entered by mistake is taken back from his injuries
-    await (await unit(page, 'Ulrich the Grey', 'Skills & injuries')).getByRole('button', { name: /Injuries – correct/ }).click();
-    await noSideScroll(page); await tapTargets(page);
+    await (
+      await unit(page, 'Ulrich the Grey', 'Skills & injuries')
+    )
+      .getByRole('button', { name: /Injuries – correct/ })
+      .click();
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-injuries-correct`);
     await sheet.getByRole('listitem').filter({ hasText: 'Leg Wound' }).getByRole('button', { name: 'Remove' }).click();
     await expect(ulrich).not.toContainText('Leg Wound');
@@ -917,7 +1111,11 @@ for (const theme of THEMES) {
     await expect(ulrich).toContainText('Leg Wound');
 
     // out of action for good: the Champion joins the Fallen
-    await (await unit(page, 'Champion', 'Story & more')).getByRole('button', { name: /Out of action for good/ }).click();
+    await (
+      await unit(page, 'Champion', 'Story & more')
+    )
+      .getByRole('button', { name: /Out of action for good/ })
+      .click();
     await expect(sheet.getByRole('textbox', { name: 'D66 as rolled' })).toHaveValue('11');
     await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(page.getByRole('button', { name: /^Champion(,|$)/ })).toHaveCount(0);
@@ -931,7 +1129,8 @@ for (const theme of THEMES) {
     await expect(champion.getByText('Hero unit')).toBeVisible();
     await expect(champion.getByRole('list', { name: 'Fallen models of Champion' })).toBeVisible();
     await expect(page.getByText(/^\d+ gc lost/).first()).toBeVisible();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-fallen`);
 
     // a Hired Sword rolls a D6 too: on a 1 he is gone
@@ -946,7 +1145,11 @@ for (const theme of THEMES) {
 test('a warrior removed from the roster comes back with Undo', async ({ page }) => {
   await page.goto('./');
   await importSample(page);
-  await (await unit(page, 'Ulrich the Grey', 'Story & more')).getByRole('button', { name: /Remove from the roster/ }).click();
+  await (
+    await unit(page, 'Ulrich the Grey', 'Story & more')
+  )
+    .getByRole('button', { name: /Remove from the roster/ })
+    .click();
   await expect(page.getByRole('button', { name: /^Ulrich the Grey/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('button', { name: /^Ulrich the Grey/ })).toBeVisible();
@@ -1031,7 +1234,11 @@ for (const theme of THEMES) {
     await expect(sheet).toBeHidden();
 
     // the store takes nothing any more, as on a full device
-    await page.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await page.evaluate(() => {
+      IDBObjectStore.prototype.put = () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      };
+    });
     await page.getByRole('button', { name: 'Rename the warband' }).click();
     await page.getByRole('textbox', { name: 'Name' }).fill('The Lost Caravan');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -1107,7 +1314,8 @@ for (const theme of THEMES) {
     await expect(strips.first()).toBeHidden();
     await expect(page.getByRole('button', { name: /^Magda/ })).toBeVisible();
     await expect(page.locator('span:visible', { hasText: /^Leg Wound \(-1 M\)$/ })).toBeVisible();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-roster-compact`);
     // an opened warrior shows everything again, and the choice survives a reload
     await page.getByRole('button', { name: /^Ulrich the Grey/ }).click();
@@ -1136,74 +1344,76 @@ for (const theme of THEMES) {
 }
 
 test.describe('with a mouse', () => {
-test.use({ hasTouch: false, isMobile: false });
-for (const theme of THEMES) {
-  test(`the roster uses the width of a desktop screen, in ${theme}`, async ({ page }) => {
-    await useTheme(page, theme);
+  test.use({ hasTouch: false, isMobile: false });
+  for (const theme of THEMES) {
+    test(`the roster uses the width of a desktop screen, in ${theme}`, async ({ page }) => {
+      await useTheme(page, theme);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto('./');
+      await importSample(page);
+      await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'split');
+      // the first warrior is selected; every section stands in the pane, nothing behind tabs
+      const pane = page.getByRole('complementary', { name: 'Selected warrior' });
+      await expect(pane.getByRole('article', { name: 'Ulrich the Grey' })).toBeVisible();
+      await expect(pane.getByRole('button', { name: 'Rename Ulrich the Grey' })).toBeVisible();
+      await expect(page.getByRole('tablist')).toHaveCount(0);
+      for (const h of ['Profile', 'Experience', 'Equipment', 'Skills', 'Injuries', 'Leaving the warband']) {
+        await expect(pane.getByRole('heading', { level: 3, name: new RegExp(`^${h}`) })).toBeVisible();
+      }
+      // the list beside the pane; a row is one table line: name, profile and experience across
+      const heroes = page.getByRole('region', { name: 'Heroes' }).getByRole('listitem');
+      const row = (await boxOf(heroes.first()))!;
+      const side = (await boxOf(pane))!;
+      expect(side.x, 'the pane stands beside the list').toBeGreaterThan(row.x + row.width);
+      expect(row.height, 'a row is a line or two, not a card').toBeLessThan(90);
+      expect(row.width + side.width, 'the width is used').toBeGreaterThan(1000);
+      // the warband's own functions are in sight, not behind a menu
+      await expect(page.getByRole('link', { name: 'House rules', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Make a copy' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Trade' })).toBeVisible();
+      await noSideScroll(page);
+      await tapTargets(page);
+      await shot(page, `${theme}-desktop-roster`);
+
+      // another warrior fills the pane; the experience is changed there
+      await page.getByRole('button', { name: /^Magda/ }).click();
+      await expect(page.getByRole('button', { name: /^Magda/ })).toHaveAttribute('aria-pressed', 'true');
+      const magda = pane.getByRole('article', { name: 'Magda' });
+      await expect(magda).toBeVisible();
+      await magda.getByRole('button', { name: /One experience more for Magda/ }).click();
+      await expect(magda.getByRole('button', { name: /Experience of Magda: 9\./ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Magda/ })).toContainText('Exp 9');
+      // his name: the pencil in the head of the pane opens the sheet to name him
+      await magda.getByRole('button', { name: 'Rename Magda' }).click();
+      await page.locator('dialog[open]').getByRole('textbox').fill('Magda the Red');
+      await page.locator('dialog[open]').getByRole('textbox').press('Enter');
+      await expect(page.getByRole('button', { name: /^Magda the Red/ })).toBeVisible();
+      await shot(page, `${theme}-desktop-roster-magda`);
+    });
+
+    test(`a very wide screen adds a third column, in ${theme}`, async ({ page }) => {
+      await useTheme(page, theme);
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.goto('./');
+      await importSample(page);
+      await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'triple');
+      const pane = (await boxOf(page.getByRole('complementary', { name: 'Selected warrior' })))!;
+      const warband = (await boxOf(page.getByRole('heading', { level: 2, name: 'Warband', exact: true })))!;
+      expect(warband.x, 'the warband’s functions are the third column').toBeGreaterThan(pane.x + pane.width);
+      await noSideScroll(page);
+      await tapTargets(page);
+      await shot(page, `${theme}-desktop-wide-roster`);
+    });
+  }
+
+  test('the controls are smaller with a mouse than with a finger', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('./');
     await importSample(page);
-    await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'split');
-    // the first warrior is selected; every section stands in the pane, nothing behind tabs
-    const pane = page.getByRole('complementary', { name: 'Selected warrior' });
-    await expect(pane.getByRole('article', { name: 'Ulrich the Grey' })).toBeVisible();
-    await expect(pane.getByRole('button', { name: 'Rename Ulrich the Grey' })).toBeVisible();
-    await expect(page.getByRole('tablist')).toHaveCount(0);
-    for (const h of ['Profile', 'Experience', 'Equipment', 'Skills', 'Injuries', 'Leaving the warband']) {
-      await expect(pane.getByRole('heading', { level: 3, name: new RegExp(`^${h}`) })).toBeVisible();
-    }
-    // the list beside the pane; a row is one table line: name, profile and experience across
-    const heroes = page.getByRole('region', { name: 'Heroes' }).getByRole('listitem');
-    const row = (await boxOf(heroes.first()))!;
-    const side = (await boxOf(pane))!;
-    expect(side.x, 'the pane stands beside the list').toBeGreaterThan(row.x + row.width);
-    expect(row.height, 'a row is a line or two, not a card').toBeLessThan(90);
-    expect(row.width + side.width, 'the width is used').toBeGreaterThan(1000);
-    // the warband's own functions are in sight, not behind a menu
-    await expect(page.getByRole('link', { name: 'House rules', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Make a copy' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Trade' })).toBeVisible();
-    await noSideScroll(page); await tapTargets(page);
-    await shot(page, `${theme}-desktop-roster`);
-
-    // another warrior fills the pane; the experience is changed there
-    await page.getByRole('button', { name: /^Magda/ }).click();
-    await expect(page.getByRole('button', { name: /^Magda/ })).toHaveAttribute('aria-pressed', 'true');
-    const magda = pane.getByRole('article', { name: 'Magda' });
-    await expect(magda).toBeVisible();
-    await magda.getByRole('button', { name: /One experience more for Magda/ }).click();
-    await expect(magda.getByRole('button', { name: /Experience of Magda: 9\./ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Magda/ })).toContainText('Exp 9');
-    // his name: the pencil in the head of the pane opens the sheet to name him
-    await magda.getByRole('button', { name: 'Rename Magda' }).click();
-    await page.locator('dialog[open]').getByRole('textbox').fill('Magda the Red');
-    await page.locator('dialog[open]').getByRole('textbox').press('Enter');
-    await expect(page.getByRole('button', { name: /^Magda the Red/ })).toBeVisible();
-    await shot(page, `${theme}-desktop-roster-magda`);
+    const recruit = (await boxOf(page.getByRole('button', { name: '+ Recruit' })))!;
+    expect(recruit.height).toBeGreaterThanOrEqual(32);
+    expect(recruit.height).toBeLessThan(44);
   });
-
-  test(`a very wide screen adds a third column, in ${theme}`, async ({ page }) => {
-    await useTheme(page, theme);
-    await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.goto('./');
-    await importSample(page);
-    await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'triple');
-    const pane = (await boxOf(page.getByRole('complementary', { name: 'Selected warrior' })))!;
-    const warband = (await boxOf(page.getByRole('heading', { level: 2, name: 'Warband', exact: true })))!;
-    expect(warband.x, 'the warband’s functions are the third column').toBeGreaterThan(pane.x + pane.width);
-    await noSideScroll(page); await tapTargets(page);
-    await shot(page, `${theme}-desktop-wide-roster`);
-  });
-}
-
-test('the controls are smaller with a mouse than with a finger', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('./');
-  await importSample(page);
-  const recruit = (await boxOf(page.getByRole('button', { name: '+ Recruit' })))!;
-  expect(recruit.height).toBeGreaterThanOrEqual(32);
-  expect(recruit.height).toBeLessThan(44);
-});
 });
 
 /* The same page on a phone that is turned: the list is wide enough for table lines, the warrior still opens in place. */
@@ -1237,28 +1447,41 @@ test('the campaign app asks search engines to leave it out; the Quick Build does
 test('the navigation fits the flavour', async ({ page }) => {
   await page.goto('./');
   const labels = await page.getByRole('navigation', { name: 'Main' }).getByRole('link').allTextContents();
-  expect(labels).toEqual(test.info().project.name === 'quickbuild' ? ['Home', 'Warbands', 'Rules', 'Settings'] : ['Home', 'Warbands', 'Campaign', 'Rules', 'Account']);
-  await expect(page).toHaveTitle(test.info().project.name === 'quickbuild' ? 'Mordheim Quick Build' : 'Mordheim Campaign');
+  expect(labels).toEqual(
+    test.info().project.name === 'quickbuild'
+      ? ['Home', 'Warbands', 'Rules', 'Settings']
+      : ['Home', 'Warbands', 'Campaign', 'Rules', 'Account'],
+  );
+  await expect(page).toHaveTitle(
+    test.info().project.name === 'quickbuild' ? 'Mordheim Quick Build' : 'Mordheim Campaign',
+  );
 });
 
 /* Wish #77: a planner – no gold limit, its value shown, the experience its advances need. */
-test('a planner at 360 px: value instead of gold, advances with their experience, its own section in the list', async ({ page }) => {
+test('a planner at 360 px: value instead of gold, advances with their experience, its own section in the list', async ({
+  page,
+}) => {
   const quick = test.info().project.name === 'quickbuild';
   await page.goto(quick ? '#/warbands/new' : 'warbands/new');
   await page.getByRole('radio', { name: 'Mercenaries', exact: true }).check();
   await page.getByRole('combobox', { name: 'City' }).selectOption('midd');
   await page.getByLabel('Name').fill('The Late Company');
   await page.getByRole('checkbox', { name: /A planner/ }).check();
-  await noSideScroll(page); await tapTargets(page);
+  await noSideScroll(page);
+  await tapTargets(page);
   await shot(page, 'planner-new');
   await page.getByRole('button', { name: 'Start the warband' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'The Late Company' })).toBeVisible();
   await expect(page.getByText('Value', { exact: true })).toBeVisible();
   await expect(page.getByText('Gold', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '+ Recruit' }).click();
-  await page.locator('dialog[open]').getByRole('button', { name: /^Mercenary Captain/ }).click();
+  await page
+    .locator('dialog[open]')
+    .getByRole('button', { name: /^Mercenary Captain/ })
+    .click();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
-  await noSideScroll(page); await tapTargets(page);
+  await noSideScroll(page);
+  await tapTargets(page);
   await shot(page, 'planner-roster');
   await page.goto(quick ? '#/warbands' : 'warbands');
   await expect(page.getByRole('heading', { name: 'Planners' })).toBeVisible();
@@ -1278,23 +1501,37 @@ test('a planner opens the Trading Post and takes a rare item without a roll', as
   await page.getByRole('checkbox', { name: /Open the Trading Post/ }).check();
   await page.getByRole('button', { name: 'Start the warband' }).click();
   await page.getByRole('button', { name: '+ Recruit' }).click();
-  await page.locator('dialog[open]').getByRole('button', { name: /^Mercenary Captain/ }).click();
+  await page
+    .locator('dialog[open]')
+    .getByRole('button', { name: /^Mercenary Captain/ })
+    .click();
   await page.getByRole('link', { name: 'Trade' }).click();
   await page.getByRole('button', { name: 'Search rare' }).click();
-  await page.getByRole('listitem').filter({ hasText: 'Mercenary Captain' }).getByRole('button', { name: 'Search' }).click();
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'Mercenary Captain' })
+    .getByRole('button', { name: 'Search' })
+    .click();
   const sheet = page.locator('dialog[open]');
   await expect(sheet.getByRole('textbox', { name: '2D6 as rolled' })).toHaveCount(0);
-  const dice = sheet.getByRole('group', { name: 'Rare items' }).getByRole('button').filter({ hasText: /\dD\d/ }).first();
+  const dice = sheet
+    .getByRole('group', { name: 'Rare items' })
+    .getByRole('button')
+    .filter({ hasText: /\dD\d/ })
+    .first();
   await dice.click();
   await expect(sheet.getByText(/left empty: the average/)).toBeVisible();
-  await noSideScroll(page); await tapTargets(page);
+  await noSideScroll(page);
+  await tapTargets(page);
   await shot(page, 'planner-trade-search');
   await sheet.getByRole('button', { name: /^Buy · / }).click();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
 });
 
 /* Wish #88: a copy of a warband that is a planner, to plan the late game from it. */
-test('a warband is copied to the planner: the same men, a value instead of gold, the source untouched', async ({ page }) => {
+test('a warband is copied to the planner: the same men, a value instead of gold, the source untouched', async ({
+  page,
+}) => {
   const quick = test.info().project.name === 'quickbuild';
   await page.setViewportSize({ width: 1100, height: 800 });
   await page.goto(quick ? '#/warbands/new' : 'warbands/new');
@@ -1303,7 +1540,10 @@ test('a warband is copied to the planner: the same men, a value instead of gold,
   await page.getByLabel('Name').fill('The Played Company');
   await page.getByRole('button', { name: 'Start the warband' }).click();
   await page.getByRole('button', { name: '+ Recruit' }).click();
-  await page.locator('dialog[open]').getByRole('button', { name: /^Mercenary Captain/ }).click();
+  await page
+    .locator('dialog[open]')
+    .getByRole('button', { name: /^Mercenary Captain/ })
+    .click();
   await page.getByRole('button', { name: 'Copy to the planner' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'The Played Company (planner)' })).toBeVisible();
   await expect(page.getByText('Value', { exact: true })).toBeVisible();
@@ -1319,7 +1559,9 @@ test('a warband is copied to the planner: the same men, a value instead of gold,
    crypto.randomUUID (Rob, 05.10.2026: import failed, "Start the warband"
    did nothing). The same without it here. */
 test('without crypto.randomUUID (plain http) a warband can be started and imported', async ({ page }) => {
-  await page.addInitScript(() => { Object.defineProperty(Crypto.prototype, 'randomUUID', { value: undefined, configurable: true }); });
+  await page.addInitScript(() => {
+    Object.defineProperty(Crypto.prototype, 'randomUUID', { value: undefined, configurable: true });
+  });
   const quick = test.info().project.name === 'quickbuild';
   await page.goto(quick ? '#/warbands/new' : 'warbands/new');
   await page.getByRole('radio', { name: 'Mercenaries', exact: true }).check();
@@ -1336,7 +1578,9 @@ test('without crypto.randomUUID (plain http) a warband can be started and import
   await shot(page, 'warband-list-dates');
 });
 
-test('the account is the campaign app’s: Account shows it there, the Quick Build has settings instead', async ({ page }) => {
+test('the account is the campaign app’s: Account shows it there, the Quick Build has settings instead', async ({
+  page,
+}) => {
   const quick = test.info().project.name === 'quickbuild';
   await page.goto(quick ? '#/settings' : 'account');
   await expect(page.getByRole('heading', { level: 1, name: quick ? 'Settings' : 'Account' })).toBeVisible();
@@ -1348,7 +1592,11 @@ test('the account is the campaign app’s: Account shows it there, the Quick Bui
 test('installable: the manifest and its icons', async ({ page, request }) => {
   await page.goto('./');
   const href = await page.locator('link[rel=manifest]').getAttribute('href');
-  const manifest = await (await request.get(new URL(href ?? '', page.url()).href)).json() as { name: string; display: string; icons: { src: string; sizes: string; purpose?: string }[] };
+  const manifest = (await (await request.get(new URL(href ?? '', page.url()).href)).json()) as {
+    name: string;
+    display: string;
+    icons: { src: string; sizes: string; purpose?: string }[];
+  };
   expect(manifest.display).toBe('standalone');
   expect(manifest.icons.map((i) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
   expect(manifest.icons.some((i) => i.purpose === 'maskable')).toBe(true);
@@ -1357,7 +1605,9 @@ test('installable: the manifest and its icons', async ({ page, request }) => {
 
 test('starts offline once it has been opened', async ({ page, context }) => {
   await page.goto('./');
-  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
   await importSample(page);
   const roster = page.url();
   await context.setOffline(true);
@@ -1376,7 +1626,12 @@ test.describe('start-up budgets', () => {
     const cdp = await page.context().newCDPSession(page);
     // a slow 4G line and a mid-range phone (4× slower CPU)
     await cdp.send('Network.enable');
-    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 150,
+      downloadThroughput: (1.6 * 1024 * 1024) / 8,
+      uploadThroughput: (750 * 1024) / 8,
+    });
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   }
   const ready = (page: Page) => expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
@@ -1399,7 +1654,9 @@ test.describe('start-up budgets', () => {
 
   test('start from the cache in under 1 s, a reaction in under 100 ms', async ({ page }) => {
     await page.goto('./');
-    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
     await page.reload();
     await throttle(page);
     const starts: number[] = [];
@@ -1415,13 +1672,15 @@ test.describe('start-up budgets', () => {
     await expect(page.locator('input[value=codex]')).toBeAttached();
     const reactions: number[] = [];
     for (const theme of ['codex', 'ashes', 'codex', 'ashes', 'codex', 'ashes', 'codex']) {
-      reactions.push(await page.evaluate(async (v) => {
-        const radio = document.querySelector<HTMLInputElement>(`input[value=${v}]`)!;
-        const t = performance.now();
-        radio.click();
-        await new Promise((r) => requestAnimationFrame(() => r(null)));
-        return performance.now() - t;
-      }, theme));
+      reactions.push(
+        await page.evaluate(async (v) => {
+          const radio = document.querySelector<HTMLInputElement>(`input[value=${v}]`)!;
+          const t = performance.now();
+          radio.click();
+          await new Promise((r) => requestAnimationFrame(() => r(null)));
+          return performance.now() - t;
+        }, theme),
+      );
     }
     expect(median(reactions), `reactions: ${reactions.map(Math.round).join(', ')} ms`).toBeLessThan(100);
   });
@@ -1438,15 +1697,17 @@ test.describe('start-up budgets', () => {
     const reactions: number[] = [];
     // the median of seven: three reads move with one slow one when the machine is busy (CI of 7.11.2026 ran other specs at the same time)
     for (let i = 0; i < 7; i++) {
-      reactions.push(await page.evaluate(async (sel) => {
-        const b = document.querySelector<HTMLButtonElement>(sel)!;
-        const out = b.previousElementSibling!;
-        const before = out.textContent;
-        const t = performance.now();
-        b.click();
-        while (out.textContent === before) await new Promise((r) => requestAnimationFrame(() => r(null)));
-        return performance.now() - t;
-      }, button));
+      reactions.push(
+        await page.evaluate(async (sel) => {
+          const b = document.querySelector<HTMLButtonElement>(sel)!;
+          const out = b.previousElementSibling!;
+          const before = out.textContent;
+          const t = performance.now();
+          b.click();
+          while (out.textContent === before) await new Promise((r) => requestAnimationFrame(() => r(null)));
+          return performance.now() - t;
+        }, button),
+      );
     }
     expect(median(reactions), `experience steps: ${reactions.map(Math.round).join(', ')} ms`).toBeLessThan(100);
   });
@@ -1471,7 +1732,8 @@ for (const theme of THEMES) {
     const box = (await boxOf(tip))!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(360);
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-rule-tip`);
     // a tap elsewhere closes it
     await page.getByRole('heading', { level: 1 }).click();
@@ -1479,7 +1741,11 @@ for (const theme of THEMES) {
     // an injury, a skill, a Hired Sword's rule
     await (await unit(page, 'Magda', 'Skills & injuries')).getByRole('button', { name: /Leg Wound/ }).click();
     await expect(tip).toContainText('Movement permanently');
-    await (await unit(page, 'Ulrich the Grey', 'Skills & injuries')).getByRole('button', { name: 'Strike to Injure' }).click();
+    await (
+      await unit(page, 'Ulrich the Grey', 'Skills & injuries')
+    )
+      .getByRole('button', { name: 'Strike to Injure' })
+      .click();
     await expect(tip).toContainText('Skill');
     await page.keyboard.press('Escape');
     await expect(tip).toHaveCount(0);
@@ -1501,7 +1767,8 @@ for (const theme of THEMES) {
     const list = page.getByRole('list', { name: 'Hired Swords' });
     // the Ogre is already with the Silver Caravan
     await expect(list.getByRole('button', { name: /Ogre Bodyguard/ })).toContainText('with the warband');
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-hire`);
 
     // one who wants his weapons chosen first
@@ -1514,7 +1781,8 @@ for (const theme of THEMES) {
     await sheet.getByRole('button', { name: 'Double-Handed Axe' }).click();
     await expect(hire).toBeEnabled();
     await expect(hire).toBeInViewport();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-hire-sheet`);
     await hire.click();
     await expect(page.locator('dialog[open]')).toHaveCount(0);
@@ -1562,7 +1830,8 @@ test('the (+1) of the models tile is level with the count', async ({ page }) => 
     const mid = (r: DOMRect) => r.top + r.height / 2;
     const r = document.createRange();
     r.selectNodeContents(dd.firstChild!.nextSibling ?? dd.firstChild!);
-    const fig = document.createRange(); fig.selectNodeContents([...dd.childNodes].find((n) => n.nodeType === 3 && /\d/.test(n.textContent ?? ''))!);
+    const fig = document.createRange();
+    fig.selectNodeContents([...dd.childNodes].find((n) => n.nodeType === 3 && /\d/.test(n.textContent ?? ''))!);
     return [mid(fig.getBoundingClientRect()), mid(dd.querySelector('small')!.getBoundingClientRect())];
   });
   expect(Math.abs(bonus! - figure!), 'the (+1) is centred on the figures, within a pixel').toBeLessThanOrEqual(1);
@@ -1599,7 +1868,8 @@ for (const theme of THEMES) {
     // a grade not played
     await page.getByRole('group', { name: 'Hired Sword grades played' }).getByRole('button', { name: '2a' }).click();
     await expect(page.getByText(/excluded: 2a/)).toBeVisible();
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-house-rules`);
     // the roster shows them, and leads back
     await page.getByRole('main').getByRole('link', { name: 'The Silver Caravan', exact: true }).click();
@@ -1607,7 +1877,11 @@ for (const theme of THEMES) {
     // all back, and undone
     await page.getByRole('button', { name: 'All back to the rules as written' }).click();
     await expect(page.getByText('Nothing: the rules as written.')).toBeVisible();
-    await page.getByRole('status').filter({ hasText: 'All house rules off' }).getByRole('button', { name: 'Undo' }).click();
+    await page
+      .getByRole('status')
+      .filter({ hasText: 'All house rules off' })
+      .getByRole('button', { name: 'Undo' })
+      .click();
     await expect(page.getByText(/House rules: Armour price: 85/)).toBeVisible();
   });
 }
@@ -1621,7 +1895,11 @@ for (const theme of THEMES) {
     await page.goto('./');
     await importSample(page);
     // the last tab of a warrior leads to his Tabletop Simulator entry
-    await (await unit(page, 'Ulrich the Grey', 'Story & more')).getByRole('link', { name: /^Tabletop Simulator card/ }).click();
+    await (
+      await unit(page, 'Ulrich the Grey', 'Story & more')
+    )
+      .getByRole('link', { name: /^Tabletop Simulator card/ })
+      .click();
     await expect(page.getByRole('heading', { level: 1, name: 'Export' })).toBeVisible();
     const card = page.locator('details[open]').filter({ hasText: 'Ulrich the Grey' });
     await expect(card.getByRole('textbox', { name: 'Name' })).toHaveValue('[B8860B]Ulrich the Grey[-]');
@@ -1631,17 +1909,27 @@ for (const theme of THEMES) {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('[B8860B]Ulrich the Grey[-]');
     // the men of a group each have a card with their own name
     await expect(page.locator('summary').filter({ hasText: 'Otto' })).toContainText('of Warrior');
-    await noSideScroll(page); await tapTargets(page);
+    await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-export`);
 
     // the readable text, the tool file and the sheet
     await page.getByRole('button', { name: 'Show the text' }).click();
     await expect(page.getByRole('textbox', { name: 'Readable text' })).toHaveValue(/MORDHEIM-DATA:/);
-    const [json] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save as .json' }).click()]);
+    const [json] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Save as .json' }).click(),
+    ]);
     expect(json.suggestedFilename()).toMatch(/\.json$/);
-    const [txt] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save as .txt' }).click()]);
+    const [txt] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Save as .txt' }).click(),
+    ]);
     expect(txt.suggestedFilename()).toMatch(/\d{4}-\d\d-\d\d\.txt$/);
-    const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save as PDF' }).click()]);
+    const [pdf] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Save as PDF' }).click(),
+    ]);
     expect(pdf.suggestedFilename()).toMatch(/official_sheet\.pdf$/);
     const bytes = readFileSync(await pdf.path());
     expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
@@ -1652,15 +1940,24 @@ for (const theme of THEMES) {
 /* Phase 3f: the builder's last gaps against the Roster Builder – setting the
    experience at once, the price paid for a rare item, printing the roster. */
 test('experience set at once, a rare item’s price by hand, the roster printed', async ({ page }) => {
-  await page.addInitScript(() => { (window as unknown as { printed: number }).printed = 0; window.print = () => { (window as unknown as { printed: number }).printed++; }; });
+  await page.addInitScript(() => {
+    (window as unknown as { printed: number }).printed = 0;
+    window.print = () => {
+      (window as unknown as { printed: number }).printed++;
+    };
+  });
   await page.goto('./');
   await importSample(page);
   const ulrich = await unit(page, 'Ulrich the Grey');
   await ulrich.getByRole('button', { name: /Experience of Ulrich the Grey: \d+\. Set it/ }).click();
   let sheet = page.locator('dialog[open]');
-  await sheet.getByRole('group', { name: 'Steps of the track' }).getByRole('button', { name: '36', exact: true }).click();
+  await sheet
+    .getByRole('group', { name: 'Steps of the track' })
+    .getByRole('button', { name: '36', exact: true })
+    .click();
   await expect(sheet.getByRole('spinbutton', { name: 'Experience' })).toHaveValue('36');
-  await noSideScroll(page); await tapTargets(page);
+  await noSideScroll(page);
+  await tapTargets(page);
   await shot(page, 'experience-set');
   await sheet.getByRole('button', { name: 'Save' }).click();
   await expect(ulrich.getByRole('button', { name: /Experience of Ulrich the Grey: 36/ })).toBeVisible();
@@ -1697,12 +1994,33 @@ test('experience set at once, a rare item’s price by hand, the roster printed'
 for (const theme of THEMES) {
   test(`rules index, in ${theme}`, async ({ page }, info) => {
     test.skip(info.project.name === 'quickbuild', 'the texts come from the campaign server');
-    const entry = (id: string, term: string, group: string, extra = {}) => ({ id, term, group, sources: [{ book: 'Rules', page: 11 }], blocks: [{ t: 'p', text: `An invented text about ${term}, long enough to wrap on a narrow phone screen.` }], ...extra });
-    await page.route('**/api/v1/rulebook', (r) => r.fulfill({ json: { ENTRIES: [
-      entry('fear', 'Fear', 'rules'),
-      entry('hiding', 'Hiding', 'rules', { faq: [{ q: 'An invented question?', a: 'An invented answer.' }] }),
-      entry('long', 'Double-handed sword, hammer, axe, etc', 'weapons', { blocks: [{ t: 'table', head: ['A', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], rows: [['1', '4', '5', '6', '6', '-', '-', '-', '-', '-', '-']] }] }),
-    ] } }));
+    const entry = (id: string, term: string, group: string, extra = {}) => ({
+      id,
+      term,
+      group,
+      sources: [{ book: 'Rules', page: 11 }],
+      blocks: [{ t: 'p', text: `An invented text about ${term}, long enough to wrap on a narrow phone screen.` }],
+      ...extra,
+    });
+    await page.route('**/api/v1/rulebook', (r) =>
+      r.fulfill({
+        json: {
+          ENTRIES: [
+            entry('fear', 'Fear', 'rules'),
+            entry('hiding', 'Hiding', 'rules', { faq: [{ q: 'An invented question?', a: 'An invented answer.' }] }),
+            entry('long', 'Double-handed sword, hammer, axe, etc', 'weapons', {
+              blocks: [
+                {
+                  t: 'table',
+                  head: ['A', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+                  rows: [['1', '4', '5', '6', '6', '-', '-', '-', '-', '-', '-']],
+                },
+              ],
+            }),
+          ],
+        },
+      }),
+    );
     await useTheme(page, theme);
     await page.goto('./rules?v=index');
     await page.getByText('Hiding', { exact: true }).click();
@@ -1710,7 +2028,9 @@ for (const theme of THEMES) {
     // the weapon is not a general rule, the filter chosen at first
     await page.getByRole('button', { name: 'All', exact: true }).click();
     await page.getByText('Double-handed sword, hammer, axe, etc').click();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+    ).toBe(true);
     await shot(page, `${theme}-rules-index`);
   });
 }

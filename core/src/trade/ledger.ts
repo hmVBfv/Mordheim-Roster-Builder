@@ -59,9 +59,13 @@ export function syncTreasury(d: WarbandDraft, c: Ctx): void {
 export function bookOn(d: WarbandDraft, c: Ctx, kind: LedgerKind, amount: number, b: Booking): LedgerEntry | null {
   if (!Array.isArray(d.ledger)) return null;
   const amt = Math.round(Number(amount) || 0);
-  if (!amt && kind !== 'search' && kind !== 'open') { syncTreasury(d, c); return null; }
+  if (!amt && kind !== 'search' && kind !== 'open') {
+    syncTreasury(d, c);
+    return null;
+  }
   const e: LedgerEntry = { id: nextId(d), kind, amount: amt, text: b.text, round: roundOf(d) };
-  for (const k of ['uid', 'item', 'qty', 'found'] as const) if (b[k] !== undefined) (e as unknown as Record<string, unknown>)[k] = b[k];
+  for (const k of ['uid', 'item', 'qty', 'found'] as const)
+    if (b[k] !== undefined) (e as unknown as Record<string, unknown>)[k] = b[k];
   d.ledger.push(e);
   syncTreasury(d, c);
   return e;
@@ -92,7 +96,9 @@ export function settle(ctx: Ctx, next: WarbandState, b: Booking, kind: LedgerKin
   const c = ctxOf(ctx.data, next);
   const delta = goldCurrent(c) - ledgerBalance(next);
   if (!delta) return next;
-  return update(c, (d, dc) => { bookOn(d, dc, kind, delta, b); });
+  return update(c, (d, dc) => {
+    bookOn(d, dc, kind, delta, b);
+  });
 }
 
 /** Undoes what an action did to gold in hand: the treasury follows the
@@ -101,12 +107,16 @@ export function keepGold(ctx: Ctx, next: WarbandState): WarbandState {
   if (!ledgerOn(next)) return next;
   const c = ctxOf(ctx.data, next);
   if (goldCurrent(c) === ledgerBalance(next)) return next;
-  return update(c, (d, dc) => { syncTreasury(d, dc); });
+  return update(c, (d, dc) => {
+    syncTreasury(d, dc);
+  });
 }
 
 /** A booking of its own: income, upkeep, a ransom, a correction. */
 export function bookGold(ctx: Ctx, amount: number, b: Booking, kind: LedgerKind = 'adjust'): WarbandState {
   const s = ensureLedger(ctx);
   if (!ledgerOn(s)) return ctx.s;
-  return update(ctxOf(ctx.data, s), (d, c) => { bookOn(d, c, kind, amount, b); });
+  return update(ctxOf(ctx.data, s), (d, c) => {
+    bookOn(d, c, kind, amount, b);
+  });
 }

@@ -24,7 +24,9 @@ function captainAt(exp: number, advances = 0) {
 
 const segments = (xp: ReturnType<typeof captainAt>) => {
   const { container } = render(<XpBar xp={xp} />);
-  return [...container.querySelectorAll('i')].map((i) => (i.className === styles.on ? 'on' : i.className === styles.due ? 'due' : i.className === styles.next ? 'next' : '·'));
+  return [...container.querySelectorAll('i')].map((i) =>
+    i.className === styles.on ? 'on' : i.className === styles.due ? 'due' : i.className === styles.next ? 'next' : '·',
+  );
 };
 
 describe('the experience bar', () => {
@@ -68,7 +70,10 @@ describe('the profile strip marks a value better or worse than the start', () =>
   });
 
   it('lets a dash stand back, not a save that holds only at times', () => {
-    const sv = (save: string) => { cleanup(); return render(<Strip cells={[]} save={save} />).container.querySelector('[aria-hidden="true"]')!.className; };
+    const sv = (save: string) => {
+      cleanup();
+      return render(<Strip cells={[]} save={save} />).container.querySelector('[aria-hidden="true"]')!.className;
+    };
     expect(styles.none).toBeTruthy();
     expect([sv('—'), sv('—*'), sv('5+')]).toEqual([styles.none, '', '']);
   });

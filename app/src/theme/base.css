@@ -85,16 +85,26 @@ p {
   margin: 0;
 }
 
-h1 { font-size: var(--type-2xl); }
-h2 { font-size: var(--type-xl); }
-h3 { font-size: var(--type-l); }
+h1 {
+  font-size: var(--type-2xl);
+}
+h2 {
+  font-size: var(--type-xl);
+}
+h3 {
+  font-size: var(--type-l);
+}
 h4,
-h5 { font-size: var(--type-m); }
+h5 {
+  font-size: var(--type-m);
+}
 
 /* the browser would take five sixths of whatever stands around it, and 13 px for code: sizes of their own in every place */
 small,
 code,
-pre { font-size: var(--type-s); }
+pre {
+  font-size: var(--type-s);
+}
 
 a {
   color: var(--accent);

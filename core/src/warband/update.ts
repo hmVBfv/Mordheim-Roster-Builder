@@ -12,7 +12,9 @@ export type WarbandDraft = Draft<WarbandState>;
 /** Applies `recipe` to a draft of ctx.s; the recipe gets a Ctx over the draft
     so rules read the state as it is being changed. */
 export function update(ctx: Ctx, recipe: (d: WarbandDraft, dctx: Ctx) => void): WarbandState {
-  return produce(ctx.s, (d) => { recipe(d, ctxOf(ctx.data, d as WarbandState)); });
+  return produce(ctx.s, (d) => {
+    recipe(d, ctxOf(ctx.data, d as WarbandState));
+  });
 }
 
 export function findModel(d: WarbandDraft | WarbandState, uid: number): Model | undefined {
@@ -57,7 +59,10 @@ export function newWarband(data: GameData, key: string): WarbandState {
     subtype: wb.subtypes ? (wb.subtypes[0]?.key ?? null) : null,
     name: wb.name,
     budget: wb.gold,
-    models: [], hired: [], dp: [], leaderUid: null,
+    models: [],
+    hired: [],
+    dp: [],
+    leaderUid: null,
     campaign: { on: false, districts: {} },
     stash: { wyrd: 0, gold: null, items: [] },
     fallen: [],

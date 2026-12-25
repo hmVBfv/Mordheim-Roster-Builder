@@ -77,7 +77,9 @@ let firstPending = 0;
 
 function flush(): void {
   settleTimer = null;
-  const campaigns = pendingCampaigns, sync = pendingSync, all = pendingAll;
+  const campaigns = pendingCampaigns,
+    sync = pendingSync,
+    all = pendingAll;
   pendingCampaigns = new Set();
   pendingSync = pendingAll = false;
   firstPending = 0;
@@ -118,15 +120,24 @@ function onSignal(data: unknown): void {
 /* ---------- the connection ---------- */
 
 function close(): void {
-  if (source) { source.close(); source = null; }
-  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+  if (source) {
+    source.close();
+    source = null;
+  }
+  if (retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
 }
 
 function reconnectLater(): void {
   if (retryTimer || !user) return;
   const wait = Math.min(RETRY_MAX_MS, RETRY_FIRST_MS * 2 ** failures) * (0.75 + Math.random() * 0.5);
   failures++;
-  retryTimer = setTimeout(() => { retryTimer = null; connect(); }, wait);
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    connect();
+  }, wait);
 }
 
 function connect(): void {
@@ -153,21 +164,35 @@ function connect(): void {
       /* not a signal */
     }
   });
-  es.addEventListener('ping', () => { heard = Date.now(); });
+  es.addEventListener('ping', () => {
+    heard = Date.now();
+  });
   es.onerror = () => {
     if (source !== es) return;
     setState('down');
     // closed for good (a refusal, a proxy page): the browser does not retry then, we do – more slowly each time
-    if (es.readyState === EventSource.CLOSED) { es.close(); source = null; reconnectLater(); }
+    if (es.readyState === EventSource.CLOSED) {
+      es.close();
+      source = null;
+      reconnectLater();
+    }
   };
 }
 
 const onVisible = () => {
   if (document.visibilityState !== 'visible' || !user) return;
   if (state === 'live') catchUp();
-  else { failures = 0; connect(); }
+  else {
+    failures = 0;
+    connect();
+  }
 };
-const onOnline = () => { if (user && state !== 'live') { failures = 0; connect(); } };
+const onOnline = () => {
+  if (user && state !== 'live') {
+    failures = 0;
+    connect();
+  }
+};
 
 /** Opens the stream for this account (called with the sync, when someone is signed in). */
 export function startLive(userId: string): void {
@@ -179,7 +204,10 @@ export function startLive(userId: string): void {
   window.addEventListener('online', onOnline);
   watchTimer = setInterval(() => {
     // silence on an open stream: the connection is gone although nobody told the browser (a phone that slept)
-    if (state === 'live' && Date.now() - heard > SILENT_MS) { failures = 0; connect(); }
+    if (state === 'live' && Date.now() - heard > SILENT_MS) {
+      failures = 0;
+      connect();
+    }
   }, WATCH_MS);
   connect();
 }
@@ -217,26 +245,34 @@ export const onCampaign = (cid: string, call: Call) => subscribe(ofCampaign, cid
 /** `call` runs when any campaign has news (the lists: Home, Campaigns). */
 export function onAnyCampaign(call: Call): () => void {
   ofAnyCampaign.add(call);
-  return () => { ofAnyCampaign.delete(call); };
+  return () => {
+    ofAnyCampaign.delete(call);
+  };
 }
 
 /** `call` runs when the user's own warbands have news, and after any campaign's (the sync). */
 export function onSync(call: Call): () => void {
   ofSync.add(call);
-  return () => { ofSync.delete(call); };
+  return () => {
+    ofSync.delete(call);
+  };
 }
 
 /** A screen of one campaign asks again when it has news. */
 export function useOnCampaign(cid: string | undefined, refresh: Call): void {
   const latest = useRef(refresh);
-  useEffect(() => { latest.current = refresh; });
+  useEffect(() => {
+    latest.current = refresh;
+  });
   useEffect(() => (cid ? onCampaign(cid, () => latest.current()) : undefined), [cid]);
 }
 
 /** A list of campaigns asks again when any has news. */
 export function useOnAnyCampaign(refresh: Call): void {
   const latest = useRef(refresh);
-  useEffect(() => { latest.current = refresh; });
+  useEffect(() => {
+    latest.current = refresh;
+  });
   useEffect(() => onAnyCampaign(() => latest.current()), []);
 }
 

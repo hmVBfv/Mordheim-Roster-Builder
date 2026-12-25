@@ -23,12 +23,29 @@ export interface Step {
   /** Both sides must answer 2xx (a setup step through the API). */
 }
 
-export interface Outcome { status: number; body: unknown }
+export interface Outcome {
+  status: number;
+  body: unknown;
+}
 
 /** Fields that differ from run to run, with the type they must have on both sides. */
 export const VOLATILE: Record<string, 'time' | 'number' | 'string'> = {
-  createdAt: 'time', updatedAt: 'time', archivedAt: 'time', expiresAt: 'time', answeredAt: 'time', revokedAt: 'time', deletedAt: 'time', joinedAt: 'time', confirmedAt: 'time', closedAt: 'time', at: 'time', releasedAt: 'time', movedAt: 'time',
-  seq: 'number', cursor: 'number', epoch: 'string',
+  createdAt: 'time',
+  updatedAt: 'time',
+  archivedAt: 'time',
+  expiresAt: 'time',
+  answeredAt: 'time',
+  revokedAt: 'time',
+  deletedAt: 'time',
+  joinedAt: 'time',
+  confirmedAt: 'time',
+  closedAt: 'time',
+  at: 'time',
+  releasedAt: 'time',
+  movedAt: 'time',
+  seq: 'number',
+  cursor: 'number',
+  epoch: 'string',
   // the server's wording of a refusal comes from its schema checker; the fake only has to refuse with some
   problem: 'string',
 };
@@ -39,26 +56,34 @@ const VOLATILE_IDS = [/\.tags?(\[\d+\])?\.id$/, /\.enrolments\[\d+\]\.tag\.id$/,
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
 /** An answer with its volatile fields replaced by their type (a null stays null: whether a value is there is part of the contract). */
-export function normalize(v: unknown, volatile: Record<string, string> = VOLATILE, refs: Refs = {}, path = ''): unknown {
+export function normalize(
+  v: unknown,
+  volatile: Record<string, string> = VOLATILE,
+  refs: Refs = {},
+  path = '',
+): unknown {
   if (typeof v === 'string') {
     const named = Object.entries(refs).find(([, value]) => value === v);
     return named ? `{${named[0]}}` : SHARE_CODE.test(v) ? '<code>' : v;
   }
   if (Array.isArray(v)) return v.map((x, i) => normalize(x, volatile, refs, `${path}[${i}]`));
   if (v && typeof v === 'object') {
-    return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => {
-      if (typeof x === 'string' && (k === 'tagId' || VOLATILE_IDS.some((re) => re.test(`${path}.${k}`)))) return [k, '<id>'];
-      // when a battle was played: a moment for a battle of the app, a day the leader gave for one of the history – only the moment varies
-      if (k === 'playedAt' && typeof x === 'string' && TIME.test(x)) return [k, '<time>'];
-      // the day a chapter was published is the day it was done: different on the server's clock and the fake's
-      if (k === 'publishedOn' && typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)) return [k, '<day>'];
-      const kind = volatile[k];
-      if (kind && x !== null && x !== undefined) {
-        const ok = kind === 'time' ? typeof x === 'string' && TIME.test(x) : typeof x === kind;
-        return [k, ok ? `<${kind}>` : `<NOT A ${kind.toUpperCase()}: ${JSON.stringify(x)}>`];
-      }
-      return [k, normalize(x, volatile, refs, `${path}.${k}`)];
-    }));
+    return Object.fromEntries(
+      Object.entries(v as Record<string, unknown>).map(([k, x]) => {
+        if (typeof x === 'string' && (k === 'tagId' || VOLATILE_IDS.some((re) => re.test(`${path}.${k}`))))
+          return [k, '<id>'];
+        // when a battle was played: a moment for a battle of the app, a day the leader gave for one of the history – only the moment varies
+        if (k === 'playedAt' && typeof x === 'string' && TIME.test(x)) return [k, '<time>'];
+        // the day a chapter was published is the day it was done: different on the server's clock and the fake's
+        if (k === 'publishedOn' && typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)) return [k, '<day>'];
+        const kind = volatile[k];
+        if (kind && x !== null && x !== undefined) {
+          const ok = kind === 'time' ? typeof x === 'string' && TIME.test(x) : typeof x === kind;
+          return [k, ok ? `<${kind}>` : `<NOT A ${kind.toUpperCase()}: ${JSON.stringify(x)}>`];
+        }
+        return [k, normalize(x, volatile, refs, `${path}.${k}`)];
+      }),
+    );
   }
   return v;
 }
@@ -74,7 +99,8 @@ export function differences(a: unknown, b: unknown, path = ''): string[] {
       return differences(a[k], b[k], `${path}.${k}`);
     });
   }
-  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.flatMap((x, i) => differences(x, b[i], `${path}[${i}]`));
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length)
+    return a.flatMap((x, i) => differences(x, b[i], `${path}[${i}]`));
   return [`${path || '(answer)'}: ${JSON.stringify(a)?.slice(0, 120)} ≠ ${JSON.stringify(b)?.slice(0, 120)}`];
 }
 
@@ -96,24 +122,45 @@ const substitute = (v: unknown, refs: Refs): unknown => {
     return v;
   }
   if (Array.isArray(v)) return v.map((x) => substitute(x, refs));
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v as object).map(([k, x]) => [k, substitute(x, refs)]));
+  if (v && typeof v === 'object')
+    return Object.fromEntries(Object.entries(v as object).map(([k, x]) => [k, substitute(x, refs)]));
   return v;
 };
-const inUrl = (url: string, refs: Refs) => url.replace(/\{(\w+)\}/g, (_, n: string) => { if (!(n in refs)) throw new Error(`no reference "${n}"`); return refs[n]!; });
-const at = (v: unknown, path: string): unknown => path.split('.').reduce<unknown>((x, k) => (x && typeof x === 'object' ? (x as Record<string, unknown>)[k] : undefined), v);
+const inUrl = (url: string, refs: Refs) =>
+  url.replace(/\{(\w+)\}/g, (_, n: string) => {
+    if (!(n in refs)) throw new Error(`no reference "${n}"`);
+    return refs[n]!;
+  });
+const at = (v: unknown, path: string): unknown =>
+  path
+    .split('.')
+    .reduce<unknown>((x, k) => (x && typeof x === 'object' ? (x as Record<string, unknown>)[k] : undefined), v);
 
 /** The fake, called as the app calls the server. */
-export function fakeSide(opts: Parameters<typeof createFakeSync>[0] = {}, refs: Refs = {}, elsewhere?: (fake: ReturnType<typeof createFakeSync>, step: Step, refs: Refs) => void): Side & { fake: ReturnType<typeof createFakeSync> } {
+export function fakeSide(
+  opts: Parameters<typeof createFakeSync>[0] = {},
+  refs: Refs = {},
+  elsewhere?: (fake: ReturnType<typeof createFakeSync>, step: Step, refs: Refs) => void,
+): Side & { fake: ReturnType<typeof createFakeSync> } {
   const fake = createFakeSync(opts);
   return {
-    fake, refs,
+    fake,
+    refs,
     async run(step, urlText, body) {
       const url = new URL(urlText, 'http://fake');
-      const res = fake.handle(step.method ?? (body || step.raw ? 'POST' : 'GET'), url.pathname, url.searchParams, step.raw ? { raw: step.raw.bytes, type: step.raw.type } : body ?? {});
+      const res = fake.handle(
+        step.method ?? (body || step.raw ? 'POST' : 'GET'),
+        url.pathname,
+        url.searchParams,
+        step.raw ? { raw: step.raw.bytes, type: step.raw.type } : (body ?? {}),
+      );
       const type = res.headers.get('content-type') ?? '';
-      if (!type.startsWith('application/json')) { const bytes = (await res.arrayBuffer()).byteLength; return { status: res.status, body: bytes ? { file: type.split(';')[0], bytes } : null }; }
+      if (!type.startsWith('application/json')) {
+        const bytes = (await res.arrayBuffer()).byteLength;
+        return { status: res.status, body: bytes ? { file: type.split(';')[0], bytes } : null };
+      }
       const text = await res.text();
-      return { status: res.status, body: text ? JSON.parse(text) as unknown : null };
+      return { status: res.status, body: text ? (JSON.parse(text) as unknown) : null };
     },
     elsewhere: elsewhere ? (step) => elsewhere(fake, step, refs) : undefined,
   };
@@ -121,7 +168,12 @@ export function fakeSide(opts: Parameters<typeof createFakeSync>[0] = {}, refs: 
 
 /** What a scenario found: one line per difference, "step: where: server ≠ fake". A `known` entry ("step | path") is a difference that is meant, with
     the reason as its value; one that no longer shows is reported as unused. */
-export async function compare(steps: Step[], server: Side, fake: Side, known: Record<string, string> = {}): Promise<{ found: string[]; unused: string[] }> {
+export async function compare(
+  steps: Step[],
+  server: Side,
+  fake: Side,
+  known: Record<string, string> = {},
+): Promise<{ found: string[]; unused: string[] }> {
   const found: string[] = [];
   const used = new Set<string>();
   for (const step of steps) {
@@ -132,18 +184,27 @@ export async function compare(steps: Step[], server: Side, fake: Side, known: Re
     }
     const outcomes: Outcome[] = [];
     for (const side of [server, fake]) {
-      const out = await side.run(step, inUrl(step.url, side.refs), step.body ? substitute(step.body, side.refs) as Record<string, unknown> : undefined);
+      const out = await side.run(
+        step,
+        inUrl(step.url, side.refs),
+        step.body ? (substitute(step.body, side.refs) as Record<string, unknown>) : undefined,
+      );
       for (const [name, path] of Object.entries(step.capture ?? {})) {
         const v = at(out.body, path);
         if (typeof v === 'string') side.refs[name] = v;
-        else found.push(`${step.name}: nothing to capture as "${name}" at ${path} (${side === server ? 'server' : 'fake'})`);
+        else
+          found.push(
+            `${step.name}: nothing to capture as "${name}" at ${path} (${side === server ? 'server' : 'fake'})`,
+          );
       }
       outcomes.push(out);
     }
     const [s, f] = outcomes as [Outcome, Outcome];
     const lines = [
       ...(s.status === f.status ? [] : [`status: server ${s.status} ≠ fake ${f.status}`]),
-      ...differences(normalize(s.body, VOLATILE, server.refs), normalize(f.body, VOLATILE, fake.refs)).map((d) => d.replace(' ≠ ', ' (server) ≠ (fake) ')),
+      ...differences(normalize(s.body, VOLATILE, server.refs), normalize(f.body, VOLATILE, fake.refs)).map((d) =>
+        d.replace(' ≠ ', ' (server) ≠ (fake) '),
+      ),
     ];
     for (const l of lines) {
       const key = `${step.name} | ${l.split(':')[0]}`;
@@ -155,14 +216,44 @@ export async function compare(steps: Step[], server: Side, fake: Side, known: Re
 }
 
 /** The real server for a scenario: requests through app.inject with the session of the signed-in user; `before` runs ahead of each (the clock). */
-export function serverSide(call: (r: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; url: string; body?: unknown; token?: string | null; headers?: Record<string, string> }) => Promise<{ statusCode: number; body: string; rawPayload: Buffer; headers: Record<string, unknown>; json(): unknown }>, token: string, refs: Refs = {}, before: () => void = () => undefined, elsewhere?: (step: Step, refs: Refs) => Promise<void>): Side {
+export function serverSide(
+  call: (r: {
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+    url: string;
+    body?: unknown;
+    token?: string | null;
+    headers?: Record<string, string>;
+  }) => Promise<{
+    statusCode: number;
+    body: string;
+    rawPayload: Buffer;
+    headers: Record<string, unknown>;
+    json(): unknown;
+  }>,
+  token: string,
+  refs: Refs = {},
+  before: () => void = () => undefined,
+  elsewhere?: (step: Step, refs: Refs) => Promise<void>,
+): Side {
   return {
     refs,
     async run(step, url, body) {
       before();
-      const res = await call({ method: step.method ?? (body || step.raw ? 'POST' : 'GET'), url: `/api/v1${url}`, ...(step.raw ? { body: Buffer.from(step.raw.bytes), headers: { 'content-type': step.raw.type } } : body ? { body } : {}), token });
+      const res = await call({
+        method: step.method ?? (body || step.raw ? 'POST' : 'GET'),
+        url: `/api/v1${url}`,
+        ...(step.raw
+          ? { body: Buffer.from(step.raw.bytes), headers: { 'content-type': step.raw.type } }
+          : body
+            ? { body }
+            : {}),
+        token,
+      });
       const type = String(res.headers['content-type'] ?? '');
-      if (!type.startsWith('application/json')) { const n = res.rawPayload.length; return { status: res.statusCode, body: n ? { file: type.split(';')[0], bytes: n } : null }; }
+      if (!type.startsWith('application/json')) {
+        const n = res.rawPayload.length;
+        return { status: res.statusCode, body: n ? { file: type.split(';')[0], bytes: n } : null };
+      }
       return { status: res.statusCode, body: res.body ? res.json() : null };
     },
     elsewhere: elsewhere ? (step) => elsewhere(step, refs) : undefined,

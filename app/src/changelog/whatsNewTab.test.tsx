@@ -13,21 +13,42 @@ import { ENTRIES } from './entries.ts';
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-afterEach(async () => { cleanup(); resetSession(); vi.unstubAllGlobals(); await db.warbands.clear(); await db.meta.clear(); });
+afterEach(async () => {
+  cleanup();
+  resetSession();
+  vi.unstubAllGlobals();
+  await db.warbands.clear();
+  await db.meta.clear();
+});
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 function signIn() {
   const me = { ...KAI };
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } })));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async () =>
+        new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } }),
+    ),
+  );
   signedIn({ stage: 'full', user: me });
 }
 
-describe('What\'s new under Account', () => {
+describe("What's new under Account", () => {
   it('is the last tab of Account, and lists the changes of every day', async () => {
     signIn();
     at('/account/whats-new');
     const tabs = await screen.findByRole('navigation', { name: 'Account' });
-    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual(['Settings', 'Your reports', "What's new"]);
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Settings', 'Your reports', "What's new"]);
     expect(within(tabs).getByRole('link', { name: "What's new" }).getAttribute('aria-current')).toBe('page');
     expect(await screen.findByText(ENTRIES[0]!.changes[0]!.text)).toBeTruthy();
   });
@@ -43,10 +64,22 @@ describe('What\'s new under Account', () => {
   });
 
   it('still leaves a reader who is not signed in the way to both', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ user: null, pending: false }), { headers: { 'content-type': 'application/json' } })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ user: null, pending: false }), {
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    );
     at('/account');
     const page = (await screen.findByRole('heading', { level: 1 })).closest('section') as HTMLElement;
     expect(await within(page).findByRole('button', { name: "What's new" })).toBeTruthy();
-    expect((await within(screen.getByRole('navigation', { name: 'Main' })).findByRole('link', { name: 'Rules' })).getAttribute('href')).toBe('/rules');
+    expect(
+      (
+        await within(screen.getByRole('navigation', { name: 'Main' })).findByRole('link', { name: 'Rules' })
+      ).getAttribute('href'),
+    ).toBe('/rules');
   });
 });

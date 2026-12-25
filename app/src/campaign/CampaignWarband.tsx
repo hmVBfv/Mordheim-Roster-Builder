@@ -29,35 +29,85 @@ function Body({ id, read }: { id: string; read: Read }) {
   const { printing } = usePrinting();
   if (!v) return <p className={ui.message}>This warband cannot be read by this version of the app.</p>;
   const start = read.tags.find((t) => t.kind === 'start');
-  const late = state?.campaign?.catchUp as { peers: number; rating: number; value: number; battles: number; gold: number; exp: number; round: number; over?: string[] } | undefined;
+  const late = state?.campaign?.catchUp as
+    | {
+        peers: number;
+        rating: number;
+        value: number;
+        battles: number;
+        gold: number;
+        exp: number;
+        round: number;
+        over?: string[];
+      }
+    | undefined;
   return (
     <section className={board.page}>
       <header className={board.head}>
-        <div className={board.titleRow}><Crest wb={state?.wb as string | undefined} subtype={state?.subtype as string | null | undefined} size={96} /><h1>{v.name}</h1></div>
-        <p className={board.sub}>{read.player.displayName} · {v.type}</p>
+        <div className={board.titleRow}>
+          <Crest wb={state?.wb as string | undefined} subtype={state?.subtype as string | null | undefined} size={96} />
+          <h1>{v.name}</h1>
+        </div>
+        <p className={board.sub}>
+          {read.player.displayName} · {v.type}
+        </p>
         <dl className={board.tiles}>
-          <div className={`${board.tile} ${board.tileGold}`}><dt>Gold</dt><dd>{v.gold} gc</dd></div>
-          <div className={board.tile}><dt>Rating</dt><dd>{v.rating}</dd></div>
+          <div className={`${board.tile} ${board.tileGold}`}>
+            <dt>Gold</dt>
+            <dd>{v.gold} gc</dd>
+          </div>
+          <div className={board.tile}>
+            <dt>Rating</dt>
+            <dd>{v.rating}</dd>
+          </div>
           <ModelsTile models={v.models} max={v.maxModels} bonus={v.maxBonus} />
-          <div className={board.tile}><dt>Worth</dt><dd>{v.worth}</dd></div>
+          <div className={board.tile}>
+            <dt>Worth</dt>
+            <dd>{v.worth}</dd>
+          </div>
         </dl>
       </header>
-      <Sparkline title="Rating over the battles" unit="rating" points={ratingSeries(read.tags.map((t) => ({ kind: t.kind, round: t.round, rating: t.totals.rating, at: t.createdAt })))} />
+      <Sparkline
+        title="Rating over the battles"
+        unit="rating"
+        points={ratingSeries(
+          read.tags.map((t) => ({ kind: t.kind, round: t.round, rating: t.totals.rating, at: t.createdAt })),
+        )}
+      />
       <p className={`${ui.card} ${ui.muted}`}>
         {read.status === 'pending' ? 'Entered, waiting for a leader. ' : ''}
-        {start ? `Start marked ${stamp(start.createdAt)} (version ${start.rev}): rating ${start.totals.rating}, ${start.totals.gold} gc, ${start.totals.models} models. ` : ''}
-        {read.draft ? `Shown with ${read.player.displayName}’s changes since version ${read.head.rev} (${stamp(read.draft.updatedAt)}).` : `Version ${read.head.rev}.`}
+        {start
+          ? `Start marked ${stamp(start.createdAt)} (version ${start.rev}): rating ${start.totals.rating}, ${start.totals.gold} gc, ${start.totals.models} models. `
+          : ''}
+        {read.draft
+          ? `Shown with ${read.player.displayName}’s changes since version ${read.head.rev} (${stamp(read.draft.updatedAt)}).`
+          : `Version ${read.head.rev}.`}
       </p>
       {late && (
         <div className={`${ui.card} ${ui.stack} ${ui.muted}`} aria-label="Joined late">
-          <p>Joined late, in round {late.round}: a catch-up of up to {late.gold} gc and {late.exp} rating points of experience, by the median of {late.peers} {late.peers === 1 ? 'warband' : 'warbands'} (rating {late.rating}, value {late.value} gc, {late.battles} {late.battles === 1 ? 'battle' : 'battles'}).</p>
-          {late.over && late.over.length > 0 && <><p>It exceeds the plan – a leader can still confirm it:</p><ul>{late.over.map((o) => <li key={o}>{o}</li>)}</ul></>}
+          <p>
+            Joined late, in round {late.round}: a catch-up of up to {late.gold} gc and {late.exp} rating points of
+            experience, by the median of {late.peers} {late.peers === 1 ? 'warband' : 'warbands'} (rating {late.rating},
+            value {late.value} gc, {late.battles} {late.battles === 1 ? 'battle' : 'battles'}).
+          </p>
+          {late.over && late.over.length > 0 && (
+            <>
+              <p>It exceeds the plan – a leader can still confirm it:</p>
+              <ul>
+                {late.over.map((o) => (
+                  <li key={o}>{o}</li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
       )}
-      <Board
-        v={v} printing={printing}
-        after={<FallenList f={v.fallen} />} />
-      <div className={ui.row}><Link to={`/campaign/${id}`} className={ui.buttonQuiet}>Back to the campaign</Link></div>
+      <Board v={v} printing={printing} after={<FallenList f={v.fallen} />} />
+      <div className={ui.row}>
+        <Link to={`/campaign/${id}`} className={ui.buttonQuiet}>
+          Back to the campaign
+        </Link>
+      </div>
     </section>
   );
 }
@@ -68,16 +118,34 @@ export function CampaignWarband() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    readWarband(id, wid).then((r) => { if (live) setRead(r); }).catch((e: unknown) => { if (live) setError(errorText(e)); });
-    return () => { live = false; };
+    readWarband(id, wid)
+      .then((r) => {
+        if (live) setRead(r);
+      })
+      .catch((e: unknown) => {
+        if (live) setError(errorText(e));
+      });
+    return () => {
+      live = false;
+    };
   }, [id, wid]);
   // its owner saved a new version
-  useOnCampaign(id, () => { readWarband(id, wid).then(setRead).catch(() => undefined); });
+  useOnCampaign(id, () => {
+    readWarband(id, wid)
+      .then(setRead)
+      .catch(() => undefined);
+  });
   if (error) {
     return (
       <section className={ui.page}>
-        <p className={ui.message} role="alert">{error}</p>
-        <div className={ui.row}><Link to={`/campaign/${id}`} className={ui.buttonQuiet}>Back to the campaign</Link></div>
+        <p className={ui.message} role="alert">
+          {error}
+        </p>
+        <div className={ui.row}>
+          <Link to={`/campaign/${id}`} className={ui.buttonQuiet}>
+            Back to the campaign
+          </Link>
+        </div>
       </section>
     );
   }

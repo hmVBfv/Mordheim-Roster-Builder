@@ -19,31 +19,71 @@ import { data, sampleSave } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
 const totals = (save: unknown) => stageTotals(ctxOf(data, readSave(data, save)!));
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeAll(async () => { await import('./PackSheet.tsx'); await import('./StyleSection.tsx'); }, SCREENS_MS);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); vi.restoreAllMocks(); await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
+beforeAll(async () => {
+  await import('./PackSheet.tsx');
+  await import('./StyleSection.tsx');
+}, SCREENS_MS);
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  vi.restoreAllMocks();
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
 
 function server(o: { totp?: boolean } = {}) {
   const me = { ...KAI, totp: !!o.totp };
-  const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName }, totals, wbName: (wb) => data.WARBANDS[wb]?.name ?? wb });
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), 'http://localhost/');
-    const path = url.pathname.replace(/^\/api\/v1/, '');
-    if (path === '/auth/me') return new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } });
-    srv.state.calls.push(`${init?.method ?? 'GET'} ${path}`);
-    return srv.handle(init?.method ?? 'GET', path, url.searchParams, init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {});
-  }));
+  const srv = createFakeSync({
+    me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName },
+    totals,
+    wbName: (wb) => data.WARBANDS[wb]?.name ?? wb,
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost/');
+      const path = url.pathname.replace(/^\/api\/v1/, '');
+      if (path === '/auth/me')
+        return new Response(JSON.stringify({ user: me, pending: false }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      srv.state.calls.push(`${init?.method ?? 'GET'} ${path}`);
+      return srv.handle(
+        init?.method ?? 'GET',
+        path,
+        url.searchParams,
+        init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+      );
+    }),
+  );
   signedIn({ stage: 'full', user: me });
   return srv;
 }
 
-interface Bits { uid: number; name?: string; profile?: unknown }
+interface Bits {
+  uid: number;
+  name?: string;
+  profile?: unknown;
+}
 const STYLE = 'German, past tense, close third person. No dice, no game terms.';
 const STAT_KEY = '1:stat:ws';
 const DIED_KEY = '1:died:hans';
@@ -54,49 +94,188 @@ function scene(role: FakeRole = 'leader', o: { totp?: boolean } = {}) {
   const anna = saveOf('The Grey Penitents') as { canon?: unknown; story?: unknown; models: Bits[] };
   const hero = anna.models[0]!;
   hero.name = 'Ulrich';
-  hero.profile = { name_de: 'Ulrich der Graue', name_en: 'Ulrich the Grey', voice: 'few words, all of them orders', origin: 'Stirland' };
+  hero.profile = {
+    name_de: 'Ulrich der Graue',
+    name_en: 'Ulrich the Grey',
+    voice: 'few words, all of them orders',
+    origin: 'Stirland',
+  };
   anna.canon = { name_de: 'Die Grauen Büßer', name_en: 'The Grey Penitents' };
-  anna.story = { explain: { [STAT_KEY]: 'He learned it the hard way.' }, interludes: { '1': 'They buried Hans by the river.' } };
-  const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role, others: [{ player: 'Anna', data: anna, role: role === 'leader' ? 'player' : 'leader' }, { player: 'Ben', data: saveOf('Clan Skrittle') }] });
+  anna.story = {
+    explain: { [STAT_KEY]: 'He learned it the hard way.' },
+    interludes: { '1': 'They buried Hans by the river.' },
+  };
+  const c = srv.addCampaign({
+    name: 'The Hel Fenn Campaign',
+    role,
+    others: [
+      { player: 'Anna', data: anna, role: role === 'leader' ? 'player' : 'leader' },
+      { player: 'Ben', data: saveOf('Clan Skrittle') },
+    ],
+  });
   const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
   b.participants[0]!.outcome = 'victory';
   b.participants[1]!.outcome = 'defeat';
-  srv.entryElsewhere(b.id, { id: '11111111-1111-4111-8111-111111111111', turn: 3, kind: 'event', payload: { text: 'The ferry burns.' }, author: 'Anna' });
   srv.entryElsewhere(b.id, {
-    id: '22222222-2222-4222-8222-222222222222', turn: 4, kind: 'casualty', author: 'Ben',
-    payload: { victim: { warbandId: b.participants[1]!.warbandId, uid: null, name: 'Grot' }, attacker: { warbandId: b.participants[0]!.warbandId, uid: hero.uid, name: 'Ulrich' }, note: '' },
+    id: '11111111-1111-4111-8111-111111111111',
+    turn: 3,
+    kind: 'event',
+    payload: { text: 'The ferry burns.' },
+    author: 'Anna',
+  });
+  srv.entryElsewhere(b.id, {
+    id: '22222222-2222-4222-8222-222222222222',
+    turn: 4,
+    kind: 'casualty',
+    author: 'Ben',
+    payload: {
+      victim: { warbandId: b.participants[1]!.warbandId, uid: null, name: 'Grot' },
+      attacker: { warbandId: b.participants[0]!.warbandId, uid: hero.uid, name: 'Ulrich' },
+      note: '',
+    },
   });
   srv.noteFrom(c.id, { author: 'Kai', text: 'Bolt the doors.', battleId: b.id, turn: 2, kind: 'quote' });
-  srv.noteFrom(c.id, { author: 'Ben', text: 'Skritch eyes the captain.', battleId: b.id, turn: 1, kind: 'scene', visibility: 'sealed' });
-  srv.noteFrom(c.id, { author: 'Kai', text: 'LEADER-ONLY plan: the ferryman turns on them.', battleId: b.id, turn: 5, kind: 'general', visibility: 'leader' });
+  srv.noteFrom(c.id, {
+    author: 'Ben',
+    text: 'Skritch eyes the captain.',
+    battleId: b.id,
+    turn: 1,
+    kind: 'scene',
+    visibility: 'sealed',
+  });
+  srv.noteFrom(c.id, {
+    author: 'Kai',
+    text: 'LEADER-ONLY plan: the ferryman turns on them.',
+    battleId: b.id,
+    turn: 5,
+    kind: 'general',
+    visibility: 'leader',
+  });
   srv.noteFrom(c.id, { author: 'Anna', text: 'Two quiet days at the Blind Cat.', kind: 'general' });
   b.status = 'closed';
   b.closedAt = '2026-10-04T13:00:00.000Z';
   // Anna's mark after the battle, with the changes frozen into it
   const e = c.enrolments[0]!;
-  e.tags = [...(e.tags ?? []), {
-    id: 'tag-anna-1', kind: 'after_battle', rev: 1, round: b.round, battleId: b.id, totals: totals(e.data), createdBy: 'Anna', createdAt: '2026-10-04T14:00:00.000Z',
-    changes: [
-      { kind: 'died', uid: 77, name: 'Hans', changeKey: DIED_KEY, payload: { hero: true }, eventRef: null, unexplained: true },
-      { kind: 'stat', uid: hero.uid, name: 'Ulrich', changeKey: STAT_KEY, payload: { stat: 'WS', before: 4, after: 5 }, eventRef: null, unexplained: false },
-    ],
-  }];
+  e.tags = [
+    ...(e.tags ?? []),
+    {
+      id: 'tag-anna-1',
+      kind: 'after_battle',
+      rev: 1,
+      round: b.round,
+      battleId: b.id,
+      totals: totals(e.data),
+      createdBy: 'Anna',
+      createdAt: '2026-10-04T14:00:00.000Z',
+      changes: [
+        {
+          kind: 'died',
+          uid: 77,
+          name: 'Hans',
+          changeKey: DIED_KEY,
+          payload: { hero: true },
+          eventRef: null,
+          unexplained: true,
+        },
+        {
+          kind: 'stat',
+          uid: hero.uid,
+          name: 'Ulrich',
+          changeKey: STAT_KEY,
+          payload: { stat: 'WS', before: 4, after: 5 },
+          eventRef: null,
+          unexplained: false,
+        },
+      ],
+    },
+  ];
   // the world
-  const ferry = srv.factionFrom(c.id, { nameEn: 'The Ferrymen', nameDe: 'Die Fährleute', publicStatus: 'hold the Stir crossing' });
+  const ferry = srv.factionFrom(c.id, {
+    nameEn: 'The Ferrymen',
+    nameDe: 'Die Fährleute',
+    publicStatus: 'hold the Stir crossing',
+  });
   srv.npcFrom(c.id, { nameEn: 'Old Marek', factionId: ferry.id, publicStatus: 'alive' });
   srv.reputationFrom(c.id, { warbandId: e.warbandId, factionId: ferry.id, delta: -2, reason: 'burned the ferry' });
   // the background: a hidden person, a hinted thread, a started place; a plan, a GM note and a scenario idea stay out
-  srv.backgroundFrom(c.id, { kind: 'figure', title: 'The Pale Man', truth: 'He is the ferryman’s brother.', status: 'active', reveal: 'hidden' });
-  srv.backgroundFrom(c.id, { kind: 'thread', title: 'The eel coin', truth: 'The Countess pays the ferrymen.', playersKnow: 'A coin with an eel on it.', status: 'active', reveal: 'hint', hintLimits: 'a coin, an eel, wet money' });
-  srv.backgroundFrom(c.id, { kind: 'place', title: 'The Old Mill', truth: 'It was a smugglers’ cellar.', status: 'active', reveal: 'revealed' });
-  srv.backgroundFrom(c.id, { kind: 'thread', title: 'PLANNED-ONLY thread', truth: 'Not started yet.', status: 'planned', reveal: 'hidden' });
-  srv.backgroundFrom(c.id, { kind: 'gm_note', title: 'GM-ONLY note', truth: 'Remember the dice.', status: 'active', reveal: 'hidden' });
-  srv.backgroundFrom(c.id, { kind: 'scenario', title: 'SCENARIO-IDEA', truth: 'A siege.', status: 'active', reveal: 'hidden' });
+  srv.backgroundFrom(c.id, {
+    kind: 'figure',
+    title: 'The Pale Man',
+    truth: 'He is the ferryman’s brother.',
+    status: 'active',
+    reveal: 'hidden',
+  });
+  srv.backgroundFrom(c.id, {
+    kind: 'thread',
+    title: 'The eel coin',
+    truth: 'The Countess pays the ferrymen.',
+    playersKnow: 'A coin with an eel on it.',
+    status: 'active',
+    reveal: 'hint',
+    hintLimits: 'a coin, an eel, wet money',
+  });
+  srv.backgroundFrom(c.id, {
+    kind: 'place',
+    title: 'The Old Mill',
+    truth: 'It was a smugglers’ cellar.',
+    status: 'active',
+    reveal: 'revealed',
+  });
+  srv.backgroundFrom(c.id, {
+    kind: 'thread',
+    title: 'PLANNED-ONLY thread',
+    truth: 'Not started yet.',
+    status: 'planned',
+    reveal: 'hidden',
+  });
+  srv.backgroundFrom(c.id, {
+    kind: 'gm_note',
+    title: 'GM-ONLY note',
+    truth: 'Remember the dice.',
+    status: 'active',
+    reveal: 'hidden',
+  });
+  srv.backgroundFrom(c.id, {
+    kind: 'scenario',
+    title: 'SCENARIO-IDEA',
+    truth: 'A siege.',
+    status: 'active',
+    reveal: 'hidden',
+  });
   // a scenario released to the battle, a chapter written before it, the style
-  srv.scenarioFrom(c.id, { title: 'Fog on the Stir', body: 'The ferry is dark: no shooting beyond 8".', battleId: b.id });
+  srv.scenarioFrom(c.id, {
+    title: 'Fog on the Stir',
+    body: 'The ferry is dark: no shooting beyond 8".',
+    battleId: b.id,
+  });
   const ch = '0000000c-0000-4000-8000-000000000000';
-  srv.state.chapters.set(ch, { id: ch, campaignId: c.id, refKey: 'prologue', kind: 'prologue', publishedOn: '2026-06-21', createdAt: '2026-10-09T10:00:00.000Z', updatedAt: '2026-10-09T10:00:00.000Z', de: { label: 'Prolog', title: 'Auf Flügeln aus Feuer', icDate: '', place: '', victor: '', text: 'Die Fähre kam aus dem Nebel.' }, en: null });
-  srv.state.positions.set(`chapter:${ch}`, { campaignId: c.id, itemType: 'chapter', itemId: ch, segment: 'pre', pos: '05', movedBy: 'user-anna', movedAt: '2026-10-09T10:00:00.000Z' });
+  srv.state.chapters.set(ch, {
+    id: ch,
+    campaignId: c.id,
+    refKey: 'prologue',
+    kind: 'prologue',
+    publishedOn: '2026-06-21',
+    createdAt: '2026-10-09T10:00:00.000Z',
+    updatedAt: '2026-10-09T10:00:00.000Z',
+    de: {
+      label: 'Prolog',
+      title: 'Auf Flügeln aus Feuer',
+      icDate: '',
+      place: '',
+      victor: '',
+      text: 'Die Fähre kam aus dem Nebel.',
+    },
+    en: null,
+  });
+  srv.state.positions.set(`chapter:${ch}`, {
+    campaignId: c.id,
+    itemType: 'chapter',
+    itemId: ch,
+    segment: 'pre',
+    pos: '05',
+    movedBy: 'user-anna',
+    movedAt: '2026-10-09T10:00:00.000Z',
+  });
   srv.styleFrom(c.id, STYLE);
   return { srv, c, b };
 }
@@ -123,7 +302,11 @@ describe('the AI pack', () => {
     expect(prompt.value).toContain('The ferrymen turn on the Caravan halfway across.');
     expect(prompt.value).not.toContain('PLAN-OF-BATTLE-2');
     await userEvent.setup().click(within(sheet).getByRole('checkbox', { name: /The leaders’ plan/ }));
-    await waitFor(() => expect((within(sheet).getByLabelText('The prompt, as it will be copied') as HTMLTextAreaElement).value).not.toContain('The ferrymen turn on the Caravan'));
+    await waitFor(() =>
+      expect(
+        (within(sheet).getByLabelText('The prompt, as it will be copied') as HTMLTextAreaElement).value,
+      ).not.toContain('The ferrymen turn on the Caravan'),
+    );
   });
 
   it('carries the backstory that precedes the battle, as part of the story so far; what tells of this battle or a later one stays out', async () => {
@@ -146,7 +329,11 @@ describe('the AI pack', () => {
     // the story part counts it with the chapters, and without that part it is gone
     expect(within(sheet).getByRole('checkbox', { name: /The story so far \(2\)/ })).toBeTruthy();
     await userEvent.setup().click(within(sheet).getByRole('checkbox', { name: /The story so far/ }));
-    await waitFor(() => expect((within(sheet).getByLabelText('The prompt, as it will be copied') as HTMLTextAreaElement).value).not.toContain('Before the war'));
+    await waitFor(() =>
+      expect(
+        (within(sheet).getByLabelText('The prompt, as it will be copied') as HTMLTextAreaElement).value,
+      ).not.toContain('Before the war'),
+    );
   });
 
   it('a leader gets the battle in story order, with all that goes with it – and nothing only leaders may read', async () => {
@@ -177,7 +364,9 @@ describe('the AI pack', () => {
     expect(t).toMatch(/In this battle: put Grot out of action/);
     expect(t).toContain('They buried Hans by the river.');
     // canon: the warband and the warrior the battle touched, with his voice
-    expect(t).toContain('| Ulrich the Grey | Ulrich der Graue | voice: few words, all of them orders; origin: Stirland | The Grey Penitents |');
+    expect(t).toContain(
+      '| Ulrich the Grey | Ulrich der Graue | voice: few words, all of them orders; origin: Stirland | The Grey Penitents |',
+    );
     expect(t).toContain('Die Grauen Büßer');
     // the world, the notes of the round, the chapters, the style
     expect(t).toContain('The Ferrymen');
@@ -194,7 +383,9 @@ describe('the AI pack', () => {
     for (const out of ['LEADER-ONLY', 'PLANNED-ONLY', 'GM-ONLY', 'SCENARIO-IDEA']) expect(t).not.toContain(out);
     // what is missing is told, not hidden
     const gaps = within(sheet).getByRole('list', { name: 'Gaps in the material' });
-    expect(within(gaps).getByText('Clan Skrittle has not been marked after this battle: its aftermath is missing.')).toBeTruthy();
+    expect(
+      within(gaps).getByText('Clan Skrittle has not been marked after this battle: its aftermath is missing.'),
+    ).toBeTruthy();
     expect(within(sheet).getByText(/characters · about .* tokens/)).toBeTruthy();
   });
 
@@ -221,8 +412,26 @@ describe('the AI pack', () => {
   it('a truth that becomes public only in a later battle goes in as hidden for the earlier one', async () => {
     const { srv, c, b } = scene();
     const later = srv.addBattle(c.id, { title: 'The siege', round: 2 });
-    Object.assign(srv.backgroundFrom(c.id, { kind: 'thread', title: 'Early truth', truth: 'Told since the ferry.', status: 'active', reveal: 'revealed' }), { revealFromBattle: b.id });
-    Object.assign(srv.backgroundFrom(c.id, { kind: 'thread', title: 'Late truth', truth: 'Told only from the siege.', status: 'active', reveal: 'revealed' }), { revealFromBattle: later.id });
+    Object.assign(
+      srv.backgroundFrom(c.id, {
+        kind: 'thread',
+        title: 'Early truth',
+        truth: 'Told since the ferry.',
+        status: 'active',
+        reveal: 'revealed',
+      }),
+      { revealFromBattle: b.id },
+    );
+    Object.assign(
+      srv.backgroundFrom(c.id, {
+        kind: 'thread',
+        title: 'Late truth',
+        truth: 'Told only from the siege.',
+        status: 'active',
+        reveal: 'revealed',
+      }),
+      { revealFromBattle: later.id },
+    );
     const user = userEvent.setup();
     at(`/campaign/${c.id}/timeline`);
     const { sheet, prompt } = await openPack(user); // the latest battle first
@@ -230,7 +439,11 @@ describe('the AI pack', () => {
     expect(prompt.value).toMatch(/### Late truth \(thread\)\s+Rule: REVEALED — public since Battle 2/);
     await user.selectOptions(within(sheet).getByLabelText('Battle'), b.id);
     // the field is made anew for the other battle, once its material has come
-    await waitFor(() => expect((within(sheet).getByLabelText('The prompt, as it will be copied') as HTMLTextAreaElement).value).toMatch(/# The Hel Fenn Campaign — Battle 1: Hel Fenn ferry/));
+    await waitFor(() =>
+      expect((within(sheet).getByLabelText('The prompt, as it will be copied') as HTMLTextAreaElement).value).toMatch(
+        /# The Hel Fenn Campaign — Battle 1: Hel Fenn ferry/,
+      ),
+    );
     const now = (within(sheet).getByLabelText('The prompt, as it will be copied') as HTMLTextAreaElement).value;
     expect(now).toMatch(/### Early truth \(thread\)\s+Rule: REVEALED — public since Battle 1/);
     expect(now).toMatch(/### Late truth \(thread\)\s+Rule: HIDDEN/);
@@ -247,12 +460,21 @@ describe('the AI pack', () => {
     // the download: a Blob behind an anchor with a name
     const blobs: Blob[] = [];
     const names: string[] = [];
-    URL.createObjectURL = (b: Blob | MediaSource) => { blobs.push(b as Blob); return 'blob:pack'; };
+    URL.createObjectURL = (b: Blob | MediaSource) => {
+      blobs.push(b as Blob);
+      return 'blob:pack';
+    };
     URL.revokeObjectURL = () => undefined;
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
     await user.click(within(sheet).getByRole('button', { name: 'Download .md' }));
     expect(names).toEqual(['the-hel-fenn-campaign-battle-1-ai-pack.md']);
-    const text = await new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsText(blobs[0]!); });
+    const text = await new Promise<string>((ok) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result));
+      r.readAsText(blobs[0]!);
+    });
     expect(text).toBe(prompt.value);
     expect(blobs[0]!.type).toBe('text/markdown');
   });
@@ -266,7 +488,15 @@ describe('the AI pack', () => {
     await user.click(within(first.sheet).getByRole('button', { name: 'Close' }));
     srv.styleFrom(c.id, 'English, present tense.');
     await user.click(screen.getByRole('button', { name: 'AI pack…' }));
-    await waitFor(() => expect((within(screen.getByRole('dialog', { name: 'AI pack' })).getByLabelText('The prompt, as it will be copied') as HTMLTextAreaElement).value).toContain('English, present tense.'));
+    await waitFor(() =>
+      expect(
+        (
+          within(screen.getByRole('dialog', { name: 'AI pack' })).getByLabelText(
+            'The prompt, as it will be copied',
+          ) as HTMLTextAreaElement
+        ).value,
+      ).toContain('English, present tense.'),
+    );
   });
 
   it('only leaders have it; a player or viewer does not even see the button', async () => {
@@ -292,7 +522,10 @@ describe('the AI pack', () => {
 
   it('with no battle yet the button waits', async () => {
     const srv = server({ totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }],
+    });
     at(`/campaign/${c.id}/timeline`);
     const button = await screen.findByRole('button', { name: 'AI pack…' });
     expect(button.hasAttribute('disabled')).toBe(true);
@@ -304,7 +537,10 @@ describe('the style guide', () => {
 
   it('a leader writes it; it is saved for the campaign, and read back', async () => {
     const srv = server({ totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }],
+    });
     const user = userEvent.setup();
     manage(c.id);
     const box = (await screen.findByLabelText('Instructions for the writer')) as HTMLTextAreaElement;
@@ -321,7 +557,10 @@ describe('the style guide', () => {
 
   it('quick choices sit in a closed fold and write lines into the text, which the leader can still edit', async () => {
     const srv = server({ totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }],
+    });
     const user = userEvent.setup();
     manage(c.id);
     const box = (await screen.findByLabelText('Instructions for the writer')) as HTMLTextAreaElement;
@@ -348,7 +587,10 @@ describe('the style guide', () => {
 
   it('shows what is there, and what the leader has typed is not overwritten by what arrives', async () => {
     const srv = server({ totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }],
+    });
     srv.styleFrom(c.id, STYLE);
     manage(c.id);
     const box = (await screen.findByLabelText('Instructions for the writer')) as HTMLTextAreaElement;
@@ -358,7 +600,10 @@ describe('the style guide', () => {
 
   it('another leader changed it meanwhile: theirs is shown, with why', async () => {
     const srv = server({ totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }],
+    });
     srv.styleFrom(c.id, STYLE);
     const user = userEvent.setup();
     manage(c.id);
@@ -369,21 +614,31 @@ describe('the style guide', () => {
     await user.paste('My version.');
     srv.styleFrom(c.id, 'Theirs.', 'Anna'); // another leader got in first
     await user.click(screen.getByRole('button', { name: 'Save the style' }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Anna changed the style guide while you were editing it/);
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /Anna changed the style guide while you were editing it/,
+    );
     expect(box.value).toBe('Theirs.');
     expect(srv.state.styles.get(c.id)!.text).toBe('Theirs.');
   });
 
   it('offline it shows the last text it saw, says so, and cannot be saved', async () => {
     const srv = server({ totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }],
+    });
     srv.styleFrom(c.id, STYLE);
     const user = userEvent.setup();
     const first = manage(c.id);
     const box = (await screen.findByLabelText('Instructions for the writer')) as HTMLTextAreaElement;
     await waitFor(() => expect(box.value).toBe(STYLE));
     first.unmount();
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     manage(c.id);
     const again = (await screen.findByLabelText('Instructions for the writer')) as HTMLTextAreaElement;

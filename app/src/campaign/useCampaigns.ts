@@ -14,9 +14,17 @@ export function useCampaigns(userId: string | undefined): CampaignSummary[] | nu
     if (!userId) return;
     let live = true;
     // the server's list wins over a remembered one that arrives after it
-    void cachedCampaigns(userId).then((c) => { if (live && c) setList((l) => l ?? c); });
-    listCampaigns(userId).then((c) => { if (live) setList(c); }).catch(() => undefined);
-    return () => { live = false; };
+    void cachedCampaigns(userId).then((c) => {
+      if (live && c) setList((l) => l ?? c);
+    });
+    listCampaigns(userId)
+      .then((c) => {
+        if (live) setList(c);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
   }, [userId, tick]);
   return userId ? list : null;
 }

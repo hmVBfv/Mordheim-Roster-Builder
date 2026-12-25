@@ -19,12 +19,33 @@ const T0 = '2026-10-04T10:00:00.000Z';
 const deps = { userId: KAI.id, data: async () => data, undoMs: 0 };
 const record = (over: Partial<StoredWarband> = {}): StoredWarband => {
   const s = sampleSave();
-  return { id: newId(), name: s.name!, wb: s.wb as string, wbName: 'Mercenaries', state: s, format: FORMAT, createdAt: T0, updatedAt: T0, ownerId: KAI.id, origin: 'save', ...over };
+  return {
+    id: newId(),
+    name: s.name!,
+    wb: s.wb as string,
+    wbName: 'Mercenaries',
+    state: s,
+    format: FORMAT,
+    createdAt: T0,
+    updatedAt: T0,
+    ownerId: KAI.id,
+    origin: 'save',
+    ...over,
+  };
 };
 const named = (name: string) => ({ ...sampleSave(), name });
 
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); signedIn({ stage: 'full', user: KAI }); });
-afterEach(async () => { resetSession(); localStorage.clear(); await db.warbands.clear(); await db.meta.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  signedIn({ stage: 'full', user: KAI });
+});
+afterEach(async () => {
+  resetSession();
+  localStorage.clear();
+  await db.warbands.clear();
+  await db.meta.clear();
+});
 
 describe('versions', () => {
   it('saved on purpose with a note; one built on an older is refused and says which is newer', async () => {
@@ -34,7 +55,11 @@ describe('versions', () => {
     await syncOnce(deps);
     let local = (await db.warbands.get(w.id))!;
     expect(await saveVersion(data, local, ' before the Docks ')).toEqual({ ok: true, rev: 2 });
-    expect(srv.state.warbands.get(w.id)!.versions[1]).toMatchObject({ rev: 2, note: 'before the Docks', source: 'save' });
+    expect(srv.state.warbands.get(w.id)!.versions[1]).toMatchObject({
+      rev: 2,
+      note: 'before the Docks',
+      source: 'save',
+    });
     local = (await db.warbands.get(w.id))!;
     expect(local).toMatchObject({ serverRev: 2, draftSeq: null });
     expect((await listVersions(w.id)).map((v) => v.rev)).toEqual([2, 1]);
@@ -59,7 +84,12 @@ describe('versions', () => {
     blocked.mockRestore();
     expect(await saveVersion(data, shown, '')).toEqual({ ok: true, rev: 2 });
     // nothing older is left to follow it as a draft
-    expect(await db.warbands.get(w.id)).toMatchObject({ name: 'Not stored', serverRev: 2, syncedAt: stamp, updatedAt: stamp });
+    expect(await db.warbands.get(w.id)).toMatchObject({
+      name: 'Not stored',
+      serverRev: 2,
+      syncedAt: stamp,
+      updatedAt: stamp,
+    });
   });
 
   it('an older version becomes the newest as a new version; the history stays', async () => {
@@ -72,8 +102,12 @@ describe('versions', () => {
     const local = (await db.warbands.get(w.id))!;
     expect(local.name).toBe('Later');
     expect(await restoreVersion(data, local, 1)).toEqual({ ok: true, rev: 3 });
-    expect(srv.state.warbands.get(w.id)!.versions.map((v) => [v.rev, v.source, v.note ?? ''])).toEqual([[1, 'save', ''], [2, 'save', ''], [3, 'restore', 'back to version 1']]);
-    expect((await db.warbands.get(w.id))).toMatchObject({ name: 'The Silver Caravan', serverRev: 3 });
+    expect(srv.state.warbands.get(w.id)!.versions.map((v) => [v.rev, v.source, v.note ?? ''])).toEqual([
+      [1, 'save', ''],
+      [2, 'save', ''],
+      [3, 'restore', 'back to version 1'],
+    ]);
+    expect(await db.warbands.get(w.id)).toMatchObject({ name: 'The Silver Caravan', serverRev: 3 });
   });
 });
 
@@ -84,10 +118,18 @@ describe('a copy: the blueprint for a campaign start', () => {
     await db.warbands.add(w);
     await syncOnce(deps);
     const id = await makeCopy((await db.warbands.get(w.id))!);
-    expect(await db.warbands.get(id)).toMatchObject({ name: 'The Silver Caravan (copy)', origin: 'copy', copiedFrom: { id: w.id, rev: 1 }, ownerId: KAI.id });
+    expect(await db.warbands.get(id)).toMatchObject({
+      name: 'The Silver Caravan (copy)',
+      origin: 'copy',
+      copiedFrom: { id: w.id, rev: 1 },
+      ownerId: KAI.id,
+    });
     expect((await db.warbands.get(id))!.state.name).toBe('The Silver Caravan (copy)');
     await syncOnce(deps);
-    expect(srv.state.warbands.get(id)).toMatchObject({ copiedFrom: { id: w.id, rev: 1 }, versions: [{ source: 'copy' }] });
+    expect(srv.state.warbands.get(id)).toMatchObject({
+      copiedFrom: { id: w.id, rev: 1 },
+      versions: [{ source: 'copy' }],
+    });
     expect(srv.state.warbands.get(w.id)!.headRev).toBe(1);
   });
 
@@ -125,7 +167,9 @@ describe('from the Quick Build', () => {
     expect(await decodeSave(`#${fragment}`)).toEqual(save);
     expect(await decodeSave('v1.not-deflate')).toBeNull();
     expect(await decodeSave('something')).toBeNull();
-    expect(importLink('https://mordheim.example.org', fragment)).toBe(`https://mordheim.example.org/import#${fragment}`);
+    expect(importLink('https://mordheim.example.org', fragment)).toBe(
+      `https://mordheim.example.org/import#${fragment}`,
+    );
   });
 
   it('a link too big to be a warband is not read (security review CLIENT-4): long, or inflating to more than 4 MB', async () => {
@@ -165,7 +209,10 @@ describe('from the Quick Build', () => {
     const w = record();
     await db.warbands.add(w);
     await syncOnce(deps);
-    expect(await importAsVersion(data, (await db.warbands.get(w.id))!, named('Planned in the Quick Build'))).toEqual({ ok: true, rev: 2 });
+    expect(await importAsVersion(data, (await db.warbands.get(w.id))!, named('Planned in the Quick Build'))).toEqual({
+      ok: true,
+      rev: 2,
+    });
     expect(srv.state.warbands.get(w.id)!.versions[1]).toMatchObject({ source: 'import', note: 'from the Quick Build' });
     expect((await db.warbands.get(w.id))!.name).toBe('Planned in the Quick Build');
   });

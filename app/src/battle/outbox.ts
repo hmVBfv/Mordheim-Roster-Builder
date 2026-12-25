@@ -15,14 +15,18 @@ export async function enqueue(item: Omit<OutboxItem, 'at'>): Promise<void> {
 
 const pathOf = (i: OutboxItem) => {
   if (i.op === 'note.put' || i.op === 'note.delete') return `/campaigns/${i.campaignId}/notes/${i.targetId}`;
-  if (i.op === 'attachment.put' || i.op === 'attachment.delete') return `/campaigns/${i.campaignId}/attachments/${i.targetId}`;
+  if (i.op === 'attachment.put' || i.op === 'attachment.delete')
+    return `/campaigns/${i.campaignId}/attachments/${i.targetId}`;
   const base = `/campaigns/${i.campaignId}/battles/${i.battleId}`;
   return i.op === 'proposal.put' ? `${base}/proposals/${i.targetId}` : `${base}/protocol/${i.targetId}`;
 };
 const DELETES: ReadonlySet<OutboxItem['op']> = new Set(['entry.delete', 'note.delete', 'attachment.delete']);
 
 /** A picture waiting: what it is, and its bytes (already shrunk on the device). */
-export interface PictureItem { meta: { mime: string } & Record<string, unknown>; bytes: ArrayBuffer }
+export interface PictureItem {
+  meta: { mime: string } & Record<string, unknown>;
+  bytes: ArrayBuffer;
+}
 
 /** One item to the server, sent for its author: if the device's cookie belongs to somebody else by now, the server refuses it
     (other_user) and it waits – never goes as another account's (independent review of CLIENT-1). A picture first says what it
@@ -45,7 +49,10 @@ let queued: Promise<number> | null = null;
     Called while a round runs, it waits for that one and runs once more – what was queued meanwhile goes too. */
 export function flushOutbox(userId: string): Promise<number> {
   if (flushing) {
-    queued ??= flushing.then(() => { queued = null; return flushOutbox(userId); });
+    queued ??= flushing.then(() => {
+      queued = null;
+      return flushOutbox(userId);
+    });
     return queued;
   }
   flushing = (async () => {
@@ -77,15 +84,49 @@ export const countOutbox = (userId: string) => db.outbox.filter((i) => i.userId 
 /** What still waits for this battle, live. */
 export function useOutbox(battleId: string, userId: string): OutboxItem[] {
   // filtered after the query, not in it: a plain range query is one Dexie updates at once, without a new round (no flicker)
-  return useLiveQuery(() => db.outbox.where('battleId').equals(battleId).sortBy('at').then((all) => all.filter((i) => i.userId === userId)), [battleId, userId]) ?? [];
+  return (
+    useLiveQuery(
+      () =>
+        db.outbox
+          .where('battleId')
+          .equals(battleId)
+          .sortBy('at')
+          .then((all) => all.filter((i) => i.userId === userId)),
+      [battleId, userId],
+    ) ?? []
+  );
 }
 
 /** The notes of a campaign that still wait, live. */
 export function useNoteOutbox(campaignId: string, userId: string): OutboxItem[] {
-  return useLiveQuery(() => db.outbox.filter((i) => i.userId === userId && i.campaignId === campaignId && (i.op === 'note.put' || i.op === 'note.delete')).sortBy('at'), [campaignId, userId]) ?? [];
+  return (
+    useLiveQuery(
+      () =>
+        db.outbox
+          .filter(
+            (i) =>
+              i.userId === userId && i.campaignId === campaignId && (i.op === 'note.put' || i.op === 'note.delete'),
+          )
+          .sortBy('at'),
+      [campaignId, userId],
+    ) ?? []
+  );
 }
 
 /** The pictures of a campaign that still wait, live. */
 export function usePictureOutbox(campaignId: string, userId: string): OutboxItem[] {
-  return useLiveQuery(() => db.outbox.filter((i) => i.userId === userId && i.campaignId === campaignId && (i.op === 'attachment.put' || i.op === 'attachment.delete')).sortBy('at'), [campaignId, userId]) ?? [];
+  return (
+    useLiveQuery(
+      () =>
+        db.outbox
+          .filter(
+            (i) =>
+              i.userId === userId &&
+              i.campaignId === campaignId &&
+              (i.op === 'attachment.put' || i.op === 'attachment.delete'),
+          )
+          .sortBy('at'),
+      [campaignId, userId],
+    ) ?? []
+  );
 }

@@ -15,14 +15,27 @@ import { importText } from './warbands.ts';
 /** A browser that keeps the storage once asked (`grants`), or never does. */
 function browser(grants: boolean, already = false) {
   let kept = already;
-  const storage = { persisted: vi.fn(async () => kept), persist: vi.fn(async () => { kept = kept || grants; return kept; }) };
+  const storage = {
+    persisted: vi.fn(async () => kept),
+    persist: vi.fn(async () => {
+      kept = kept || grants;
+      return kept;
+    }),
+  };
   Object.defineProperty(navigator, 'storage', { value: storage, configurable: true });
   return storage;
 }
 
 beforeAll(loadScreens, SCREENS_MS);
-beforeEach(async () => { await db.warbands.clear(); localStorage.clear(); });
-afterEach(async () => { cleanup(); Reflect.deleteProperty(navigator, 'storage'); await db.warbands.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  localStorage.clear();
+});
+afterEach(async () => {
+  cleanup();
+  Reflect.deleteProperty(navigator, 'storage');
+  await db.warbands.clear();
+});
 
 describe('asking for persistent storage', () => {
   it('a new warband asks each time, until the browser agreed', async () => {
@@ -61,7 +74,12 @@ describe('asking for persistent storage', () => {
 });
 
 describe('Account', () => {
-  const account = () => render(<MemoryRouter initialEntries={['/account']}><AppRoutes /></MemoryRouter>);
+  const account = () =>
+    render(
+      <MemoryRouter initialEntries={['/account']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
 
   it('says that the browser may clear the storage, and asks it on a tap', async () => {
     const s = browser(true);

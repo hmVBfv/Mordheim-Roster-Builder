@@ -10,22 +10,38 @@ import type { GameData, WarbandState } from '@mordheim/core';
 
 export type Hold = 'none' | 'foothold' | 'control';
 export interface DistrictRow {
-  id: string; name: string; hold: Hold;
-  hardFought: boolean; abundance: boolean; gate: boolean;
+  id: string;
+  name: string;
+  hold: Hold;
+  hardFought: boolean;
+  abundance: boolean;
+  gate: boolean;
   effects: { label: string; control: boolean }[];
   /** Other warbands of the campaign with a foothold here. */
   others: string[];
 }
-export interface DistrictsView { areas: { area: string; rows: DistrictRow[] }[]; held: number; active: { district: string; label: string }[] }
+export interface DistrictsView {
+  areas: { area: string; rows: DistrictRow[] }[];
+  held: number;
+  active: { district: string; label: string }[];
+}
 
-export function districtsView(data: GameData, s: WarbandState, others: { name: string; districts: { id: string }[] }[] = []): DistrictsView {
+export function districtsView(
+  data: GameData,
+  s: WarbandState,
+  others: { name: string; districts: { id: string }[] }[] = [],
+): DistrictsView {
   const ctx = core.ctxOf(data, s);
   const areas = new Map<string, DistrictRow[]>();
   for (const d of data.DISTRICTS) {
     const area = String(d.area ?? 'Elsewhere');
     const row: DistrictRow = {
-      id: d.id, name: d.name, hold: core.districtState(ctx, d.id) as Hold,
-      hardFought: !!d.hardFought, abundance: !!d.abundance, gate: !!d.gate,
+      id: d.id,
+      name: d.name,
+      hold: core.districtState(ctx, d.id) as Hold,
+      hardFought: !!d.hardFought,
+      abundance: !!d.abundance,
+      gate: !!d.gate,
       effects: d.effects.map((e) => ({ label: e.label ?? '', control: e.tier === 'control' })),
       others: others.filter((o) => o.districts.some((x) => x.id === d.id)).map((o) => o.name),
     };

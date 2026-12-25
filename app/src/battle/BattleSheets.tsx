@@ -13,9 +13,20 @@ type Sheet = { dialogRef: RefObject<HTMLDialogElement | null>; close: (then?: ()
 const ENV = 'env';
 const OTHER = 'other';
 
-function SidePicker({ label, participants, picks, value, onChange, attacker }: {
-  label: string; participants: Participant[]; picks: Record<string, Pick[]>; attacker?: boolean;
-  value: { warband: string; pick: string; name: string }; onChange: (v: { warband: string; pick: string; name: string }) => void;
+function SidePicker({
+  label,
+  participants,
+  picks,
+  value,
+  onChange,
+  attacker,
+}: {
+  label: string;
+  participants: Participant[];
+  picks: Record<string, Pick[]>;
+  attacker?: boolean;
+  value: { warband: string; pick: string; name: string };
+  onChange: (v: { warband: string; pick: string; name: string }) => void;
 }) {
   const ids = { wb: useId(), who: useId(), name: useId() };
   const list = picks[value.warband] ?? [];
@@ -25,10 +36,19 @@ function SidePicker({ label, participants, picks, value, onChange, attacker }: {
       <legend>{label}</legend>
       <label className={ui.field} htmlFor={ids.wb}>
         <span>Warband</span>
-        <select id={ids.wb} className={ui.select} value={value.warband} required={!attacker}
-          onChange={(e) => onChange({ warband: e.target.value, pick: '', name: '' })}>
+        <select
+          id={ids.wb}
+          className={ui.select}
+          value={value.warband}
+          required={!attacker}
+          onChange={(e) => onChange({ warband: e.target.value, pick: '', name: '' })}
+        >
           <option value="">{attacker ? 'Nobody in particular' : 'Choose…'}</option>
-          {participants.map((p) => <option key={p.warbandId} value={p.warbandId}>{p.name}</option>)}
+          {participants.map((p) => (
+            <option key={p.warbandId} value={p.warbandId}>
+              {p.name}
+            </option>
+          ))}
           {attacker && <option value={ENV}>The surroundings</option>}
           {attacker && <option value={OTHER}>Someone else</option>}
         </select>
@@ -36,23 +56,44 @@ function SidePicker({ label, participants, picks, value, onChange, attacker }: {
       {value.warband && value.warband !== ENV && value.warband !== OTHER && list.length > 0 && (
         <label className={ui.field} htmlFor={ids.who}>
           <span>Who</span>
-          <select id={ids.who} className={ui.select} value={value.pick} required={!attacker} onChange={(e) => onChange({ ...value, pick: e.target.value })}>
+          <select
+            id={ids.who}
+            className={ui.select}
+            value={value.pick}
+            required={!attacker}
+            onChange={(e) => onChange({ ...value, pick: e.target.value })}
+          >
             <option value="">{attacker ? 'Someone of theirs' : 'Choose…'}</option>
-            {list.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+            {list.map((p) => (
+              <option key={p.key} value={p.key}>
+                {p.label}
+              </option>
+            ))}
           </select>
         </label>
       )}
       {free && (
         <label className={ui.field} htmlFor={ids.name}>
           <span>Name</span>
-          <input id={ids.name} className={ui.input} value={value.name} maxLength={120} required onChange={(e) => onChange({ ...value, name: e.target.value })} />
+          <input
+            id={ids.name}
+            className={ui.input}
+            value={value.name}
+            maxLength={120}
+            required
+            onChange={(e) => onChange({ ...value, name: e.target.value })}
+          />
         </label>
       )}
     </fieldset>
   );
 }
 
-const sideFrom = (v: { warband: string; pick: string; name: string }, picks: Record<string, Pick[]>, participants: Participant[]): Side | null => {
+const sideFrom = (
+  v: { warband: string; pick: string; name: string },
+  picks: Record<string, Pick[]>,
+  participants: Participant[],
+): Side | null => {
   if (v.warband === ENV) return { name: 'The surroundings', env: true };
   if (v.warband === OTHER) return v.name.trim() ? { name: v.name.trim() } : null;
   const p = participants.find((x) => x.warbandId === v.warband);
@@ -62,10 +103,14 @@ const sideFrom = (v: { warband: string; pick: string; name: string }, picks: Rec
   if (v.name.trim()) return { warbandId: p.warbandId, name: v.name.trim(), wb: p.wbType };
   return null;
 };
-const valueFrom = (s: Side | null | undefined) => (!s ? { warband: '', pick: '', name: '' }
-  : s.env ? { warband: ENV, pick: '', name: '' }
-    : !s.warbandId ? { warband: OTHER, pick: '', name: s.name }
-      : { warband: s.warbandId, pick: keyOf(s), name: s.uid == null ? s.name : '' });
+const valueFrom = (s: Side | null | undefined) =>
+  !s
+    ? { warband: '', pick: '', name: '' }
+    : s.env
+      ? { warband: ENV, pick: '', name: '' }
+      : !s.warbandId
+        ? { warband: OTHER, pick: '', name: s.name }
+        : { warband: s.warbandId, pick: keyOf(s), name: s.uid == null ? s.name : '' };
 
 /** A casualty: new, or an entry to correct (same id). `formKey` starts the form anew each time the sheet opens. */
 export function CasualtySheet({ dialogRef, close, formKey, ...rest }: Sheet & { formKey: number } & CasualtyFormProps) {
@@ -77,17 +122,32 @@ export function CasualtySheet({ dialogRef, close, formKey, ...rest }: Sheet & { 
 }
 
 interface CasualtyFormProps {
-  participants: Participant[]; picks: Record<string, Pick[]>; picksError: string | null; turn: number;
+  participants: Participant[];
+  picks: Record<string, Pick[]>;
+  picksError: string | null;
+  turn: number;
   /** Who enters it: with one warband of theirs fighting, a new casualty starts with it. */
   me: string;
-  entry: (Entry & { kind: 'casualty' }) | null; onSave: (payload: CasualtyPayload, turn: number) => void;
+  entry: (Entry & { kind: 'casualty' }) | null;
+  onSave: (payload: CasualtyPayload, turn: number) => void;
 }
 
-function CasualtyForm({ close, participants, picks, picksError, turn, me, entry, onSave }: CasualtyFormProps & { close: Sheet['close'] }) {
+function CasualtyForm({
+  close,
+  participants,
+  picks,
+  picksError,
+  turn,
+  me,
+  entry,
+  onSave,
+}: CasualtyFormProps & { close: Sheet['close'] }) {
   // the warband that need not be chosen: the only one that fights, or else the only one of one's own
   const own = participants.filter((p) => p.playerId === me);
   const usual = participants.length === 1 ? participants[0] : own.length === 1 ? own[0] : undefined;
-  const [victim, setVictim] = useState(entry ? valueFrom(entry.payload.victim) : { warband: usual?.warbandId ?? '', pick: '', name: '' });
+  const [victim, setVictim] = useState(
+    entry ? valueFrom(entry.payload.victim) : { warband: usual?.warbandId ?? '', pick: '', name: '' },
+  );
   const [attacker, setAttacker] = useState(valueFrom(entry?.payload.attacker));
   const [note, setNote] = useState(entry?.payload.note ?? '');
   const v = sideFrom(victim, picks, participants);
@@ -101,23 +161,37 @@ function CasualtyForm({ close, participants, picks, picksError, turn, me, entry,
   };
   const ready = !!v && (attacker.warband !== OTHER || !!attacker.name.trim());
   return (
-    <form className={ui.page} onSubmit={(e) => {
-      e.preventDefault();
-      if (!v) return;
-      const a = by();
-      close(() => onSave({ victim: v, attacker: a, note: note.trim() }, entry?.turn ?? turn));
-    }}>
+    <form
+      className={ui.page}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!v) return;
+        const a = by();
+        close(() => onSave({ victim: v, attacker: a, note: note.trim() }, entry?.turn ?? turn));
+      }}
+    >
       <h2 id="cas-title">{entry ? 'Correct the casualty' : `Out of action · turn ${turn}`}</h2>
       {picksError && <p className={ui.message}>{picksError}</p>}
       <SidePicker label="Out of action" participants={participants} picks={picks} value={victim} onChange={setVictim} />
-      <SidePicker label="Taken out by" participants={participants} picks={picks} value={attacker} onChange={setAttacker} attacker />
+      <SidePicker
+        label="Taken out by"
+        participants={participants}
+        picks={picks}
+        value={attacker}
+        onChange={setAttacker}
+        attacker
+      />
       <label className={ui.field}>
         <span>What happened (optional)</span>
         <input className={ui.input} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
       </label>
       <div className={ui.actions}>
-        <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Cancel</button>
-        <button type="submit" className={ui.button} disabled={!ready}>{entry ? 'Save the correction' : 'Add to the protocol'}</button>
+        <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
+          Cancel
+        </button>
+        <button type="submit" className={ui.button} disabled={!ready}>
+          {entry ? 'Save the correction' : 'Add to the protocol'}
+        </button>
       </div>
     </form>
   );
@@ -132,22 +206,43 @@ export function EventSheet({ dialogRef, close, formKey, ...rest }: Sheet & { for
   );
 }
 
-interface EventFormProps { turn: number; entry: (Entry & { kind: 'event' }) | null; onSave: (text: string, turn: number) => void }
+interface EventFormProps {
+  turn: number;
+  entry: (Entry & { kind: 'event' }) | null;
+  onSave: (text: string, turn: number) => void;
+}
 
 function EventForm({ close, turn, entry, onSave }: EventFormProps & { close: Sheet['close'] }) {
   const [text, setText] = useState(entry?.payload.text ?? '');
   return (
-      <form className={ui.page} onSubmit={(e) => { e.preventDefault(); close(() => onSave(text.trim(), entry?.turn ?? turn)); }}>
-        <h2 id="ev-title">{entry ? 'Correct the event' : `Event · turn ${turn}`}</h2>
-        <label className={ui.field}>
-          <span>What happened</span>
-          <textarea className={`${ui.textarea} ${ui.writing}`} value={text} maxLength={1000} rows={3} required onChange={(e) => setText(e.target.value)} />
-        </label>
-        <div className={ui.actions}>
-          <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Cancel</button>
-          <button type="submit" className={ui.button} disabled={!text.trim()}>{entry ? 'Save the correction' : 'Add to the protocol'}</button>
-        </div>
-      </form>
+    <form
+      className={ui.page}
+      onSubmit={(e) => {
+        e.preventDefault();
+        close(() => onSave(text.trim(), entry?.turn ?? turn));
+      }}
+    >
+      <h2 id="ev-title">{entry ? 'Correct the event' : `Event · turn ${turn}`}</h2>
+      <label className={ui.field}>
+        <span>What happened</span>
+        <textarea
+          className={`${ui.textarea} ${ui.writing}`}
+          value={text}
+          maxLength={1000}
+          rows={3}
+          required
+          onChange={(e) => setText(e.target.value)}
+        />
+      </label>
+      <div className={ui.actions}>
+        <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
+          Cancel
+        </button>
+        <button type="submit" className={ui.button} disabled={!text.trim()}>
+          {entry ? 'Save the correction' : 'Add to the protocol'}
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -160,22 +255,44 @@ export function ProposalSheet({ dialogRef, close, formKey, ...rest }: Sheet & { 
   );
 }
 
-interface ProposalFormProps { about: string | null; onSave: (text: string) => void }
+interface ProposalFormProps {
+  about: string | null;
+  onSave: (text: string) => void;
+}
 
 function ProposalForm({ close, about, onSave }: ProposalFormProps & { close: Sheet['close'] }) {
   const [text, setText] = useState('');
   return (
-      <form className={ui.page} onSubmit={(e) => { e.preventDefault(); close(() => onSave(text.trim())); }}>
-        <h2 id="prop-title">Suggest a correction</h2>
-        <p className={ui.muted}>{about ? `About: ${about}` : 'About the battle.'} Only a leader writes the protocol; they take it over or not.</p>
-        <label className={ui.field}>
-          <span>What should it say?</span>
-          <textarea className={`${ui.textarea} ${ui.writing}`} value={text} maxLength={1000} rows={3} required onChange={(e) => setText(e.target.value)} />
-        </label>
-        <div className={ui.actions}>
-          <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Cancel</button>
-          <button type="submit" className={ui.button} disabled={!text.trim()}>Send to the leader</button>
-        </div>
-      </form>
+    <form
+      className={ui.page}
+      onSubmit={(e) => {
+        e.preventDefault();
+        close(() => onSave(text.trim()));
+      }}
+    >
+      <h2 id="prop-title">Suggest a correction</h2>
+      <p className={ui.muted}>
+        {about ? `About: ${about}` : 'About the battle.'} Only a leader writes the protocol; they take it over or not.
+      </p>
+      <label className={ui.field}>
+        <span>What should it say?</span>
+        <textarea
+          className={`${ui.textarea} ${ui.writing}`}
+          value={text}
+          maxLength={1000}
+          rows={3}
+          required
+          onChange={(e) => setText(e.target.value)}
+        />
+      </label>
+      <div className={ui.actions}>
+        <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
+          Cancel
+        </button>
+        <button type="submit" className={ui.button} disabled={!text.trim()}>
+          Send to the leader
+        </button>
+      </div>
+    </form>
   );
 }

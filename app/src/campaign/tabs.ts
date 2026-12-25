@@ -5,7 +5,11 @@
    (with or without the authenticator, ADR 0030). */
 import type { CampaignRole } from './api.ts';
 
-export interface CampaignTab { to: string; label: string; end?: boolean }
+export interface CampaignTab {
+  to: string;
+  label: string;
+  end?: boolean;
+}
 
 export function campaignTabs(id: string, role: CampaignRole): CampaignTab[] {
   const at = (t: string) => `/campaign/${id}${t}`;

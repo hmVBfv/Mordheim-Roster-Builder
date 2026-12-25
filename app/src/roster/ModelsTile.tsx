@@ -6,7 +6,13 @@ export function ModelsTile({ models, max, bonus = 0 }: { models: number; max: nu
   return (
     <div className={board.tile}>
       <dt>Models</dt>
-      <dd>{models}/{max - bonus}{bonus > 0 && <small>(+{bonus})</small>}<span className={board.meter} aria-hidden="true"><i style={{ width: `${Math.min(100, Math.round((100 * models) / Math.max(1, max)))}%` }} /></span></dd>
+      <dd>
+        {models}/{max - bonus}
+        {bonus > 0 && <small>(+{bonus})</small>}
+        <span className={board.meter} aria-hidden="true">
+          <i style={{ width: `${Math.min(100, Math.round((100 * models) / Math.max(1, max)))}%` }} />
+        </span>
+      </dd>
     </div>
   );
 }

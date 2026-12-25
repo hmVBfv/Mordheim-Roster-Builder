@@ -32,18 +32,49 @@ function Duty({ d, ctx, acts, round }: { d: core.DutyLine; ctx: core.Ctx; acts: 
   const [making, setMaking] = useState(false);
   const sac = d.options.find((o) => o.id === 'sacrifice');
   const cands = sac ? core.sacrificeCandidates(ctx, sac.units ?? []) : [];
-  const choose = (o: core.DutyOption) => acts.edit((c) => core.resolveDuty(c, round, d.id, o.id), `${d.title}: ${o.label}.`, { gold: 'keep' });
-  const sacrifice = () => acts.edit((c) => core.resolveDuty(c, round, d.id, 'sacrifice', { sacrifice: pick.map((k) => { const [u, i] = k.split(':'); return { uid: Number(u), i: Number(i) }; }) }), 'Two sacrificed.', { gold: 'keep' });
+  const choose = (o: core.DutyOption) =>
+    acts.edit((c) => core.resolveDuty(c, round, d.id, o.id), `${d.title}: ${o.label}.`, { gold: 'keep' });
+  const sacrifice = () =>
+    acts.edit(
+      (c) =>
+        core.resolveDuty(c, round, d.id, 'sacrifice', {
+          sacrifice: pick.map((k) => {
+            const [u, i] = k.split(':');
+            return { uid: Number(u), i: Number(i) };
+          }),
+        }),
+      'Two sacrificed.',
+      { gold: 'keep' },
+    );
   const blocked = d.options.find((o) => !o.available && o.id === 'double');
-  const problem = sac && pick.length === (sac.count ?? 2) ? core.dutyProblem(ctx, round, d.id, 'sacrifice', { sacrifice: pick.map((k) => { const [u, i] = k.split(':'); return { uid: Number(u), i: Number(i) }; }) }) : null;
+  const problem =
+    sac && pick.length === (sac.count ?? 2)
+      ? core.dutyProblem(ctx, round, d.id, 'sacrifice', {
+          sacrifice: pick.map((k) => {
+            const [u, i] = k.split(':');
+            return { uid: Number(u), i: Number(i) };
+          }),
+        })
+      : null;
 
   if (d.resolved) {
     const o = d.options.find((x) => x.id === d.resolved!.option);
     return (
       <div className={styles.recorded}>
-        <p><strong>✓ {d.title}:</strong> {o?.label ?? d.resolved.option}{d.resolved.gc ? ` (${d.resolved.gc} gc)` : ''}.</p>
+        <p>
+          <strong>✓ {d.title}:</strong> {o?.label ?? d.resolved.option}
+          {d.resolved.gc ? ` (${d.resolved.gc} gc)` : ''}.
+        </p>
         {(d.resolved.option === 'pay' || d.resolved.option === 'double') && (
-          <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={() => acts.edit((c) => core.undoDuty(c, round, d.id), 'Taken back.', { gold: 'keep' })}>Take it back</button></div>
+          <div className={ui.row}>
+            <button
+              type="button"
+              className={ui.buttonQuiet}
+              onClick={() => acts.edit((c) => core.undoDuty(c, round, d.id), 'Taken back.', { gold: 'keep' })}
+            >
+              Take it back
+            </button>
+          </div>
         )}
       </div>
     );
@@ -55,26 +86,65 @@ function Duty({ d, ctx, acts, round }: { d: core.DutyLine; ctx: core.Ctx; acts: 
       <ul className={styles.plain} aria-label={`${d.title}: the ways out`}>
         {d.options.map((o) => (
           <li key={o.id} className={styles.allowance}>
-            <span>{o.label}{!o.available && o.why ? <small className={styles.warn}><br />{o.why}</small> : null}</span>
-            {o.id === 'sacrifice'
-              ? null
-              : <button type="button" className={o.id === 'leave' ? ui.buttonQuiet : ui.button} disabled={!o.available} onClick={() => choose(o)}>{o.id === 'leave' ? 'Let him go' : o.gc ? `Choose – ${o.gc} gc` : 'Choose'}</button>}
+            <span>
+              {o.label}
+              {!o.available && o.why ? (
+                <small className={styles.warn}>
+                  <br />
+                  {o.why}
+                </small>
+              ) : null}
+            </span>
+            {o.id === 'sacrifice' ? null : (
+              <button
+                type="button"
+                className={o.id === 'leave' ? ui.buttonQuiet : ui.button}
+                disabled={!o.available}
+                onClick={() => choose(o)}
+              >
+                {o.id === 'leave' ? 'Let him go' : o.gc ? `Choose – ${o.gc} gc` : 'Choose'}
+              </button>
+            )}
           </li>
         ))}
       </ul>
       {sac && (
         <div className={styles.recorded}>
-          <p><strong>{sac.label}</strong></p>
-          {!sac.available ? <p className={styles.warn}>{sac.why}</p> : (
+          <p>
+            <strong>{sac.label}</strong>
+          </p>
+          {!sac.available ? (
+            <p className={styles.warn}>{sac.why}</p>
+          ) : (
             <>
               <ul className={styles.plain} aria-label="To sacrifice">
                 {cands.map((c) => {
                   const k = `${c.uid}:${c.i}`;
-                  return <li key={k}><label><input type="checkbox" checked={pick.includes(k)} onChange={(e) => setPick((p) => (e.target.checked ? [...p, k] : p.filter((x) => x !== k)))} /> {c.label}</label></li>;
+                  return (
+                    <li key={k}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={pick.includes(k)}
+                          onChange={(e) => setPick((p) => (e.target.checked ? [...p, k] : p.filter((x) => x !== k)))}
+                        />{' '}
+                        {c.label}
+                      </label>
+                    </li>
+                  );
                 })}
               </ul>
               {problem && <p className={styles.warn}>{problem}</p>}
-              <div className={ui.row}><button type="button" className={ui.button} disabled={pick.length !== (sac.count ?? 2) || !!problem} onClick={sacrifice}>Sacrifice these two</button></div>
+              <div className={ui.row}>
+                <button
+                  type="button"
+                  className={ui.button}
+                  disabled={pick.length !== (sac.count ?? 2) || !!problem}
+                  onClick={sacrifice}
+                >
+                  Sacrifice these two
+                </button>
+              </div>
             </>
           )}
         </div>
@@ -82,13 +152,35 @@ function Duty({ d, ctx, acts, round }: { d: core.DutyLine; ctx: core.Ctx; acts: 
       {blocked && (
         <div className={styles.recorded}>
           <p>To count as two members there must be room: let someone go first.</p>
-          <div className={ui.row}><button type="button" className={ui.buttonQuiet} aria-expanded={making} onClick={() => setMaking((v) => !v)}>{making ? 'Hide the roster' : 'Let someone go…'}</button></div>
+          <div className={ui.row}>
+            <button
+              type="button"
+              className={ui.buttonQuiet}
+              aria-expanded={making}
+              onClick={() => setMaking((v) => !v)}
+            >
+              {making ? 'Hide the roster' : 'Let someone go…'}
+            </button>
+          </div>
           {making && (
             <ul className={styles.plain} aria-label="Who may go">
               {goers(ctx, d.uid).map((g) => (
                 <li key={`${g.uid}:${g.i}`} className={styles.allowance}>
                   <span>{g.label}</span>
-                  <button type="button" className={ui.buttonQuiet} aria-label={`Let ${g.label} go`} onClick={() => acts.edit((c) => (g.group ? core.dismissMan(c, g.uid, g.i) : core.dismissWarrior(c, g.uid)), `${g.label} let go.`, { gold: 'keep' })}>Let go</button>
+                  <button
+                    type="button"
+                    className={ui.buttonQuiet}
+                    aria-label={`Let ${g.label} go`}
+                    onClick={() =>
+                      acts.edit(
+                        (c) => (g.group ? core.dismissMan(c, g.uid, g.i) : core.dismissWarrior(c, g.uid)),
+                        `${g.label} let go.`,
+                        { gold: 'keep' },
+                      )
+                    }
+                  >
+                    Let go
+                  </button>
                 </li>
               ))}
             </ul>
@@ -104,9 +196,18 @@ export function DutiesStep({ a, acts }: { a: AftermathView; acts: DutyActs }) {
   const rolls = core.rollDutiesDue(acts.ctx, a.round);
   return (
     <>
-      {(due.length > 0 || rolls.length > 0) && <p>Some warbands have a rule that asks for a choice after each battle. Settle it here, before you hire or buy: what you choose has consequences – gold, the warband’s size, who stays.</p>}
-      {due.map((d) => <Duty key={d.id} d={d} ctx={acts.ctx} acts={acts} round={a.round} />)}
-      {due.some((d) => !d.resolved) && <p className={styles.warn}>{due.filter((d) => !d.resolved).length} still to settle.</p>}
+      {(due.length > 0 || rolls.length > 0) && (
+        <p>
+          Some warbands have a rule that asks for a choice after each battle. Settle it here, before you hire or buy:
+          what you choose has consequences – gold, the warband’s size, who stays.
+        </p>
+      )}
+      {due.map((d) => (
+        <Duty key={d.id} d={d} ctx={acts.ctx} acts={acts} round={a.round} />
+      ))}
+      {due.some((d) => !d.resolved) && (
+        <p className={styles.warn}>{due.filter((d) => !d.resolved).length} still to settle.</p>
+      )}
       {rolls.length > 0 && <RollDuties lines={rolls} acts={acts} round={a.round} />}
     </>
   );

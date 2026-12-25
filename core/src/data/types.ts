@@ -15,7 +15,15 @@ export type Profile = Partial<Record<StatKey, number | string>>;
     (the catalogue item, by default the row's own name). `heroes`: only
     Heroes may take it, though the list is shared with Henchmen. `sub`: only
     for these variants of the warband (Middenheim, Hung …). */
-export interface EntryFlags { start?: boolean; later?: string; heroes?: boolean; sub?: string[]; /** only the free dagger, no further one: the unit's list has none to buy (Halflings; Rob, 24.12.2026) */ freeOnly?: boolean; /** the price of a pair, where the page gives one of its own (the Halfling Thief's pistols) */ brace?: number; /** a price with dice: "D6", "2D6", "3D6" (the row's price is the base; src/rules/dicePrice.ts) */ dice?: string }
+export interface EntryFlags {
+  start?: boolean;
+  later?: string;
+  heroes?: boolean;
+  sub?: string[];
+  /** only the free dagger, no further one: the unit's list has none to buy (Halflings; Rob, 24.12.2026) */ freeOnly?: boolean;
+  /** the price of a pair, where the page gives one of its own (the Halfling Thief's pistols) */ brace?: number;
+  /** a price with dice: "D6", "2D6", "3D6" (the row's price is the base; src/rules/dicePrice.ts) */ dice?: string;
+}
 /** One entry of an equipment list: [German item name, price in gc, marks]. */
 export type EquipmentEntry = [name: string, price: number, flags?: EntryFlags];
 /** An equipment list by category: "Nahkampf", "Fernkampf", "Rüstung", "Besonderes", … */
@@ -87,7 +95,14 @@ export interface UnitDef {
   wizardOption?: { cost: number; drop?: string };
   /** An upgrade the unit may buy for gold (`cost`), for `max` men of the warband: it lets him take the skill `skill`, and with it he counts as `becomes`
       (his rules, equipment and skill lists; his profile, price and title stay his own): Black Orc Blood of the Young'un. None by default. */
-  upgradeOption?: { name: string; cost: number; max: number; /** The experience a man needs to buy it. */ minExp?: number; skill: string; becomes: string };
+  upgradeOption?: {
+    name: string;
+    cost: number;
+    max: number;
+    /** The experience a man needs to buy it. */ minExp?: number;
+    skill: string;
+    becomes: string;
+  };
   /** Warband skill set not available to this unit. */
   noWbSkills?: boolean;
   /** Extra attack shown as "1+1" (e.g. Saurus bite). */
@@ -338,7 +353,13 @@ export interface DutyDef {
   title: string;
   text: string;
   src: string;
-  options: { id: 'pay' | 'double' | 'sacrifice' | 'leave'; label: string; gc: number; /** sacrifice: the units to choose from and how many. */ units?: string[]; count?: number }[];
+  options: {
+    id: 'pay' | 'double' | 'sacrifice' | 'leave';
+    label: string;
+    gc: number;
+    /** sacrifice: the units to choose from and how many. */ units?: string[];
+    count?: number;
+  }[];
 }
 
 export interface GameData {
@@ -358,7 +379,17 @@ export interface GameData {
   UPGRADES: Record<string, UpgradeDef>;
   /** Items that changed their name, per warband: old → new, in the equipment
       bought from the list (`eq`) and at the Trading Post (`rare`). */
-  RENAMED: Record<string, { eq?: Record<string, string>; rare?: Record<string, string>; /** A learned spell is stored as "Name (difficulty)": the old string → the new one. */ spells?: Record<string, string> }>;
+  RENAMED: Record<
+    string,
+    {
+      eq?: Record<string, string>;
+      rare?: Record<string, string>;
+      /** A learned spell is stored as "Name (difficulty)": the old string → the new one. */ spells?: Record<
+        string,
+        string
+      >;
+    }
+  >;
   _ALLCC: string[];
   _CCFAM: string[];
   /** Item-name patterns → weapon/armour family (null = no family). */
@@ -472,8 +503,24 @@ export interface BeastDef {
 
 /** The data files, in the order legacy data/index.js loads them – and last the ones only the new app reads (bestiary, settings). */
 export const DATA_FILES = [
-  'races', 'equipment', 'skills', 'spells', 'abilities', 'mutations', 'injuries', 'i18n',
-  'houserules', 'marks', 'sheet', 'campaign', 'warbands', 'hiredswords', 'dramatis', 'postbattle', 'bestiary', 'settings',
+  'races',
+  'equipment',
+  'skills',
+  'spells',
+  'abilities',
+  'mutations',
+  'injuries',
+  'i18n',
+  'houserules',
+  'marks',
+  'sheet',
+  'campaign',
+  'warbands',
+  'hiredswords',
+  'dramatis',
+  'postbattle',
+  'bestiary',
+  'settings',
 ] as const;
 export type DataFile = (typeof DATA_FILES)[number];
 

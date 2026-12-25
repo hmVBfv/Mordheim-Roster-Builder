@@ -15,7 +15,19 @@ export function loggerOptions(level: string): LoggerOptions {
     base: null,
     timestamp: pino.stdTimeFunctions.isoTime,
     formatters: { level: (label) => ({ level: label }) },
-    redact: { paths: ['password', 'token', 'totp', '*.password', '*.token', '*.totp', 'headers.cookie', 'headers.authorization'], censor: '[redacted]' },
+    redact: {
+      paths: [
+        'password',
+        'token',
+        'totp',
+        '*.password',
+        '*.token',
+        '*.totp',
+        'headers.cookie',
+        'headers.authorization',
+      ],
+      censor: '[redacted]',
+    },
   };
 }
 

@@ -50,7 +50,10 @@ export type SyncConflict =
   | { kind: 'removed' };
 
 /** Small facts of this device: the sync's cursor, the server's epoch, whose they are. */
-export interface MetaRow { key: string; value: unknown }
+export interface MetaRow {
+  key: string;
+  value: unknown;
+}
 
 /** What waits to be sent to a campaign (phase 4a2): a protocol entry, its
     removal, a correction, a note (4a3), a picture with its bytes (4a3,
@@ -60,7 +63,8 @@ export interface MetaRow { key: string; value: unknown }
 export interface OutboxItem {
   /** The record's own id (entry or proposal); a removal waits under `<id>:delete`. */
   key: string;
-  op: 'entry.put' | 'entry.delete' | 'proposal.put' | 'note.put' | 'note.delete' | 'attachment.put' | 'attachment.delete';
+  op:
+    'entry.put' | 'entry.delete' | 'proposal.put' | 'note.put' | 'note.delete' | 'attachment.put' | 'attachment.delete';
   userId: string;
   campaignId: string;
   battleId: string;

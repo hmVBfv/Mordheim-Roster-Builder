@@ -11,8 +11,16 @@ const visibility = (v: 'visible' | 'hidden') => {
 };
 const MIN = 60 * 1000;
 
-beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-31T12:00:00Z')); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); });
-afterEach(() => { stopActivity(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-10-31T12:00:00Z'));
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+});
+afterEach(() => {
+  stopActivity();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('somebody is at the app', () => {
   it('only after they touched it, and for a few minutes', () => {
@@ -40,7 +48,12 @@ describe('somebody is at the app', () => {
 
   it('is told for touches, keys, scrolling and the Back button', () => {
     startActivity(() => undefined);
-    for (const e of [new Event('touchstart'), new KeyboardEvent('keydown'), new Event('scroll'), new Event('popstate')]) {
+    for (const e of [
+      new Event('touchstart'),
+      new KeyboardEvent('keydown'),
+      new Event('scroll'),
+      new Event('popstate'),
+    ]) {
       vi.advanceTimersByTime(10 * MIN);
       expect(isActive()).toBe(false);
       (e.type === 'popstate' ? window : document).dispatchEvent(e);

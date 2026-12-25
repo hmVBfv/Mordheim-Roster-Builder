@@ -12,7 +12,9 @@ const css = readFileSync(join(import.meta.dirname, 'ui.module.css'), 'utf8');
 /** What may stand last in it: a choice ends in any of its sides. */
 function last(n: ts.Node): El[] {
   if (ts.isJsxElement(n) || ts.isJsxFragment(n)) {
-    const kids = n.children.filter((c) => !(ts.isJsxText(c) && !c.text.trim()) && !(ts.isJsxExpression(c) && !c.expression));
+    const kids = n.children.filter(
+      (c) => !(ts.isJsxText(c) && !c.text.trim()) && !(ts.isJsxExpression(c) && !c.expression),
+    );
     const end = kids.at(-1);
     return end ? ends(end) : [];
   }
@@ -60,10 +62,12 @@ describe('the frame of a sheet', () => {
 
   it('puts the title beside its lines, not under one', () => {
     // a title block begins with its title: the cross stands beside the first line
-    const wrong = all.filter(({ el }) => {
-      const [first, second] = inside(el);
-      return tag(el) === 'div' && first && second && tag(first) === 'small' && isTitle(second);
-    }).map(({ at }) => at);
+    const wrong = all
+      .filter(({ el }) => {
+        const [first, second] = inside(el);
+        return tag(el) === 'div' && first && second && tag(first) === 'small' && isTitle(second);
+      })
+      .map(({ at }) => at);
     expect(wrong).toEqual([]);
   });
 

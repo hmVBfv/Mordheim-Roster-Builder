@@ -15,8 +15,21 @@ import { npcsOf } from './useLibrary.ts';
 
 const NpcFields = lazy(() => import('../world/NpcFields.tsx').then((m) => ({ default: m.NpcFields })));
 
-export function ScenarioNpcsField({ items, npcs, onNpcs, links, onLinks, online, onMade }: {
-  items: LibraryItem[] | null; npcs: ScenarioNpc[]; onNpcs: (n: ScenarioNpc[]) => void; links: string[]; onLinks: (l: string[]) => void; online: boolean;
+export function ScenarioNpcsField({
+  items,
+  npcs,
+  onNpcs,
+  links,
+  onLinks,
+  online,
+  onMade,
+}: {
+  items: LibraryItem[] | null;
+  npcs: ScenarioNpc[];
+  onNpcs: (n: ScenarioNpc[]) => void;
+  links: string[];
+  onLinks: (l: string[]) => void;
+  online: boolean;
   /** An NPC made here is now in the Library. */ onMade: (n: LibraryNpc) => void;
 }) {
   const ids = useId();
@@ -38,7 +51,15 @@ export function ScenarioNpcsField({ items, npcs, onNpcs, links, onLinks, online,
     setBusy(true);
     setError(null);
     try {
-      const saved = await putNpc(newId(), name.trim(), { de: '', status: '', faction: '', named: false, ...bodyOf(draft), links: [], folder: '' });
+      const saved = await putNpc(newId(), name.trim(), {
+        de: '',
+        status: '',
+        faction: '',
+        named: false,
+        ...bodyOf(draft),
+        links: [],
+        folder: '',
+      });
       onMade(saved);
       add(saved);
       setMaking(false);
@@ -54,13 +75,27 @@ export function ScenarioNpcsField({ items, npcs, onNpcs, links, onLinks, online,
   return (
     <div className={ui.field}>
       <span>NPCs of this scenario</span>
-      {npcs.length === 0 ? <p className={ui.muted}>No NPC yet. Add one from the Library, or make a new one.</p> : (
+      {npcs.length === 0 ? (
+        <p className={ui.muted}>No NPC yet. Add one from the Library, or make a new one.</p>
+      ) : (
         <ul className={styles.links} aria-label="NPCs of this scenario">
           {npcs.map((n) => (
             <li key={n.id}>
-              <span className={styles.chip}>{n.type || 'NPC'}</span> {n.name}{n.hidden.length > 0 && <small className={ui.muted}> · {n.hidden.length} hidden from the players</small>}{' '}
-              <button type="button" className={ui.buttonQuiet} aria-label={`Take ${n.name} out of the scenario`}
-                onClick={() => { onNpcs(npcs.filter((x) => x.id !== n.id)); onLinks(links.filter((l) => l !== n.id)); }}>Take out</button>
+              <span className={styles.chip}>{n.type || 'NPC'}</span> {n.name}
+              {n.hidden.length > 0 && (
+                <small className={ui.muted}> · {n.hidden.length} hidden from the players</small>
+              )}{' '}
+              <button
+                type="button"
+                className={ui.buttonQuiet}
+                aria-label={`Take ${n.name} out of the scenario`}
+                onClick={() => {
+                  onNpcs(npcs.filter((x) => x.id !== n.id));
+                  onLinks(links.filter((l) => l !== n.id));
+                }}
+              >
+                Take out
+              </button>
             </li>
           ))}
         </ul>
@@ -69,34 +104,98 @@ export function ScenarioNpcsField({ items, npcs, onNpcs, links, onLinks, online,
         <label className={ui.field} htmlFor={`${ids}-p`}>
           <span className={ui.muted}>Add an NPC from the Library</span>
         </label>
-        <select id={`${ids}-p`} className={ui.select} value={pick} disabled={full || offered.length === 0} onChange={(e) => setPick(e.target.value)}>
+        <select
+          id={`${ids}-p`}
+          className={ui.select}
+          value={pick}
+          disabled={full || offered.length === 0}
+          onChange={(e) => setPick(e.target.value)}
+        >
           <option value="">{offered.length > 0 ? 'Choose an NPC…' : 'No NPC left to add'}</option>
-          {offered.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
+          {offered.map((n) => (
+            <option key={n.id} value={n.id}>
+              {n.name}
+            </option>
+          ))}
         </select>
-        <button type="button" className={ui.buttonQuiet} disabled={!pick || full}
-          onClick={() => { const n = offered.find((x) => x.id === pick); if (n) { add(n); setPick(''); } }}>Add this NPC</button>
+        <button
+          type="button"
+          className={ui.buttonQuiet}
+          disabled={!pick || full}
+          onClick={() => {
+            const n = offered.find((x) => x.id === pick);
+            if (n) {
+              add(n);
+              setPick('');
+            }
+          }}
+        >
+          Add this NPC
+        </button>
       </div>
-      {full && <p className={ui.muted} role="status">A scenario holds at most {MAX_NPCS} NPCs.</p>}
+      {full && (
+        <p className={ui.muted} role="status">
+          A scenario holds at most {MAX_NPCS} NPCs.
+        </p>
+      )}
       <div className={ui.row}>
-        <button type="button" className={ui.buttonQuiet} aria-expanded={making} disabled={full} onClick={() => setMaking((m) => !m)}>Create a new NPC</button>
+        <button
+          type="button"
+          className={ui.buttonQuiet}
+          aria-expanded={making}
+          disabled={full}
+          onClick={() => setMaking((m) => !m)}
+        >
+          Create a new NPC
+        </button>
       </div>
       {making && (
         <div className={ui.page}>
           <label className={ui.field}>
             <span>Name of the new NPC</span>
-            <input className={ui.input} value={name} maxLength={MAX_NAME} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+            <input
+              className={ui.input}
+              value={name}
+              maxLength={MAX_NAME}
+              autoComplete="off"
+              onChange={(e) => setName(e.target.value)}
+            />
           </label>
           <Suspense fallback={<p className={ui.muted}>Loading the rules…</p>}>
-            <NpcFields cid={null} warbands={[]} extra={[]} name={name.trim()} draft={draft} onDraft={setDraft} onCopied={(from) => { if (!name.trim()) setName(from); }} />
+            <NpcFields
+              cid={null}
+              warbands={[]}
+              extra={[]}
+              name={name.trim()}
+              draft={draft}
+              onDraft={setDraft}
+              onCopied={(from) => {
+                if (!name.trim()) setName(from);
+              }}
+            />
           </Suspense>
           <p className={ui.muted}>It is kept under NPCs as well, and a copy goes into this scenario.</p>
-          {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+          {error && (
+            <p className={`${ui.message} ${ui.error}`} role="alert">
+              {error}
+            </p>
+          )}
           <div className={ui.actions}>
-            <button type="button" className={ui.button} disabled={busy || !online || !name.trim()} onClick={() => void create()}>Create and add</button>
+            <button
+              type="button"
+              className={ui.button}
+              disabled={busy || !online || !name.trim()}
+              onClick={() => void create()}
+            >
+              Create and add
+            </button>
           </div>
         </div>
       )}
-      <small className={ui.muted}>The scenario keeps a copy; the NPC stays in the Library, linked. A leader changes the copy and hides parts of it from the players in a campaign.</small>
+      <small className={ui.muted}>
+        The scenario keeps a copy; the NPC stays in the Library, linked. A leader changes the copy and hides parts of it
+        from the players in a campaign.
+      </small>
     </div>
   );
 }

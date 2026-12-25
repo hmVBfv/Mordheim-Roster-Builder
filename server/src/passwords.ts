@@ -11,7 +11,11 @@ const MAX_LENGTH = 200;
 /** scrypt's cost: N = 2^15 needs 32 MiB for a moment – fine within the
     container's 256 MB – and takes a fraction of a second on the Pi. Tests
     pass a smaller N. */
-export interface HashCost { N: number; r: number; p: number }
+export interface HashCost {
+  N: number;
+  r: number;
+  p: number;
+}
 export const DEFAULT_COST: HashCost = { N: 2 ** 15, r: 8, p: 1 };
 const KEYLEN = 32;
 
@@ -29,7 +33,9 @@ const queue: (() => void)[] = [];
 /** Too many password checks waiting already. */
 export class HashBusyError extends Error {
   override name = 'HashBusyError';
-  constructor() { super('too many password checks at once'); }
+  constructor() {
+    super('too many password checks at once');
+  }
 }
 
 async function scrypt(pw: string, salt: Buffer, cost: HashCost): Promise<Buffer> {
@@ -40,7 +46,9 @@ async function scrypt(pw: string, salt: Buffer, cost: HashCost): Promise<Buffer>
   running++;
   try {
     const opts: ScryptOptions = { ...cost, maxmem: 256 * cost.N * cost.r * cost.p + 1024 * 1024 };
-    return await new Promise((resolve, reject) => scryptCb(pw.normalize('NFKC'), salt, KEYLEN, opts, (err, key) => (err ? reject(err) : resolve(key))));
+    return await new Promise((resolve, reject) =>
+      scryptCb(pw.normalize('NFKC'), salt, KEYLEN, opts, (err, key) => (err ? reject(err) : resolve(key))),
+    );
   } finally {
     running--;
     queue.shift()?.();

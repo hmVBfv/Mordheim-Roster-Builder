@@ -4,7 +4,21 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recentSteps, resetTrail } from '../bugs/trail.ts';
-import { getLiveState, onAnyCampaign, onCampaign, onSync, pollWhileVisible, SAFETY_EVERY, SETTLE_MAX_MS, SETTLE_MS, SILENT_MS, startLive, stopLive, useOnAnyCampaign, useOnCampaign } from './live.ts';
+import {
+  getLiveState,
+  onAnyCampaign,
+  onCampaign,
+  onSync,
+  pollWhileVisible,
+  SAFETY_EVERY,
+  SETTLE_MAX_MS,
+  SETTLE_MS,
+  SILENT_MS,
+  startLive,
+  stopLive,
+  useOnAnyCampaign,
+  useOnCampaign,
+} from './live.ts';
 
 class FakeSource {
   static CONNECTING = 0;
@@ -15,14 +29,30 @@ class FakeSource {
   onopen: (() => void) | null = null;
   onerror: (() => void) | null = null;
   private readonly handlers = new Map<string, ((e: { data: string }) => void)[]>();
-  constructor(readonly url: string) { FakeSource.all.push(this); }
-  addEventListener(type: string, f: (e: { data: string }) => void) { this.handlers.set(type, [...(this.handlers.get(type) ?? []), f]); }
-  close() { this.readyState = FakeSource.CLOSED; }
+  constructor(readonly url: string) {
+    FakeSource.all.push(this);
+  }
+  addEventListener(type: string, f: (e: { data: string }) => void) {
+    this.handlers.set(type, [...(this.handlers.get(type) ?? []), f]);
+  }
+  close() {
+    this.readyState = FakeSource.CLOSED;
+  }
   // what the test does to it
-  open() { this.readyState = FakeSource.OPEN; this.onopen?.(); }
-  say(type: string, data: string) { for (const f of this.handlers.get(type) ?? []) f({ data }); }
-  signal(s: unknown) { this.say('change', JSON.stringify(s)); }
-  fail(closedForGood: boolean) { this.readyState = closedForGood ? FakeSource.CLOSED : FakeSource.CONNECTING; this.onerror?.(); }
+  open() {
+    this.readyState = FakeSource.OPEN;
+    this.onopen?.();
+  }
+  say(type: string, data: string) {
+    for (const f of this.handlers.get(type) ?? []) f({ data });
+  }
+  signal(s: unknown) {
+    this.say('change', JSON.stringify(s));
+  }
+  fail(closedForGood: boolean) {
+    this.readyState = closedForGood ? FakeSource.CLOSED : FakeSource.CONNECTING;
+    this.onerror?.();
+  }
 }
 const last = () => FakeSource.all[FakeSource.all.length - 1]!;
 const settle = () => vi.advanceTimersByTime(SETTLE_MS + 1);
@@ -100,13 +130,19 @@ describe('the connection', () => {
   it('notes the state in the trail of a problem report, as fixed words under the sync', () => {
     live();
     stopLive();
-    expect(recentSteps().map((s) => `${s.kind}: ${s.what}`)).toEqual(['sync: stream connecting', 'sync: stream live', 'sync: stream off']);
+    expect(recentSteps().map((s) => `${s.kind}: ${s.what}`)).toEqual([
+      'sync: stream connecting',
+      'sync: stream live',
+      'sync: stream off',
+    ]);
   });
 });
 
 describe('what a signal does', () => {
   it('asks every screen again when the stream opens (what came in meanwhile is not replayed)', () => {
-    const one = vi.fn(), any = vi.fn(), sync = vi.fn();
+    const one = vi.fn(),
+      any = vi.fn(),
+      sync = vi.fn();
     const offs = [onCampaign('c1', one), onAnyCampaign(any), onSync(sync)];
     startLive('u1');
     last().open();
@@ -120,7 +156,10 @@ describe('what a signal does', () => {
 
   it('tells a campaign signal to that campaign, to the lists and to the sync – not to another campaign', () => {
     const s = live();
-    const one = vi.fn(), other = vi.fn(), any = vi.fn(), sync = vi.fn();
+    const one = vi.fn(),
+      other = vi.fn(),
+      any = vi.fn(),
+      sync = vi.fn();
     const offs = [onCampaign('c1', one), onCampaign('c2', other), onAnyCampaign(any), onSync(sync)];
     s.signal({ campaign: 'c1' });
     settle();
@@ -134,7 +173,9 @@ describe('what a signal does', () => {
 
   it('tells a sync signal to the sync only', () => {
     const s = live();
-    const one = vi.fn(), any = vi.fn(), sync = vi.fn();
+    const one = vi.fn(),
+      any = vi.fn(),
+      sync = vi.fn();
     const offs = [onCampaign('c1', one), onAnyCampaign(any), onSync(sync)];
     s.signal({ sync: true });
     settle();
@@ -146,9 +187,13 @@ describe('what a signal does', () => {
 
   it('makes one round of many signals that follow each other', () => {
     const s = live();
-    const one = vi.fn(), two = vi.fn();
+    const one = vi.fn(),
+      two = vi.fn();
     const offs = [onCampaign('c1', one), onCampaign('c2', two)];
-    for (let i = 0; i < 5; i++) { s.signal({ campaign: 'c1' }); vi.advanceTimersByTime(50); }
+    for (let i = 0; i < 5; i++) {
+      s.signal({ campaign: 'c1' });
+      vi.advanceTimersByTime(50);
+    }
     s.signal({ campaign: 'c2' });
     settle();
     expect(one).toHaveBeenCalledTimes(1);
@@ -161,17 +206,25 @@ describe('what a signal does', () => {
     const one = vi.fn();
     const off = onCampaign('c1', one);
     // a signal every 100 ms keeps pushing the round back (150 ms) …
-    for (let t = 0; t < SETTLE_MAX_MS - 100; t += 100) { s.signal({ campaign: 'c1' }); vi.advanceTimersByTime(100); }
+    for (let t = 0; t < SETTLE_MAX_MS - 100; t += 100) {
+      s.signal({ campaign: 'c1' });
+      vi.advanceTimersByTime(100);
+    }
     expect(one).not.toHaveBeenCalled();
     // … but not past the maximum
-    for (let t = 0; t < 300; t += 100) { s.signal({ campaign: 'c1' }); vi.advanceTimersByTime(100); }
+    for (let t = 0; t < 300; t += 100) {
+      s.signal({ campaign: 'c1' });
+      vi.advanceTimersByTime(100);
+    }
     expect(one.mock.calls.length).toBeGreaterThanOrEqual(1);
     off();
   });
 
   it('ignores what is not a signal', () => {
     const s = live();
-    const one = vi.fn(), any = vi.fn(), sync = vi.fn();
+    const one = vi.fn(),
+      any = vi.fn(),
+      sync = vi.fn();
     const offs = [onCampaign('c1', one), onAnyCampaign(any), onSync(sync)];
     s.say('change', 'not json');
     s.say('change', 'null');
@@ -191,7 +244,9 @@ describe('what a signal does', () => {
     const s = live();
     const good = vi.fn();
     const offs = [
-      onCampaign('c1', () => { throw new Error('boom'); }),
+      onCampaign('c1', () => {
+        throw new Error('boom');
+      }),
       onCampaign('c1', () => Promise.reject(new Error('later'))),
       onCampaign('c1', good),
     ];
@@ -246,7 +301,10 @@ describe('when the connection is lost', () => {
 
   it('does not wait longer than five minutes', () => {
     startLive('u1');
-    for (let i = 0; i < 12; i++) { last().fail(true); vi.advanceTimersByTime(5 * 60_000 + 1); }
+    for (let i = 0; i < 12; i++) {
+      last().fail(true);
+      vi.advanceTimersByTime(5 * 60_000 + 1);
+    }
     const n = FakeSource.all.length;
     last().fail(true);
     vi.advanceTimersByTime(5 * 60_000 + 1);
@@ -261,9 +319,12 @@ describe('when the connection is lost', () => {
     expect(FakeSource.all).toHaveLength(2);
   });
 
-  it('keeps a connection that answers the server\'s pings', () => {
+  it("keeps a connection that answers the server's pings", () => {
     const s = live();
-    for (let t = 0; t < 10; t++) { vi.advanceTimersByTime(20_000); s.say('ping', '0'); }
+    for (let t = 0; t < 10; t++) {
+      vi.advanceTimersByTime(20_000);
+      s.say('ping', '0');
+    }
     expect(FakeSource.all).toHaveLength(1);
     expect(getLiveState()).toBe('live');
   });
@@ -288,7 +349,7 @@ describe('when the connection is lost', () => {
   });
 });
 
-describe('the screens\' own timers', () => {
+describe("the screens' own timers", () => {
   const hidden = (h: boolean) => vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(h ? 'hidden' : 'visible');
 
   it('ask on every round while there is no stream', () => {
@@ -338,7 +399,13 @@ describe('the hooks of a screen', () => {
     const s = live();
     let n = 0;
     const seen: number[] = [];
-    const { rerender, unmount } = renderHook(({ cid }: { cid: string | undefined }) => { const mine = ++n; useOnCampaign(cid, () => seen.push(mine)); }, { initialProps: { cid: 'c1' as string | undefined } });
+    const { rerender, unmount } = renderHook(
+      ({ cid }: { cid: string | undefined }) => {
+        const mine = ++n;
+        useOnCampaign(cid, () => seen.push(mine));
+      },
+      { initialProps: { cid: 'c1' as string | undefined } },
+    );
     s.signal({ campaign: 'c1' });
     settle();
     expect(seen).toHaveLength(1);

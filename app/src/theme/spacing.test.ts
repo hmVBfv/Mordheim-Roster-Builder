@@ -21,12 +21,24 @@ describe('the room around words', () => {
 
   it('a card with a paragraph and something beside it spaces its parts', () => {
     // a plain .card is no grid: without .stack (or a layout of its own) its paragraph would touch what follows
-    const bad = all.filter(({ el }) => attr(el, 'className') === '{ui.card}' && inside(el).length > 1 && inside(el).some((e) => tag(e) === 'p')).map(({ at }) => at);
+    const bad = all
+      .filter(
+        ({ el }) =>
+          attr(el, 'className') === '{ui.card}' && inside(el).length > 1 && inside(el).some((e) => tag(e) === 'p'),
+      )
+      .map(({ at }) => at);
     expect(bad).toEqual([]);
   });
 
   it('the title of a card is a heading inside it, not a legend on its frame', () => {
-    const bad = all.filter(({ el }) => tag(el) === 'fieldset' && /ui\.card/.test(attr(el, 'className')) && inside(el).some((e) => tag(e) === 'legend')).map(({ at }) => at);
+    const bad = all
+      .filter(
+        ({ el }) =>
+          tag(el) === 'fieldset' &&
+          /ui\.card/.test(attr(el, 'className')) &&
+          inside(el).some((e) => tag(e) === 'legend'),
+      )
+      .map(({ at }) => at);
     expect(bad).toEqual([]);
   });
 });

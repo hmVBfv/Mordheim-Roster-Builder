@@ -16,8 +16,16 @@ import { enterWarband } from './enter.ts';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-export function Latecomer({ id, rec, onDone, onClose }: {
-  id: string; rec: StoredWarband; onDone: (v: CampaignView, warbandId: string) => void; onClose: () => void;
+export function Latecomer({
+  id,
+  rec,
+  onDone,
+  onClose,
+}: {
+  id: string;
+  rec: StoredWarband;
+  onDone: (v: CampaignView, warbandId: string) => void;
+  onClose: () => void;
 }) {
   const data = useGameData();
   const ctx = useMemo(() => core.ctxOf(data, editableState(data, rec.state)), [data, rec.state]);
@@ -27,8 +35,16 @@ export function Latecomer({ id, rec, onDone, onClose }: {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    getCatchUp(id).then((r) => { if (live) setSeen(r); }).catch((e: unknown) => { if (live) setError(errorText(e)); });
-    return () => { live = false; };
+    getCatchUp(id)
+      .then((r) => {
+        if (live) setSeen(r);
+      })
+      .catch((e: unknown) => {
+        if (live) setError(errorText(e));
+      });
+    return () => {
+      live = false;
+    };
   }, [id]);
   const targets = useMemo(() => (seen ? core.catchUpTargets(seen.peers) : null), [seen]);
   const plan = useMemo(() => core.catchUpPlan(ctx, targets), [ctx, targets]);
@@ -46,16 +62,31 @@ export function Latecomer({ id, rec, onDone, onClose }: {
       const state = core.applyCatchUp(ctx, plan, chosen, seen.round, problems);
       const r = await enterWarband(data, id, rec, { state });
       onDone(r.campaign, r.id);
-    } catch (e) { setError(errorText(e)); setBusy(false); }
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
   };
 
   if (!seen && !error) return <p className={ui.muted}>Looking at what the others have …</p>;
   return (
     <div className={ui.page}>
-      {targets
-        ? <p>Measured by the median of {targets.peers} {plural(targets.peers, 'warband that has', 'warbands that have')} fought: rating {targets.rating}, value {targets.value} gc, {targets.battles} {plural(targets.battles, 'battle', 'battles')}.</p>
-        : <p>No warband in this campaign has fought yet, so you join with what a new warband starts with.</p>}
-      <p className={ui.muted}>You may own up to {plan.allowedValue} gc{plan.gap > 0 ? ` and share ${plan.gap} rating points of experience${plan.shrunk ? ' (less than the battles fought would give, so everybody gets less)' : ''}` : ''}. It comes in as an ordinary warband; the gold you do not spend is in hand.</p>
+      {targets ? (
+        <p>
+          Measured by the median of {targets.peers} {plural(targets.peers, 'warband that has', 'warbands that have')}{' '}
+          fought: rating {targets.rating}, value {targets.value} gc, {targets.battles}{' '}
+          {plural(targets.battles, 'battle', 'battles')}.
+        </p>
+      ) : (
+        <p>No warband in this campaign has fought yet, so you join with what a new warband starts with.</p>
+      )}
+      <p className={ui.muted}>
+        You may own up to {plan.allowedValue} gc
+        {plan.gap > 0
+          ? ` and share ${plan.gap} rating points of experience${plan.shrunk ? ' (less than the battles fought would give, so everybody gets less)' : ''}`
+          : ''}
+        . It comes in as an ordinary warband; the gold you do not spend is in hand.
+      </p>
       <ul className={styles.grants} aria-label="Experience from the catch-up">
         {plan.grants.map((g) => {
           const m = ctx.s.models.find((x) => x.uid === g.uid);
@@ -63,14 +94,40 @@ export function Latecomer({ id, rec, onDone, onClose }: {
           const exp = chosen[g.uid] ?? g.exp;
           return (
             <li key={g.uid} className={styles.grant}>
-              <span>{g.name}{g.count > 1 ? ` ×${g.count}` : ''}{g.leader ? ' · leader' : ''}{need > 0 ? <small> · its advances need +{need}</small> : null}</span>
+              <span>
+                {g.name}
+                {g.count > 1 ? ` ×${g.count}` : ''}
+                {g.leader ? ' · leader' : ''}
+                {need > 0 ? <small> · its advances need +{need}</small> : null}
+              </span>
               {g.hero ? (
                 <span className={styles.grantStep}>
-                  <button type="button" className={ui.buttonQuiet} aria-label={`One experience less for ${g.name}`} disabled={exp <= g.min} onClick={() => move(g.uid, -1)}>−</button>
+                  <button
+                    type="button"
+                    className={ui.buttonQuiet}
+                    aria-label={`One experience less for ${g.name}`}
+                    disabled={exp <= g.min}
+                    onClick={() => move(g.uid, -1)}
+                  >
+                    −
+                  </button>
                   <b aria-live="polite">+{exp}</b>
-                  <button type="button" className={ui.buttonQuiet} aria-label={`One experience more for ${g.name}`} disabled={exp >= g.max || pool <= 0} onClick={() => move(g.uid, 1)}>+</button>
+                  <button
+                    type="button"
+                    className={ui.buttonQuiet}
+                    aria-label={`One experience more for ${g.name}`}
+                    disabled={exp >= g.max || pool <= 0}
+                    onClick={() => move(g.uid, 1)}
+                  >
+                    +
+                  </button>
                 </span>
-              ) : <b>+{exp}{g.count > 1 ? ' each' : ''}</b>}
+              ) : (
+                <b>
+                  +{exp}
+                  {g.count > 1 ? ' each' : ''}
+                </b>
+              )}
             </li>
           );
         })}
@@ -78,14 +135,26 @@ export function Latecomer({ id, rec, onDone, onClose }: {
       {pool > 0 && <p className={ui.muted}>{pool} experience of the Heroes not placed yet.</p>}
       {problems.length > 0 && (
         <div className={`${ui.message} ${ui.error} ${ui.stack}`} role="alert">
-          <ul>{problems.map((p) => <li key={p}>{p}</li>)}</ul>
+          <ul>
+            {problems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
           <p>A leader can still confirm an entry that exceeds the plan.</p>
         </div>
       )}
-      {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+      {error && (
+        <p className={`${ui.message} ${ui.error}`} role="alert">
+          {error}
+        </p>
+      )}
       <div className={ui.actions}>
-        <button type="button" className={ui.buttonQuiet} onClick={onClose}>Cancel</button>
-        <button type="button" className={ui.button} disabled={busy || !seen} onClick={() => void enter()}>{problems.length > 0 ? 'Enter anyway' : 'Enter as a latecomer'}</button>
+        <button type="button" className={ui.buttonQuiet} onClick={onClose}>
+          Cancel
+        </button>
+        <button type="button" className={ui.button} disabled={busy || !seen} onClick={() => void enter()}>
+          {problems.length > 0 ? 'Enter anyway' : 'Enter as a latecomer'}
+        </button>
       </div>
     </div>
   );

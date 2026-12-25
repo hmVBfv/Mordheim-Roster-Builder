@@ -41,7 +41,8 @@ export function locationProblem(ctx: Ctx, round: number, input: ApplyLocationInp
     const given = Object.values(input.spread ?? {}).reduce((n, v) => n + (Number(v) || 0), 0);
     if (input.spread && given !== loose) return `Spread ${loose} experience among the Heroes (now ${given}).`;
     const heroes = new Set(ctx.s.models.map((m) => m.uid));
-    if (input.spread && Object.keys(input.spread).some((u) => !heroes.has(Number(u)))) return 'That is not one of your Heroes.';
+    if (input.spread && Object.keys(input.spread).some((u) => !heroes.has(Number(u))))
+      return 'That is not one of your Heroes.';
   }
   return null;
 }
@@ -69,29 +70,57 @@ export function applyLocation(ctx: Ctx, round: number, input: ApplyLocationInput
     const rec = postbattleOn(d, c, round);
     const camp = campState(d);
     const finds: Find[] = [];
-    const add = (f: Omit<Find, 'id'>): Find => { const x = { ...f, id: nextId([...(rec.finds ?? []), ...finds]) } as Find; finds.push(x); return x; };
+    const add = (f: Omit<Find, 'id'>): Find => {
+      const x = { ...f, id: nextId([...(rec.finds ?? []), ...finds]) } as Find;
+      finds.push(x);
+      return x;
+    };
     d.stash = d.stash ?? { wyrd: 0, gold: null, items: [] };
     d.stash.items = d.stash.items ?? [];
     const leader = leaderUid(c);
     r.finds.forEach((f: LocFind, i) => {
-      if (f.kind === 'gold') { bookGoldOn(d, c, f.amount ?? 0, f.text, source); add({ kind: 'gold', source, amount: f.amount, text: f.text }); }
-      else if (f.kind === 'wyrd') { d.stash!.wyrd = (Number(d.stash!.wyrd) || 0) + (f.amount ?? 0); add({ kind: 'wyrd', source, amount: f.amount, text: f.text }); }
-      else if (f.kind === 'item') {
-        const name = f.options ? (input.pick?.[i] ?? f.item as string) : f.item as string;
+      if (f.kind === 'gold') {
+        bookGoldOn(d, c, f.amount ?? 0, f.text, source);
+        add({ kind: 'gold', source, amount: f.amount, text: f.text });
+      } else if (f.kind === 'wyrd') {
+        d.stash!.wyrd = (Number(d.stash!.wyrd) || 0) + (f.amount ?? 0);
+        add({ kind: 'wyrd', source, amount: f.amount, text: f.text });
+      } else if (f.kind === 'item') {
+        const name = f.options ? (input.pick?.[i] ?? (f.item as string)) : (f.item as string);
         const cat = c.data.CATALOG.find((x) => x.en.toLowerCase() === name.toLowerCase());
         d.stash!.items!.push({
-          name, qty: f.qty ?? 1, paid: 0, source, ...(cat ? { key: cat.de, ...(cat.rare && cat.rare !== 'Common' ? { rare: true } : {}) } : {}),
+          name,
+          qty: f.qty ?? 1,
+          paid: 0,
+          source,
+          ...(cat ? { key: cat.de, ...(cat.rare && cat.rare !== 'Common' ? { rare: true } : {}) } : {}),
           ...(f.gem ? { gem: true, value: f.worth } : {}),
         });
-        add({ kind: 'item', source, item: name, qty: f.qty ?? 1, ...(f.worth != null ? { worth: f.worth } : {}), text: f.text });
+        add({
+          kind: 'item',
+          source,
+          item: name,
+          qty: f.qty ?? 1,
+          ...(f.worth != null ? { worth: f.worth } : {}),
+          text: f.text,
+        });
       } else if (f.kind === 'exp') {
-        const grant = (uid: number, amount: number) => { const x = grantXpOn(d, c, uid, amount, f.text || 'found a place', round); add({ kind: 'exp', source, amount, uid, ...(x ? { xpId: x.id } : {}), text: f.text }); };
+        const grant = (uid: number, amount: number) => {
+          const x = grantXpOn(d, c, uid, amount, f.text || 'found a place', round);
+          add({ kind: 'exp', source, amount, uid, ...(x ? { xpId: x.id } : {}), text: f.text });
+        };
         if (f.uid != null) grant(Number(f.uid), f.amount ?? 0);
-        else if (input.spread) for (const [u, pts] of Object.entries(input.spread)) { if (Number(pts) > 0) grant(Number(u), Number(pts)); }
+        else if (input.spread)
+          for (const [u, pts] of Object.entries(input.spread)) {
+            if (Number(pts) > 0) grant(Number(u), Number(pts));
+          }
         else if (leader != null) grant(leader as number, f.amount ?? 0);
       } else if (f.act === 'miss' && f.uid != null) {
         const m = (d.models as Model[]).find((x) => x.uid === f.uid);
-        if (m) { m.miss = (Number(m.miss) || 0) + 1; m.missWhy = f.text || 'tainted water'; }
+        if (m) {
+          m.miss = (Number(m.miss) || 0) + 1;
+          m.missWhy = f.text || 'tainted water';
+        }
         add({ kind: 'note', source, uid: f.uid, act: 'miss', text: f.text });
       } else if (f.act === 'lose' && f.uid != null) {
         killHeroOn(d, c, Number(f.uid), f.text, null as unknown as Casualty);
@@ -101,12 +130,22 @@ export function applyLocation(ctx: Ctx, round: number, input: ApplyLocationInput
     const perks = (camp.perks ?? []) as Perk[];
     for (const p of r.perks) {
       if (p.unique && perks.some((x) => x.id === p.id && x.unique)) continue;
-      perks.push({ id: p.id, text: p.text, round, key: input.key, ...(p.uid != null ? { uid: p.uid } : {}), ...(p.unique ? { unique: true } : {}), ...(p.explore ? { explore: p.explore } : {}) });
+      perks.push({
+        id: p.id,
+        text: p.text,
+        round,
+        key: input.key,
+        ...(p.uid != null ? { uid: p.uid } : {}),
+        ...(p.unique ? { unique: true } : {}),
+        ...(p.explore ? { explore: p.explore } : {}),
+      });
     }
     camp.perks = perks;
     rec.finds = [...(rec.finds ?? []), ...finds];
     rec.location = { key: input.key, answers: input.answers };
-    logEvent(d, 'explore', `Found a place: ${c.data.PB_LOCATIONS.find((l) => l[0] === input.key)?.[1] ?? input.key}.`, { round });
+    logEvent(d, 'explore', `Found a place: ${c.data.PB_LOCATIONS.find((l) => l[0] === input.key)?.[1] ?? input.key}.`, {
+      round,
+    });
   });
 }
 
@@ -115,7 +154,8 @@ export function applyLocation(ctx: Ctx, round: number, input: ApplyLocationInput
 export function undoLocation(ctx: Ctx, round: number): WarbandState {
   const rec = roundRec(ctx.s, round);
   if (!rec?.location) return ctx.s;
-  const key = rec.location.key, source = SOURCE(key);
+  const key = rec.location.key,
+    source = SOURCE(key);
   const mine = (rec.finds ?? []).filter((f) => f.source === source);
   if (mine.some((f) => f.act === 'lose')) return ctx.s;
   return update(ctx, (d, c) => {
@@ -123,17 +163,27 @@ export function undoLocation(ctx: Ctx, round: number): WarbandState {
     d.stash = d.stash ?? { wyrd: 0, gold: null, items: [] };
     const gold = mine.filter((f) => f.kind === 'gold').reduce((n, f) => n + (f.amount ?? 0), 0);
     if (gold) bookGoldOn(d, c, -gold, 'Taken back: a place of the chart', source);
-    d.stash.wyrd = Math.max(0, (Number(d.stash.wyrd) || 0) - mine.filter((f) => f.kind === 'wyrd').reduce((n, f) => n + (f.amount ?? 0), 0));
+    d.stash.wyrd = Math.max(
+      0,
+      (Number(d.stash.wyrd) || 0) - mine.filter((f) => f.kind === 'wyrd').reduce((n, f) => n + (f.amount ?? 0), 0),
+    );
     for (const f of mine.filter((x) => x.kind === 'item')) {
       const items = d.stash.items ?? [];
       const i = items.findIndex((it) => it.name === f.item && it.source === source);
-      if (i >= 0) { const it = items[i]!; if (it.qty > (f.qty ?? 1)) it.qty -= f.qty ?? 1; else items.splice(i, 1); }
+      if (i >= 0) {
+        const it = items[i]!;
+        if (it.qty > (f.qty ?? 1)) it.qty -= f.qty ?? 1;
+        else items.splice(i, 1);
+      }
     }
     const camp = campState(d);
     for (const f of mine.filter((x) => x.kind === 'exp' && x.xpId != null)) {
       const x = (camp.xp ?? []).find((e) => e.id === f.xpId);
       if (!x) continue;
-      if (x.applied) { const m = (d.models as Model[]).find((mm) => mm.uid === x.uid); if (m) m.exp = Math.max(0, (Number(m.exp) || 0) - x.amount); }
+      if (x.applied) {
+        const m = (d.models as Model[]).find((mm) => mm.uid === x.uid);
+        if (m) m.exp = Math.max(0, (Number(m.exp) || 0) - x.amount);
+      }
       camp.xp = (camp.xp ?? []).filter((e) => e.id !== f.xpId);
     }
     for (const f of mine.filter((x) => x.act === 'miss')) {

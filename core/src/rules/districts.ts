@@ -34,7 +34,10 @@ export function priceMod(ctx: Ctx, kind: 'hire' | 'item', key: string): number {
 /** Is an item (by English name, compared loosely) at half price here? */
 export function itemHalfActive(ctx: Ctx, en: string | undefined | null): boolean {
   if (!en) return false;
-  const nz = (x: string) => String(x).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const nz = (x: string) =>
+    String(x)
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '');
   const t = nz(en);
   for (const eff of activeDistrictEffects(ctx)) {
     if (eff.kind === 'itemHalf') for (const k of eff.keys ?? []) if (nz(k) === t) return true;

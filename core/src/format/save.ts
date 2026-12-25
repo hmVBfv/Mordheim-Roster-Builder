@@ -22,8 +22,7 @@ import { schemaNotes, warbandSaveSchema } from './schema.ts';
 export const FORMAT = 2;
 
 export type LoadResult =
-  | { ok: true; state: WarbandState; format: number; notes: string[] }
-  | { ok: false; msg: string };
+  { ok: true; state: WarbandState; format: number; notes: string[] } | { ok: false; msg: string };
 
 /* Keys a save carries at the top level beyond the legacy set: core's uid
    counter, the narrative fields of the new builder, the gold ledger and the
@@ -39,7 +38,10 @@ function renameKeys<T>(o: Record<string, T>, map: Record<string, string> | undef
   const out: Record<string, T> = {};
   for (const [k, v] of Object.entries(o)) {
     const nk = map[k] ?? k;
-    if (nk in out) { if (typeof v === 'number' && typeof out[nk] === 'number') out[nk] = ((out[nk] as number) + v) as T; continue; }
+    if (nk in out) {
+      if (typeof v === 'number' && typeof out[nk] === 'number') out[nk] = ((out[nk] as number) + v) as T;
+      continue;
+    }
     out[nk] = v;
   }
   return out;
@@ -63,15 +65,23 @@ function renameSpells(spells: NonNullable<Model['spells']>, map: Record<string, 
     the schema are reported as notes. */
 export function loadSave(data: GameData, raw: unknown): LoadResult {
   const d = raw as Record<string, unknown> | null;
-  if (!d || typeof d !== 'object' || !d.wb || !data.WARBANDS[d.wb as string]) return { ok: false, msg: 'Unknown format or unknown warband.' };
+  if (!d || typeof d !== 'object' || !d.wb || !data.WARBANDS[d.wb as string])
+    return { ok: false, msg: 'Unknown format or unknown warband.' };
   const notes = schemaNotes(warbandSaveSchema, d);
   const format = Number(d.format) || 0;
   const copy = JSON.parse(JSON.stringify(d)) as Record<string, unknown>;
   // the legacy loader, key by key (applyState)
   const s = {
-    wb: copy.wb, subtype: copy.subtype, name: copy.name || '', budget: copy.budget || data.WARBANDS[copy.wb as string]!.gold,
-    models: copy.models || [], hired: copy.hired || [], dp: copy.dp || [], leaderUid: copy.leaderUid || null,
-    campaign: copy.campaign || { on: false, districts: {} }, stash: copy.stash || { wyrd: 0, gold: null, items: [] },
+    wb: copy.wb,
+    subtype: copy.subtype,
+    name: copy.name || '',
+    budget: copy.budget || data.WARBANDS[copy.wb as string]!.gold,
+    models: copy.models || [],
+    hired: copy.hired || [],
+    dp: copy.dp || [],
+    leaderUid: copy.leaderUid || null,
+    campaign: copy.campaign || { on: false, districts: {} },
+    stash: copy.stash || { wyrd: 0, gold: null, items: [] },
     fallen: copy.fallen || [],
   } as unknown as WarbandState;
   for (const k of KEPT) if (copy[k] !== undefined) (s as Record<string, unknown>)[k] = copy[k];
@@ -89,11 +99,16 @@ export function loadSave(data: GameData, raw: unknown): LoadResult {
     if (!m.skills) m.skills = [];
     if (!m.inj) m.inj = [];
     if (!m.spells) m.spells = [];
-    if (renamed) { m.eq = renameKeys(m.eq, renamed.eq); if (m.rare) m.rare = renameKeys(m.rare, renamed.rare); if (renamed.spells) m.spells = renameSpells(m.spells, renamed.spells); }
+    if (renamed) {
+      m.eq = renameKeys(m.eq, renamed.eq);
+      if (m.rare) m.rare = renameKeys(m.rare, renamed.rare);
+      if (renamed.spells) m.spells = renameSpells(m.spells, renamed.spells);
+    }
   }
   // Saved gold is adopted verbatim: gold in hand = goldNow, whatever the
   // models would re-price to now. Older saves without it keep the treasury.
-  if (copy.goldNow != null && isFinite(Number(copy.goldNow))) s.stash.gold = Number(copy.goldNow) + totalSpent(ctxOf(data, s));
+  if (copy.goldNow != null && isFinite(Number(copy.goldNow)))
+    s.stash.gold = Number(copy.goldNow) + totalSpent(ctxOf(data, s));
   return { ok: true, state: normalizeState(ctxOf(data, s)), format, notes };
 }
 
@@ -104,12 +119,29 @@ export function readSaveText(data: GameData, text: unknown): LoadResult {
   if (!str) return { ok: false, msg: 'Nothing to import — paste a Tool-file JSON or the readable-text export.' };
   let parsed: Record<string, unknown> | null = null;
   const mk = str.match(/MORDHEIM-DATA:\s*(\{[\s\S]*\})\s*$/);
-  if (mk) { try { parsed = JSON.parse(mk[1] as string) as Record<string, unknown>; } catch { /* try the raw JSON next */ } }
-  if (!parsed) {
-    const a = str.indexOf('{'), b = str.lastIndexOf('}');
-    if (a >= 0 && b > a) { try { parsed = JSON.parse(str.slice(a, b + 1)) as Record<string, unknown>; } catch { /* not JSON */ } }
+  if (mk) {
+    try {
+      parsed = JSON.parse(mk[1] as string) as Record<string, unknown>;
+    } catch {
+      /* try the raw JSON next */
+    }
   }
-  if (!parsed) return { ok: false, msg: 'Could not read the text. Paste either a Tool-file (JSON) export or the full readable-text export.' };
+  if (!parsed) {
+    const a = str.indexOf('{'),
+      b = str.lastIndexOf('}');
+    if (a >= 0 && b > a) {
+      try {
+        parsed = JSON.parse(str.slice(a, b + 1)) as Record<string, unknown>;
+      } catch {
+        /* not JSON */
+      }
+    }
+  }
+  if (!parsed)
+    return {
+      ok: false,
+      msg: 'Could not read the text. Paste either a Tool-file (JSON) export or the full readable-text export.',
+    };
   const roster = parsed.roster as { forces?: unknown } | undefined;
   if (roster && roster.forces) return { ok: false, msg: 'Newrecruit/BattleScribe format is not supported here.' };
   return loadSave(data, parsed);

@@ -18,15 +18,17 @@ function band() {
 }
 const model = (s: core.WarbandState, uid: number) => s.models.find((m) => m.uid === uid)!;
 
-describe('the Black Orc Blood upgrade of a Young\'un', () => {
-  it('costs 10 gc, for one Young\'un of the warband and no other unit', () => {
+describe("the Black Orc Blood upgrade of a Young'un", () => {
+  it("costs 10 gc, for one Young'un of the warband and no other unit", () => {
     const { s, a, b } = band();
     const before = core.modelUnitCost(ctx(s), model(s, a));
     const s1 = core.setUnitUpgrade(ctx(s), a, true);
     expect(core.modelUnitCost(ctx(s1), model(s1, a))).toBe(before + 10);
     expect(model(s1, a).upgraded).toBe(true);
     // the second Young'un may not (and has not the experience either), the Boss may not
-    expect(core.setUnitUpgrade(ctx(core.setModelExp(ctx(s1), b, 25)), b, true)).toEqual(core.setModelExp(ctx(s1), b, 25));
+    expect(core.setUnitUpgrade(ctx(core.setModelExp(ctx(s1), b, 25)), b, true)).toEqual(
+      core.setModelExp(ctx(s1), b, 25),
+    );
     expect(core.setUnitUpgrade(ctx(s1), s1.models[0]!.uid, true)).toBe(s1);
     // taken back, the price is back
     const s2 = core.setUnitUpgrade(ctx(s1), a, false);
@@ -54,7 +56,9 @@ describe('the Black Orc Blood upgrade of a Young\'un', () => {
     expect(core.effProfile(ctx(t), m)).toEqual(young);
     expect(core.modelUnitCost(ctx(t), m)).toBe(price);
     expect(core.unitDef(ctx(t), 'borc')!.sk).toContain('strength');
-    expect(core.eqListFor(ctx(t), core.unitDef(ctx(t), m.uid_def)!)).toBe(core.eqListFor(ctx(t), core.unitDef(ctx(t), 'borc')!));
+    expect(core.eqListFor(ctx(t), core.unitDef(ctx(t), m.uid_def)!)).toBe(
+      core.eqListFor(ctx(t), core.unitDef(ctx(t), 'borc')!),
+    );
     // he cannot give the upgrade back as a Black Orc, and losing the skill makes him a Young'un again
     expect(core.setUnitUpgrade(ctx(t), a, false)).toBe(t);
     const back = core.removeSkill(ctx(t), a, model(t, a).skills!.indexOf('Proven Warrior'));
@@ -79,12 +83,12 @@ describe('the Black Orc Blood upgrade of a Young\'un', () => {
 
   /* "... the model is now considered a full Black Orc Warrior (yet still retains the title of Young'un)": he has their rules, equipment and skill
      lists, and is counted as what his title says. */
-  it('keeps the title of a Young\'un: he counts against the limit of Young\'uns, not of Black Orcs', () => {
+  it("keeps the title of a Young'un: he counts against the limit of Young'uns, not of Black Orcs", () => {
     const { s, a } = band();
     const t = core.addSkillFromList(ctx(core.setUnitUpgrade(ctx(s), a, true)), a, 'Proven Warrior');
     expect(model(t, a).uid_def).toBe('borc');
     expect(core.countOf(ctx(t), 'young')).toBe(2);
     expect(core.countOf(ctx(t), 'borc')).toBe(0);
-    expect(core.unitSummary(ctx(t)).heroes.find((r) => r.name === 'Young\'un')!.n).toBe(2);
+    expect(core.unitSummary(ctx(t)).heroes.find((r) => r.name === "Young'un")!.n).toBe(2);
   });
 });

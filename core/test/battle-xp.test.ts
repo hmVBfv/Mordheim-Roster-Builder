@@ -15,13 +15,26 @@ function warband() {
   for (const u of units.filter((x) => x.req)) s = core.addUnit(ctx(s), u.id);
   const hench = units.find((x) => x.t === 'hen')!;
   s = core.addUnit(ctx(s), hench.id);
-  s = { ...s, campaign: { on: true, round: 1, districts: {}, battles: [{ id: 1, round: 1, outcome: 'Victory', sides: [{ key: 'me', name: 'Us', wb: 'merc', outcome: 'Victory' }] }] } as WarbandState['campaign'] };
+  s = {
+    ...s,
+    campaign: {
+      on: true,
+      round: 1,
+      districts: {},
+      battles: [
+        { id: 1, round: 1, outcome: 'Victory', sides: [{ key: 'me', name: 'Us', wb: 'merc', outcome: 'Victory' }] },
+      ],
+    } as WarbandState['campaign'],
+  };
   const leader = s.models.find((m) => core.isHeroModel(ctx(s), m))!;
   const group = s.models.find((m) => !core.isHeroModel(ctx(s), m))!;
   return { s, leader: leader.uid, group: group.uid };
 }
 const held = (s: WarbandState) => (s.campaign?.xp ?? []).filter((x) => !x.applied);
-const of = (s: WarbandState, uid: number) => held(s).filter((x) => x.uid === uid).map((x) => [x.amount, x.reason]);
+const of = (s: WarbandState, uid: number) =>
+  held(s)
+    .filter((x) => x.uid === uid)
+    .map((x) => [x.amount, x.reason]);
 
 describe('underdogAgainst: each warband takes its largest gap to a higher-rated opponent', () => {
   it('one opponent: the gap decides', () => {
@@ -44,7 +57,10 @@ describe('awardBattleXp with the underdog bonus and the scenario', () => {
   it('without options it holds what it always held: survived and the winning leader', () => {
     const { s, leader, group } = warband();
     const t = core.awardBattleXp(ctx(s), 1);
-    expect(of(t, leader)).toEqual([[1, 'survived the battle'], [1, 'led the winning warband']]);
+    expect(of(t, leader)).toEqual([
+      [1, 'survived the battle'],
+      [1, 'led the winning warband'],
+    ]);
     expect(of(t, group)).toEqual([[1, 'survived the battle']]);
     expect((t.campaign as { postbattle?: unknown }).postbattle).toBeUndefined();
   });
@@ -54,7 +70,10 @@ describe('awardBattleXp with the underdog bonus and the scenario', () => {
     const t = core.awardBattleXp(ctx(s), 1, { underdog: 2 });
     expect(of(t, leader)).toContainEqual([2, 'underdog (+2)']);
     expect(of(t, group)).toContainEqual([2, 'underdog (+2)']);
-    expect((t.campaign as { postbattle: Record<string, { xp: unknown }> }).postbattle['1']!.xp).toEqual({ underdog: 2, scenario: [] });
+    expect((t.campaign as { postbattle: Record<string, { xp: unknown }> }).postbattle['1']!.xp).toEqual({
+      underdog: 2,
+      scenario: [],
+    });
   });
 
   it('one who sat the battle out or was slain gets no underdog bonus, as no survival point', () => {
@@ -67,36 +86,53 @@ describe('awardBattleXp with the underdog bonus and the scenario', () => {
 
   it('the scenario’s points go to the warrior named, with the reason given', () => {
     const { s, leader, group } = warband();
-    const t = core.awardBattleXp(ctx(s), 1, { scenario: [{ uid: group, amount: 2, reason: 'carried the wyrdstone off' }] });
+    const t = core.awardBattleXp(ctx(s), 1, {
+      scenario: [{ uid: group, amount: 2, reason: 'carried the wyrdstone off' }],
+    });
     expect(of(t, group)).toContainEqual([2, 'carried the wyrdstone off']);
     expect(of(t, leader)).not.toContainEqual([2, 'carried the wyrdstone off']);
-    expect((t.campaign as { postbattle: Record<string, { xp: { scenario: unknown[] } }> }).postbattle['1']!.xp.scenario).toEqual([{ uid: group, amount: 2, reason: 'carried the wyrdstone off' }]);
+    expect(
+      (t.campaign as { postbattle: Record<string, { xp: { scenario: unknown[] } }> }).postbattle['1']!.xp.scenario,
+    ).toEqual([{ uid: group, amount: 2, reason: 'carried the wyrdstone off' }]);
   });
 
   it('a zero bonus and an empty list change nothing', () => {
     const { s } = warband();
-    expect(held(core.awardBattleXp(ctx(s), 1, { underdog: 0, scenario: [] })).map((x) => [x.uid, x.amount, x.reason]))
-      .toEqual(held(core.awardBattleXp(ctx(s), 1)).map((x) => [x.uid, x.amount, x.reason]));
+    expect(
+      held(core.awardBattleXp(ctx(s), 1, { underdog: 0, scenario: [] })).map((x) => [x.uid, x.amount, x.reason]),
+    ).toEqual(held(core.awardBattleXp(ctx(s), 1)).map((x) => [x.uid, x.amount, x.reason]));
   });
 });
 
 describe('battleXpPlan: what the table shows is what awardBattleXp then holds', () => {
   it('one row for each warrior: survived, leader, kills, underdog, scenario and the sum', () => {
     const { s, leader, group } = warband();
-    const withKill = core.addCasualty(ctx(s), { victim: { name: 'Clanrat', wb: 'skaven' }, attacker: { uid: leader, name: 'Captain' } });
+    const withKill = core.addCasualty(ctx(s), {
+      victim: { name: 'Clanrat', wb: 'skaven' },
+      attacker: { uid: leader, name: 'Captain' },
+    });
     const opts = { underdog: 1, scenario: [{ uid: group, amount: 1, reason: 'objective' }] };
     const plan = core.battleXpPlan(ctx(withKill), 1, opts);
     const row = (uid: number) => plan.find((r) => r.uid === uid)!;
     expect(row(leader)).toMatchObject({ survives: 1, leader: 1, kills: 1, underdog: 1, scenario: 0, total: 4 });
     expect(row(group)).toMatchObject({ survives: 1, leader: 0, kills: 0, underdog: 1, scenario: 1, total: 3 });
     const after = core.awardBattleXp(ctx(withKill), 1, opts);
-    for (const r of plan) expect(held(after).filter((x) => x.uid === r.uid).reduce((n, x) => n + x.amount, 0), `row of ${r.name}`).toBe(r.total);
+    for (const r of plan)
+      expect(
+        held(after)
+          .filter((x) => x.uid === r.uid)
+          .reduce((n, x) => n + x.amount, 0),
+        `row of ${r.name}`,
+      ).toBe(r.total);
   });
 
   it('a warrior who sits it out or was slain has no points and is marked', () => {
     const { s, group } = warband();
     const sat = { ...s, models: s.models.map((m) => (m.uid === group ? { ...m, miss: 1 } : m)) };
-    expect(core.battleXpPlan(ctx(sat), 1, { underdog: 2 }).find((r) => r.uid === group)).toMatchObject({ sitsOut: true, total: 0 });
+    expect(core.battleXpPlan(ctx(sat), 1, { underdog: 2 }).find((r) => r.uid === group)).toMatchObject({
+      sitsOut: true,
+      total: 0,
+    });
     const dead = core.addCasualty(ctx(s), { victim: { uid: group, name: 'Hans', wb: 'merc' } });
     const died = core.resolveCasualty(ctx(dead), (dead.campaign!.casualties as Casualty[]).at(-1)!.id, 'dead', 'Dead');
     expect(core.battleXpPlan(ctx(died), 1, {}).find((r) => r.uid === group)).toMatchObject({ dead: true, total: 0 });

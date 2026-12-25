@@ -23,8 +23,21 @@ import { ArrowIcon } from '../ui/icons.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import {
-  battleTitle, cachedBattle, casualtyText, closeBattle, decideProposal, deleteBattle, getBattle, OUTCOME_NAMES, patchBattle,
-  type BattleView, type CasualtyPayload, type Entry, type EntryBody, type Outcome, type Proposal,
+  battleTitle,
+  cachedBattle,
+  casualtyText,
+  closeBattle,
+  decideProposal,
+  deleteBattle,
+  getBattle,
+  OUTCOME_NAMES,
+  patchBattle,
+  type BattleView,
+  type CasualtyPayload,
+  type Entry,
+  type EntryBody,
+  type Outcome,
+  type Proposal,
 } from './api.ts';
 import { CasualtySheet, EventSheet, ProposalSheet } from './BattleSheets.tsx';
 import type { FullNote, Kind } from '../notes/api.ts';
@@ -45,18 +58,38 @@ export const POLL_MS = 5000;
 type Shown = Entry & { state?: 'pending' | 'refused'; refused?: string };
 
 /** The battle as the server has it, with what this device has not sent yet laid over it. */
-function merge(view: BattleView, outbox: OutboxItem[], me: string): { entries: Shown[]; proposals: (Proposal & { pending?: boolean })[] } {
+function merge(
+  view: BattleView,
+  outbox: OutboxItem[],
+  me: string,
+): { entries: Shown[]; proposals: (Proposal & { pending?: boolean })[] } {
   const entries = new Map<string, Shown>(view.entries.map((e) => [e.id, e]));
   const proposals: (Proposal & { pending?: boolean })[] = [...view.proposals];
   for (const i of outbox) {
     const state = i.refused ? 'refused' : 'pending';
     if (i.op === 'entry.put') {
       const cur = entries.get(i.targetId);
-      entries.set(i.targetId, { ...(cur ?? { id: i.targetId, author: 'you', createdAt: i.at, updatedAt: i.at }), ...(i.body as EntryBody), state, ...(i.refused ? { refused: i.refused } : {}) } as Shown);
+      entries.set(i.targetId, {
+        ...(cur ?? { id: i.targetId, author: 'you', createdAt: i.at, updatedAt: i.at }),
+        ...(i.body as EntryBody),
+        state,
+        ...(i.refused ? { refused: i.refused } : {}),
+      } as Shown);
     } else if (i.op === 'entry.delete' && !i.refused) entries.delete(i.targetId);
     else if (i.op === 'proposal.put' && !proposals.some((p) => p.id === i.targetId)) {
       const b = i.body as { entryId: string | null; text: string };
-      proposals.push({ id: i.targetId, targetType: b.entryId ? 'protocol_entry' : 'battle', targetId: b.entryId ?? view.battle.id, authorId: me, author: 'you', payload: { text: b.text }, status: 'open', decidedBy: null, createdAt: i.at, pending: true });
+      proposals.push({
+        id: i.targetId,
+        targetType: b.entryId ? 'protocol_entry' : 'battle',
+        targetId: b.entryId ?? view.battle.id,
+        authorId: me,
+        author: 'you',
+        payload: { text: b.text },
+        status: 'open',
+        decidedBy: null,
+        createdAt: i.at,
+        pending: true,
+      });
     }
   }
   // newest first: the table looks at what just happened
@@ -69,24 +102,43 @@ function useBattle(cid: string, bid: string, userId: string | undefined) {
   const [error, setError] = useState<string | null>(null);
   // every change made here counts up; an answer asked for before it is stale and not shown
   const changes = useRef(0);
-  const setView = useCallback((v: BattleView) => { changes.current++; setShown(v); }, []);
+  const setView = useCallback((v: BattleView) => {
+    changes.current++;
+    setShown(v);
+  }, []);
   /** Sends what waits, then asks for what is newer than the state seen last (all of it with `full`). */
-  const refresh = useCallback((full = false): Promise<void> => {
-    const asked = changes.current;
-    return (userId ? flushOutbox(userId) : Promise.resolve(0))
-      .then(() => (full ? null : cachedBattle(bid)))
-      // nothing newer: what is shown stays (it may already show what was just entered here)
-      .then((cur) => getBattle(cid, bid, cur?.seq).then((v) => { if (v && asked === changes.current) setShown(v); setError(null); }))
-      .catch((e: unknown) => setError(errorText(e)));
-  }, [cid, bid, userId]);
+  const refresh = useCallback(
+    (full = false): Promise<void> => {
+      const asked = changes.current;
+      return (
+        (userId ? flushOutbox(userId) : Promise.resolve(0))
+          .then(() => (full ? null : cachedBattle(bid)))
+          // nothing newer: what is shown stays (it may already show what was just entered here)
+          .then((cur) =>
+            getBattle(cid, bid, cur?.seq).then((v) => {
+              if (v && asked === changes.current) setShown(v);
+              setError(null);
+            }),
+          )
+          .catch((e: unknown) => setError(errorText(e)))
+      );
+    },
+    [cid, bid, userId],
+  );
   useEffect(() => {
     let live = true;
-    void cachedBattle(bid).then((v) => { if (live && v) setShown((cur) => cur ?? v); });
+    void cachedBattle(bid).then((v) => {
+      if (live && v) setShown((cur) => cur ?? v);
+    });
     void refresh(true);
     // the server's signal asks at once; the timer stays as the fallback (live/live.ts)
     const stop = pollWhileVisible(() => refresh(), POLL_MS);
     const off = onCampaign(cid, () => refresh());
-    return () => { live = false; stop(); off(); };
+    return () => {
+      live = false;
+      stop();
+      off();
+    };
   }, [cid, bid, refresh]);
   return { view, setView, error, refresh };
 }
@@ -96,16 +148,39 @@ function useRole(cid: string): CampaignRole | null | undefined {
   const [role, setRole] = useState<CampaignRole | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    void cachedCampaign(cid).then((v) => { if (live && v) setRole((r) => r ?? v.role); });
-    getCampaign(cid).then((v) => { if (live) setRole(v.role); }).catch(() => { if (live) setRole((r) => r ?? null); });
-    return () => { live = false; };
+    void cachedCampaign(cid).then((v) => {
+      if (live && v) setRole((r) => r ?? v.role);
+    });
+    getCampaign(cid)
+      .then((v) => {
+        if (live) setRole(v.role);
+      })
+      .catch(() => {
+        if (live) setRole((r) => r ?? null);
+      });
+    return () => {
+      live = false;
+    };
   }, [cid]);
   return role;
 }
 
-function EntryCard({ e, names, lead, canPropose, onCorrect, onRemove, onPropose }: {
-  e: Shown; names: Record<string, string>; lead: boolean; canPropose: boolean;
-  onCorrect: () => void; onRemove: () => void; onPropose: () => void;
+function EntryCard({
+  e,
+  names,
+  lead,
+  canPropose,
+  onCorrect,
+  onRemove,
+  onPropose,
+}: {
+  e: Shown;
+  names: Record<string, string>;
+  lead: boolean;
+  canPropose: boolean;
+  onCorrect: () => void;
+  onRemove: () => void;
+  onPropose: () => void;
 }) {
   const what = e.kind === 'casualty' ? casualtyText(e.payload, names) : null;
   return (
@@ -115,14 +190,39 @@ function EntryCard({ e, names, lead, canPropose, onCorrect, onRemove, onPropose 
         {e.state === 'pending' && <span className={styles.pending}> · ⏳ on this phone</span>}
         {e.state === 'refused' && <span className={styles.refused}> · not taken: {e.refused}</span>}
       </small>
-      {what
-        ? <p><strong>{what.victim}</strong> is out of action{what.by ? <> – by <strong>{what.by}</strong></> : ''}.{(e.payload as CasualtyPayload).note ? ` ${(e.payload as CasualtyPayload).note}` : ''}</p>
-        : <p>{(e.payload as { text: string }).text}</p>}
+      {what ? (
+        <p>
+          <strong>{what.victim}</strong> is out of action
+          {what.by ? (
+            <>
+              {' '}
+              – by <strong>{what.by}</strong>
+            </>
+          ) : (
+            ''
+          )}
+          .{(e.payload as CasualtyPayload).note ? ` ${(e.payload as CasualtyPayload).note}` : ''}
+        </p>
+      ) : (
+        <p>{(e.payload as { text: string }).text}</p>
+      )}
       {(lead || canPropose) && (
         <div className={styles.row}>
-          {lead && <button type="button" className={ui.buttonQuiet} onClick={onCorrect}>Correct</button>}
-          {lead && <button type="button" className={ui.buttonQuiet} onClick={onRemove}>Take out</button>}
-          {!lead && canPropose && e.state !== 'pending' && <button type="button" className={ui.buttonQuiet} onClick={onPropose}>Suggest a correction</button>}
+          {lead && (
+            <button type="button" className={ui.buttonQuiet} onClick={onCorrect}>
+              Correct
+            </button>
+          )}
+          {lead && (
+            <button type="button" className={ui.buttonQuiet} onClick={onRemove}>
+              Take out
+            </button>
+          )}
+          {!lead && canPropose && e.state !== 'pending' && (
+            <button type="button" className={ui.buttonQuiet} onClick={onPropose}>
+              Suggest a correction
+            </button>
+          )}
         </div>
       )}
     </li>
@@ -135,14 +235,62 @@ export function Battle() {
   const user = session.status === 'in' ? session.user : session.status === 'unreachable' ? session.user : null;
   const b = useBattle(cid, bid, user?.id);
   const role = useRole(cid);
-  if (!user) return <section className={ui.page}><p className={ui.muted}>Battles live on the campaign server: sign in first.</p><p><Link to="/sign-in" className={ui.button}>Sign in</Link></p></section>;
-  if (!b.view || role === undefined) return <section className={ui.page}>{b.error ? <p className={ui.message} role="alert">{b.error}</p> : <p className={ui.muted}>Loading the battle…</p>}</section>;
+  if (!user)
+    return (
+      <section className={ui.page}>
+        <p className={ui.muted}>Battles live on the campaign server: sign in first.</p>
+        <p>
+          <Link to="/sign-in" className={ui.button}>
+            Sign in
+          </Link>
+        </p>
+      </section>
+    );
+  if (!b.view || role === undefined)
+    return (
+      <section className={ui.page}>
+        {b.error ? (
+          <p className={ui.message} role="alert">
+            {b.error}
+          </p>
+        ) : (
+          <p className={ui.muted}>Loading the battle…</p>
+        )}
+      </section>
+    );
   // the sheets need their dialogs from the first render on: the game night mounts once there is a battle
-  return <GameNight cid={cid} bid={bid} user={user} role={role} view={b.view} setView={b.setView} error={b.error} refresh={b.refresh} />;
+  return (
+    <GameNight
+      cid={cid}
+      bid={bid}
+      user={user}
+      role={role}
+      view={b.view}
+      setView={b.setView}
+      error={b.error}
+      refresh={b.refresh}
+    />
+  );
 }
 
-function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
-  cid: string; bid: string; user: Me; role: CampaignRole | null; view: BattleView; setView: (v: BattleView) => void; error: string | null; refresh: () => Promise<void>;
+function GameNight({
+  cid,
+  bid,
+  user,
+  role,
+  view,
+  setView,
+  error,
+  refresh,
+}: {
+  cid: string;
+  bid: string;
+  user: Me;
+  role: CampaignRole | null;
+  view: BattleView;
+  setView: (v: BattleView) => void;
+  error: string | null;
+  refresh: () => Promise<void>;
 }) {
   const online = useOnline();
   const outbox = useOutbox(bid, user.id);
@@ -159,7 +307,10 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
   const { ref: dropRef, open: openDropSheet, close: closeDrop } = useSheet();
   // notes, pictures … belong to the battle: the leader is asked once more before they go with it
   const [held, setHeld] = useState(false);
-  const openDrop = () => { setHeld(false); openDropSheet(); };
+  const openDrop = () => {
+    setHeld(false);
+    openDropSheet();
+  };
   const navigate = useNavigate();
   const [formKey, setFormKey] = useState(0);
   const [editing, setEditing] = useState<Shown | null>(null);
@@ -167,7 +318,10 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
   const loadWarband = useWarbandLoader(cid);
   const [wantPicks, setWantPicks] = useState(false);
   const fighters = useMemo(() => view.participants.map((p) => p.warbandId), [view.participants]);
-  const fighterRefs = useMemo(() => view.participants.map((p) => ({ id: p.warbandId, name: p.name || p.wbName })), [view.participants]);
+  const fighterRefs = useMemo(
+    () => view.participants.map((p) => ({ id: p.warbandId, name: p.name || p.wbName })),
+    [view.participants],
+  );
   const { picks, error: picksError } = usePicks(fighters, loadWarband, wantPicks);
   // notes of this battle, everybody's (phase 4a3), laid into the protocol by turn
   const noteState = useNotes(cid, user, POLL_MS);
@@ -175,7 +329,12 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
   const notes = useNoteActions(cid, user, notify, noteState.refresh);
   const noteSheet = useSheet();
   const [noteOf, setNoteOf] = useState<{ note: FullNote | null; kind: Kind }>({ note: null, kind: 'general' });
-  const openNote = (note: FullNote | null, kind: Kind) => { setNoteOf({ note, kind }); setFormKey((k) => k + 1); setWantPicks(true); noteSheet.open(); };
+  const openNote = (note: FullNote | null, kind: Kind) => {
+    setNoteOf({ note, kind });
+    setFormKey((k) => k + 1);
+    setWantPicks(true);
+    noteSheet.open();
+  };
   // pictures of this battle (4a3, part 2): a screenshot from TTS, a photo of the table
   const pics = usePictures(cid, user, POLL_MS);
   const battlePics = useMemo(() => (pics.pictures ?? []).filter((p) => p.battleId === bid), [pics.pictures, bid]);
@@ -204,8 +363,22 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
   const writeEntry = async (entryId: string, body: EntryBody, text: string) => {
     const at = new Date().toISOString();
     const cur = view.entries.find((e) => e.id === entryId);
-    setView({ ...view, entries: [...view.entries.filter((e) => e.id !== entryId), { ...(cur ?? { id: entryId, author: user.displayName, createdAt: at }), ...body, updatedAt: at } as Entry] });
-    await enqueue({ key: entryId, op: 'entry.put', userId: user.id, campaignId: cid, battleId: bid, targetId: entryId, body });
+    setView({
+      ...view,
+      entries: [
+        ...view.entries.filter((e) => e.id !== entryId),
+        { ...(cur ?? { id: entryId, author: user.displayName, createdAt: at }), ...body, updatedAt: at } as Entry,
+      ],
+    });
+    await enqueue({
+      key: entryId,
+      op: 'entry.put',
+      userId: user.id,
+      campaignId: cid,
+      battleId: bid,
+      targetId: entryId,
+      body,
+    });
     notify(text);
     void refresh();
   };
@@ -213,7 +386,15 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
     setView({ ...view, entries: view.entries.filter((x) => x.id !== e.id) });
     // not sent yet: it need not go at all; the removal goes anyway, in case an earlier send arrived
     await db.outbox.delete(e.id);
-    await enqueue({ key: `${e.id}:delete`, op: 'entry.delete', userId: user.id, campaignId: cid, battleId: bid, targetId: e.id, body: null });
+    await enqueue({
+      key: `${e.id}:delete`,
+      op: 'entry.delete',
+      userId: user.id,
+      campaignId: cid,
+      battleId: bid,
+      targetId: e.id,
+      body: null,
+    });
     notify('Taken out of the protocol.');
     void refresh();
   };
@@ -222,75 +403,182 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
     const t = Math.min(99, Math.max(1, shownTurn + d));
     setTurn(t);
     // the turn is a convenience: offline it stays here until the next step
-    patchBattle(cid, bid, { turn: t }).then(setView).catch(() => undefined);
+    patchBattle(cid, bid, { turn: t })
+      .then(setView)
+      .catch(() => undefined);
   };
   const outcome = (warbandId: string, o: Outcome) => {
-    patchBattle(cid, bid, { outcomes: { [warbandId]: o } }).then((v) => { setView(v); notify('Outcome saved.'); }).catch((e: unknown) => notify(errorText(e)));
+    patchBattle(cid, bid, { outcomes: { [warbandId]: o } })
+      .then((v) => {
+        setView(v);
+        notify('Outcome saved.');
+      })
+      .catch((e: unknown) => notify(errorText(e)));
   };
   const close = () => {
-    closeBattle(cid, bid).then((v) => { setView(v); notify('Closed. Each player now does the aftermath of their warband.'); }).catch((e: unknown) => notify(errorText(e)));
+    closeBattle(cid, bid)
+      .then((v) => {
+        setView(v);
+        notify('Closed. Each player now does the aftermath of their warband.');
+      })
+      .catch((e: unknown) => notify(errorText(e)));
   };
   const drop = (withContent: boolean) => {
-    deleteBattle(cid, bid, withContent).then(() => navigate(`/campaign/${cid}`)).catch((e: unknown) => {
-      if (!withContent && e instanceof ApiError && e.code === 'in_use') setHeld(true); else notify(errorText(e));
-    });
+    deleteBattle(cid, bid, withContent)
+      .then(() => navigate(`/campaign/${cid}`))
+      .catch((e: unknown) => {
+        if (!withContent && e instanceof ApiError && e.code === 'in_use') setHeld(true);
+        else notify(errorText(e));
+      });
   };
   const decide = (p: Proposal, accept: boolean) => {
-    decideProposal(cid, bid, p.id, accept).then((v) => { setView(v); notify(accept ? 'Taken over – correct the entry if it needs it.' : 'Not taken over.'); }).catch((e: unknown) => notify(errorText(e)));
+    decideProposal(cid, bid, p.id, accept)
+      .then((v) => {
+        setView(v);
+        notify(accept ? 'Taken over – correct the entry if it needs it.' : 'Not taken over.');
+      })
+      .catch((e: unknown) => notify(errorText(e)));
   };
 
   return (
     <section className={ui.page}>
       <header className={styles.top}>
-        <Link to={`/campaign/${cid}`} className={styles.back} aria-label="Back to the campaign"><ArrowIcon to="left" /></Link>
+        <Link to={`/campaign/${cid}`} className={styles.back} aria-label="Back to the campaign">
+          <ArrowIcon to="left" />
+        </Link>
         <h1>{battleTitle(view.battle)}</h1>
-        {waiting > 0 && <span className={styles.waiting} title="Entered here, not yet on the campaign server">⏳ {waiting} waiting</span>}
+        {waiting > 0 && (
+          <span className={styles.waiting} title="Entered here, not yet on the campaign server">
+            ⏳ {waiting} waiting
+          </span>
+        )}
       </header>
-      {!online && <p className={styles.banner} role="status">⚡ No connection. Everything you enter stays on this phone and is sent when the campaign server is reachable again. Nothing is lost.</p>}
-      {online && error && <p className={styles.banner} role="status">{error} Shown as last seen.</p>}
-      {closed && !past && <p className={ui.message}>This battle is closed: its protocol is fixed. Each player does the aftermath of their warband and marks it.</p>}
+      {!online && (
+        <p className={styles.banner} role="status">
+          ⚡ No connection. Everything you enter stays on this phone and is sent when the campaign server is reachable
+          again. Nothing is lost.
+        </p>
+      )}
+      {online && error && (
+        <p className={styles.banner} role="status">
+          {error} Shown as last seen.
+        </p>
+      )}
+      {closed && !past && (
+        <p className={ui.message}>
+          This battle is closed: its protocol is fixed. Each player does the aftermath of their warband and marks it.
+        </p>
+      )}
       {closed && !past && ownFighters.length > 0 && (
         <div className={ui.row}>
           {ownFighters.map((p) => (
-            <Link key={p.warbandId} to={`/warbands/${p.warbandId}/aftermath/${bid}`} className={view.marks?.[p.warbandId] ? ui.buttonQuiet : ui.button}>
-              {ownFighters.length > 1 ? `Your aftermath: ${p.name}` : 'Your aftermath'}<ArrowIcon />
+            <Link
+              key={p.warbandId}
+              to={`/warbands/${p.warbandId}/aftermath/${bid}`}
+              className={view.marks?.[p.warbandId] ? ui.buttonQuiet : ui.button}
+            >
+              {ownFighters.length > 1 ? `Your aftermath: ${p.name}` : 'Your aftermath'}
+              <ArrowIcon />
             </Link>
           ))}
         </div>
       )}
-      {past && <p className={ui.message}>Played before the app{view.battle.playedAt ? `, on ${dayName(view.battle.playedAt)}` : ''}: the campaign knows who fought and how it ended. Notes and pictures about it are welcome – under Notes.</p>}
+      {past && (
+        <p className={ui.message}>
+          Played before the app{view.battle.playedAt ? `, on ${dayName(view.battle.playedAt)}` : ''}: the campaign knows
+          who fought and how it ended. Notes and pictures about it are welcome – under Notes.
+        </p>
+      )}
 
       <div className={styles.columns}>
         <div className={ui.page}>
           {!past && (
             <div className={styles.turn} aria-label="Turn">
-              {lead && !closed ? <button type="button" className={ui.buttonQuiet} aria-label="One turn back" disabled={shownTurn <= 1} onClick={() => step(-1)}>−</button> : <span />}
+              {lead && !closed ? (
+                <button
+                  type="button"
+                  className={ui.buttonQuiet}
+                  aria-label="One turn back"
+                  disabled={shownTurn <= 1}
+                  onClick={() => step(-1)}
+                >
+                  −
+                </button>
+              ) : (
+                <span />
+              )}
               <span aria-live="polite">Turn {shownTurn}</span>
-              {lead && !closed ? <button type="button" className={ui.buttonQuiet} aria-label="Next turn" onClick={() => step(1)}>+</button> : <span />}
+              {lead && !closed ? (
+                <button type="button" className={ui.buttonQuiet} aria-label="Next turn" onClick={() => step(1)}>
+                  +
+                </button>
+              ) : (
+                <span />
+              )}
             </div>
           )}
           <section aria-labelledby="b-protocol" className={ui.page}>
             <h2 id="b-protocol">{past ? 'Notes and pictures' : 'Protocol'}</h2>
-            {timeline.length === 0 && <p className={ui.muted}>{past ? 'Nothing about it yet.' : `Nothing yet.${lead ? ' Who goes out of action, you enter below.' : ' A leader writes the protocol; notes and quotes everybody.'}`}</p>}
+            {timeline.length === 0 && (
+              <p className={ui.muted}>
+                {past
+                  ? 'Nothing about it yet.'
+                  : `Nothing yet.${lead ? ' Who goes out of action, you enter below.' : ' A leader writes the protocol; notes and quotes everybody.'}`}
+              </p>
+            )}
             <ul className={styles.protocol} aria-label="Protocol">
-              {timeline.map((t) => (t.picture
-                ? <PictureCard key={t.picture.id} p={t.picture} cid={cid} canRemove={canPropose && (t.picture.uploaderId === user.id || lead)} onRemove={() => void pictures.remove(t.picture!)} />
-                : t.entry
-                ? (
-                  <EntryCard key={t.entry.id} e={t.entry} names={names} lead={lead && !closed} canPropose={canPropose && !closed}
-                    onCorrect={() => { setEditing(t.entry!); setFormKey((k) => k + 1); if (t.entry!.kind === 'casualty') { setWantPicks(true); cas.open(); } else ev.open(); }}
+              {timeline.map((t) =>
+                t.picture ? (
+                  <PictureCard
+                    key={t.picture.id}
+                    p={t.picture}
+                    cid={cid}
+                    canRemove={canPropose && (t.picture.uploaderId === user.id || lead)}
+                    onRemove={() => void pictures.remove(t.picture!)}
+                  />
+                ) : t.entry ? (
+                  <EntryCard
+                    key={t.entry.id}
+                    e={t.entry}
+                    names={names}
+                    lead={lead && !closed}
+                    canPropose={canPropose && !closed}
+                    onCorrect={() => {
+                      setEditing(t.entry!);
+                      setFormKey((k) => k + 1);
+                      if (t.entry!.kind === 'casualty') {
+                        setWantPicks(true);
+                        cas.open();
+                      } else ev.open();
+                    }}
                     onRemove={() => void removeEntry(t.entry!)}
-                    onPropose={() => { setAbout(t.entry!); setFormKey((k) => k + 1); prop.open(); }} />
-                )
-                : (() => {
-                  const n = t.note!;
-                  // a battle of the history is closed from the start, its notes are still the players' to take out (report #35)
-                  const r = noteRights(n, user, lead, canPropose && (!closed || past));
-                  return (
-                    <NoteCard key={n.id} n={n} battleName={() => `battle ${view.battle.round}`} pending={'pending' in n ? n.pending : false} refused={'refused' in n ? n.refused : undefined}
-                      canEdit={r.edit} canRemove={r.remove} onEdit={() => openNote(n as FullNote, (n as FullNote).kind)} onRemove={() => void notes.remove(n)} />
-                  );
-                })()))}
+                    onPropose={() => {
+                      setAbout(t.entry!);
+                      setFormKey((k) => k + 1);
+                      prop.open();
+                    }}
+                  />
+                ) : (
+                  (() => {
+                    const n = t.note!;
+                    // a battle of the history is closed from the start, its notes are still the players' to take out (report #35)
+                    const r = noteRights(n, user, lead, canPropose && (!closed || past));
+                    return (
+                      <NoteCard
+                        key={n.id}
+                        n={n}
+                        battleName={() => `battle ${view.battle.round}`}
+                        pending={'pending' in n ? n.pending : false}
+                        refused={'refused' in n ? n.refused : undefined}
+                        canEdit={r.edit}
+                        canRemove={r.remove}
+                        onEdit={() => openNote(n as FullNote, (n as FullNote).kind)}
+                        onRemove={() => void notes.remove(n)}
+                      />
+                    );
+                  })()
+                ),
+              )}
             </ul>
           </section>
         </div>
@@ -303,33 +591,69 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
                 <li key={p.warbandId} className={styles.fighter}>
                   <Crest wb={p.wbType} subtype={p.subtype} size={64} />
                   <span>
-                    {p.name}<small>{p.player} · {p.wbName}</small>
-                    {closed && !past && (() => {
-                      const m = view.marks?.[p.warbandId];
-                      return <small className={m ? styles.marked : styles.unmarked}>{m ? `✓ Marked after battle ${view.battle.round} · version ${m.rev}${m.unexplained ? ` · ⚠ ${m.unexplained} without a cause` : ''}` : 'Aftermath not marked yet'}</small>;
-                    })()}
+                    {p.name}
+                    <small>
+                      {p.player} · {p.wbName}
+                    </small>
+                    {closed &&
+                      !past &&
+                      (() => {
+                        const m = view.marks?.[p.warbandId];
+                        return (
+                          <small className={m ? styles.marked : styles.unmarked}>
+                            {m
+                              ? `✓ Marked after battle ${view.battle.round} · version ${m.rev}${m.unexplained ? ` · ⚠ ${m.unexplained} without a cause` : ''}`
+                              : 'Aftermath not marked yet'}
+                          </small>
+                        );
+                      })()}
                     {!past && (
-                      <VersionLine p={p} round={view.battle.round} mine={p.playerId === user.id && canPropose} lead={lead} open={!closed} busy={conf.busy === p.warbandId}
-                        error={conf.error?.id === p.warbandId ? conf.error.text : null} online={online} onConfirm={() => void conf.confirm(p)} />
+                      <VersionLine
+                        p={p}
+                        round={view.battle.round}
+                        mine={p.playerId === user.id && canPropose}
+                        lead={lead}
+                        open={!closed}
+                        busy={conf.busy === p.warbandId}
+                        error={conf.error?.id === p.warbandId ? conf.error.text : null}
+                        online={online}
+                        onConfirm={() => void conf.confirm(p)}
+                      />
                     )}
                   </span>
-                  {lead && !closed
-                    ? (
-                      <select className={ui.select} aria-label={`Outcome for ${p.name}`} value={p.outcome} onChange={(e) => outcome(p.warbandId, e.target.value as Outcome)}>
-                        <option value="">No outcome yet</option>
-                        {(Object.keys(OUTCOME_NAMES) as Exclude<Outcome, ''>[]).map((o) => <option key={o} value={o}>{OUTCOME_NAMES[o]}</option>)}
-                      </select>
-                    )
-                    : <span>{p.outcome ? OUTCOME_NAMES[p.outcome] : ''}</span>}
+                  {lead && !closed ? (
+                    <select
+                      className={ui.select}
+                      aria-label={`Outcome for ${p.name}`}
+                      value={p.outcome}
+                      onChange={(e) => outcome(p.warbandId, e.target.value as Outcome)}
+                    >
+                      <option value="">No outcome yet</option>
+                      {(Object.keys(OUTCOME_NAMES) as Exclude<Outcome, ''>[]).map((o) => (
+                        <option key={o} value={o}>
+                          {OUTCOME_NAMES[o]}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span>{p.outcome ? OUTCOME_NAMES[p.outcome] : ''}</span>
+                  )}
                 </li>
               ))}
             </ul>
           </section>
-          {lead && !closed && <Suspense fallback={null}><BattleOpponents cid={cid} fighters={fighterRefs} notify={notify} /></Suspense>}
+          {lead && !closed && (
+            <Suspense fallback={null}>
+              <BattleOpponents cid={cid} fighters={fighterRefs} notify={notify} />
+            </Suspense>
+          )}
           {lead && !past && (
             <section aria-labelledby="b-compare" className={ui.page}>
               <h2 id="b-compare">Before and after</h2>
-              <p className={ui.muted}>The version each warband went in with, as the player confirmed it, beside the one marked after the battle.</p>
+              <p className={ui.muted}>
+                The version each warband went in with, as the player confirmed it, beside the one marked after the
+                battle.
+              </p>
               <BeforeAfter view={view} />
             </section>
           )}
@@ -338,8 +662,14 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
               <h2 id="b-end">End of the battle</h2>
               <p className={ui.muted}>When the last turn is played and the protocol is right, close the battle.</p>
               <div className={ui.row}>
-                <button type="button" className={ui.buttonQuiet} onClick={openClose}>Close the battle…</button>
-                {!past && <button type="button" className={ui.buttonQuiet} onClick={openDrop}>Delete the battle…</button>}
+                <button type="button" className={ui.buttonQuiet} onClick={openClose}>
+                  Close the battle…
+                </button>
+                {!past && (
+                  <button type="button" className={ui.buttonQuiet} onClick={openDrop}>
+                    Delete the battle…
+                  </button>
+                )}
               </div>
             </section>
           )}
@@ -348,18 +678,25 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
               <h2 id="b-proposals">Corrections</h2>
               <ul className={styles.protocol} aria-label="Corrections">
                 {merged.proposals.map((p) => {
-                  const about = p.targetType === 'protocol_entry' ? merged.entries.find((e) => e.id === p.targetId) : null;
+                  const about =
+                    p.targetType === 'protocol_entry' ? merged.entries.find((e) => e.id === p.targetId) : null;
                   return (
                     <li key={p.id} className={`${styles.entry} ${styles.event}`}>
                       <small>
-                        {p.author}{about ? ` · about turn ${about.turn}` : ' · about the battle'} · {p.status === 'open' ? 'open' : p.status === 'accepted' ? 'taken over' : 'not taken over'}
+                        {p.author}
+                        {about ? ` · about turn ${about.turn}` : ' · about the battle'} ·{' '}
+                        {p.status === 'open' ? 'open' : p.status === 'accepted' ? 'taken over' : 'not taken over'}
                         {p.pending && <span className={styles.pending}> · ⏳ on this phone</span>}
                       </small>
                       <p>{p.payload.text}</p>
                       {lead && !closed && p.status === 'open' && !p.pending && (
                         <div className={styles.row}>
-                          <button type="button" className={ui.button} onClick={() => decide(p, true)}>Take over</button>
-                          <button type="button" className={ui.buttonQuiet} onClick={() => decide(p, false)}>Reject</button>
+                          <button type="button" className={ui.button} onClick={() => decide(p, true)}>
+                            Take over
+                          </button>
+                          <button type="button" className={ui.buttonQuiet} onClick={() => decide(p, false)}>
+                            Reject
+                          </button>
                         </div>
                       )}
                     </li>
@@ -377,49 +714,183 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
           {notice}
           {lead && (
             <div className={styles.main} role="group" aria-label="Protocol entry">
-              <button type="button" className={ui.button} onClick={() => { setEditing(null); setFormKey((k) => k + 1); setWantPicks(true); cas.open(); }}>+ Casualty</button>
-              <button type="button" className={ui.button} onClick={() => { setEditing(null); setFormKey((k) => k + 1); ev.open(); }}>+ Event</button>
+              <button
+                type="button"
+                className={ui.button}
+                onClick={() => {
+                  setEditing(null);
+                  setFormKey((k) => k + 1);
+                  setWantPicks(true);
+                  cas.open();
+                }}
+              >
+                + Casualty
+              </button>
+              <button
+                type="button"
+                className={ui.button}
+                onClick={() => {
+                  setEditing(null);
+                  setFormKey((k) => k + 1);
+                  ev.open();
+                }}
+              >
+                + Event
+              </button>
             </div>
           )}
           <div className={styles.more} role="group" aria-label="More for the protocol">
-            <button type="button" className={ui.buttonQuiet} onClick={() => openNote(null, 'general')}>+ Note</button>
-            <button type="button" className={ui.buttonQuiet} onClick={() => openNote(null, 'quote')}>+ Quote</button>
-            <button type="button" className={ui.buttonQuiet} onClick={() => { setFormKey((k) => k + 1); openPicture(); }}>+ Picture</button>
-            {lead && mine.length > 0 && <button type="button" className={ui.buttonQuiet} onClick={() => void removeEntry(mine.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]!)}>Undo last</button>}
+            <button type="button" className={ui.buttonQuiet} onClick={() => openNote(null, 'general')}>
+              + Note
+            </button>
+            <button type="button" className={ui.buttonQuiet} onClick={() => openNote(null, 'quote')}>
+              + Quote
+            </button>
+            <button
+              type="button"
+              className={ui.buttonQuiet}
+              onClick={() => {
+                setFormKey((k) => k + 1);
+                openPicture();
+              }}
+            >
+              + Picture
+            </button>
+            {lead && mine.length > 0 && (
+              <button
+                type="button"
+                className={ui.buttonQuiet}
+                onClick={() =>
+                  void removeEntry(mine.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]!)
+                }
+              >
+                Undo last
+              </button>
+            )}
           </div>
-          {!lead && <button type="button" className={ui.buttonQuiet} onClick={() => { setAbout(null); setFormKey((k) => k + 1); prop.open(); }}>Suggest a correction</button>}
+          {!lead && (
+            <button
+              type="button"
+              className={ui.buttonQuiet}
+              onClick={() => {
+                setAbout(null);
+                setFormKey((k) => k + 1);
+                prop.open();
+              }}
+            >
+              Suggest a correction
+            </button>
+          )}
         </div>
       )}
 
-      <CasualtySheet dialogRef={cas.ref} close={cas.close} formKey={formKey} me={user.id} participants={view.participants} picks={picks} picksError={picksError} turn={shownTurn}
+      <CasualtySheet
+        dialogRef={cas.ref}
+        close={cas.close}
+        formKey={formKey}
+        me={user.id}
+        participants={view.participants}
+        picks={picks}
+        picksError={picksError}
+        turn={shownTurn}
         entry={editing?.kind === 'casualty' ? (editing as Entry & { kind: 'casualty' }) : null}
-        onSave={(payload, t) => void writeEntry(editing?.id ?? newId(), { turn: t, kind: 'casualty', payload }, editing ? 'Corrected.' : 'In the protocol.')} />
-      <EventSheet dialogRef={ev.ref} close={ev.close} formKey={formKey} turn={shownTurn}
+        onSave={(payload, t) =>
+          void writeEntry(
+            editing?.id ?? newId(),
+            { turn: t, kind: 'casualty', payload },
+            editing ? 'Corrected.' : 'In the protocol.',
+          )
+        }
+      />
+      <EventSheet
+        dialogRef={ev.ref}
+        close={ev.close}
+        formKey={formKey}
+        turn={shownTurn}
         entry={editing?.kind === 'event' ? (editing as Entry & { kind: 'event' }) : null}
-        onSave={(text, t) => void writeEntry(editing?.id ?? newId(), { turn: t, kind: 'event', payload: { text } }, editing ? 'Corrected.' : 'In the protocol.')} />
-      <ProposalSheet dialogRef={prop.ref} close={prop.close} formKey={formKey}
-        about={about ? (about.kind === 'casualty' ? `${casualtyText(about.payload, names).victim}, turn ${about.turn}` : `“${(about.payload as { text: string }).text}”`) : null}
+        onSave={(text, t) =>
+          void writeEntry(
+            editing?.id ?? newId(),
+            { turn: t, kind: 'event', payload: { text } },
+            editing ? 'Corrected.' : 'In the protocol.',
+          )
+        }
+      />
+      <ProposalSheet
+        dialogRef={prop.ref}
+        close={prop.close}
+        formKey={formKey}
+        about={
+          about
+            ? about.kind === 'casualty'
+              ? `${casualtyText(about.payload, names).victim}, turn ${about.turn}`
+              : `“${(about.payload as { text: string }).text}”`
+            : null
+        }
         onSave={(text) => {
           const pid = newId();
           const entryId = about?.id ?? null;
-          setView({ ...view, proposals: [...view.proposals, { id: pid, targetType: entryId ? 'protocol_entry' : 'battle', targetId: entryId ?? bid, authorId: user.id, author: user.displayName, payload: { text }, status: 'open', decidedBy: null, createdAt: new Date().toISOString() }] });
-          void enqueue({ key: pid, op: 'proposal.put', userId: user.id, campaignId: cid, battleId: bid, targetId: pid, body: { entryId, text } })
-            .then(() => { notify('Sent to the leader.'); void refresh(); });
-        }} />
+          setView({
+            ...view,
+            proposals: [
+              ...view.proposals,
+              {
+                id: pid,
+                targetType: entryId ? 'protocol_entry' : 'battle',
+                targetId: entryId ?? bid,
+                authorId: user.id,
+                author: user.displayName,
+                payload: { text },
+                status: 'open',
+                decidedBy: null,
+                createdAt: new Date().toISOString(),
+              },
+            ],
+          });
+          void enqueue({
+            key: pid,
+            op: 'proposal.put',
+            userId: user.id,
+            campaignId: cid,
+            battleId: bid,
+            targetId: pid,
+            body: { entryId, text },
+          }).then(() => {
+            notify('Sent to the leader.');
+            void refresh();
+          });
+        }}
+      />
       <SheetDialog dialogRef={dropRef} labelledBy="drop-title">
         <div className={ui.page}>
           <h2 id="drop-title">Delete {battleTitle(view.battle)}?</h2>
           <ul className={styles.closeList}>
             <li>For a battle made by mistake: it is taken out of the campaign for everyone.</li>
-            <li>Its protocol ({merged.entries.length} entr{merged.entries.length === 1 ? 'y' : 'ies'}) and the corrections go with it.</li>
+            <li>
+              Its protocol ({merged.entries.length} entr{merged.entries.length === 1 ? 'y' : 'ies'}) and the corrections
+              go with it.
+            </li>
             <li>The warbands and their versions stay as they are.</li>
-            <li>If notes, pictures or other things of the campaign belong to this battle, you are asked once more before they go with it.</li>
+            <li>
+              If notes, pictures or other things of the campaign belong to this battle, you are asked once more before
+              they go with it.
+            </li>
           </ul>
-          {held && <p className={`${ui.message} ${ui.error}`} role="alert">Notes, pictures or other things of the campaign belong to this battle. Deleting it now takes all of them with it – whoever wrote them, sealed and leader-only ones too – and nothing can bring them back. The battle will never have been.</p>}
+          {held && (
+            <p className={`${ui.message} ${ui.error}`} role="alert">
+              Notes, pictures or other things of the campaign belong to this battle. Deleting it now takes all of them
+              with it – whoever wrote them, sealed and leader-only ones too – and nothing can bring them back. The
+              battle will never have been.
+            </p>
+          )}
           {!online && <p className={`${ui.message} ${ui.error}`}>Deleting needs the connection.</p>}
           <div className={ui.actions}>
-            <button type="button" className={ui.buttonQuiet} onClick={() => closeDrop()}>Keep it</button>
-            <button type="button" className={ui.button} disabled={!online} onClick={() => drop(held)}>{held ? 'Delete the battle and everything on it' : 'Delete the battle'}</button>
+            <button type="button" className={ui.buttonQuiet} onClick={() => closeDrop()}>
+              Keep it
+            </button>
+            <button type="button" className={ui.button} disabled={!online} onClick={() => drop(held)}>
+              {held ? 'Delete the battle and everything on it' : 'Delete the battle'}
+            </button>
           </div>
         </div>
       </SheetDialog>
@@ -432,25 +903,72 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
             <li>The campaign server takes a backup.</li>
             <li>Each player then does the aftermath of their warband and marks it.</li>
           </ul>
-          {waiting > 0 && <p className={`${ui.message} ${ui.error}`}>{waiting} entr{waiting === 1 ? 'y waits' : 'ies wait'} on this phone: send {waiting === 1 ? 'it' : 'them'} first – connect, and wait a moment.</p>}
-          {merged.proposals.some((p) => p.status === 'open') && <p className={ui.muted}>Corrections still open stay as they are.</p>}
+          {waiting > 0 && (
+            <p className={`${ui.message} ${ui.error}`}>
+              {waiting} entr{waiting === 1 ? 'y waits' : 'ies wait'} on this phone: send {waiting === 1 ? 'it' : 'them'}{' '}
+              first – connect, and wait a moment.
+            </p>
+          )}
+          {merged.proposals.some((p) => p.status === 'open') && (
+            <p className={ui.muted}>Corrections still open stay as they are.</p>
+          )}
           <div className={ui.actions}>
-            <button type="button" className={ui.buttonQuiet} onClick={() => closeClose()}>Cancel</button>
-            <button type="button" className={ui.button} disabled={waiting > 0 || !online} onClick={() => closeClose(close)}>Close the battle</button>
+            <button type="button" className={ui.buttonQuiet} onClick={() => closeClose()}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={ui.button}
+              disabled={waiting > 0 || !online}
+              onClick={() => closeClose(close)}
+            >
+              Close the battle
+            </button>
           </div>
         </div>
       </SheetDialog>
-      <PictureSheet dialogRef={pictureRef} close={closePicture} formKey={formKey} battles={[{ id: bid, label: `battle ${view.battle.round}`, open: !closed }]}
-        fixed={{ battleId: bid, turn: shownTurn }} canLead={lead}
-        onSave={(meta, bytes) => { void pictures.send(newId(), meta, bytes).catch((e: unknown) => notify(errorText(e))); }} />
-      <NoteSheet dialogRef={noteSheet.ref} close={noteSheet.close} formKey={formKey} battles={[{ id: bid, label: `battle ${view.battle.round}`, open: !closed }]}
-        fixed={{ battleId: bid, turn: shownTurn }} kind={noteOf.kind} canLead={lead} warbands={view.participants.map((p) => ({ warbandId: p.warbandId, name: p.name }))} picks={picks}
-        note={noteOf.note} wordsOnly={!!noteOf.note && noteOf.note.authorId !== user.id}
+      <PictureSheet
+        dialogRef={pictureRef}
+        close={closePicture}
+        formKey={formKey}
+        battles={[{ id: bid, label: `battle ${view.battle.round}`, open: !closed }]}
+        fixed={{ battleId: bid, turn: shownTurn }}
+        canLead={lead}
+        onSave={(meta, bytes) => {
+          void pictures.send(newId(), meta, bytes).catch((e: unknown) => notify(errorText(e)));
+        }}
+      />
+      <NoteSheet
+        dialogRef={noteSheet.ref}
+        close={noteSheet.close}
+        formKey={formKey}
+        battles={[{ id: bid, label: `battle ${view.battle.round}`, open: !closed }]}
+        fixed={{ battleId: bid, turn: shownTurn }}
+        kind={noteOf.kind}
+        canLead={lead}
+        warbands={view.participants.map((p) => ({ warbandId: p.warbandId, name: p.name }))}
+        picks={picks}
+        note={noteOf.note}
+        wordsOnly={!!noteOf.note && noteOf.note.authorId !== user.id}
         onSave={(body) => {
           const o = noteOf.note;
           const nid = o?.id ?? newId();
-          void notes.save(nid, o && o.authorId !== user.id ? { ...body, kind: o.kind, visibility: o.visibility, mentions: o.mentions, battleId: o.battleId, turn: o.turn } : body, o ? 'Saved.' : body.kind === 'quote' ? 'Quote saved.' : 'Note saved.');
-        }} />
+          void notes.save(
+            nid,
+            o && o.authorId !== user.id
+              ? {
+                  ...body,
+                  kind: o.kind,
+                  visibility: o.visibility,
+                  mentions: o.mentions,
+                  battleId: o.battleId,
+                  turn: o.turn,
+                }
+              : body,
+            o ? 'Saved.' : body.kind === 'quote' ? 'Quote saved.' : 'Note saved.',
+          );
+        }}
+      />
       {(closed || !(lead || canPropose)) && notice}
     </section>
   );

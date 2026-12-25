@@ -15,8 +15,32 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // a '#…' opens a page on another tab, so its controls are clicked too
-const SCREENS = ['home', 'warbands', 'roster', 'story', 'changes', 'trading-post', 'trading-post#search', 'trading-post#sell', 'trading-post#give', 'hire', 'chronicle', 'house-rules', 'house-rules#campaign', 'house-rules#leader',
-  'campaign', 'visibility', 'timeline', 'world', 'background', 'manage', 'game-night', 'more', 'desktop', 'roster-v2'];
+const SCREENS = [
+  'home',
+  'warbands',
+  'roster',
+  'story',
+  'changes',
+  'trading-post',
+  'trading-post#search',
+  'trading-post#sell',
+  'trading-post#give',
+  'hire',
+  'chronicle',
+  'house-rules',
+  'house-rules#campaign',
+  'house-rules#leader',
+  'campaign',
+  'visibility',
+  'timeline',
+  'world',
+  'background',
+  'manage',
+  'game-night',
+  'more',
+  'desktop',
+  'roster-v2',
+];
 const PAGES = ['index', ...SCREENS];
 const CONTROLS = 'button:visible, a:visible, input[type=checkbox]:visible, summary:visible';
 const IN_SHEET = 'button:visible, a:visible, input[type=checkbox]:visible';
@@ -57,13 +81,17 @@ const skipped = (el: Locator) =>
   );
 
 const labelOf = async (el: Locator) =>
-  ((await el.getAttribute('aria-label')) || (await el.innerText().catch(() => '')) || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  ((await el.getAttribute('aria-label')) || (await el.innerText().catch(() => '')) || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .slice(0, 40);
 
 /* Clicks the control; '' if it did something, else what is wrong. */
 async function verdict(page: Page, el: Locator): Promise<string> {
-  const href = await el.evaluate((e) => (e.tagName === 'A' ? e.getAttribute('href') ?? '' : null));
+  const href = await el.evaluate((e) => (e.tagName === 'A' ? (e.getAttribute('href') ?? '') : null));
   if (href !== null && (href === '' || href === '#')) return 'is a link to nowhere';
-  const before = await state(page), path = pathOf(page.url());
+  const before = await state(page),
+    path = pathOf(page.url());
   try {
     await el.click({ timeout: 2000 });
   } catch {
@@ -79,7 +107,8 @@ async function verdict(page: Page, el: Locator): Promise<string> {
 
 /* The way to a control: on the page, then inside the sheets it opened. */
 type Step = { sheet: string | null; i: number };
-const scope = (page: Page, sheet: string | null) => (sheet ? page.locator(`#${sheet}`).locator(IN_SHEET) : page.locator(CONTROLS));
+const scope = (page: Page, sheet: string | null) =>
+  sheet ? page.locator(`#${sheet}`).locator(IN_SHEET) : page.locator(CONTROLS);
 async function replay(page: Page, name: string, path: Step[]) {
   await go(page, name);
   for (const s of path) await scope(page, s.sheet).nth(s.i).click();
@@ -87,7 +116,12 @@ async function replay(page: Page, name: string, path: Step[]) {
 const openSheet = (page: Page) => page.evaluate(() => document.querySelector('dialog[open]')?.id ?? null);
 /* A sheet's controls, by label: the same sheet can hold different controls (a Hero's menu, a group's). */
 const sheetKey = (page: Page, sheet: string) =>
-  page.locator(`#${sheet}`).locator(IN_SHEET).evaluateAll((els) => els.map((e) => (e.getAttribute('data-value') ? '·' : (e.textContent ?? '').trim().slice(0, 24))).join('|'));
+  page
+    .locator(`#${sheet}`)
+    .locator(IN_SHEET)
+    .evaluateAll((els) =>
+      els.map((e) => (e.getAttribute('data-value') ? '·' : (e.textContent ?? '').trim().slice(0, 24))).join('|'),
+    );
 
 /* Clicks every control of a page, then every control in every sheet they
    open, two sheets deep; returns what did nothing. */
@@ -99,7 +133,10 @@ async function crawl(page: Page, name: string) {
     const path = queue.shift()!;
     await replay(page, name, path);
     const here = path.length ? await openSheet(page) : null;
-    if (path.length && !here) { dead.push(`a sheet did not open again (${JSON.stringify(path)})`); continue; }
+    if (path.length && !here) {
+      dead.push(`a sheet did not open again (${JSON.stringify(path)})`);
+      continue;
+    }
     const count = await scope(page, here).count();
     for (let i = 0; i < count; i++) {
       await replay(page, name, path);
@@ -109,17 +146,24 @@ async function crawl(page: Page, name: string) {
       const wrong = await verdict(page, el);
       if (wrong) dead.push(`${here ? `[${here}] ` : ''}${label} ${wrong}`);
       // the desktop never jumps to the phone's pages: they open in a panel
-      else if (name.startsWith('desktop') && !pathOf(page.url()).endsWith('/desktop.html')) dead.push(`${label} leaves the desktop for ${pathOf(page.url())}`);
+      else if (name.startsWith('desktop') && !pathOf(page.url()).endsWith('/desktop.html'))
+        dead.push(`${label} leaves the desktop for ${pathOf(page.url())}`);
       // a sheet it opened (on the same page): its controls are next, up to two sheets deep
       const opened = pathOf(page.url()).endsWith(`/${name.split('#')[0]}.html`) ? await openSheet(page) : null;
       // a sheet is as narrow as the phone, too (the page's own width does not show it)
       if (opened && opened !== here) {
-        const over = await page.evaluate((id) => { const d = document.getElementById(id)!; return d.scrollWidth - d.clientWidth; }, opened);
+        const over = await page.evaluate((id) => {
+          const d = document.getElementById(id)!;
+          return d.scrollWidth - d.clientWidth;
+        }, opened);
         if (over > 0) dead.push(`[${opened}] scrolls sideways by ${over} px`);
       }
       if (opened && opened !== here && path.length < 2) {
         const key = `${opened}|${await sheetKey(page, opened)}`;
-        if (!seen.has(key)) { seen.add(key); queue.push([...path, { sheet: here, i }]); }
+        if (!seen.has(key)) {
+          seen.add(key);
+          queue.push([...path, { sheet: here, i }]);
+        }
       }
     }
   }
@@ -184,12 +228,18 @@ test('mockup roster-v2: a warrior opens in place and every control in him reacts
         await page.locator(`.row[data-id="${who}"] [role=tab]`, { hasText: tab }).click();
       };
       await open();
-      const count = await page.locator(`.row[data-id="${who}"] .open`).locator('button:visible:not([role=tab]), a:visible').count();
+      const count = await page
+        .locator(`.row[data-id="${who}"] .open`)
+        .locator('button:visible:not([role=tab]), a:visible')
+        .count();
       // a tab may be empty by design (a group has no skills yet), the first two never are
       if (tab === 'Overview' || tab === 'Gear') expect(count, `${who} / ${tab} has controls`).toBeGreaterThan(0);
       for (let i = 0; i < count; i++) {
         await open();
-        const el = page.locator(`.row[data-id="${who}"] .open`).locator('button:visible:not([role=tab]), a:visible').nth(i);
+        const el = page
+          .locator(`.row[data-id="${who}"] .open`)
+          .locator('button:visible:not([role=tab]), a:visible')
+          .nth(i);
         if (await skipped(el)) continue;
         const wrong = await verdict(page, el);
         if (wrong) dead.push(`${who} / ${tab}: ${await labelOf(el)} ${wrong}`);
@@ -208,7 +258,16 @@ test('mockup roster-v2 at 1440 px: table and pane, every control reacts', async 
   expect(await crawl(page, 'roster-v2'), 'controls on roster-v2 that do nothing').toEqual([]);
   // the whole of a warrior is open at once: no tab, no menu in the way
   await expect(page.locator('#detail [role=tab]')).toHaveCount(0);
-  for (const h of ['Profile', 'Experience', 'Equipment', 'Skills', 'Injuries', 'Advances taken', 'Name', 'Leaving the warband']) {
+  for (const h of [
+    'Profile',
+    'Experience',
+    'Equipment',
+    'Skills',
+    'Injuries',
+    'Advances taken',
+    'Name',
+    'Leaving the warband',
+  ]) {
     await expect(page.locator('#detail h3', { hasText: h })).toBeVisible();
   }
 });
@@ -280,7 +339,10 @@ test('mockups: ← works right after a sheet was closed', async ({ page }) => {
 test('mockups: a link inside a sheet leaves, and Back returns without the sheet', async ({ page }) => {
   await go(page, 'roster');
   await page.getByRole('button', { name: 'Stash · 2 shards' }).click();
-  await page.locator('#sheet-stash').getByRole('link', { name: /Give an item/ }).click();
+  await page
+    .locator('#sheet-stash')
+    .getByRole('link', { name: /Give an item/ })
+    .click();
   await expect(page).toHaveURL(/trading-post\.html#give/);
   await page.goBack();
   await expect(page).toHaveURL(/roster\.html/);
@@ -301,7 +363,7 @@ test('mockup hire: Hire is in reach, and after hiring the list starts at the top
   await expect(page.locator('#q')).toBeInViewport();
 });
 
-test('mockup desktop: no click leads to the phone\'s pages', async ({ page }) => {
+test("mockup desktop: no click leads to the phone's pages", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await go(page, 'desktop#campaign');
   await page.getByRole('link', { name: 'Open game night' }).click();
@@ -339,7 +401,8 @@ test('mockup timeline: the AI pack holds the battle with what surrounds it', asy
   await go(page, 'timeline');
   await page.getByRole('button', { name: 'AI pack…' }).click();
   const text = page.locator('#ai-text');
-  for (const part of ['Aftermath', 'Canon', 'World', 'Background', 'Style']) await expect(text).toHaveValue(new RegExp(part));
+  for (const part of ['Aftermath', 'Canon', 'World', 'Background', 'Style'])
+    await expect(text).toHaveValue(new RegExp(part));
   await page.locator('#sheet-ai [data-part="background"]').uncheck();
   await expect(text).not.toHaveValue(/Background/);
   await page.screenshot({ path: 'test-results/screens/mockup-timeline-ai.png' });
@@ -386,7 +449,9 @@ test('mockup house-rules: a rule switched on shows its value, its effect and its
   await expect(page.locator('#count')).toHaveText('2');
 });
 
-test('mockup house-rules#campaign: the campaign’s rules count, and a warband built otherwise is flagged', async ({ page }) => {
+test('mockup house-rules#campaign: the campaign’s rules count, and a warband built otherwise is flagged', async ({
+  page,
+}) => {
   await go(page, 'house-rules#campaign');
   await expect(page.locator('#flag')).toBeVisible();
   await expect(page.locator('#flag-text')).toContainText('Armour: 80 % in its file, as written in Hel Fenn');

@@ -36,10 +36,19 @@ export function StyleSection({ id }: { id: string }) {
       setLoaded(true);
     };
     // what was seen last first, then the server's
-    void cachedStyle(id).then((c) => { if (live && c) arrive(c); });
-    getStyle(id).then((s) => { if (live) arrive(s); })
-      .catch((e: unknown) => { if (live) setMessage({ text: errorText(e), error: false }); });
-    return () => { live = false; };
+    void cachedStyle(id).then((c) => {
+      if (live && c) arrive(c);
+    });
+    getStyle(id)
+      .then((s) => {
+        if (live) arrive(s);
+      })
+      .catch((e: unknown) => {
+        if (live) setMessage({ text: errorText(e), error: false });
+      });
+    return () => {
+      live = false;
+    };
   }, [id]);
 
   const base = saved ?? EMPTY;
@@ -48,10 +57,25 @@ export function StyleSection({ id }: { id: string }) {
     setBusy(true);
     setMessage(null);
     putStyle(id, text, base.seq)
-      .then((s) => { newest.current = s.seq; setSaved(s); setText(s.text); typed.current = false; setMessage({ text: 'Style guide saved.', error: false }); })
+      .then((s) => {
+        newest.current = s.seq;
+        setSaved(s);
+        setText(s.text);
+        typed.current = false;
+        setMessage({ text: 'Style guide saved.', error: false });
+      })
       .catch((e: unknown) => {
         const cur = staleStyle(e);
-        if (cur) { newest.current = cur.seq; setSaved(cur); setText(cur.text); typed.current = false; setMessage({ text: `${cur.updatedBy ?? 'Another leader'} changed the style guide while you were editing it. Theirs is shown now; redo your change.`, error: true }); } else setMessage({ text: errorText(e), error: true });
+        if (cur) {
+          newest.current = cur.seq;
+          setSaved(cur);
+          setText(cur.text);
+          typed.current = false;
+          setMessage({
+            text: `${cur.updatedBy ?? 'Another leader'} changed the style guide while you were editing it. Theirs is shown now; redo your change.`,
+            error: true,
+          });
+        } else setMessage({ text: errorText(e), error: true });
       })
       .finally(() => setBusy(false));
   };
@@ -60,13 +84,26 @@ export function StyleSection({ id }: { id: string }) {
     <section className={campaign.section} aria-labelledby="m-style">
       <h2 id="m-style">Style guide ⚑</h2>
       <p className={ui.muted}>
-        Only leaders read this. The AI pack on the Timeline hands it to whoever writes the chapter: the language, the tense, the voice, what stays out of the prose.
+        Only leaders read this. The AI pack on the Timeline hands it to whoever writes the chapter: the language, the
+        tense, the voice, what stays out of the prose.
         {base.updatedBy ? ` Last saved by ${base.updatedBy}.` : ''}
       </p>
       <div className={ui.field}>
         <label htmlFor={`${ids}-t`}>Instructions for the writer</label>
-        <textarea id={`${ids}-t`} className={`${ui.textarea} ${ui.writing}`} rows={6} value={text} maxLength={MAX_STYLE} disabled={!loaded && !message}
-          placeholder="German, past tense, close third person. No dice, no game terms." onChange={(e) => { typed.current = true; setText(e.target.value); setMessage(null); }} />
+        <textarea
+          id={`${ids}-t`}
+          className={`${ui.textarea} ${ui.writing}`}
+          rows={6}
+          value={text}
+          maxLength={MAX_STYLE}
+          disabled={!loaded && !message}
+          placeholder="German, past tense, close third person. No dice, no game terms."
+          onChange={(e) => {
+            typed.current = true;
+            setText(e.target.value);
+            setMessage(null);
+          }}
+        />
       </div>
       <details className={styles.chips}>
         <summary className={ui.fold}>Quick choices</summary>
@@ -76,9 +113,18 @@ export function StyleSection({ id }: { id: string }) {
             {g.options.map((o) => {
               const on = isOn(text, o);
               return (
-                <button key={o.line} type="button" className={`${styles.pick} ${on ? styles.pickOn : ''}`} aria-pressed={on}
+                <button
+                  key={o.line}
+                  type="button"
+                  className={`${styles.pick} ${on ? styles.pickOn : ''}`}
+                  aria-pressed={on}
                   disabled={!loaded && !message}
-                  onClick={() => { typed.current = true; setText(toggleChip(text, g, o).slice(0, MAX_STYLE)); setMessage(null); }}>
+                  onClick={() => {
+                    typed.current = true;
+                    setText(toggleChip(text, g, o).slice(0, MAX_STYLE));
+                    setMessage(null);
+                  }}
+                >
                   {o.label}
                 </button>
               );
@@ -86,9 +132,15 @@ export function StyleSection({ id }: { id: string }) {
           </div>
         ))}
       </details>
-      {message && <p className={`${ui.message} ${message.error ? ui.error : ''}`} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
+      {message && (
+        <p className={`${ui.message} ${message.error ? ui.error : ''}`} role={message.error ? 'alert' : 'status'}>
+          {message.text}
+        </p>
+      )}
       <div className={ui.row}>
-        <button type="button" className={ui.button} disabled={!online || busy || !changed} onClick={save}>Save the style</button>
+        <button type="button" className={ui.button} disabled={!online || busy || !changed} onClick={save}>
+          Save the style
+        </button>
       </div>
     </section>
   );

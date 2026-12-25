@@ -19,8 +19,25 @@ import { useSession } from './session.ts';
 import { ago, stamp } from './time.ts';
 import { attemptLine, auditLine, type Attempt, type AuditEntry } from './words.ts';
 
-interface User { id: string; username: string; displayName: string; isAdmin: boolean; totp: boolean; createdAt: string; disabledAt: string | null; lastSeenAt: string | null; sessions: number }
-interface Invite { id: string; kind: 'register' | 'reset'; note: string; forUser: string | null; createdAt: string; expiresAt: string }
+interface User {
+  id: string;
+  username: string;
+  displayName: string;
+  isAdmin: boolean;
+  totp: boolean;
+  createdAt: string;
+  disabledAt: string | null;
+  lastSeenAt: string | null;
+  sessions: number;
+}
+interface Invite {
+  id: string;
+  kind: 'register' | 'reset';
+  note: string;
+  forUser: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
 
 export { TABS };
 
@@ -33,8 +50,26 @@ function LinkBox({ link, what, onNotice }: { link: string; what: string; onNotic
     <div className={`${ui.message} ${styles.section}`}>
       <p className={styles.link}>{link}</p>
       <div className={ui.row}>
-        <button type="button" className={ui.button} onClick={() => { void copyText(link).then((ok) => onNotice(ok ? 'Link copied.' : 'Select the link and copy it.')); }}>Copy the link</button>
-        {share && <button type="button" className={ui.buttonQuiet} onClick={() => { void navigator.share({ title: 'Mordheim Campaign', text: what, url: link }).catch(() => undefined); }}>Share</button>}
+        <button
+          type="button"
+          className={ui.button}
+          onClick={() => {
+            void copyText(link).then((ok) => onNotice(ok ? 'Link copied.' : 'Select the link and copy it.'));
+          }}
+        >
+          Copy the link
+        </button>
+        {share && (
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            onClick={() => {
+              void navigator.share({ title: 'Mordheim Campaign', text: what, url: link }).catch(() => undefined);
+            }}
+          >
+            Share
+          </button>
+        )}
       </div>
       <p className={ui.muted}>Shown only now. Send it to that person alone – whoever opens it first uses it.</p>
     </div>
@@ -50,7 +85,12 @@ function Users({ meId, onNotice }: { meId: string; onNotice: (t: string) => void
   const [link, setLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
-    api<{ users: User[] }>('/admin/users').then((r) => { setUsers(r.users); setError(null); }).catch((e: unknown) => setError(errorText(e)));
+    api<{ users: User[] }>('/admin/users')
+      .then((r) => {
+        setUsers(r.users);
+        setError(null);
+      })
+      .catch((e: unknown) => setError(errorText(e)));
   }, []);
   useEffect(load, [load]);
 
@@ -59,9 +99,14 @@ function Users({ meId, onNotice }: { meId: string; onNotice: (t: string) => void
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ link?: string; revoked?: number; signedOut?: number }>(`/admin/users/${chosen.id}/${op}`, { body: {} });
+      const r = await api<{ link?: string; revoked?: number; signedOut?: number }>(`/admin/users/${chosen.id}/${op}`, {
+        body: {},
+      });
       load();
-      if (op === 'reset') { setLink(r.link ?? null); return; }
+      if (op === 'reset') {
+        setLink(r.link ?? null);
+        return;
+      }
       const name = chosen.displayName;
       const said = {
         'totp-reset': `${name}’s authenticator removed; signed out everywhere.`,
@@ -79,26 +124,61 @@ function Users({ meId, onNotice }: { meId: string; onNotice: (t: string) => void
 
   return (
     <>
-      {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+      {error && (
+        <p className={`${ui.message} ${ui.error}`} role="alert">
+          {error}
+        </p>
+      )}
       {users && (
         <div className={styles.tableWrap}>
           <table className={styles.table} aria-label="Users">
             <thead>
-              <tr><th scope="col">User</th><th scope="col">Role</th><th scope="col">Authenticator</th><th scope="col">Last seen</th><th scope="col">Devices</th><th scope="col">Joined</th><th scope="col"><span className="visually-hidden">What to do</span></th></tr>
+              <tr>
+                <th scope="col">User</th>
+                <th scope="col">Role</th>
+                <th scope="col">Authenticator</th>
+                <th scope="col">Last seen</th>
+                <th scope="col">Devices</th>
+                <th scope="col">Joined</th>
+                <th scope="col">
+                  <span className="visually-hidden">What to do</span>
+                </th>
+              </tr>
             </thead>
             <tbody>
               {users.map((u) => (
                 <tr key={u.id}>
-                  <td data-label="User"><strong>{u.displayName}</strong>{u.displayName !== u.username && <span className={ui.muted}> · {u.username}</span>}</td>
-                  <td data-label="Role">{u.isAdmin ? 'Admin' : 'Player'}{u.disabledAt && <span className={`${styles.flag} ${styles.failed}`}>disabled</span>}</td>
+                  <td data-label="User">
+                    <strong>{u.displayName}</strong>
+                    {u.displayName !== u.username && <span className={ui.muted}> · {u.username}</span>}
+                  </td>
+                  <td data-label="Role">
+                    {u.isAdmin ? 'Admin' : 'Player'}
+                    {u.disabledAt && <span className={`${styles.flag} ${styles.failed}`}>disabled</span>}
+                  </td>
                   <td data-label="Authenticator">{u.totp ? 'On' : 'Not set up'}</td>
                   <td data-label="Last seen">{u.lastSeenAt ? ago(u.lastSeenAt) : 'Never signed in'}</td>
                   <td data-label="Devices">{u.sessions}</td>
                   <td data-label="Joined">{ago(u.createdAt)}</td>
                   <td data-label="">
-                    {u.id === meId
-                      ? <span className={ui.muted}>you</span>
-                      : <button type="button" className={ui.buttonQuiet} onClick={() => { setChosen(u); setLink(null); setWatch(null); setError(null); open(); }} aria-label={`What to do for ${u.displayName}`}>⋯</button>}
+                    {u.id === meId ? (
+                      <span className={ui.muted}>you</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className={ui.buttonQuiet}
+                        onClick={() => {
+                          setChosen(u);
+                          setLink(null);
+                          setWatch(null);
+                          setError(null);
+                          open();
+                        }}
+                        aria-label={`What to do for ${u.displayName}`}
+                      >
+                        ⋯
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -111,36 +191,94 @@ function Users({ meId, onNotice }: { meId: string; onNotice: (t: string) => void
           <div className={ui.page}>
             <h2 id="user-title">{chosen.displayName}</h2>
             {link ? (
-              <LinkBox link={link} what={`A link to set a new password for Mordheim Campaign (24 hours)`} onNotice={onNotice} />
+              <LinkBox
+                link={link}
+                what={`A link to set a new password for Mordheim Campaign (24 hours)`}
+                onNotice={onNotice}
+              />
             ) : (
               <ul className={styles.rows}>
                 <li>
-                  <span>Forgot the password<small>A link to set a new one, 24 hours; signs out every device</small></span>
-                  <button type="button" className={ui.buttonQuiet} disabled={busy || !!chosen.disabledAt} onClick={() => void act('reset')}>Make a link</button>
+                  <span>
+                    Forgot the password<small>A link to set a new one, 24 hours; signs out every device</small>
+                  </span>
+                  <button
+                    type="button"
+                    className={ui.buttonQuiet}
+                    disabled={busy || !!chosen.disabledAt}
+                    onClick={() => void act('reset')}
+                  >
+                    Make a link
+                  </button>
                 </li>
                 <li>
-                  <span>Where they signed in from<small>The last sign-ins with device and place, and when each device was first seen</small></span>
-                  <button type="button" className={ui.buttonQuiet} disabled={busy} onClick={() => setWatch(chosen.id)}>Show sign-ins</button>
+                  <span>
+                    Where they signed in from
+                    <small>The last sign-ins with device and place, and when each device was first seen</small>
+                  </span>
+                  <button type="button" className={ui.buttonQuiet} disabled={busy} onClick={() => setWatch(chosen.id)}>
+                    Show sign-ins
+                  </button>
                 </li>
                 <li>
-                  <span>Signed in somewhere strange<small>Ends every session of the account</small></span>
-                  <button type="button" className={ui.buttonQuiet} disabled={busy || chosen.sessions === 0} onClick={() => void act('sign-out')}>Sign out</button>
+                  <span>
+                    Signed in somewhere strange<small>Ends every session of the account</small>
+                  </span>
+                  <button
+                    type="button"
+                    className={ui.buttonQuiet}
+                    disabled={busy || chosen.sessions === 0}
+                    onClick={() => void act('sign-out')}
+                  >
+                    Sign out
+                  </button>
                 </li>
                 {chosen.totp && (
                   <li>
-                    <span>Lost the phone and the codes<small>Removes the authenticator; signs out every device</small></span>
-                    <button type="button" className={ui.buttonQuiet} disabled={busy} onClick={() => void act('totp-reset')}>Remove</button>
+                    <span>
+                      Lost the phone and the codes<small>Removes the authenticator; signs out every device</small>
+                    </span>
+                    <button
+                      type="button"
+                      className={ui.buttonQuiet}
+                      disabled={busy}
+                      onClick={() => void act('totp-reset')}
+                    >
+                      Remove
+                    </button>
                   </li>
                 )}
                 <li>
-                  <span>{chosen.disabledAt ? 'Disabled' : 'Should not sign in any more'}<small>{chosen.disabledAt ? `Since ${ago(chosen.disabledAt)}` : 'Disables the account; nothing is deleted'}</small></span>
-                  <button type="button" className={ui.buttonQuiet} disabled={busy} onClick={() => void act(chosen.disabledAt ? 'enable' : 'disable')}>{chosen.disabledAt ? 'Enable' : 'Disable'}</button>
+                  <span>
+                    {chosen.disabledAt ? 'Disabled' : 'Should not sign in any more'}
+                    <small>
+                      {chosen.disabledAt
+                        ? `Since ${ago(chosen.disabledAt)}`
+                        : 'Disables the account; nothing is deleted'}
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    className={ui.buttonQuiet}
+                    disabled={busy}
+                    onClick={() => void act(chosen.disabledAt ? 'enable' : 'disable')}
+                  >
+                    {chosen.disabledAt ? 'Enable' : 'Disable'}
+                  </button>
                 </li>
               </ul>
             )}
             {watch === chosen.id && !link && <SignIns userId={chosen.id} />}
-            {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
-            <div className={ui.actions}><button type="button" className={ui.buttonQuiet} onClick={() => close()}>{link ? 'Done' : 'Close'}</button></div>
+            {error && (
+              <p className={`${ui.message} ${ui.error}`} role="alert">
+                {error}
+              </p>
+            )}
+            <div className={ui.actions}>
+              <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
+                {link ? 'Done' : 'Close'}
+              </button>
+            </div>
           </div>
         )}
       </SheetDialog>
@@ -148,7 +286,14 @@ function Users({ meId, onNotice }: { meId: string; onNotice: (t: string) => void
   );
 }
 
-interface SignInRow { at: string; kind: 'signin' | 'moved'; device: string; place: string; ip: string; firstTime: boolean }
+interface SignInRow {
+  at: string;
+  kind: 'signin' | 'moved';
+  device: string;
+  place: string;
+  ip: string;
+  firstTime: boolean;
+}
 
 /** The last sign-ins of one person (wish #69): when, with what, from where; the first time of a device marked. Only the admin gets this from the server. */
 function SignIns({ userId }: { userId: string }) {
@@ -157,24 +302,67 @@ function SignIns({ userId }: { userId: string }) {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    api<{ signins: SignInRow[]; located: boolean }>(`/admin/users/${userId}/signins`).then((x) => { if (live) setR(x); }).catch((e: unknown) => { if (live) setError(errorText(e)); });
-    return () => { live = false; };
+    api<{ signins: SignInRow[]; located: boolean }>(`/admin/users/${userId}/signins`)
+      .then((x) => {
+        if (live) setR(x);
+      })
+      .catch((e: unknown) => {
+        if (live) setError(errorText(e));
+      });
+    return () => {
+      live = false;
+    };
   }, [userId]);
-  if (error) return <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>;
+  if (error)
+    return (
+      <p className={`${ui.message} ${ui.error}`} role="alert">
+        {error}
+      </p>
+    );
   if (!r) return <p className={ui.muted}>Loading …</p>;
-  if (!r.signins.length) return <p className={ui.muted}>No sign-in noted yet; the next one counts as the first of its device.</p>;
+  if (!r.signins.length)
+    return <p className={ui.muted}>No sign-in noted yet; the next one counts as the first of its device.</p>;
   return (
     <>
       <AddressToggle addresses={addresses} />
-      {!r.located && <p className={ui.muted}>There is no database of places on the Pi (see operations.md, GEOIP_DB): the place stays empty.</p>}
+      {!r.located && (
+        <p className={ui.muted}>
+          There is no database of places on the Pi (see operations.md, GEOIP_DB): the place stays empty.
+        </p>
+      )}
       <div className={styles.tableWrap}>
         <table className={styles.table} aria-label="Recent sign-ins">
-          <thead><tr><th scope="col">When</th><th scope="col">Device</th><th scope="col">Place</th><th scope="col">Address</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col">When</th>
+              <th scope="col">Device</th>
+              <th scope="col">Place</th>
+              <th scope="col">Address</th>
+            </tr>
+          </thead>
           <tbody>
             {r.signins.map((x) => (
               <tr key={x.at + x.device}>
-                <td data-label="When"><time dateTime={x.at}>{stamp(x.at)}</time></td>
-                <td data-label="Device"><span>{x.device}{x.firstTime && <> <span className={`${styles.flag} ${styles.nowrap}`}>new device</span></>}{x.kind === 'moved' && <> <span className={`${styles.flag} ${styles.nowrap}`}>session used from here</span></>}</span></td>
+                <td data-label="When">
+                  <time dateTime={x.at}>{stamp(x.at)}</time>
+                </td>
+                <td data-label="Device">
+                  <span>
+                    {x.device}
+                    {x.firstTime && (
+                      <>
+                        {' '}
+                        <span className={`${styles.flag} ${styles.nowrap}`}>new device</span>
+                      </>
+                    )}
+                    {x.kind === 'moved' && (
+                      <>
+                        {' '}
+                        <span className={`${styles.flag} ${styles.nowrap}`}>session used from here</span>
+                      </>
+                    )}
+                  </span>
+                </td>
                 <td data-label="Place">{x.place || '–'}</td>
                 <td data-label="Address">{addresses.shown ? x.ip : hiddenAddress}</td>
               </tr>
@@ -193,7 +381,12 @@ function Invites({ onNotice }: { onNotice: (t: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => {
-    api<{ invites: Invite[] }>('/admin/invites').then((r) => { setInvites(r.invites); setError(null); }).catch((e: unknown) => setError(errorText(e)));
+    api<{ invites: Invite[] }>('/admin/invites')
+      .then((r) => {
+        setInvites(r.invites);
+        setError(null);
+      })
+      .catch((e: unknown) => setError(errorText(e)));
   }, []);
   useEffect(load, [load]);
   const make = async () => {
@@ -221,16 +414,35 @@ function Invites({ onNotice }: { onNotice: (t: string) => void }) {
   };
   return (
     <>
-      <form className={`${ui.card} ${styles.form}`} onSubmit={(e) => { e.preventDefault(); void make(); }}>
+      <form
+        className={`${ui.card} ${styles.form}`}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void make();
+        }}
+      >
         <label className={ui.field}>
-          <span>Who is it for? <span className={ui.muted}>(a note for you, optional)</span></span>
+          <span>
+            Who is it for? <span className={ui.muted}>(a note for you, optional)</span>
+          </span>
           <input className={ui.input} maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
-        <div className={ui.row}><button type="submit" className={ui.button} disabled={busy}>Make an invite</button></div>
-        <p className={ui.muted}>A link to make one account, for 7 days. Admin accounts come only from <code className={styles.cmd}>roster-cli invite --admin</code> on the Pi.</p>
+        <div className={ui.row}>
+          <button type="submit" className={ui.button} disabled={busy}>
+            Make an invite
+          </button>
+        </div>
+        <p className={ui.muted}>
+          A link to make one account, for 7 days. Admin accounts come only from{' '}
+          <code className={styles.cmd}>roster-cli invite --admin</code> on the Pi.
+        </p>
         {made && <LinkBox link={made} what="Your invite to Mordheim Campaign (7 days)" onNotice={onNotice} />}
       </form>
-      {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+      {error && (
+        <p className={`${ui.message} ${ui.error}`} role="alert">
+          {error}
+        </p>
+      )}
       <section className={styles.section} aria-labelledby="open-h">
         <h2 id="open-h">Open links</h2>
         {invites && invites.length === 0 && <p className={ui.muted}>None open.</p>}
@@ -238,15 +450,34 @@ function Invites({ onNotice }: { onNotice: (t: string) => void }) {
           <div className={styles.tableWrap}>
             <table className={styles.table} aria-label="Open links">
               <thead>
-                <tr><th scope="col">For</th><th scope="col">Made</th><th scope="col">Works until</th><th scope="col"><span className="visually-hidden">Revoke</span></th></tr>
+                <tr>
+                  <th scope="col">For</th>
+                  <th scope="col">Made</th>
+                  <th scope="col">Works until</th>
+                  <th scope="col">
+                    <span className="visually-hidden">Revoke</span>
+                  </th>
+                </tr>
               </thead>
               <tbody>
                 {invites.map((i) => (
                   <tr key={i.id}>
-                    <td data-label="For">{i.kind === 'reset' ? <>New password for <strong>{i.forUser}</strong></> : <strong>{i.note || 'Invite'}</strong>}</td>
+                    <td data-label="For">
+                      {i.kind === 'reset' ? (
+                        <>
+                          New password for <strong>{i.forUser}</strong>
+                        </>
+                      ) : (
+                        <strong>{i.note || 'Invite'}</strong>
+                      )}
+                    </td>
                     <td data-label="Made">{ago(i.createdAt)}</td>
                     <td data-label="Works until">{stamp(i.expiresAt)}</td>
-                    <td data-label=""><button type="button" className={ui.buttonQuiet} onClick={() => void revoke(i.id)}>Revoke</button></td>
+                    <td data-label="">
+                      <button type="button" className={ui.buttonQuiet} onClick={() => void revoke(i.id)}>
+                        Revoke
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -267,23 +498,41 @@ function useLog<T>(path: string, key: string, cursor: (last: T) => number, filte
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
   const fetchPage = useCallback(
-    (from?: number) => api<Record<string, T[]>>(`${path}?limit=${PAGE}${from ? `&${cursorParam}=${from}` : ''}${filter}`).then((r) => r[key] ?? []),
+    (from?: number) =>
+      api<Record<string, T[]>>(`${path}?limit=${PAGE}${from ? `&${cursorParam}=${from}` : ''}${filter}`).then(
+        (r) => r[key] ?? [],
+      ),
     [path, key, filter, cursorParam],
   );
   useEffect(() => {
     let live = true;
     fetchPage()
-      .then((got) => { if (live) { setItems(got); setMore(got.length === PAGE); setError(null); } })
-      .catch((e: unknown) => { if (live) setError(errorText(e)); })
-      .finally(() => { if (live) setBusy(false); });
-    return () => { live = false; };
+      .then((got) => {
+        if (live) {
+          setItems(got);
+          setMore(got.length === PAGE);
+          setError(null);
+        }
+      })
+      .catch((e: unknown) => {
+        if (live) setError(errorText(e));
+      })
+      .finally(() => {
+        if (live) setBusy(false);
+      });
+    return () => {
+      live = false;
+    };
   }, [fetchPage, visit]);
   const next = () => {
     const last = items[items.length - 1];
     if (last === undefined) return;
     setBusy(true);
     fetchPage(cursor(last))
-      .then((got) => { setItems((old) => [...old, ...got]); setMore(got.length === PAGE); })
+      .then((got) => {
+        setItems((old) => [...old, ...got]);
+        setMore(got.length === PAGE);
+      })
       .catch((e: unknown) => setError(errorText(e)))
       .finally(() => setBusy(false));
   };
@@ -302,14 +551,25 @@ function useAddresses() {
 function AddressToggle({ addresses }: { addresses: ReturnType<typeof useAddresses> }) {
   return (
     <div className={ui.row}>
-      <button type="button" className={ui.buttonQuiet} aria-pressed={addresses.shown} onClick={addresses.toggle}>{addresses.shown ? 'Hide addresses' : 'Show addresses'}</button>
+      <button type="button" className={ui.buttonQuiet} aria-pressed={addresses.shown} onClick={addresses.toggle}>
+        {addresses.shown ? 'Hide addresses' : 'Show addresses'}
+      </button>
     </div>
   );
 }
 
-const hiddenAddress = <span className={ui.muted} aria-label="hidden">hidden</span>;
+const hiddenAddress = (
+  <span className={ui.muted} aria-label="hidden">
+    hidden
+  </span>
+);
 
-interface LoginFilter { user: string; type: string; from: string; to: string }
+interface LoginFilter {
+  user: string;
+  type: string;
+  from: string;
+  to: string;
+}
 const NO_FILTER: LoginFilter = { user: '', type: '', from: '', to: '' };
 
 function Logins() {
@@ -320,21 +580,42 @@ function Logins() {
     const t = setTimeout(() => setFilter((f) => (f.user === user.trim() ? f : { ...f, user: user.trim() })), 250);
     return () => clearTimeout(t);
   }, [user]);
-  const query = Object.entries(filter).filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('');
+  const query = Object.entries(filter)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `&${k}=${encodeURIComponent(v)}`)
+    .join('');
   const log = useLog<Attempt>('/admin/logins', 'attempts', (a) => a.id, query);
   const addresses = useAddresses();
   const filtered = query !== '';
   return (
     <>
-      <p className={ui.muted}>Every sign-in and every failed try, kept for 180 days. Many failures from one address end up blocked by Fail2Ban on the Pi.</p>
-      <form className={styles.filters} role="search" aria-label="Filter the sign-ins" onSubmit={(e) => e.preventDefault()}>
+      <p className={ui.muted}>
+        Every sign-in and every failed try, kept for 180 days. Many failures from one address end up blocked by Fail2Ban
+        on the Pi.
+      </p>
+      <form
+        className={styles.filters}
+        role="search"
+        aria-label="Filter the sign-ins"
+        onSubmit={(e) => e.preventDefault()}
+      >
         <label className={ui.field}>
           <span>Person</span>
-          <input className={ui.input} type="search" maxLength={64} value={user} onChange={(e) => setUser(e.target.value)} />
+          <input
+            className={ui.input}
+            type="search"
+            maxLength={64}
+            value={user}
+            onChange={(e) => setUser(e.target.value)}
+          />
         </label>
         <label className={ui.field}>
           <span>Kind</span>
-          <select className={ui.select} value={filter.type} onChange={(e) => setFilter({ ...filter, type: e.target.value })}>
+          <select
+            className={ui.select}
+            value={filter.type}
+            onChange={(e) => setFilter({ ...filter, type: e.target.value })}
+          >
             <option value="">All</option>
             <option value="signin">Signed in</option>
             <option value="joined">Joined</option>
@@ -343,27 +624,66 @@ function Logins() {
         </label>
         <label className={ui.field}>
           <span>From</span>
-          <input className={ui.input} type="date" value={filter.from} max={filter.to || undefined} onChange={(e) => setFilter({ ...filter, from: e.target.value })} />
+          <input
+            className={ui.input}
+            type="date"
+            value={filter.from}
+            max={filter.to || undefined}
+            onChange={(e) => setFilter({ ...filter, from: e.target.value })}
+          />
         </label>
         <label className={ui.field}>
           <span>To</span>
-          <input className={ui.input} type="date" value={filter.to} min={filter.from || undefined} onChange={(e) => setFilter({ ...filter, to: e.target.value })} />
+          <input
+            className={ui.input}
+            type="date"
+            value={filter.to}
+            min={filter.from || undefined}
+            onChange={(e) => setFilter({ ...filter, to: e.target.value })}
+          />
         </label>
-        {filtered && <button type="button" className={ui.buttonQuiet} onClick={() => { setUser(''); setFilter(NO_FILTER); }}>Clear filter</button>}
+        {filtered && (
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            onClick={() => {
+              setUser('');
+              setFilter(NO_FILTER);
+            }}
+          >
+            Clear filter
+          </button>
+        )}
       </form>
       <AddressToggle addresses={addresses} />
-      {log.error && <p className={`${ui.message} ${ui.error}`} role="alert">{log.error}</p>}
+      {log.error && (
+        <p className={`${ui.message} ${ui.error}`} role="alert">
+          {log.error}
+        </p>
+      )}
       <div className={styles.tableWrap}>
         <table className={styles.table} aria-label="Sign-ins">
           <thead>
-            <tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Device</th><th scope="col">From</th></tr>
+            <tr>
+              <th scope="col">When</th>
+              <th scope="col">Who</th>
+              <th scope="col">What</th>
+              <th scope="col">Device</th>
+              <th scope="col">From</th>
+            </tr>
           </thead>
           <tbody>
             {log.items.map((a) => (
               <tr key={a.id}>
-                <td data-label="When"><time dateTime={a.at}>{stamp(a.at)}</time></td>
-                <td data-label="Who"><strong>{a.username}</strong></td>
-                <td data-label="What"><span className={a.ok ? undefined : styles.failed}>{attemptLine(a)}</span></td>
+                <td data-label="When">
+                  <time dateTime={a.at}>{stamp(a.at)}</time>
+                </td>
+                <td data-label="Who">
+                  <strong>{a.username}</strong>
+                </td>
+                <td data-label="What">
+                  <span className={a.ok ? undefined : styles.failed}>{attemptLine(a)}</span>
+                </td>
                 <td data-label="Device">{a.device || '–'}</td>
                 <td data-label="From">{addresses.shown ? a.ip : hiddenAddress}</td>
               </tr>
@@ -371,13 +691,26 @@ function Logins() {
           </tbody>
         </table>
       </div>
-      {!log.busy && log.items.length === 0 && !log.error && <p className={ui.muted}>{filtered ? 'Nothing matches this filter.' : 'Nothing yet.'}</p>}
-      {log.more && log.items.length > 0 && <div className={ui.row}><button type="button" className={ui.buttonQuiet} disabled={log.busy} onClick={log.next}>Older</button></div>}
+      {!log.busy && log.items.length === 0 && !log.error && (
+        <p className={ui.muted}>{filtered ? 'Nothing matches this filter.' : 'Nothing yet.'}</p>
+      )}
+      {log.more && log.items.length > 0 && (
+        <div className={ui.row}>
+          <button type="button" className={ui.buttonQuiet} disabled={log.busy} onClick={log.next}>
+            Older
+          </button>
+        </div>
+      )}
     </>
   );
 }
 
-interface AuditFilter { q: string; from: string; to: string; order: '' | 'old' }
+interface AuditFilter {
+  q: string;
+  from: string;
+  to: string;
+  order: '' | 'old';
+}
 const NO_AUDIT_FILTER: AuditFilter = { q: '', from: '', to: '', order: '' };
 
 function Audit() {
@@ -388,48 +721,112 @@ function Audit() {
     const t = setTimeout(() => setFilter((f) => (f.q === word.trim() ? f : { ...f, q: word.trim() })), 250);
     return () => clearTimeout(t);
   }, [word]);
-  const query = Object.entries(filter).filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('');
+  const query = Object.entries(filter)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `&${k}=${encodeURIComponent(v)}`)
+    .join('');
   // read oldest first, a page goes on after the last one it ended with
-  const log = useLog<AuditEntry>('/admin/audit', 'entries', (e) => e.seq, query, filter.order === 'old' ? 'after' : 'before');
+  const log = useLog<AuditEntry>(
+    '/admin/audit',
+    'entries',
+    (e) => e.seq,
+    query,
+    filter.order === 'old' ? 'after' : 'before',
+  );
   const filtered = query !== '';
   return (
     <>
-      <p className={ui.muted}>Every change, newest first or oldest first. For now the accounts; warbands and the campaign join with the next steps.</p>
-      <form className={styles.filters} role="search" aria-label="Filter the audit log" onSubmit={(e) => e.preventDefault()}>
+      <p className={ui.muted}>
+        Every change, newest first or oldest first. For now the accounts; warbands and the campaign join with the next
+        steps.
+      </p>
+      <form
+        className={styles.filters}
+        role="search"
+        aria-label="Filter the audit log"
+        onSubmit={(e) => e.preventDefault()}
+      >
         <label className={ui.field}>
           <span>Search</span>
-          <input className={ui.input} type="search" maxLength={64} placeholder="who, whom or what" value={word} onChange={(e) => setWord(e.target.value)} />
+          <input
+            className={ui.input}
+            type="search"
+            maxLength={64}
+            placeholder="who, whom or what"
+            value={word}
+            onChange={(e) => setWord(e.target.value)}
+          />
         </label>
         <label className={ui.field}>
           <span>From</span>
-          <input className={ui.input} type="date" value={filter.from} max={filter.to || undefined} onChange={(e) => setFilter({ ...filter, from: e.target.value })} />
+          <input
+            className={ui.input}
+            type="date"
+            value={filter.from}
+            max={filter.to || undefined}
+            onChange={(e) => setFilter({ ...filter, from: e.target.value })}
+          />
         </label>
         <label className={ui.field}>
           <span>To</span>
-          <input className={ui.input} type="date" value={filter.to} min={filter.from || undefined} onChange={(e) => setFilter({ ...filter, to: e.target.value })} />
+          <input
+            className={ui.input}
+            type="date"
+            value={filter.to}
+            min={filter.from || undefined}
+            onChange={(e) => setFilter({ ...filter, to: e.target.value })}
+          />
         </label>
         <label className={ui.field}>
           <span>Order</span>
-          <select className={ui.select} value={filter.order} onChange={(e) => setFilter({ ...filter, order: e.target.value as AuditFilter['order'] })}>
+          <select
+            className={ui.select}
+            value={filter.order}
+            onChange={(e) => setFilter({ ...filter, order: e.target.value as AuditFilter['order'] })}
+          >
             <option value="">Newest first</option>
             <option value="old">Oldest first</option>
           </select>
         </label>
-        {filtered && <button type="button" className={ui.buttonQuiet} onClick={() => { setWord(''); setFilter(NO_AUDIT_FILTER); }}>Clear filter</button>}
+        {filtered && (
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            onClick={() => {
+              setWord('');
+              setFilter(NO_AUDIT_FILTER);
+            }}
+          >
+            Clear filter
+          </button>
+        )}
       </form>
-      {log.error && <p className={`${ui.message} ${ui.error}`} role="alert">{log.error}</p>}
+      {log.error && (
+        <p className={`${ui.message} ${ui.error}`} role="alert">
+          {log.error}
+        </p>
+      )}
       <div className={styles.tableWrap}>
         <table className={styles.table} aria-label="Audit log">
           <thead>
-            <tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Details</th></tr>
+            <tr>
+              <th scope="col">When</th>
+              <th scope="col">Who</th>
+              <th scope="col">What</th>
+              <th scope="col">Details</th>
+            </tr>
           </thead>
           <tbody>
             {log.items.map((e) => {
               const l = auditLine(e);
               return (
                 <tr key={e.seq}>
-                  <td data-label="When"><time dateTime={e.at}>{stamp(e.at)}</time></td>
-                  <td data-label="Who"><strong>{l.who}</strong></td>
+                  <td data-label="When">
+                    <time dateTime={e.at}>{stamp(e.at)}</time>
+                  </td>
+                  <td data-label="Who">
+                    <strong>{l.who}</strong>
+                  </td>
                   <td data-label="What">{l.what}</td>
                   <td data-label="Details">{l.detail}</td>
                 </tr>
@@ -438,8 +835,16 @@ function Audit() {
           </tbody>
         </table>
       </div>
-      {!log.busy && log.items.length === 0 && !log.error && <p className={ui.muted}>{filtered ? 'Nothing matches this filter.' : 'Nothing yet.'}</p>}
-      {log.more && log.items.length > 0 && <div className={ui.row}><button type="button" className={ui.buttonQuiet} disabled={log.busy} onClick={log.next}>{filter.order === 'old' ? 'Newer' : 'Older'}</button></div>}
+      {!log.busy && log.items.length === 0 && !log.error && (
+        <p className={ui.muted}>{filtered ? 'Nothing matches this filter.' : 'Nothing yet.'}</p>
+      )}
+      {log.more && log.items.length > 0 && (
+        <div className={ui.row}>
+          <button type="button" className={ui.buttonQuiet} disabled={log.busy} onClick={log.next}>
+            {filter.order === 'old' ? 'Newer' : 'Older'}
+          </button>
+        </div>
+      )}
     </>
   );
 }
@@ -452,7 +857,9 @@ export function Admin() {
   const head = (
     <div className={styles.head}>
       <h1>Admin</h1>
-      <span className={styles.adminOnly} title="Only the admin sees this"><span aria-hidden="true">⚑</span> Admin only</span>
+      <span className={styles.adminOnly} title="Only the admin sees this">
+        <span aria-hidden="true">⚑</span> Admin only
+      </span>
     </div>
   );
   if (session.status === 'loading') return <section className={ui.page}>{head}</section>;
@@ -462,9 +869,12 @@ export function Admin() {
       <section className={ui.page}>
         {head}
         <p className={ui.message}>
-          {session.status === 'unreachable' ? 'The campaign server does not answer right now.'
-            : !user ? 'Sign in as the admin to see this.'
-              : !user.isAdmin ? 'Only the admin sees this.'
+          {session.status === 'unreachable'
+            ? 'The campaign server does not answer right now.'
+            : !user
+              ? 'Sign in as the admin to see this.'
+              : !user.isAdmin
+                ? 'Only the admin sees this.'
                 : 'The admin tools open once your authenticator is set up (Account).'}
         </p>
       </section>
@@ -475,7 +885,11 @@ export function Admin() {
     <section className={ui.page}>
       {head}
       <nav ref={tabLine} className={`${styles.tabs} ${styles.sideTabs}`} aria-label="Admin">
-        {TABS.map((t) => <NavLink key={t.key} to={`/admin/${t.key}`}>{t.label}</NavLink>)}
+        {TABS.map((t) => (
+          <NavLink key={t.key} to={`/admin/${t.key}`}>
+            {t.label}
+          </NavLink>
+        ))}
       </nav>
       {current.key === 'users' && <Users meId={user.id} onNotice={notify} />}
       {current.key === 'invites' && <Invites onNotice={notify} />}

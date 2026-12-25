@@ -39,8 +39,15 @@ export function moreMenView(ctx: core.Ctx, uid: number): MoreMenView | null {
   const surcharge = core.henchRecruitSurcharge(ctx, m);
   const base = core.modelUnitCost(ctx, m);
   return {
-    uid, name: m.name || def.name, unit: def.name, max,
-    base, exp: core.veteranExp(m), perExp: core.HENCH_XP_GC, surcharge, each: base + surcharge,
+    uid,
+    name: m.name || def.name,
+    unit: def.name,
+    max,
+    base,
+    exp: core.veteranExp(m),
+    perExp: core.HENCH_XP_GC,
+    surcharge,
+    each: base + surcharge,
     // numbered as in the grown group (a lone man has no number yet)
     fallbacks: Array.from({ length: max }, (_, i) => core.memberDefaultName(ctx, { ...m, qty: q + max }, q + i)),
     veterans: v === undefined ? null : { roll: v?.roll ?? null, spent: v?.spent ?? 0 },
@@ -57,7 +64,8 @@ export function moreMenVerdict(v: MoreMenView, n: number, roll: number | null): 
     if (roll == null || !(roll >= 2 && roll <= 12)) return 'Enter the veterans roll, 2–12.';
     if (roll < v.veterans.spent) return `New men have already brought ${v.veterans.spent} experience this round.`;
     const left = roll - v.veterans.spent;
-    if (n * v.exp > left) return `${n} m${n === 1 ? 'an brings' : 'en bring'} ${n * v.exp} experience; ${left} of the roll ${left === 1 ? 'is' : 'are'} left.`;
+    if (n * v.exp > left)
+      return `${n} m${n === 1 ? 'an brings' : 'en bring'} ${n * v.exp} experience; ${left} of the roll ${left === 1 ? 'is' : 'are'} left.`;
   }
   if (v.goldBinds && n * v.each > v.gold) return `Not enough gold: ${v.gold} gc in hand.`;
   return '';

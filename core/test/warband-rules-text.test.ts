@@ -18,7 +18,8 @@ describe('the rules text of every warband', () => {
   it('runs no list of rules into one heading', () => {
     const bad: string[] = [];
     for (const [k, w] of Object.entries(data.WARBANDS)) {
-      for (const m of String(w.rules ?? '').matchAll(/<b>([^<]*?):?<\/b>([^<]*)/g)) if (/ · /.test(m[2] as string)) bad.push(`${k}: ${m[1]}`);
+      for (const m of String(w.rules ?? '').matchAll(/<b>([^<]*?):?<\/b>([^<]*)/g))
+        if (/ · /.test(m[2] as string)) bad.push(`${k}: ${m[1]}`);
     }
     expect(bad).toEqual([]);
   });

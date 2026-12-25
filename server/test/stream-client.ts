@@ -14,7 +14,9 @@ export interface Opened {
 
 export function openStream(url: string, headers: Record<string, string> = {}): Promise<Opened> {
   return new Promise((resolve, reject) => {
-    const req = http.request(url, { agent: false, headers, method: 'GET' }, (res) => resolve({ status: res.statusCode ?? 0, headers: res.headers, res, hangUp: () => req.destroy() }));
+    const req = http.request(url, { agent: false, headers, method: 'GET' }, (res) =>
+      resolve({ status: res.statusCode ?? 0, headers: res.headers, res, hangUp: () => req.destroy() }),
+    );
     req.on('error', (e) => reject(e as Error));
     req.end();
   });

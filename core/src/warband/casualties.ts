@@ -11,7 +11,16 @@
    the interface asks before it calls. */
 import type { Casualty, CasualtySide, FallenRecord, Injury, Model, WarbandState } from '../state/types.ts';
 import type { Ctx } from '../rules/context.ts';
-import { casualtyIsHero, casualtyModel, casualtyText, casualtyType, fallenEqSig, HENCH_INJ, outstandingCasualties, pendingCasualtyFor } from '../rules/casualties.ts';
+import {
+  casualtyIsHero,
+  casualtyModel,
+  casualtyText,
+  casualtyType,
+  fallenEqSig,
+  HENCH_INJ,
+  outstandingCasualties,
+  pendingCasualtyFor,
+} from '../rules/casualties.ts';
 import { goldTreasury, isHeroModel, lossValueOf, modelUnitCost } from '../rules/costs.ts';
 import { eqListFor, isUpgrade, unitDef } from '../rules/lookup.ts';
 import { memberCount, memberName, memberNamed } from '../rules/profile.ts';
@@ -59,7 +68,8 @@ export function stripGearSettled(d: WarbandDraft, c: Ctx, m: Model, weaponsOnly:
     const list = def && def.eq ? eqListFor(c, def) : undefined;
     const armed = new Set<string>();
     if (list) for (const cat of ['Nahkampf', 'Fernkampf']) for (const [nm] of list[cat] ?? []) armed.add(nm);
-    if (list) for (const cat of Object.keys(list)) if (/^Rüstung/.test(cat)) for (const [nm] of list[cat] ?? []) armed.add(nm);
+    if (list)
+      for (const cat of Object.keys(list)) if (/^Rüstung/.test(cat)) for (const [nm] of list[cat] ?? []) armed.add(nm);
     if (m.eq) for (const nm of Object.keys(m.eq)) if (armed.has(nm)) delete m.eq[nm];
     const r = m.rare || {};
     for (const de of Object.keys(r)) {
@@ -67,9 +77,11 @@ export function stripGearSettled(d: WarbandDraft, c: Ctx, m: Model, weaponsOnly:
       // upgrades ride on a weapon that is gone; weapons and armour go too
       if (isUpgrade(c.data, de) || cat === 'cc' || cat === 'missile' || cat === 'bp' || cat === 'armour') delete r[de];
     }
-    if (m.heirloom && !((m.eq || {})[m.heirloom])) m.heirloom = null;
+    if (m.heirloom && !(m.eq || {})[m.heirloom]) m.heirloom = null;
   } else {
-    m.eq = {}; m.rare = {}; m.heirloom = null;
+    m.eq = {};
+    m.rare = {};
+    m.heirloom = null;
   }
   const lost = Math.max(0, before - modelUnitCost(c, m));
   if (lost > 0) stashOf(d).gold = Math.max(0, goldTreasury(c) - lost);
@@ -84,7 +96,10 @@ export function stripGearSettled(d: WarbandDraft, c: Ctx, m: Model, weaponsOnly:
 export function linkFallenOn(d: WarbandDraft, r: Casualty, index: number): void {
   r.fallenId = index;
   const f = (d.fallen as FallenRecord[] | undefined)?.[index];
-  if (!f) { delete r.fallenRef; return; }
+  if (!f) {
+    delete r.fallenRef;
+    return;
+  }
   if (typeof f.id !== 'number') f.id = nextLogId(d);
   r.fallenRef = f.id;
 }
@@ -98,7 +113,10 @@ export function relinkFallenOn(d: WarbandDraft, removed: number | null = null): 
   for (const r of (d.campaign?.casualties as Casualty[] | undefined) ?? []) {
     if (r.fallenRef != null) {
       const i = fallen.findIndex((f) => f.id === r.fallenRef);
-      if (i < 0) { r.fallenId = null; delete r.fallenRef; } else r.fallenId = i;
+      if (i < 0) {
+        r.fallenId = null;
+        delete r.fallenRef;
+      } else r.fallenId = i;
     } else if (removed != null && r.fallenId != null) {
       if (r.fallenId === removed) r.fallenId = null;
       else if (r.fallenId > removed) r.fallenId -= 1;
@@ -150,11 +168,23 @@ function enrichSide(c: Ctx, side: CasualtySide): CasualtySide {
 export function addCasualtyOn(d: WarbandDraft, c: Ctx, cas: CasualtyInput): Casualty {
   const camp = campState(d);
   const rec: Casualty = {
-    id: nextLogId(d), round: cas.round == null ? (camp.round ?? 0) : Number(cas.round) || 0,
+    id: nextLogId(d),
+    round: cas.round == null ? (camp.round ?? 0) : Number(cas.round) || 0,
     battleId: cas.battleId || null,
-    victim: enrichSide(c, Object.assign({ uid: null, name: '', wb: '', grade: '', value: null, memberIdx: null }, cas.victim || {}) as CasualtySide),
-    attacker: enrichSide(c, Object.assign({ uid: null, name: '', wb: '', grade: '', value: null }, cas.attacker || {}) as CasualtySide),
-    result: cas.result || 'pending', detail: cas.detail || '', fallenId: null,
+    victim: enrichSide(
+      c,
+      Object.assign(
+        { uid: null, name: '', wb: '', grade: '', value: null, memberIdx: null },
+        cas.victim || {},
+      ) as CasualtySide,
+    ),
+    attacker: enrichSide(
+      c,
+      Object.assign({ uid: null, name: '', wb: '', grade: '', value: null }, cas.attacker || {}) as CasualtySide,
+    ),
+    result: cas.result || 'pending',
+    detail: cas.detail || '',
+    fallenId: null,
     note: String(cas.note || ''),
   };
   casualtyList(d).push(rec);
@@ -170,23 +200,43 @@ export function addCasualtyOn(d: WarbandDraft, c: Ctx, cas: CasualtyInput): Casu
 /** Brings the chronicle entry of a casualty in line with its result. */
 export function retypeCasualty(d: WarbandDraft, c: Ctx, r: Casualty): void {
   const ev = (campState(d).log ?? []).find((e) => e.data && e.data.casualtyId === r.id);
-  if (ev) { ev.text = casualtyText(c, r); ev.type = casualtyType(r); }
+  if (ev) {
+    ev.text = casualtyText(c, r);
+    ev.type = casualtyType(r);
+  }
 }
 
-function resolveCasualtyOn(d: WarbandDraft, c: Ctx, id: unknown, result: string, detail?: string | null): Casualty | null {
+function resolveCasualtyOn(
+  d: WarbandDraft,
+  c: Ctx,
+  id: unknown,
+  result: string,
+  detail?: string | null,
+): Casualty | null {
   const r = casualtyList(d).find((x) => x.id === Number(id));
   if (!r) return null;
   r.result = result || 'pending';
   if (detail != null) r.detail = String(detail);
   const ev = (campState(d).log ?? []).find((e) => e.data && e.data.casualtyId === r.id);
-  if (ev) { ev.text = casualtyText(c, r); ev.type = casualtyType(r); } else logEventAt(d, r.round, casualtyType(r), casualtyText(c, r), { casualtyId: r.id });
+  if (ev) {
+    ev.text = casualtyText(c, r);
+    ev.type = casualtyType(r);
+  } else logEventAt(d, r.round, casualtyType(r), casualtyText(c, r), { casualtyId: r.id });
   return r;
 }
 
 /** Attaches an injury or death to the casualty record of the battle — the
     one being resolved, else the pending one for this warrior — or records
     it after the fact if nobody noted who did it. */
-function noteCasualtyOutcome(d: WarbandDraft, c: Ctx, m: Model, result: string, detail: string | null, who: string | null, resolving: Casualty | null): Casualty | null {
+function noteCasualtyOutcome(
+  d: WarbandDraft,
+  c: Ctx,
+  m: Model,
+  result: string,
+  detail: string | null,
+  who: string | null,
+  resolving: Casualty | null,
+): Casualty | null {
   const camp = campState(d);
   if (!camp.on) return null;
   const name = who || m.name || unitName(c, m) || '';
@@ -214,14 +264,27 @@ export function killHeroOn(d: WarbandDraft, c: Ctx, uid: number, msg: string | n
   if (cas) linkFallenOn(d, cas, d.fallen.length - 1);
   const name = m.name || unitName(c, m);
   if (msg) logEvent(d, 'death', msg, { uid: m.uid, name, uid_def: m.uid_def, exp: Number(m.exp) || 0, hero: true });
-  else if (!cas) logEvent(d, 'death', `${name} (${unitName(c, m)}) was slain.`, { uid: m.uid, name, uid_def: m.uid_def, exp: Number(m.exp) || 0, hero: true });
+  else if (!cas)
+    logEvent(d, 'death', `${name} (${unitName(c, m)}) was slain.`, {
+      uid: m.uid,
+      name,
+      uid_def: m.uid_def,
+      exp: Number(m.exp) || 0,
+      hero: true,
+    });
   d.models = d.models.filter((x) => x.uid !== uid);
 }
 
 /** One man of a group falls, by index, so the right name goes with the
     right death. The group's recruit surcharge stays with the group; only
     the last man takes the remainder with him. */
-export function killHenchMemberOn(d: WarbandDraft, c: Ctx, uid: number, index: unknown, resolving: Casualty | null): void {
+export function killHenchMemberOn(
+  d: WarbandDraft,
+  c: Ctx,
+  uid: number,
+  index: unknown,
+  resolving: Casualty | null,
+): void {
   const m = findModel(d, uid);
   if (!m) return;
   const i = Number(index) || 0;
@@ -231,9 +294,17 @@ export function killHenchMemberOn(d: WarbandDraft, c: Ctx, uid: number, index: u
   delete snap.names;
   // only a man given a name of his own is remembered by it
   if (memberNamed(m, i)) snap.name = who;
-  const last = (memberCount(m) - 1) <= 0;
-  snap.xpPaid = last ? (Number(m.xpPaid) || 0) : 0;
-  const rec: FallenRecord = { kind: 'hench', uid_def: m.uid_def, exp: Number(m.exp) || 0, m: snap, memberIdx: i, lostValue: loseValueOnDeath(d, c, snap), id: nextLogId(d) };
+  const last = memberCount(m) - 1 <= 0;
+  snap.xpPaid = last ? Number(m.xpPaid) || 0 : 0;
+  const rec: FallenRecord = {
+    kind: 'hench',
+    uid_def: m.uid_def,
+    exp: Number(m.exp) || 0,
+    m: snap,
+    memberIdx: i,
+    lostValue: loseValueOnDeath(d, c, snap),
+    id: nextLogId(d),
+  };
   if (memberNamed(m, i)) rec.memberName = who;
   d.fallen = d.fallen || [];
   d.fallen.push(rec);
@@ -241,8 +312,18 @@ export function killHenchMemberOn(d: WarbandDraft, c: Ctx, uid: number, index: u
   dropMemberName(m, i);
   const wasPending = !!pendingCasualtyFor(c, m.uid, who);
   const cas = noteCasualtyOutcome(d, c, m, 'dead', null, who, resolving);
-  if (cas) { linkFallenOn(d, cas, d.fallen.length - 1); rec.casualtyId = cas.id; rec.casFromDeath = !wasPending; }
-  else logEvent(d, 'death', `${who} was slain.`, { uid: m.uid, name: who, uid_def: m.uid_def, exp: Number(m.exp) || 0, hero: false });
+  if (cas) {
+    linkFallenOn(d, cas, d.fallen.length - 1);
+    rec.casualtyId = cas.id;
+    rec.casFromDeath = !wasPending;
+  } else
+    logEvent(d, 'death', `${who} was slain.`, {
+      uid: m.uid,
+      name: who,
+      uid_def: m.uid_def,
+      exp: Number(m.exp) || 0,
+      hero: false,
+    });
   if (m.qty <= 0) d.models = d.models.filter((x) => x.uid !== uid);
 }
 
@@ -318,7 +399,11 @@ export function undoFallen(ctx: Ctx): WarbandState {
         camp.log = (camp.log ?? []).filter((x) => !(x.data && x.data.casualtyId === e.casualtyId));
       } else {
         const rec = (camp.casualties ?? []).find((r) => r.id === e.casualtyId);
-        if (rec) { rec.applied = false; delete (rec as Partial<Casualty>).fallenId; delete rec.fallenRef; }
+        if (rec) {
+          rec.applied = false;
+          delete (rec as Partial<Casualty>).fallenId;
+          delete rec.fallenRef;
+        }
         resolveCasualtyOn(d, c, e.casualtyId, 'pending', '');
       }
     }
@@ -364,40 +449,65 @@ export function addInjury(ctx: Ctx, uid: number, code: string, choices: InjuryCh
   if (j.code === '11-15') return isHeroModel(ctx, m0) ? killHero(ctx, uid) : killHench(ctx, uid);
   const nm = m0.name || unitName(ctx, m0);
   if (j.code === '61' && choices.captiveReturns === false) {
-    return killHero(ctx, uid, `${nm} was Captured and never returned — sold, killed or worse. He and his equipment are lost.`);
+    return killHero(
+      ctx,
+      uid,
+      `${nm} was Captured and never returned — sold, killed or worse. He and his equipment are lost.`,
+    );
   }
   return update(ctx, (d, c) => {
     const m = findModel(d, uid) as Model;
-    if (j.code === '36') { // Robbed: all gear lost, no refund
+    if (j.code === '36') {
+      // Robbed: all gear lost, no refund
       const lost = stripGearSettled(d, c, m, false);
-      logEvent(d, 'injury', `${nm} was Robbed — all equipment lost (${lost} gc, not refunded).`, { uid_def: m.uid_def, cause: 'robbed', gold: -lost });
+      logEvent(d, 'injury', `${nm} was Robbed — all equipment lost (${lost} gc, not refunded).`, {
+        uid_def: m.uid_def,
+        cause: 'robbed',
+        gold: -lost,
+      });
       m.inj = m.inj || [];
       m.inj.push({ code: j.code, name: j.name, text: j.text, mod: null });
       return;
     }
-    if (j.code === '65') { // Sold to the Pits (RAW, mordheimer Campaigns)
+    if (j.code === '65') {
+      // Sold to the Pits (RAW, mordheimer Campaigns)
       if (choices.pitWon !== false) {
         stashOf(d).gold = goldTreasury(c) + 50;
         m.exp = (Number(m.exp) || 0) + 2;
-        logEvent(d, 'injury', `${nm} won his pit fight — +50 gc, +2 XP.`, { uid_def: m.uid_def, cause: 'pit-won', gold: 50 });
+        logEvent(d, 'injury', `${nm} won his pit fight — +50 gc, +2 XP.`, {
+          uid_def: m.uid_def,
+          cause: 'pit-won',
+          gold: 50,
+        });
       } else {
         const lost = stripGearSettled(d, c, m, true);
-        logEvent(d, 'injury', `${nm} lost his pit fight — weapons & armour lost (${lost} gc, not refunded). Roll 11–35 for injuries separately.`, { uid_def: m.uid_def, cause: 'pit-lost', gold: -lost });
+        logEvent(
+          d,
+          'injury',
+          `${nm} lost his pit fight — weapons & armour lost (${lost} gc, not refunded). Roll 11–35 for injuries separately.`,
+          { uid_def: m.uid_def, cause: 'pit-lost', gold: -lost },
+        );
       }
       return;
     }
-    if (j.code === '61') { // Captured and coming back
+    if (j.code === '61') {
+      // Captured and coming back
       const r = Math.max(0, Number(choices.ransom) || 0);
       if (r > 0) stashOf(d).gold = Math.max(0, goldTreasury(c) - r);
-      logEvent(d, 'injury', `${nm} was Captured and ${r > 0 ? `ransomed for ${r} gc` : 'exchanged'}.`, { uid_def: m.uid_def, ...(r > 0 ? { cause: 'ransom', gold: -r } : {}) });
+      logEvent(d, 'injury', `${nm} was Captured and ${r > 0 ? `ransomed for ${r} gc` : 'exchanged'}.`, {
+        uid_def: m.uid_def,
+        ...(r > 0 ? { cause: 'ransom', gold: -r } : {}),
+      });
       return;
     }
-    if (j.code === '35') { // Deep Wound: misses the next D3 games
+    if (j.code === '35') {
+      // Deep Wound: misses the next D3 games
       const n = Math.min(3, Math.max(1, Number(choices.deepWoundGames) || 1));
       m.miss = (Number(m.miss) || 0) + n;
       return;
     }
-    if (j.code === '66') { // Survives Against the Odds
+    if (j.code === '66') {
+      // Survives Against the Odds
       m.exp = (Number(m.exp) || 0) + 1;
       logEvent(d, 'injury', `${nm} Survives Against the Odds — +1 Experience.`, { uid_def: m.uid_def });
       return;
@@ -417,7 +527,9 @@ export function addInjury(ctx: Ctx, uid: number, code: string, choices: InjuryCh
 export function removeInjury(ctx: Ctx, uid: number, index: number): WarbandState {
   const m0 = findModel(ctx.s, uid);
   if (!m0 || !m0.inj) return ctx.s;
-  return update(ctx, (d) => { (findModel(d, uid) as Model).inj!.splice(index, 1); });
+  return update(ctx, (d) => {
+    (findModel(d, uid) as Model).inj!.splice(index, 1);
+  });
 }
 
 /** Games to miss, up or down (never below 0). */
@@ -426,13 +538,22 @@ export function setParticipation(ctx: Ctx, uid: number, v: { miss?: number; sits
   if (!findModel(ctx.s, uid)) return ctx.s;
   return update(ctx, (d) => {
     const m = findModel(d, uid) as Model;
-    if (v.miss !== undefined) { m.miss = Math.max(0, Math.round(Number(v.miss) || 0)); if (!m.miss) delete m.missWhy; }
-    if (v.sitsOut !== undefined) { if (v.sitsOut) m.sitsOut = true; else delete m.sitsOut; }
+    if (v.miss !== undefined) {
+      m.miss = Math.max(0, Math.round(Number(v.miss) || 0));
+      if (!m.miss) delete m.missWhy;
+    }
+    if (v.sitsOut !== undefined) {
+      if (v.sitsOut) m.sitsOut = true;
+      else delete m.sitsOut;
+    }
   });
 }
 
 export function adjustMiss(ctx: Ctx, uid: number, delta: number): WarbandState {
-  return update(ctx, (d) => { const m = findModel(d, uid); if (m) m.miss = Math.max(0, (Number(m.miss) || 0) + delta); });
+  return update(ctx, (d) => {
+    const m = findModel(d, uid);
+    if (m) m.miss = Math.max(0, (Number(m.miss) || 0) + delta);
+  });
 }
 
 /* ---- actions: casualty records ---- */
@@ -441,13 +562,17 @@ export function adjustMiss(ctx: Ctx, uid: number, delta: number): WarbandState {
     experience, held until applied. Returns the new state; the record is the
     last of campaign.casualties. */
 export function addCasualty(ctx: Ctx, cas: CasualtyInput = {}): WarbandState {
-  return update(ctx, (d, c) => { addCasualtyOn(d, c, cas); });
+  return update(ctx, (d, c) => {
+    addCasualtyOn(d, c, cas);
+  });
 }
 
 /** Sets a casualty's result by hand (no roster change). */
 export function resolveCasualty(ctx: Ctx, id: number, result: string, detail?: string | null): WarbandState {
   if (!ctx.s.campaign?.casualties?.some((x) => x.id === Number(id))) return ctx.s;
-  return update(ctx, (d, c) => { resolveCasualtyOn(d, c, id, result, detail); });
+  return update(ctx, (d, c) => {
+    resolveCasualtyOn(d, c, id, result, detail);
+  });
 }
 
 /** Resolves a casualty with a roll on the table that applies (Heroes: D66
@@ -459,7 +584,10 @@ export function resolveCasualtyRoll(ctx: Ctx, id: number, code: string | null | 
   return update(ctx, (d, c) => {
     const r = casualtyList(d).find((x) => x.id === Number(id)) as Casualty;
     if (!code) {
-      r.result = 'pending'; r.detail = ''; delete r.code; delete r.applied;
+      r.result = 'pending';
+      r.detail = '';
+      delete r.code;
+      delete r.applied;
       retypeCasualty(d, c, r);
       return;
     }
@@ -471,8 +599,13 @@ export function resolveCasualtyRoll(ctx: Ctx, id: number, code: string | null | 
     if (!j) return;
     // not one of ours: just record the outcome
     if (!m) {
-      r.result = (hero ? code === '11-15' : !!(j as { dead?: boolean }).dead) ? 'dead'
-        : (hero && /full recovery/i.test(j.name) ? 'recovered' : (hero ? 'injured' : 'recovered'));
+      r.result = (hero ? code === '11-15' : !!(j as { dead?: boolean }).dead)
+        ? 'dead'
+        : hero && /full recovery/i.test(j.name)
+          ? 'recovered'
+          : hero
+            ? 'injured'
+            : 'recovered';
       r.detail = INJEN[code] || j.name;
       retypeCasualty(d, c, r);
       return;
@@ -484,7 +617,8 @@ export function resolveCasualtyRoll(ctx: Ctx, id: number, code: string | null | 
       else killHenchMemberOn(d, c, m.uid, casualtyMemberIndex(c, r, m), r);
       const fallen = d.fallen as FallenRecord[];
       const fe = fallen.length - 1;
-      r.result = 'dead'; r.applied = true;
+      r.result = 'dead';
+      r.applied = true;
       linkFallenOn(d, r, fe);
       if (fallen[fe]) fallen[fe].casualtyId = r.id;
       retypeCasualty(d, c, r);
@@ -494,13 +628,18 @@ export function resolveCasualtyRoll(ctx: Ctx, id: number, code: string | null | 
     if (hero && inj.miss) {
       m.miss = (Number(m.miss) || 0) + inj.miss;
       m.missWhy = INJEN[code] || j.name;
-      r.result = 'injured'; r.detail = INJEN[code] || j.name; r.applied = true;
+      r.result = 'injured';
+      r.detail = INJEN[code] || j.name;
+      r.applied = true;
     } else if (hero && !/full recovery|knocked|dazed/i.test(INJEN[code] || j.name)) {
       m.inj = m.inj || [];
       m.inj.push({ code: inj.code, name: inj.name, text: inj.text as string, mod: (inj.mod as Injury['mod']) || null });
-      r.result = 'injured'; r.detail = INJEN[code] || j.name; r.applied = true;
+      r.result = 'injured';
+      r.detail = INJEN[code] || j.name;
+      r.applied = true;
     } else {
-      r.result = 'recovered'; r.detail = INJEN[code] ? INJEN[code] : j.name;
+      r.result = 'recovered';
+      r.detail = INJEN[code] ? INJEN[code] : j.name;
     }
     retypeCasualty(d, c, r);
   });
@@ -508,7 +647,9 @@ export function resolveCasualtyRoll(ctx: Ctx, id: number, code: string | null | 
 
 export function setCasualtyNote(ctx: Ctx, id: number, note: string): WarbandState {
   if (!ctx.s.campaign?.casualties?.some((x) => x.id === Number(id))) return ctx.s;
-  return update(ctx, (d) => { (casualtyList(d).find((x) => x.id === Number(id)) as Casualty).note = String(note || ''); });
+  return update(ctx, (d) => {
+    (casualtyList(d).find((x) => x.id === Number(id)) as Casualty).note = String(note || '');
+  });
 }
 
 /** Deletes a casualty record and its chronicle entry (draft level). */
@@ -525,7 +666,9 @@ export function removeCasualtyOn(d: WarbandDraft, id: unknown): void {
 /** Deletes a casualty record and its chronicle entry. The interface asks first. */
 export function removeCasualty(ctx: Ctx, id: number): WarbandState {
   if (!(ctx.s.campaign?.casualties ?? []).some((x) => x.id === Number(id))) return ctx.s;
-  return update(ctx, (d) => { removeCasualtyOn(d, id); });
+  return update(ctx, (d) => {
+    removeCasualtyOn(d, id);
+  });
 }
 
 /** Everything the battle leaves behind, in one go: deaths rolled this round
@@ -542,7 +685,8 @@ export function applyBattleResults(ctx: Ctx): WarbandState {
       else killHenchMemberOn(d, c, m.uid, casualtyMemberIndex(c, cas, m), cas);
       const fallen = d.fallen as FallenRecord[];
       const fe = fallen.length - 1;
-      linkFallenOn(d, cas, fe); cas.applied = true;
+      linkFallenOn(d, cas, fe);
+      cas.applied = true;
       if (fallen[fe]) fallen[fe].casualtyId = cas.id;
     }
     applyPendingXpOn(d, c);

@@ -81,7 +81,11 @@ export async function start(opts: StartOptions = {}): Promise<Started> {
       if (applied.length) log.info({ event: 'migrated', from, to: migrations.length }, 'schema migrated');
       const epoch = settleEpoch(db, now);
       if (epoch.created) log.info({ event: 'db_created', epoch: epoch.epoch }, 'new database');
-      if (epoch.restoredFrom) log.warn({ event: 'restored', from: epoch.restoredFrom, epoch: epoch.epoch }, 'started on a restored snapshot: new epoch, devices will sync anew');
+      if (epoch.restoredFrom)
+        log.warn(
+          { event: 'restored', from: epoch.restoredFrom, epoch: epoch.epoch },
+          'started on a restored snapshot: new epoch, devices will sync anew',
+        );
       ready = true;
     } catch (err) {
       log.error({ event: 'migration_failed', err }, 'schema not ready; only health is answered');
@@ -93,10 +97,22 @@ export async function start(opts: StartOptions = {}): Promise<Started> {
   const geo = opts.geo ?? (ready ? await openGeo(config.geoipDb, log, config.geoipMaxMb) : null);
   const files = loadStatic(config.staticDir);
   if (!files.index) log.warn({ event: 'static_missing', dir: config.staticDir }, 'no app build to serve');
-  if (!config.totpKey) log.warn({ event: 'totp_key_missing' }, 'no TOTP_KEY: nobody can set up an authenticator, and an admin can only look after the own account');
+  if (!config.totpKey)
+    log.warn(
+      { event: 'totp_key_missing' },
+      'no TOTP_KEY: nobody can set up an authenticator, and an admin can only look after the own account',
+    );
   const app = buildApp({
-    config, health, files, trustProxy: trustedProxies(config.trustProxy, opts.readRoutes), logger: log,
-    db: ready ? db : null, now, totpKey: config.totpKey, hashCost: opts.hashCost, geo,
+    config,
+    health,
+    files,
+    trustProxy: trustedProxies(config.trustProxy, opts.readRoutes),
+    logger: log,
+    db: ready ? db : null,
+    now,
+    totpKey: config.totpKey,
+    hashCost: opts.hashCost,
+    geo,
     notify: opts.notify ?? (config.ntfyUrl ? ntfyNotifier(config.ntfyUrl, log) : null),
     ...(opts.live ? { live: opts.live } : {}),
   });

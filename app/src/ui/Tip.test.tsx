@@ -12,7 +12,8 @@ const FEAR = [{ name: 'Fear', line: 'Psychology', text: 'Causes fear.' }];
 function card() {
   return render(
     <p>
-      <TipWord label="Sword" tips={SWORD} />, <TipWord label="Fear" tips={FEAR} />, <TipWord label="Lost his hat" tips={[]} />
+      <TipWord label="Sword" tips={SWORD} />, <TipWord label="Fear" tips={FEAR} />,{' '}
+      <TipWord label="Lost his hat" tips={[]} />
       <button type="button">Advance</button>
     </p>,
   );
@@ -40,7 +41,9 @@ describe('a word with its rules', () => {
     const user = userEvent.setup();
     let advanced = 0;
     card();
-    screen.getByRole('button', { name: 'Advance' }).addEventListener('click', () => { advanced++; });
+    screen.getByRole('button', { name: 'Advance' }).addEventListener('click', () => {
+      advanced++;
+    });
     await user.click(screen.getByRole('button', { name: 'Sword' }));
     await user.click(screen.getByRole('button', { name: 'Fear' }));
     expect(screen.getAllByRole('tooltip')).toHaveLength(1);
@@ -122,8 +125,14 @@ describe('a word with its rules', () => {
     const user = userEvent.setup();
     render(
       <>
-        <dialog open aria-label="Sheet"><p><TipWord label="Sword" tips={SWORD} /></p></dialog>
-        <p><TipWord label="Fear" tips={FEAR} /></p>
+        <dialog open aria-label="Sheet">
+          <p>
+            <TipWord label="Sword" tips={SWORD} />
+          </p>
+        </dialog>
+        <p>
+          <TipWord label="Fear" tips={FEAR} />
+        </p>
       </>,
     );
     await user.click(screen.getByRole('button', { name: 'Sword' }));

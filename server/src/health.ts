@@ -27,7 +27,13 @@ export class Health {
   constructor(
     /** null: the file could not even be opened as a database. */
     private readonly db: DB | null,
-    private readonly opts: { version: string; expected: number; startedAt: Date; now: () => Date; log: FastifyBaseLogger },
+    private readonly opts: {
+      version: string;
+      expected: number;
+      startedAt: Date;
+      now: () => Date;
+      log: FastifyBaseLogger;
+    },
   ) {}
 
   /** Runs the integrity check now: `integrity_check` (full) or `quick_check`. */
@@ -38,7 +44,11 @@ export class Health {
       const rows = this.db.pragma(full ? 'integrity_check' : 'quick_check') as Record<string, string>[];
       const lines = rows.map((r) => Object.values(r)[0]);
       result = lines.length === 1 && lines[0] === 'ok' ? 'ok' : 'failed';
-      if (result === 'failed') this.opts.log.error({ event: 'db_integrity_failed', lines: lines.slice(0, 20) }, 'database integrity check failed');
+      if (result === 'failed')
+        this.opts.log.error(
+          { event: 'db_integrity_failed', lines: lines.slice(0, 20) },
+          'database integrity check failed',
+        );
     } catch (err) {
       result = 'unreadable';
       this.opts.log.error({ event: 'db_unreadable', err }, 'database could not be read');

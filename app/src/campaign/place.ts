@@ -8,8 +8,14 @@ export function useLore(): Lore | null {
   const [lore, setLore] = useState<Lore | null>(null);
   useEffect(() => {
     let live = true;
-    void loadLore().then((l) => { if (live) setLore(l); }).catch(() => undefined);
-    return () => { live = false; };
+    void loadLore()
+      .then((l) => {
+        if (live) setLore(l);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
   }, []);
   return lore;
 }

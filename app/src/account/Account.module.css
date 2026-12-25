@@ -183,7 +183,9 @@
   font-size: var(--type-m);
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.12s, border-color 0.12s;
+  transition:
+    color 0.12s,
+    border-color 0.12s;
 }
 
 .tabs a:hover {

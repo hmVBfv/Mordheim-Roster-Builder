@@ -15,13 +15,29 @@ function warband(wb = 'merc', ledger = false): { s: WarbandState; hero: number; 
   const hero = s.models.find((m) => core.isHeroModel(ctx(s), m))!.uid;
   return { s, hero, leader: core.leaderUid(ctx(s)) as number };
 }
-const rec = (s: WarbandState) => (s.campaign as { postbattle?: Record<string, { finds?: { source: string; kind: string; amount?: number; item?: string }[]; location?: unknown }> }).postbattle?.['1'];
+const rec = (s: WarbandState) =>
+  (
+    s.campaign as {
+      postbattle?: Record<
+        string,
+        { finds?: { source: string; kind: string; amount?: number; item?: string }[]; location?: unknown }
+      >;
+    }
+  ).postbattle?.['1'];
 const gold = (s: WarbandState) => core.goldCurrent(ctx(s));
-const rollsOf = (...v: Answer[]) => { const rest = [...v]; return (q: core.Question): Answer => (q.kind === 'roll' ? (rest.shift() ?? (q.min as number)) : q.kind === 'pass' ? true : q.options?.[0]?.id ?? 0); };
+const rollsOf = (...v: Answer[]) => {
+  const rest = [...v];
+  return (q: core.Question): Answer =>
+    q.kind === 'roll' ? (rest.shift() ?? (q.min as number)) : q.kind === 'pass' ? true : (q.options?.[0]?.id ?? 0);
+};
 /** The answers a walk gives, for a place. */
 function answersFor(s: WarbandState, key: string, pick: (q: core.Question) => Answer): Record<string, Answer> {
   const a: Record<string, Answer> = {};
-  for (let i = 0; i < 40; i++) { const r = core.resolveLocation(ctx(s), key, a); if (r.done) return a; a[r.question!.id] = pick(r.question!); }
+  for (let i = 0; i < 40; i++) {
+    const r = core.resolveLocation(ctx(s), key, a);
+    if (r.done) return a;
+    a[r.question!.id] = pick(r.question!);
+  }
   throw new Error('no end');
 }
 
@@ -33,7 +49,9 @@ describe('taking a place', () => {
     expect(core.locationProblem(ctx(s), 1, { key: '6 6', answers })).toBeNull();
     const t = core.applyLocation(ctx(s), 1, { key: '6 6', answers });
     expect(gold(t)).toBe(before + 4);
-    expect(rec(t)!.finds).toEqual([expect.objectContaining({ id: 1, kind: 'gold', amount: 4, source: 'location:6 6' })]);
+    expect(rec(t)!.finds).toEqual([
+      expect.objectContaining({ id: 1, kind: 'gold', amount: 4, source: 'location:6 6' }),
+    ]);
   });
 
   it('with the ledger kept, the gold is a booking that names its origin', () => {
@@ -54,8 +72,12 @@ describe('taking a place', () => {
     const { s } = warband();
     const a = answersFor(s, '4 4 4 4', rollsOf(2, 2)); // 1–2: D3 shields or bucklers
     const t = core.applyLocation(ctx(s), 1, { key: '4 4 4 4', answers: a, pick: { 0: 'Buckler' } });
-    expect(t.stash!.items).toEqual([expect.objectContaining({ name: 'Buckler', qty: 2, paid: 0, source: 'location:4 4 4 4' })]);
-    expect(core.locationProblem(ctx(s), 1, { key: '4 4 4 4', answers: a, pick: { 0: 'Sword' } })).toMatch(/Shield|Buckler|choose/i);
+    expect(t.stash!.items).toEqual([
+      expect.objectContaining({ name: 'Buckler', qty: 2, paid: 0, source: 'location:4 4 4 4' }),
+    ]);
+    expect(core.locationProblem(ctx(s), 1, { key: '4 4 4 4', answers: a, pick: { 0: 'Sword' } })).toMatch(
+      /Shield|Buckler|choose/i,
+    );
   });
 
   it('a gem is a stash item with its value', () => {
@@ -82,9 +104,14 @@ describe('taking a place', () => {
     const { s } = warband();
     const a = answersFor(s, '6 6 6 6 6', rollsOf());
     const t = core.applyLocation(ctx(s), 1, { key: '6 6 6 6 6', answers: a });
-    expect((t.campaign as { perks?: unknown[] }).perks).toEqual([expect.objectContaining({ id: 'catacombs-entrance', round: 1, key: '6 6 6 6 6' })]);
+    expect((t.campaign as { perks?: unknown[] }).perks).toEqual([
+      expect.objectContaining({ id: 'catacombs-entrance', round: 1, key: '6 6 6 6 6' }),
+    ]);
     // a second entrance, in a later round, gives no second re-roll
-    const t2 = core.applyLocation(ctx({ ...t, campaign: { ...t.campaign, postbattle: {} } } as WarbandState), 2, { key: '6 6 6 6 6', answers: a });
+    const t2 = core.applyLocation(ctx({ ...t, campaign: { ...t.campaign, postbattle: {} } } as WarbandState), 2, {
+      key: '6 6 6 6 6',
+      answers: a,
+    });
     expect((t2.campaign as { perks?: unknown[] }).perks).toHaveLength(1);
   });
 
@@ -121,7 +148,10 @@ describe('taking a place', () => {
 describe('taking a place back', () => {
   it('gold, shards, items, held experience and lasting advantages are as before', () => {
     const { s } = warband();
-    for (const [key, ...r] of [['6 6', 5], ['5 5 5 5 5', 3], ['2 2 2', 4, 2], ['6 6 6 6 6']] as [string, ...number[]][]) {
+    for (const [key, ...r] of [['6 6', 5], ['5 5 5 5 5', 3], ['2 2 2', 4, 2], ['6 6 6 6 6']] as [
+      string,
+      ...number[],
+    ][]) {
       const t = core.applyLocation(ctx(s), 1, { key, answers: answersFor(s, key, rollsOf(...r)) });
       const back = core.undoLocation(ctx(t), 1);
       expect(gold(back), key).toBe(gold(s));
@@ -143,7 +173,10 @@ describe('taking a place back', () => {
 
   it('the miss of a sick Hero is given back', () => {
     const { s, hero } = warband();
-    const t = core.applyLocation(ctx(s), 1, { key: '1 1', answers: answersFor(s, '1 1', (q) => (q.kind === 'hero' ? hero : false)) });
+    const t = core.applyLocation(ctx(s), 1, {
+      key: '1 1',
+      answers: answersFor(s, '1 1', (q) => (q.kind === 'hero' ? hero : false)),
+    });
     expect(core.undoLocation(ctx(t), 1).models.find((m) => m.uid === hero)!.miss ?? 0).toBe(0);
   });
 });

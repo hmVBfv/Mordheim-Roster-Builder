@@ -68,9 +68,11 @@ describe('abilities: the rule as this unit defines it', () => {
     expect(tip(chip(a, 'Animosity')!.key)?.text).toMatch(/Only Night Goblins are affected/);
   });
 
-  it('Forest Goblins, like the Orc Mob, get the Animosity of their page, not the Night Goblins\' squabble', () => {
+  it("Forest Goblins, like the Orc Mob, get the Animosity of their page, not the Night Goblins' squabble", () => {
     const a = abilities('forestgoblins', 'fgbrave');
-    expect(tip(chip(a, 'Animosity')!.key)?.text).toMatch(/roll a D6 for each Henchman who is either an Orc or a Goblin/);
+    expect(tip(chip(a, 'Animosity')!.key)?.text).toMatch(
+      /roll a D6 for each Henchman who is either an Orc or a Goblin/,
+    );
   });
 });
 
@@ -90,7 +92,7 @@ describe('abilities: no chip for a rule the unit only mentions', () => {
   });
 });
 
-describe('exports: the warrior\'s own skill text', () => {
+describe("exports: the warrior's own skill text", () => {
   it('the Tabletop Simulator card of a Beastman Chief carries the Beastmen Bellowing Roar', () => {
     const { s, m } = warrior('beastmen', 'chief', { skills: ['Bellowing Roar'] });
     const want = data.SKILLSETS.beastmenSkills!.skills.find((x) => x[0] === 'Bellowing Roar')![1];

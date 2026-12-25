@@ -23,7 +23,8 @@ function planner() {
   s = core.setQty(ctx(s), s.models.find((m) => m.uid_def === 'mark')!.uid, 2);
   return s;
 }
-const peers = (list: [number, number, number][]): core.PeerFigures[] => list.map(([rating, value, battles]) => ({ rating, value, battles }));
+const peers = (list: [number, number, number][]): core.PeerFigures[] =>
+  list.map(([rating, value, battles]) => ({ rating, value, battles }));
 
 describe('the figures of the others', () => {
   it('the median, half up', () => {
@@ -34,7 +35,14 @@ describe('the figures of the others', () => {
   });
 
   it('are the medians of the warbands that have fought; the others do not count', () => {
-    const t = core.catchUpTargets(peers([[100, 700, 3], [140, 900, 3], [400, 3000, 4], [60, 520, 0]]))!;
+    const t = core.catchUpTargets(
+      peers([
+        [100, 700, 3],
+        [140, 900, 3],
+        [400, 3000, 4],
+        [60, 520, 0],
+      ]),
+    )!;
     // 100, 140, 400 → 140; 700, 900, 3000 → 900; 3, 3, 4 → 3; the one without a battle is left out
     expect(t).toEqual({ peers: 3, rating: 140, value: 900, battles: 3 });
     expect(core.catchUpTargets(peers([[60, 520, 0]]))).toBeNull();
@@ -43,7 +51,12 @@ describe('the figures of the others', () => {
 });
 
 describe('the plan', () => {
-  const targets = (rating: number, value = 900, battles = 3): core.CatchUpTargets => ({ peers: 3, rating, value, battles });
+  const targets = (rating: number, value = 900, battles = 3): core.CatchUpTargets => ({
+    peers: 3,
+    rating,
+    value,
+    battles,
+  });
 
   it('gives every group one experience per battle (counted once per man) and every Hero as many, the leader half as many on top', () => {
     const s = planner();
@@ -151,9 +164,18 @@ describe('entering', () => {
     // the gold in hand is what the allowance leaves after what the warband owns
     expect(core.goldTreasury(ctx(entered))).toBe(p.allowedValue);
     expect(core.goldCurrent(ctx(entered))).toBe(p.allowedValue - core.totalSpent(ctx(entered)));
-    expect(entered.campaign?.catchUp).toMatchObject({ peers: 3, rating: target.rating, value: 2000, battles: 3, round: 4, gold: p.allowedValue });
+    expect(entered.campaign?.catchUp).toMatchObject({
+      peers: 3,
+      rating: target.rating,
+      value: 2000,
+      battles: 3,
+      round: 4,
+      gold: p.allowedValue,
+    });
     // what an entry exceeds is kept in the record, for the leader
-    expect(core.applyCatchUp(ctx(s), p, e, 4, ['Its value is 900 gc; the catch-up allows 500 gc.']).campaign?.catchUp).toMatchObject({ over: ['Its value is 900 gc; the catch-up allows 500 gc.'] });
+    expect(
+      core.applyCatchUp(ctx(s), p, e, 4, ['Its value is 900 gc; the catch-up allows 500 gc.']).campaign?.catchUp,
+    ).toMatchObject({ over: ['Its value is 900 gc; the catch-up allows 500 gc.'] });
     expect((entered.campaign?.catchUp as { over?: string[] }).over).toBeUndefined();
     // nothing else changed for the models: same units, the experience of the start plus the grant
     expect(entered.models.map((m) => m.uid_def)).toEqual(s.models.map((m) => m.uid_def));

@@ -11,17 +11,39 @@ import { warriorSeries } from './WarriorStatistics.tsx';
 import { METRICS, fmt, latestOf, markLabel, metricOf, niceScale, seriesOf, toCsv, withBattles } from './metrics.ts';
 
 afterEach(() => cleanup());
-const pt = (round: number, kind: string, metrics: Record<string, number>) => ({ round, kind, at: `2026-10-0${round + 1}T10:00:00.000Z`, metrics });
+const pt = (round: number, kind: string, metrics: Record<string, number>) => ({
+  round,
+  kind,
+  at: `2026-10-0${round + 1}T10:00:00.000Z`,
+  metrics,
+});
 const STATS: WarbandStatistics[] = [
-  { warbandId: 'a', name: 'The Grey Penitents', active: true, points: [pt(0, 'start', { rating: 100, income: 0 }), pt(1, 'after_battle', { rating: 130, income: 60 }), pt(2, 'after_battle', { rating: 150, income: 140 })] },
-  { warbandId: 'b', name: 'Clan Skrittle', active: true, points: [pt(0, 'start', { rating: 90 }), pt(2, 'sat_out', { rating: 90 })] },
+  {
+    warbandId: 'a',
+    name: 'The Grey Penitents',
+    active: true,
+    points: [
+      pt(0, 'start', { rating: 100, income: 0 }),
+      pt(1, 'after_battle', { rating: 130, income: 60 }),
+      pt(2, 'after_battle', { rating: 150, income: 140 }),
+    ],
+  },
+  {
+    warbandId: 'b',
+    name: 'Clan Skrittle',
+    active: true,
+    points: [pt(0, 'start', { rating: 90 }), pt(2, 'sat_out', { rating: 90 })],
+  },
   { warbandId: 'c', name: 'The Left Band', active: false, points: [pt(0, 'start', { rating: 70 })] },
 ];
 
 describe('the numbers', () => {
   it('every metric has words, a group and a unit, and a key once', () => {
     expect(new Set(METRICS.map((m) => m.key)).size).toBe(METRICS.length);
-    for (const m of METRICS) { expect(m.label.length).toBeGreaterThan(3); expect(m.about.length, m.key).toBeGreaterThan(10); }
+    for (const m of METRICS) {
+      expect(m.label.length).toBeGreaterThan(3);
+      expect(m.about.length, m.key).toBeGreaterThan(10);
+    }
     expect(metricOf('wealth').label).toBe('Total gold value incl. stash');
     expect(metricOf('nonsense').key).toBe(METRICS[0]!.key);
   });
@@ -36,7 +58,11 @@ describe('the numbers', () => {
     const s = seriesOf(STATS, 'income');
     expect(s.map((x) => [x.name, x.points.map((p) => p.value)])).toEqual([['The Grey Penitents', [0, 60, 140]]]);
     const r = seriesOf(STATS, 'rating');
-    expect(r.map((x) => x.points.map((p) => p.label))).toEqual([['Start', 'After battle 1', 'After battle 2'], ['Start', 'Round 2, sat out'], ['Start']]);
+    expect(r.map((x) => x.points.map((p) => p.label))).toEqual([
+      ['Start', 'After battle 1', 'After battle 2'],
+      ['Start', 'Round 2, sat out'],
+      ['Start'],
+    ]);
   });
 
   it('the axis starts at zero and ends at a clean number above the highest', () => {
@@ -55,24 +81,45 @@ describe('the numbers', () => {
 
 function Harness({ key_ = 'rating' }: { key_?: string }) {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
-  return <LineChart metric={metricOf(key_)} series={seriesOf(STATS, key_)} hidden={hidden} onToggle={(w) => setHidden((h) => { const n = new Set(h); if (n.has(w)) n.delete(w); else n.add(w); return n; })} />;
+  return (
+    <LineChart
+      metric={metricOf(key_)}
+      series={seriesOf(STATS, key_)}
+      hidden={hidden}
+      onToggle={(w) =>
+        setHidden((h) => {
+          const n = new Set(h);
+          if (n.has(w)) n.delete(w);
+          else n.add(w);
+          return n;
+        })
+      }
+    />
+  );
 }
 
 describe('the chart', () => {
   it('has a legend entry for each warband, a line for each, and a description of the whole', () => {
     render(<Harness />);
     const legend = screen.getByRole('list', { name: 'Warbands' });
-    expect(within(legend).getAllByRole('button').map((b) => b.textContent)).toEqual(['The Grey Penitents', 'Clan Skrittle', 'The Left Band (left)']);
+    expect(
+      within(legend)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['The Grey Penitents', 'Clan Skrittle', 'The Left Band (left)']);
     const img = screen.getByRole('img');
     expect(img.querySelectorAll('polyline')).toHaveLength(3);
-    expect(img.getAttribute('aria-label')).toMatch(/The Grey Penitents: Start 100, After battle 1 130, After battle 2 150/);
+    expect(img.getAttribute('aria-label')).toMatch(
+      /The Grey Penitents: Start 100, After battle 1 130, After battle 2 150/,
+    );
   });
 
   it('switching a line off removes it without repainting the others', async () => {
     const user = userEvent.setup();
     render(<Harness />);
     const lines = ['The Grey Penitents', 'Clan Skrittle', 'The Left Band'];
-    const colourOf = (name: string) => screen.getByRole('img').querySelectorAll('polyline')[lines.indexOf(name)]?.getAttribute('stroke');
+    const colourOf = (name: string) =>
+      screen.getByRole('img').querySelectorAll('polyline')[lines.indexOf(name)]?.getAttribute('stroke');
     const third = colourOf('The Left Band');
     await user.click(screen.getByRole('button', { name: 'The Grey Penitents' }));
     expect(screen.getByRole('button', { name: 'The Grey Penitents' }).getAttribute('aria-pressed')).toBe('false');
@@ -93,7 +140,9 @@ describe('the chart', () => {
     render(<Harness />);
     screen.getByRole('img').focus();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('status').textContent).toMatch(/Start.*The Grey Penitents: 100.*Clan Skrittle: 90.*The Left Band: 70/);
+    expect(screen.getByRole('status').textContent).toMatch(
+      /Start.*The Grey Penitents: 100.*Clan Skrittle: 90.*The Left Band: 70/,
+    );
     await user.keyboard('{ArrowRight}{ArrowRight}');
     const tip = screen.getByRole('status').textContent!;
     expect(tip).toMatch(/Round 2/);
@@ -108,20 +157,46 @@ describe('the chart', () => {
     render(<Harness />);
     await user.click(screen.getByRole('button', { name: 'The numbers' }));
     const table = screen.getByRole('table');
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Warband', 'Start', 'R1', 'R2']);
-    const rows = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent));
-    expect(rows).toEqual([['100', '130', '150'], ['90', '–', '90'], ['70', '–', '–']]);
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Warband', 'Start', 'R1', 'R2']);
+    const rows = within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map((r) =>
+        within(r)
+          .getAllByRole('cell')
+          .map((c) => c.textContent),
+      );
+    expect(rows).toEqual([
+      ['100', '130', '150'],
+      ['90', '–', '90'],
+      ['70', '–', '–'],
+    ]);
   });
 });
 
 describe('compare and export', () => {
   it('the latest value for each warband', () => {
-    expect([...latestOf(STATS, 'rating')]).toEqual([['a', 150], ['b', 90], ['c', 70]]);
+    expect([...latestOf(STATS, 'rating')]).toEqual([
+      ['a', 150],
+      ['b', 90],
+      ['c', 70],
+    ]);
     expect([...latestOf(STATS, 'income')]).toEqual([['a', 140]]);
   });
 
   it('writes every number as CSV, one row for each mark, quoting names and keeping formulas out', () => {
-    const csv = toCsv([{ warbandId: 'x', name: '=Evil, "Band"', active: true, points: [pt(0, 'start', { rating: 100 }), pt(1, 'after_battle', { rating: 120, income: 5 })] }]);
+    const csv = toCsv([
+      {
+        warbandId: 'x',
+        name: '=Evil, "Band"',
+        active: true,
+        points: [pt(0, 'start', { rating: 100 }), pt(1, 'after_battle', { rating: 120, income: 5 })],
+      },
+    ]);
     const lines = csv.trim().split('\n');
     expect(lines[0]!.startsWith('warband,round,mark,rating,')).toBe(true);
     expect(lines[1]!.startsWith('"\'=Evil, ""Band""",0,Start,100,')).toBe(true);
@@ -132,7 +207,10 @@ describe('compare and export', () => {
   it('compares two warbands: both values and the difference, a number only one has shown with a dash', async () => {
     render(<Compare list={STATS} />);
     const table = screen.getByRole('table');
-    const row = (name: string) => within(within(table).getByRole('rowheader', { name }).closest('tr')!).getAllByRole('cell').map((c) => c.textContent);
+    const row = (name: string) =>
+      within(within(table).getByRole('rowheader', { name }).closest('tr')!)
+        .getAllByRole('cell')
+        .map((c) => c.textContent);
     expect(row('Warband rating')).toEqual(['150', '90', '+60']);
     expect(row('Income, total')).toEqual(['140 gc', '–', '–']);
     await userEvent.setup().selectOptions(screen.getByLabelText('Second'), 'c');
@@ -151,22 +229,44 @@ describe('battles fought', () => {
 
 describe('warriors', () => {
   const W: WarbandWarriors = {
-    warbandId: 'a', name: 'The Grey Penitents', active: true,
+    warbandId: 'a',
+    name: 'The Grey Penitents',
+    active: true,
     points: [
-      { round: 0, kind: 'start', at: '2026-10-01T10:00:00.000Z', warriors: [{ uid: 1, label: 'Brother Anselm', unit: 'Captain', hero: true, exp: 20 }, { uid: 2, label: 'Zealots', unit: 'Zealots', hero: false, exp: 0 }], fallen: [] },
-      { round: 1, kind: 'after_battle', at: '2026-10-05T10:00:00.000Z', warriors: [{ uid: 1, label: 'Brother Anselm', unit: 'Captain', hero: true, exp: 24 }], fallen: [{ unit: 'Zealots', count: 2 }] },
+      {
+        round: 0,
+        kind: 'start',
+        at: '2026-10-01T10:00:00.000Z',
+        warriors: [
+          { uid: 1, label: 'Brother Anselm', unit: 'Captain', hero: true, exp: 20 },
+          { uid: 2, label: 'Zealots', unit: 'Zealots', hero: false, exp: 0 },
+        ],
+        fallen: [],
+      },
+      {
+        round: 1,
+        kind: 'after_battle',
+        at: '2026-10-05T10:00:00.000Z',
+        warriors: [{ uid: 1, label: 'Brother Anselm', unit: 'Captain', hero: true, exp: 24 }],
+        fallen: [{ unit: 'Zealots', count: 2 }],
+      },
     ],
   };
   it('one line for each roster entry over the marks it was on', () => {
     const s = warriorSeries(W);
-    expect(s.map((x) => [x.name, x.points.map((p) => p.value)])).toEqual([['Brother Anselm', [20, 24]], ['Zealots', [0]]]);
+    expect(s.map((x) => [x.name, x.points.map((p) => p.value)])).toEqual([
+      ['Brother Anselm', [20, 24]],
+      ['Zealots', [0]],
+    ]);
     expect(s[0]!.points.map((p) => p.label)).toEqual(['Start', 'After battle 1']);
   });
 
-  it('a mark frozen before the losses were told apart gets its total from the fallen\'s', () => {
+  it("a mark frozen before the losses were told apart gets its total from the fallen's", () => {
     const old = withBattles([{ warbandId: 'x', name: 'X', active: true, points: [pt(0, 'start', { lost: 30 })] }]);
     expect(old[0]!.points[0]!.metrics.lostTotal).toBe(30);
-    const now = withBattles([{ warbandId: 'x', name: 'X', active: true, points: [pt(0, 'start', { lost: 30, lostTotal: 80 })] }]);
+    const now = withBattles([
+      { warbandId: 'x', name: 'X', active: true, points: [pt(0, 'start', { lost: 30, lostTotal: 80 })] },
+    ]);
     expect(now[0]!.points[0]!.metrics.lostTotal).toBe(80);
   });
 });

@@ -30,22 +30,51 @@ function SendToServer({ ctx, onCopied }: { ctx: core.Ctx; onCopied: (what: strin
   useEffect(() => {
     if (!server) return;
     let live = true;
-    void encodeSave(core.writeSave(ctx, __APP_VERSION__)).then((f) => { if (live) setLink(importLink(server, f)); });
-    return () => { live = false; };
+    void encodeSave(core.writeSave(ctx, __APP_VERSION__)).then((f) => {
+      if (live) setLink(importLink(server, f));
+    });
+    return () => {
+      live = false;
+    };
   }, [server, ctx]);
   return (
     <section className={ui.group} aria-labelledby="ex-server">
-      <h2 id="ex-server" className={ui.groupTitle}>Campaign server</h2>
+      <h2 id="ex-server" className={ui.groupTitle}>
+        Campaign server
+      </h2>
       {server ? (
         <>
-          <p className={ui.muted}>Opens the campaign app at {server.replace(/^https?:\/\//, '')} with this warband: there you add it as a new warband or as the next version of one of yours. The warband travels in the link itself, not through any server.</p>
+          <p className={ui.muted}>
+            Opens the campaign app at {server.replace(/^https?:\/\//, '')} with this warband: there you add it as a new
+            warband or as the next version of one of yours. The warband travels in the link itself, not through any
+            server.
+          </p>
           <div className={ui.row}>
-            <a className={ui.button} href={link ?? undefined} target="_blank" rel="noopener noreferrer" aria-disabled={!link}>Send to campaign server</a>
-            <button type="button" className={ui.buttonQuiet} disabled={!link} onClick={() => { if (link) void copyText(link).then((ok) => onCopied(ok ? 'Link' : '')); }}>Copy the link</button>
+            <a
+              className={ui.button}
+              href={link ?? undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-disabled={!link}
+            >
+              Send to campaign server
+            </a>
+            <button
+              type="button"
+              className={ui.buttonQuiet}
+              disabled={!link}
+              onClick={() => {
+                if (link) void copyText(link).then((ok) => onCopied(ok ? 'Link' : ''));
+              }}
+            >
+              Copy the link
+            </button>
           </div>
         </>
       ) : (
-        <p className={ui.muted}>To send warbands to your group’s campaign server, enter its address under Settings → Campaign server.</p>
+        <p className={ui.muted}>
+          To send warbands to your group’s campaign server, enter its address under Settings → Campaign server.
+        </p>
       )}
     </section>
   );
@@ -58,13 +87,17 @@ function Body({ rec }: { rec: StoredWarband }) {
   const { hash } = useLocation();
   const navigate = useNavigate();
   // which cards are open: the one the address names, and whatever the player opens or closes after that
-  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(hash.startsWith('#tts-') ? [hash.slice(1)] : []));
-  const setOpen = (id: string, on: boolean) => setOpened((cur) => {
-    if (cur.has(id) === on) return cur;
-    const next = new Set(cur);
-    if (on) next.add(id); else next.delete(id);
-    return next;
-  });
+  const [opened, setOpened] = useState<ReadonlySet<string>>(
+    () => new Set(hash.startsWith('#tts-') ? [hash.slice(1)] : []),
+  );
+  const setOpen = (id: string, on: boolean) =>
+    setOpened((cur) => {
+      if (cur.has(id) === on) return cur;
+      const next = new Set(cur);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   // an address that names another card opens that one too (state adjusted while rendering, not in an effect)
   const [seenHash, setSeenHash] = useState(hash);
   if (hash !== seenHash) {
@@ -86,7 +119,8 @@ function Body({ rec }: { rec: StoredWarband }) {
     const t = setTimeout(() => setNote(''), 2500);
     return () => clearTimeout(t);
   }, [note]);
-  const copied = (what: string) => setNote(what ? `${what} copied.` : 'Selected – copy it with your device’s own command.');
+  const copied = (what: string) =>
+    setNote(what ? `${what} copied.` : 'Selected – copy it with your device’s own command.');
 
   const makePdf = async () => {
     setPdf('making');
@@ -110,63 +144,155 @@ function Body({ rec }: { rec: StoredWarband }) {
       </div>
       <p className={ui.muted}>
         Everything below is made from the warband as it is now.
-        {rules > 0 ? ` Every export names its ${rules} house rule${rules > 1 ? 's' : ''}.` : ' No house rules: the rules as written.'}
+        {rules > 0
+          ? ` Every export names its ${rules} house rule${rules > 1 ? 's' : ''}.`
+          : ' No house rules: the rules as written.'}
       </p>
 
       <section className={ui.group} aria-labelledby="ex-tts">
-        <h2 id="ex-tts" className={ui.groupTitle}>Tabletop Simulator</h2>
-        <p className={ui.muted}>Two fields for each model, each copied on its own into the model’s Name and Description. Colour codes like [7AD1A4] show as colours there. A henchman group gives one card for each man, with his own name.</p>
+        <h2 id="ex-tts" className={ui.groupTitle}>
+          Tabletop Simulator
+        </h2>
+        <p className={ui.muted}>
+          Two fields for each model, each copied on its own into the model’s Name and Description. Colour codes like
+          [7AD1A4] show as colours there. A henchman group gives one card for each man, with his own name.
+        </p>
         {cards.length > 1 && (
           <div className={styles.cardTools}>
-            <button type="button" className={ui.buttonQuiet} onClick={() => setOpened(new Set(cards.map((c) => c.id)))}>Expand all</button>
-            <button type="button" className={ui.buttonQuiet} onClick={() => setOpened(new Set())}>Collapse all</button>
+            <button type="button" className={ui.buttonQuiet} onClick={() => setOpened(new Set(cards.map((c) => c.id)))}>
+              Expand all
+            </button>
+            <button type="button" className={ui.buttonQuiet} onClick={() => setOpened(new Set())}>
+              Collapse all
+            </button>
           </div>
         )}
         <div className={styles.cards}>
-          {cards.map((c) => <Card key={c.id} c={c} open={opened.has(c.id)} onOpen={(on) => setOpen(c.id, on)} onCopied={copied} />)}
+          {cards.map((c) => (
+            <Card key={c.id} c={c} open={opened.has(c.id)} onOpen={(on) => setOpen(c.id, on)} onCopied={copied} />
+          ))}
           {cards.length === 0 && <Empty scene="camp" title="No warriors yet." />}
         </div>
       </section>
 
       <section className={ui.group} aria-labelledby="ex-text">
-        <h2 id="ex-text" className={ui.groupTitle}>Readable text</h2>
-        <p className={ui.muted}>For reading and sharing. It ends in the warband’s data, so pasting it into Import brings the warband back.</p>
+        <h2 id="ex-text" className={ui.groupTitle}>
+          Readable text
+        </h2>
+        <p className={ui.muted}>
+          For reading and sharing. It ends in the warband’s data, so pasting it into Import brings the warband back.
+        </p>
         <div className={ui.row}>
-          <button type="button" className={ui.buttonQuiet} onClick={() => setText((t) => (t == null ? readableText(ctx, new Date()).text : null))}>{text == null ? 'Show the text' : 'Hide the text'}</button>
-          <button type="button" className={ui.buttonQuiet} onClick={() => { void copyText(readableText(ctx, new Date()).text).then((ok) => copied(ok ? 'Text' : '')); }}>Copy the text</button>
-          <button type="button" className={ui.buttonQuiet} onClick={() => { const r = readableText(ctx, new Date()); saveFile(r.filename, r.text, 'text/plain;charset=utf-8'); }}>Save as .txt</button>
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            onClick={() => setText((t) => (t == null ? readableText(ctx, new Date()).text : null))}
+          >
+            {text == null ? 'Show the text' : 'Hide the text'}
+          </button>
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            onClick={() => {
+              void copyText(readableText(ctx, new Date()).text).then((ok) => copied(ok ? 'Text' : ''));
+            }}
+          >
+            Copy the text
+          </button>
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            onClick={() => {
+              const r = readableText(ctx, new Date());
+              saveFile(r.filename, r.text, 'text/plain;charset=utf-8');
+            }}
+          >
+            Save as .txt
+          </button>
         </div>
-        {text != null && <textarea className={`${ui.input} ${styles.mono}`} readOnly rows={14} value={text} aria-label="Readable text" />}
+        {text != null && (
+          <textarea
+            className={`${ui.input} ${styles.mono}`}
+            readOnly
+            rows={14}
+            value={text}
+            aria-label="Readable text"
+          />
+        )}
       </section>
 
       <section className={ui.group} aria-labelledby="ex-file">
-        <h2 id="ex-file" className={ui.groupTitle}>Tool file</h2>
-        <p className={ui.muted}>The warband as data (.json): loads back into this app and into the Roster Builder through Import.</p>
+        <h2 id="ex-file" className={ui.groupTitle}>
+          Tool file
+        </h2>
+        <p className={ui.muted}>
+          The warband as data (.json): loads back into this app and into the Roster Builder through Import.
+        </p>
         <div className={ui.row}>
-          <button type="button" className={ui.buttonQuiet} onClick={() => { const f = toolFile(ctx, __APP_VERSION__); saveFile(f.filename, f.json, 'application/json'); }}>Save as .json</button>
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            onClick={() => {
+              const f = toolFile(ctx, __APP_VERSION__);
+              saveFile(f.filename, f.json, 'application/json');
+            }}
+          >
+            Save as .json
+          </button>
         </div>
       </section>
 
       <section className={ui.group} aria-labelledby="ex-pdf">
-        <h2 id="ex-pdf" className={ui.groupTitle}>Official roster sheet</h2>
-        <p className={ui.muted}>The printed Mordheim roster sheet (PDF), filled in with the warband – to print or to keep.</p>
+        <h2 id="ex-pdf" className={ui.groupTitle}>
+          Official roster sheet
+        </h2>
+        <p className={ui.muted}>
+          The printed Mordheim roster sheet (PDF), filled in with the warband – to print or to keep.
+        </p>
         <div className={ui.row}>
-          <button type="button" className={ui.buttonQuiet} disabled={pdf === 'making'} onClick={() => { void makePdf(); }}>{pdf === 'making' ? 'Making the sheet…' : 'Save as PDF'}</button>
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            disabled={pdf === 'making'}
+            onClick={() => {
+              void makePdf();
+            }}
+          >
+            {pdf === 'making' ? 'Making the sheet…' : 'Save as PDF'}
+          </button>
         </div>
-        {pdf !== 'idle' && pdf !== 'making' && <p className={trade.no} role="alert">{pdf}</p>}
+        {pdf !== 'idle' && pdf !== 'making' && (
+          <p className={trade.no} role="alert">
+            {pdf}
+          </p>
+        )}
       </section>
 
       {FLAVOUR === 'quickbuild' && <SendToServer ctx={ctx} onCopied={copied} />}
 
       <section className={ui.group} aria-labelledby="ex-print">
-        <h2 id="ex-print" className={ui.groupTitle}>Print</h2>
-        <p className={ui.muted}>The roster as it is on the screen, without the buttons; or the official sheet above, as a PDF.</p>
+        <h2 id="ex-print" className={ui.groupTitle}>
+          Print
+        </h2>
+        <p className={ui.muted}>
+          The roster as it is on the screen, without the buttons; or the official sheet above, as a PDF.
+        </p>
         <div className={ui.row}>
-          <button type="button" className={ui.buttonQuiet} onClick={() => { void navigate(`/warbands/${rec.id}`, { state: { print: true } }); }}>Print the roster</button>
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            onClick={() => {
+              void navigate(`/warbands/${rec.id}`, { state: { print: true } });
+            }}
+          >
+            Print the roster
+          </button>
         </div>
       </section>
 
-      <p className={styles.note} role="status" aria-live="polite">{note}</p>
+      <p className={styles.note} role="status" aria-live="polite">
+        {note}
+      </p>
     </section>
   );
 }
@@ -179,7 +305,11 @@ export function Export() {
     return (
       <section className={ui.page}>
         <h1>Not on this device</h1>
-        <p><Link to="/warbands" className={ui.buttonQuiet}>All warbands</Link></p>
+        <p>
+          <Link to="/warbands" className={ui.buttonQuiet}>
+            All warbands
+          </Link>
+        </p>
       </section>
     );
   }

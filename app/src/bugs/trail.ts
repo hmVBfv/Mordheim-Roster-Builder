@@ -11,8 +11,17 @@
    (ADR 0002). The form shows all of it before anything is sent. */
 
 export type StepKind = 'screen' | 'sheet' | 'edit' | 'sync' | 'online' | 'api' | 'error';
-export interface Step { at: string; kind: StepKind; what: string; n: number }
-export interface CapturedError { at: string; message: string; where: string }
+export interface Step {
+  at: string;
+  kind: StepKind;
+  what: string;
+  n: number;
+}
+export interface CapturedError {
+  at: string;
+  message: string;
+  where: string;
+}
 
 export const MAX_STEPS = 30;
 export const MAX_ERRORS = 5;
@@ -46,9 +55,48 @@ export function resetTrail(): void {
 
 /** Every fixed word of the app's routes (App.tsx) and the campaign's tabs; anything else in an address is an id, a code or a token. */
 export const SCREEN_WORDS: ReadonlySet<string> = new Set([
-  'warbands', 'new', 'export', 'trade', 'hire', 'house', 'districts', 'story', 'versions', 'aftermath', 'campaign', 'battles', 'house-rules', 'notes', 'sign-in', 'invite', 'reset',
-  'admin', 'import', 'more', 'account', 'settings', 'home', 'users', 'invites', 'logins', 'audit', 'bugs', 'reports', 'library', 'ideas', 'locations',
-  'rules', 'post-battle', 'manage', 'timeline', 'chronicle', 'statistics', 'questions', 'world', 'background', 'as-player',
+  'warbands',
+  'new',
+  'export',
+  'trade',
+  'hire',
+  'house',
+  'districts',
+  'story',
+  'versions',
+  'aftermath',
+  'campaign',
+  'battles',
+  'house-rules',
+  'notes',
+  'sign-in',
+  'invite',
+  'reset',
+  'admin',
+  'import',
+  'more',
+  'account',
+  'settings',
+  'home',
+  'users',
+  'invites',
+  'logins',
+  'audit',
+  'bugs',
+  'reports',
+  'library',
+  'ideas',
+  'locations',
+  'rules',
+  'post-battle',
+  'manage',
+  'timeline',
+  'chronicle',
+  'statistics',
+  'questions',
+  'world',
+  'background',
+  'as-player',
 ]);
 
 /** `/warbands/3f2a…/trade` → `/warbands/:id/trade`. */
@@ -66,7 +114,11 @@ export function callPattern(path: string): string {
 /* ---- JavaScript errors ---- */
 
 const fileOf = (url: string) => {
-  try { return new URL(url).pathname.split('/').pop() ?? ''; } catch { return url.split('/').pop() ?? ''; }
+  try {
+    return new URL(url).pathname.split('/').pop() ?? '';
+  } catch {
+    return url.split('/').pop() ?? '';
+  }
 };
 
 /** `index-abc.js:12:3` from the first frame of a stack. */
@@ -91,7 +143,10 @@ export function startTrail(target: Window = window): void {
   if (started) return;
   started = true;
   target.addEventListener('error', (e: ErrorEvent) => {
-    addError(e.message || 'Script error', e.filename ? `${fileOf(e.filename)}:${e.lineno}:${e.colno}` : frameOf((e.error as Error | undefined)?.stack));
+    addError(
+      e.message || 'Script error',
+      e.filename ? `${fileOf(e.filename)}:${e.lineno}:${e.colno}` : frameOf((e.error as Error | undefined)?.stack),
+    );
   });
   target.addEventListener('unhandledrejection', (e: Event) => {
     const reason = (e as PromiseRejectionEvent).reason as unknown;

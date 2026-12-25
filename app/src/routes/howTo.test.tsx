@@ -9,19 +9,46 @@ import { data, sampleSave } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const T0 = '2026-10-05T10:00:00.000Z';
 
 async function add(extra: { planner?: boolean }) {
   // no battle fought yet: the warband still buys from its lists
-  const s = { ...sampleSave(), ...extra, models: sampleSave().models.map((m) => ({ ...m, battles: 0 })), campaign: undefined };
-  await db.warbands.add({ id: 'w', name: s.name!, wb: s.wb as string, wbName: data.WARBANDS[s.wb as string]!.name, state: s, format: 1, createdAt: T0, updatedAt: T0 });
+  const s = {
+    ...sampleSave(),
+    ...extra,
+    models: sampleSave().models.map((m) => ({ ...m, battles: 0 })),
+    campaign: undefined,
+  };
+  await db.warbands.add({
+    id: 'w',
+    name: s.name!,
+    wb: s.wb as string,
+    wbName: data.WARBANDS[s.wb as string]!.name,
+    state: s,
+    format: 1,
+    createdAt: T0,
+    updatedAt: T0,
+  });
 }
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); });
-afterEach(async () => { cleanup(); localStorage.clear(); await db.warbands.clear(); await db.meta.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+});
+afterEach(async () => {
+  cleanup();
+  localStorage.clear();
+  await db.warbands.clear();
+  await db.meta.clear();
+});
 
 describe('the way to a function, as the screens tell it', () => {
   it('the Trading Post before the first battle: the button on the warrior’s card, without a note of ours', async () => {

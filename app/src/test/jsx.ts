@@ -6,10 +6,11 @@ import ts from 'typescript';
 
 const SRC = join(import.meta.dirname, '..');
 
-const walkDir = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
-  const p = join(dir, n);
-  return statSync(p).isDirectory() ? walkDir(p) : n.endsWith('.tsx') && !n.endsWith('.test.tsx') ? [p] : [];
-});
+const walkDir = (dir: string): string[] =>
+  readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? walkDir(p) : n.endsWith('.tsx') && !n.endsWith('.test.tsx') ? [p] : [];
+  });
 
 /** Every screen and part of one, as `roster/Board.tsx`, with its source. */
 export const screens = (): { file: string; text: string }[] =>
@@ -20,7 +21,9 @@ export const head = (e: El) => (ts.isJsxElement(e) ? e.openingElement : e);
 export const tag = (e: El): string => head(e).tagName.getText();
 /** An attribute as written (`{ui.card}`), on one line; '' without it. */
 export const attr = (e: El, name: string): string => {
-  const a = head(e).attributes.properties.find((p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText() === name);
+  const a = head(e).attributes.properties.find(
+    (p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText() === name,
+  );
   return flat(a?.initializer?.getText() ?? '');
 };
 
@@ -45,7 +48,8 @@ export function elements({ file, text }: { file: string; text: string }): { el: 
   const src = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const out: { el: El; at: string }[] = [];
   const walk = (n: ts.Node) => {
-    if (ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)) out.push({ el: n, at: `${file}:${src.getLineAndCharacterOfPosition(n.getStart()).line + 1}` });
+    if (ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n))
+      out.push({ el: n, at: `${file}:${src.getLineAndCharacterOfPosition(n.getStart()).line + 1}` });
     ts.forEachChild(n, walk);
   };
   walk(src);

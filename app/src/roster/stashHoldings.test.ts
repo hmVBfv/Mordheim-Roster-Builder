@@ -33,6 +33,11 @@ describe('what the stash holds that was typed in by hand', () => {
 
   it('is on the list without a price when the catalogue does not know it', () => {
     const s = typed([{ name: 'Moonstone', qty: 1 }]);
-    expect(holdings(ctx(s)).find((x) => x.from === 'stash')).toMatchObject({ name: 'Moonstone', pieces: 1, unpriced: true, sell: 0 });
+    expect(holdings(ctx(s)).find((x) => x.from === 'stash')).toMatchObject({
+      name: 'Moonstone',
+      pieces: 1,
+      unpriced: true,
+      sell: 0,
+    });
   });
 });

@@ -15,17 +15,27 @@ export function setHouseNum(ctx: Ctx, key: Keys<number | ''> | Keys<number>, v: 
 }
 
 export function setHouseBool(ctx: Ctx, key: Keys<boolean>, v: unknown): WarbandState {
-  return update(ctx, (d) => { const h = (d.house = { ...houseRules(d as WarbandState) }) as Record<string, unknown>; h[key] = !!v; });
+  return update(ctx, (d) => {
+    const h = (d.house = { ...houseRules(d as WarbandState) }) as Record<string, unknown>;
+    h[key] = !!v;
+  });
 }
 
 export function setHouseStr(ctx: Ctx, key: Keys<string>, v: string | null | undefined): WarbandState {
-  return update(ctx, (d) => { const h = (d.house = { ...houseRules(d as WarbandState) }) as Record<string, unknown>; h[key] = v || ''; });
+  return update(ctx, (d) => {
+    const h = (d.house = { ...houseRules(d as WarbandState) }) as Record<string, unknown>;
+    h[key] = v || '';
+  });
 }
 
 export function setHouseNotes(ctx: Ctx, v: unknown): WarbandState {
-  return update(ctx, (d) => { d.house = { ...houseRules(d as WarbandState), notes: String(v) }; });
+  return update(ctx, (d) => {
+    d.house = { ...houseRules(d as WarbandState), notes: String(v) };
+  });
 }
 
 export function resetHouse(ctx: Ctx): WarbandState {
-  return update(ctx, (d) => { d.house = houseDefaults(); });
+  return update(ctx, (d) => {
+    d.house = houseDefaults();
+  });
 }

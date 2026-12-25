@@ -20,16 +20,44 @@ function CampaignServer() {
   const [saved, setSaved] = useState(getServer);
   const clean = cleanServer(value);
   return (
-    <form className={`${ui.card} ${ui.stack}`} onSubmit={(e) => { e.preventDefault(); setServer(clean); setSaved(clean); setValue(clean); }}>
+    <form
+      className={`${ui.card} ${ui.stack}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        setServer(clean);
+        setSaved(clean);
+        setValue(clean);
+      }}
+    >
       <label className={ui.field}>
         <span>Campaign server</span>
-        <input className={ui.input} inputMode="url" autoCapitalize="none" spellCheck={false} placeholder="https://mordheim.example.org" value={value} onChange={(e) => setValue(e.target.value)} />
+        <input
+          className={ui.input}
+          inputMode="url"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="https://mordheim.example.org"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
       </label>
-      <p className={ui.muted}>{saved ? `Export → “Send to campaign server” opens ${saved}.` : 'The address of your group’s campaign app, for “Send to campaign server” on the Export screen.'}</p>
+      <p className={ui.muted}>
+        {saved
+          ? `Export → “Send to campaign server” opens ${saved}.`
+          : 'The address of your group’s campaign app, for “Send to campaign server” on the Export screen.'}
+      </p>
       <div className={ui.row}>
-        <button type="submit" className={ui.buttonQuiet} disabled={clean === saved || (!!value.trim() && !clean)}>Save the address</button>
+        <button type="submit" className={ui.buttonQuiet} disabled={clean === saved || (!!value.trim() && !clean)}>
+          Save the address
+        </button>
       </div>
-      {!!value.trim() && !clean && <p className={ui.error}>{/^http:\/\//i.test(value.trim()) ? 'Plain http only for an address in your home network – use https://.' : 'That is not a web address.'}</p>}
+      {!!value.trim() && !clean && (
+        <p className={ui.error}>
+          {/^http:\/\//i.test(value.trim())
+            ? 'Plain http only for an address in your home network – use https://.'
+            : 'That is not a web address.'}
+        </p>
+      )}
     </form>
   );
 }
@@ -44,7 +72,13 @@ export function More() {
       <div className={styles.options}>
         {THEME_CHOICES.map((t) => (
           <label key={t.value} className={styles.option}>
-            <input type="radio" name="theme" value={t.value} checked={choice === t.value} onChange={() => setChoice(t.value)} />
+            <input
+              type="radio"
+              name="theme"
+              value={t.value}
+              checked={choice === t.value}
+              onChange={() => setChoice(t.value)}
+            />
             {t.label}
           </label>
         ))}
@@ -55,7 +89,11 @@ export function More() {
     <section className={`${ui.page} ${ui.measure}`}>
       <h1>{accountLabel()}</h1>
       {/* the account puts the theme between the sign-in and the devices; the player's reports have a tab of their own */}
-      {FLAVOUR === 'campaign' && <Suspense fallback={theme}><AccountSection theme={theme} /></Suspense>}
+      {FLAVOUR === 'campaign' && (
+        <Suspense fallback={theme}>
+          <AccountSection theme={theme} />
+        </Suspense>
+      )}
       {FLAVOUR === 'quickbuild' && <CampaignServer />}
       {FLAVOUR === 'quickbuild' && theme}
       <StorageCard />

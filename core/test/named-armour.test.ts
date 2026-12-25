@@ -13,13 +13,19 @@ function fresh(wb: string, unit: string) {
   const s = core.addUnit(ctx(core.newWarband(data, wb)), unit);
   return { s, m: s.models[0]! };
 }
-const save = (wb: string, unit: string) => { const { s, m } = fresh(wb, unit); return core.svOfModel(ctx(s), m); };
+const save = (wb: string, unit: string) => {
+  const { s, m } = fresh(wb, unit);
+  return core.svOfModel(ctx(s), m);
+};
 const hireSave = (kind: 'HIREDSWORDS' | 'DRAMATIS', key: string) =>
   core.svOfEntry(ctx(core.newWarband(data, 'merc')), data[kind][key]!, { key, uid: 'h1' } as HireRecord);
 
 describe('armour that a rule only names', () => {
   it.each([
-    ['ostlander', 'taal'], ['hornedhunters', 'taalpriest'], ['blackdwarfs', 'sorcerer'], ['ogrehunters', 'ogrehunter'],
+    ['ostlander', 'taal'],
+    ['hornedhunters', 'taalpriest'],
+    ['blackdwarfs', 'sorcerer'],
+    ['ogrehunters', 'ogrehunter'],
   ])('gives no save: %s %s', (wb, unit) => {
     expect(save(wb, unit)).toBeNull();
   });

@@ -17,31 +17,70 @@ import { data, sampleSave } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeAll(async () => { await import('../chronicle/Chronicle.tsx'); }, SCREENS_MS);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); vi.restoreAllMocks(); await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
+beforeAll(async () => {
+  await import('../chronicle/Chronicle.tsx');
+}, SCREENS_MS);
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  vi.restoreAllMocks();
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
 
 function scene(role: FakeRole, totp = true) {
   const me = { ...KAI, totp };
-  const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName }, wbName: (wb) => data.WARBANDS[wb]?.name ?? wb });
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), 'http://localhost/');
-    const path = url.pathname.replace(/^\/api\/v1/, '');
-    if (path === '/auth/me') return new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } });
-    srv.state.calls.push(`${init?.method ?? 'GET'} ${path}`);
-    return srv.handle(init?.method ?? 'GET', path, url.searchParams, init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {});
-  }));
+  const srv = createFakeSync({
+    me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName },
+    wbName: (wb) => data.WARBANDS[wb]?.name ?? wb,
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost/');
+      const path = url.pathname.replace(/^\/api\/v1/, '');
+      if (path === '/auth/me')
+        return new Response(JSON.stringify({ user: me, pending: false }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      srv.state.calls.push(`${init?.method ?? 'GET'} ${path}`);
+      return srv.handle(
+        init?.method ?? 'GET',
+        path,
+        url.searchParams,
+        init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+      );
+    }),
+  );
   signedIn({ stage: 'full', user: me });
-  const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role, others: [{ player: 'Anna', data: saveOf('The Grey Penitents'), role: role === 'leader' ? 'player' : 'leader' }] });
+  const c = srv.addCampaign({
+    name: 'The Hel Fenn Campaign',
+    role,
+    others: [{ player: 'Anna', data: saveOf('The Grey Penitents'), role: role === 'leader' ? 'player' : 'leader' }],
+  });
   return { srv, c };
 }
 
-const TEXT = '# The group’s chronicle\n\nThe caravan left Nuln in the spring.\n\n## Battle 1 – the ferry\nRain over the Stir.\n\n## Battle 3 – the quay\nA building collapsed.\n';
+const TEXT =
+  '# The group’s chronicle\n\nThe caravan left Nuln in the spring.\n\n## Battle 1 – the ferry\nRain over the Stir.\n\n## Battle 3 – the quay\nA building collapsed.\n';
 const SECTIONS = [
   { heading: 'The group’s chronicle', battleNo: null, text: 'The caravan left Nuln in the spring.' },
   { heading: 'Battle 1 – the ferry', battleNo: 1, text: 'Rain over the Stir.' },
@@ -50,16 +89,30 @@ const SECTIONS = [
 
 describe('reading the backstory', () => {
   it('every member, a viewer too, reads the sections where they stand; nobody but a leader sees how to bring it in', async () => {
-    for (const [role, totp] of [['viewer', true], ['player', true]] as const) {
+    for (const [role, totp] of [
+      ['viewer', true],
+      ['player', true],
+    ] as const) {
       const { srv, c } = scene(role, totp);
       srv.backstoryFrom(c.id, SECTIONS);
       at(`/campaign/${c.id}/chronicle`);
       const list = await screen.findByRole('list', { name: 'Backstory sections' });
-      expect(within(list).getAllByRole('listitem').map((x) => within(x).getByText(/Battle|chronicle/, { selector: 'summary' }).textContent)).toEqual(
-        ['The group’s chronicle before the first battle', 'Battle 1 – the ferry Battle 1', 'Battle 3 – the quay Battle 3']);
+      expect(
+        within(list)
+          .getAllByRole('listitem')
+          .map((x) => within(x).getByText(/Battle|chronicle/, { selector: 'summary' }).textContent),
+      ).toEqual([
+        'The group’s chronicle before the first battle',
+        'Battle 1 – the ferry Battle 1',
+        'Battle 3 – the quay Battle 3',
+      ]);
       expect(within(list).getByText('Rain over the Stir.')).toBeTruthy();
       expect(screen.queryByRole('button', { name: /backstory…/ })).toBeNull();
-      cleanup(); stopSync(); resetSession(); localStorage.clear(); vi.restoreAllMocks();
+      cleanup();
+      stopSync();
+      resetSession();
+      localStorage.clear();
+      vi.restoreAllMocks();
     }
   });
 
@@ -81,8 +134,14 @@ describe('bringing the backstory in', () => {
     await user.click(within(form).getByLabelText('Text'));
     await user.paste(TEXT);
     const found = await within(form).findByRole('list', { name: 'Sections found' });
-    expect(within(found).getAllByRole('listitem').map((x) => x.textContent)).toEqual([
-      'The group’s chroniclebefore the first battle · 7 words', 'Battle 1 – the ferryBattle 1 · 4 words', 'Battle 3 – the quayBattle 3 · 3 words',
+    expect(
+      within(found)
+        .getAllByRole('listitem')
+        .map((x) => x.textContent),
+    ).toEqual([
+      'The group’s chroniclebefore the first battle · 7 words',
+      'Battle 1 – the ferryBattle 1 · 4 words',
+      'Battle 3 – the quayBattle 3 · 3 words',
     ]);
     expect(await within(form).findByText(/No word of the hidden or hinted background was found/)).toBeTruthy();
     await user.click(within(form).getByRole('button', { name: 'Save the backstory' }));
@@ -94,7 +153,14 @@ describe('bringing the backstory in', () => {
 
   it('holds the text against the hidden background: a name that must not appear needs the leader’s word', async () => {
     const { srv, c } = scene('leader');
-    srv.backgroundFrom(c.id, { kind: 'figure', title: 'The ferryman', truth: 'Gerhard Voss ferries the Countess across the Stir. He kills witnesses.', playersKnow: 'A ferryman takes coin.', status: 'active', reveal: 'hidden' });
+    srv.backgroundFrom(c.id, {
+      kind: 'figure',
+      title: 'The ferryman',
+      truth: 'Gerhard Voss ferries the Countess across the Stir. He kills witnesses.',
+      playersKnow: 'A ferryman takes coin.',
+      status: 'active',
+      reveal: 'hidden',
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/chronicle`);
     await user.click(await screen.findByRole('button', { name: 'Bring in the backstory…' }));
@@ -109,7 +175,11 @@ describe('bringing the backstory in', () => {
     expect(srv.state.backstories.has(c.id)).toBe(false);
     await user.click(within(form).getByRole('checkbox', { name: /everyone in the campaign may read this/ }));
     await user.click(save);
-    await waitFor(() => expect(srv.state.backstories.get(c.id)?.sections).toEqual([{ heading: 'Battle 1', battleNo: 1, text: 'Gerhard Voss waited at the Stir.' }]));
+    await waitFor(() =>
+      expect(srv.state.backstories.get(c.id)?.sections).toEqual([
+        { heading: 'Battle 1', battleNo: 1, text: 'Gerhard Voss waited at the Stir.' },
+      ]),
+    );
   });
 
   it('replaces what was there, and says so; another leader’s change in between is not overwritten blindly', async () => {
@@ -129,7 +199,11 @@ describe('bringing the backstory in', () => {
     expect(await within(form).findByText(/Anna replaced the backstory while you were editing/)).toBeTruthy();
     expect(srv.state.backstories.get(c.id)?.sections).toEqual(SECTIONS);
     await user.click(within(form).getByRole('button', { name: 'Save the backstory' }));
-    await waitFor(() => expect(srv.state.backstories.get(c.id)?.sections).toEqual([{ heading: 'Battle 2', battleNo: 2, text: 'A building collapsed.' }]));
+    await waitFor(() =>
+      expect(srv.state.backstories.get(c.id)?.sections).toEqual([
+        { heading: 'Battle 2', battleNo: 2, text: 'A building collapsed.' },
+      ]),
+    );
   });
 
   it('saves nothing when no section can be made of the text', async () => {

@@ -9,7 +9,11 @@ const data = loadGameData();
 const ctx = (s: WarbandState) => core.ctxOf(data, s);
 
 function orcs(wb = 'blackorcs', fill = 0): { s: WarbandState; troll: number } {
-  let s = { ...core.newWarband(data, wb), budget: 5000, campaign: { on: true, round: 1, districts: {} } } as WarbandState;
+  let s = {
+    ...core.newWarband(data, wb),
+    budget: 5000,
+    campaign: { on: true, round: 1, districts: {} },
+  } as WarbandState;
   for (const u of data.WARBANDS[wb]!.units.filter((x) => x.req)) s = core.addUnit(ctx(s), u.id);
   const trollId = data.WARBANDS[wb]!.units.find((u) => /troll/i.test(u.name))!.id;
   s = core.addUnit(ctx(s), trollId);
@@ -23,12 +27,27 @@ function orcs(wb = 'blackorcs', fill = 0): { s: WarbandState; troll: number } {
   s = core.openLedger(ctx(s));
   return { s, troll: s.models.find((m) => m.uid_def === trollId)!.uid };
 }
-const rec = (s: WarbandState) => (s.campaign as { postbattle?: Record<string, { duties?: { resolved: { id: string; option: string; gc: number }[]; done?: boolean }; finds?: { source: string; amount?: number }[] }> }).postbattle?.['1'];
+const rec = (s: WarbandState) =>
+  (
+    s.campaign as {
+      postbattle?: Record<
+        string,
+        {
+          duties?: { resolved: { id: string; option: string; gc: number }[]; done?: boolean };
+          finds?: { source: string; amount?: number }[];
+        }
+      >;
+    }
+  ).postbattle?.['1'];
 
 describe('which duties are due', () => {
   it('none for a Troll bought after the battle; he is hungry from the next one on', () => {
     const { s, troll } = orcs();
-    const before = { ...s, models: s.models.filter((m) => m.uid !== troll), campaign: { on: true, round: 0, districts: {} } } as WarbandState;
+    const before = {
+      ...s,
+      models: s.models.filter((m) => m.uid !== troll),
+      campaign: { on: true, round: 0, districts: {} },
+    } as WarbandState;
     const fought = core.advanceRound(ctx(before), '2026-12-25');
     const bought = { ...fought, models: [...fought.models, s.models.find((m) => m.uid === troll)!] } as WarbandState;
     expect(core.dutiesDue(ctx(bought), 1)).toEqual([]);
@@ -39,7 +58,11 @@ describe('which duties are due', () => {
     const { s, troll } = orcs();
     const [d] = core.dutiesDue(ctx(s), 1);
     expect(d).toMatchObject({ id: 'always-hungry-blackorcs', uid: troll, resolved: null });
-    expect(d!.options.map((o) => [o.id, o.gc, o.available])).toEqual([['pay', 20, true], ['double', 5, true], ['leave', 0, true]]);
+    expect(d!.options.map((o) => [o.id, o.gc, o.available])).toEqual([
+      ['pay', 20, true],
+      ['double', 5, true],
+      ['leave', 0, true],
+    ]);
   });
 
   it('nothing for a warband without such a rule, or without the Troll', () => {
@@ -54,7 +77,14 @@ describe('which duties are due', () => {
       const { s } = orcs(wb);
       const d = core.dutiesDue(ctx(s), 1)[0]!;
       expect(d.id, wb).toBe(`always-hungry-${wb}`);
-      expect(d.options.map((o) => [o.id, o.gc]), wb).toEqual([['pay', 15], ['sacrifice', 0], ['leave', 0]]);
+      expect(
+        d.options.map((o) => [o.id, o.gc]),
+        wb,
+      ).toEqual([
+        ['pay', 15],
+        ['sacrifice', 0],
+        ['leave', 0],
+      ]);
     }
   });
 });
@@ -66,7 +96,9 @@ describe('paying', () => {
     const t = core.resolveDuty(ctx(s), 1, 'always-hungry-blackorcs', 'pay');
     expect(core.goldCurrent(ctx(t))).toBe(before - 20);
     expect(rec(t)!.duties!.resolved).toEqual([{ id: 'always-hungry-blackorcs', option: 'pay', gc: 20 }]);
-    expect(rec(t)!.finds).toEqual([expect.objectContaining({ kind: 'gold', source: 'duty:always-hungry-blackorcs', amount: -20 })]);
+    expect(rec(t)!.finds).toEqual([
+      expect.objectContaining({ kind: 'gold', source: 'duty:always-hungry-blackorcs', amount: -20 }),
+    ]);
     expect(t.ledger!.at(-1)).toMatchObject({ amount: -20, source: 'duty:always-hungry-blackorcs' });
   });
 
@@ -140,14 +172,22 @@ describe('sacrificing two', () => {
     const d = core.dutiesDue(ctx(s), 1)[0]!;
     expect(d.options.find((o) => o.id === 'sacrifice')!.available).toBe(true);
     expect(core.dutyProblem(ctx(s), 1, d.id, 'sacrifice', { sacrifice: [{ uid: gob.uid, i: 0 }] })).toMatch(/two/i);
-    const t = core.resolveDuty(ctx(s), 1, d.id, 'sacrifice', { sacrifice: [{ uid: gob.uid, i: 0 }, { uid: gob.uid, i: 1 }] });
+    const t = core.resolveDuty(ctx(s), 1, d.id, 'sacrifice', {
+      sacrifice: [
+        { uid: gob.uid, i: 0 },
+        { uid: gob.uid, i: 1 },
+      ],
+    });
     expect(t.models.find((m) => m.uid === gob.uid)?.qty ?? 0).toBe(have - 2);
     expect(rec(t)!.duties!.resolved[0]).toMatchObject({ option: 'sacrifice', gc: 0 });
   });
 
   it('is not available without two to sacrifice', () => {
     const { s } = orcs('orcmob');
-    expect(core.dutiesDue(ctx(s), 1)[0]!.options.find((o) => o.id === 'sacrifice')).toMatchObject({ available: false, why: expect.stringMatching(/two/i) });
+    expect(core.dutiesDue(ctx(s), 1)[0]!.options.find((o) => o.id === 'sacrifice')).toMatchObject({
+      available: false,
+      why: expect.stringMatching(/two/i),
+    });
   });
 });
 

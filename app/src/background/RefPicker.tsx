@@ -16,7 +16,17 @@ const EMPTY: Record<'faction' | 'npc', string> = {
   npc: 'No Named NPC yet. Tick “Named” on an NPC in the World tab, and it can be picked here.',
 };
 
-export function RefPicker({ refs, battles, world, onChange }: { refs: Ref[]; battles: NonNullable<CampaignView['battles']>; world: World | null; onChange: (refs: Ref[]) => void }) {
+export function RefPicker({
+  refs,
+  battles,
+  world,
+  onChange,
+}: {
+  refs: Ref[];
+  battles: NonNullable<CampaignView['battles']>;
+  world: World | null;
+  onChange: (refs: Ref[]) => void;
+}) {
   const [kind, setKind] = useState<RefChoice>('battle');
   const [text, setText] = useState('');
   const options = kind === 'text' ? [] : refOptions(kind, battles, world);
@@ -28,7 +38,10 @@ export function RefPicker({ refs, battles, world, onChange }: { refs: Ref[]; bat
   };
   const addText = () => {
     const label = text.trim();
-    if (!label || refs.length >= MAX_REFS || refs.some((x) => x.kind === 'text' && x.label === label)) { setText(''); return; }
+    if (!label || refs.length >= MAX_REFS || refs.some((x) => x.kind === 'text' && x.label === label)) {
+      setText('');
+      return;
+    }
     onChange([...refs, { kind: 'text', id: '', label }]);
     setText('');
   };
@@ -41,34 +54,63 @@ export function RefPicker({ refs, battles, world, onChange }: { refs: Ref[]; bat
             const shown = refLabel(r, world, battles);
             return (
               <li key={`${r.kind}:${r.id}:${i}`}>
-                <small className={styles.refKind}>{REF_KIND_NAMES[r.kind]}</small> <span>{shown.label}</span>{shown.gone && <small className={ui.muted}> (removed)</small>}
-                <button type="button" className={ui.buttonQuiet} aria-label={`Take “${shown.label}” out`} onClick={() => onChange(refs.filter((_, j) => j !== i))}>✕</button>
+                <small className={styles.refKind}>{REF_KIND_NAMES[r.kind]}</small> <span>{shown.label}</span>
+                {shown.gone && <small className={ui.muted}> (removed)</small>}
+                <button
+                  type="button"
+                  className={ui.buttonQuiet}
+                  aria-label={`Take “${shown.label}” out`}
+                  onClick={() => onChange(refs.filter((_, j) => j !== i))}
+                >
+                  ✕
+                </button>
               </li>
             );
           })}
         </ul>
       )}
       <div className={styles.refKinds} role="group" aria-label="What does it refer to?">
-        {REF_CHOICES.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{k === 'text' ? 'Something else' : REF_KIND_NAMES[k]}</button>)}
+        {REF_CHOICES.map((k) => (
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
+            {k === 'text' ? 'Something else' : REF_KIND_NAMES[k]}
+          </button>
+        ))}
       </div>
       {kind === 'text' ? (
         <div className={ui.row}>
-          <input className={ui.select} value={text} maxLength={120} placeholder="A place, a note, a rumour…" aria-label="Another reference"
-            onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addText(); } }} />
-          <button type="button" className={ui.buttonQuiet} disabled={!text.trim()} onClick={addText}>Add</button>
+          <input
+            className={ui.select}
+            value={text}
+            maxLength={120}
+            placeholder="A place, a note, a rumour…"
+            aria-label="Another reference"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                addText();
+              }
+            }}
+          />
+          <button type="button" className={ui.buttonQuiet} disabled={!text.trim()} onClick={addText}>
+            Add
+          </button>
         </div>
       ) : options.length > 0 ? (
         <ul className={styles.refTiles} aria-label={`${REF_KIND_NAMES[kind]}s to pick`}>
           {options.map((o) => (
             <li key={o.id}>
               <button type="button" aria-pressed={has({ kind, id: o.id })} onClick={() => toggle(o.id, o.label)}>
-                <span>{o.label}</span>{o.hint && <small>{o.hint}</small>}
+                <span>{o.label}</span>
+                {o.hint && <small>{o.hint}</small>}
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className={ui.muted} role="status">{kind === 'battle' ? 'No battle yet.' : !world ? 'Reading the world…' : EMPTY[kind]}</p>
+        <p className={ui.muted} role="status">
+          {kind === 'battle' ? 'No battle yet.' : !world ? 'Reading the world…' : EMPTY[kind]}
+        </p>
       )}
     </fieldset>
   );

@@ -28,10 +28,19 @@ import { update } from '../warband/update.ts';
 import { warbandWarnings } from '../rules/validation.ts';
 
 /** What one warband that has joined the campaign has by now. */
-export interface PeerFigures { rating: number; value: number; battles: number }
+export interface PeerFigures {
+  rating: number;
+  value: number;
+  battles: number;
+}
 
 /** What the catch-up measures by: the medians over the warbands that have fought. */
-export interface CatchUpTargets { peers: number; rating: number; value: number; battles: number }
+export interface CatchUpTargets {
+  peers: number;
+  rating: number;
+  value: number;
+  battles: number;
+}
 
 /** The middle of the list; of an even one the mean of the two in the middle, half up. */
 export function median(list: readonly number[]): number {
@@ -45,18 +54,27 @@ export function median(list: readonly number[]): number {
 export function catchUpTargets(peers: readonly PeerFigures[]): CatchUpTargets | null {
   const fought = peers.filter((p) => p.battles >= 1);
   if (!fought.length) return null;
-  return { peers: fought.length, rating: median(fought.map((p) => p.rating)), value: median(fought.map((p) => p.value)), battles: median(fought.map((p) => p.battles)) };
+  return {
+    peers: fought.length,
+    rating: median(fought.map((p) => p.rating)),
+    value: median(fought.map((p) => p.value)),
+    battles: median(fought.map((p) => p.battles)),
+  };
 }
 
 /** What one model of the warband is given, in experience beyond what it starts with. */
 export interface CatchUpGrant {
-  uid: number; name: string; hero: boolean; leader: boolean;
+  uid: number;
+  name: string;
+  hero: boolean;
+  leader: boolean;
   /** Men: a Henchmen group's experience counts once per man in the rating. */
   count: number;
   /** The even share (Heroes, the leader's bonus included), or the fixed amount (a group). */
   exp: number;
   /** Heroes may be moved between each other within these bounds; a group has min = max = exp. */
-  min: number; max: number;
+  min: number;
+  max: number;
 }
 
 export interface CatchUpPlan {
@@ -91,11 +109,24 @@ export function catchUpPlan(ctx: Ctx, targets: CatchUpTargets | null): CatchUpPl
   // the leader first, then the others as the roster lists them
   const order = [...heroes].sort((a, b) => Number(isLeaderModel(ctx, b)) - Number(isLeaderModel(ctx, a)));
   const grant = (m: Model, exp: number, min: number, max: number): CatchUpGrant => ({
-    uid: m.uid, name: label(ctx, m), hero: isHeroModel(ctx, m), leader: isLeaderModel(ctx, m) && isHeroModel(ctx, m),
-    count: isHeroModel(ctx, m) ? 1 : memberCount(m), exp, min, max,
+    uid: m.uid,
+    name: label(ctx, m),
+    hero: isHeroModel(ctx, m),
+    leader: isLeaderModel(ctx, m) && isHeroModel(ctx, m),
+    count: isHeroModel(ctx, m) ? 1 : memberCount(m),
+    exp,
+    min,
+    max,
   });
   if (!targets) {
-    return { targets: null, startRating, gap: 0, allowedValue: own, shrunk: false, grants: models.map((m) => grant(m, 0, 0, 0)) };
+    return {
+      targets: null,
+      startRating,
+      gap: 0,
+      allowedValue: own,
+      shrunk: false,
+      grants: models.map((m) => grant(m, 0, 0, 0)),
+    };
   }
   const gap = Math.max(0, targets.rating - startRating);
   const B = Math.max(0, targets.battles);
@@ -129,7 +160,11 @@ export function catchUpPlan(ctx: Ctx, targets: CatchUpTargets | null): CatchUpPl
     let left = gap - groupExp * men - H * baseHero - (hasLeader ? leaderBonus : 0);
     for (const m of order) exps.set(m.uid, baseHero + (isLeaderModel(ctx, m) ? leaderBonus : 0));
     // what rounding left over goes to the Heroes, one point at a time, the leader first
-    for (let i = 0; left > 0 && H > 0; i = (i + 1) % H) { const m = order[i]!; exps.set(m.uid, exps.get(m.uid)! + 1); left--; }
+    for (let i = 0; left > 0 && H > 0; i = (i + 1) % H) {
+      const m = order[i]!;
+      exps.set(m.uid, exps.get(m.uid)! + 1);
+      left--;
+    }
     share = H ? [...exps.entries()].reduce((n, [, v]) => n + v, 0) / H - (hasLeader ? leaderBonus / H : 0) : 0;
   }
   const cap = Math.floor(1.5 * share);
@@ -150,7 +185,8 @@ export function catchUpProblems(ctx: Ctx, plan: CatchUpPlan, choice: CatchUpChoi
   const out: string[] = [];
   const value = plannerValue(ctx);
   if (value > plan.allowedValue) out.push(`Its value is ${value} gc; the catch-up allows ${plan.allowedValue} gc.`);
-  let given = 0, planned = 0;
+  let given = 0,
+    planned = 0;
   for (const g of plan.grants) {
     const m = ctx.s.models.find((x) => x.uid === g.uid);
     if (!m) continue;
@@ -173,11 +209,20 @@ export function catchUpProblems(ctx: Ctx, plan: CatchUpPlan, choice: CatchUpChoi
   return out;
 }
 
-const ctxAfter = (ctx: Ctx, plan: CatchUpPlan, choice: CatchUpChoice): Ctx => ({ ...ctx, s: applyCatchUp(ctx, plan, choice, 0) });
+const ctxAfter = (ctx: Ctx, plan: CatchUpPlan, choice: CatchUpChoice): Ctx => ({
+  ...ctx,
+  s: applyCatchUp(ctx, plan, choice, 0),
+});
 
 /** The planner as the warband it enters as: no longer a planner, the experience given, the gold of the allowance, and a record of
     why (`campaign.catchUp`, read by the leader who confirms it) – with what the entry exceeds, if it does (`over`). */
-export function applyCatchUp(ctx: Ctx, plan: CatchUpPlan, choice: CatchUpChoice, round: number, over: readonly string[] = []): WarbandState {
+export function applyCatchUp(
+  ctx: Ctx,
+  plan: CatchUpPlan,
+  choice: CatchUpChoice,
+  round: number,
+  over: readonly string[] = [],
+): WarbandState {
   if (!isPlanner(ctx.s)) return ctx.s;
   return update(ctx, (d, c) => {
     delete d.planner;
@@ -185,12 +230,21 @@ export function applyCatchUp(ctx: Ctx, plan: CatchUpPlan, choice: CatchUpChoice,
     let total = 0;
     for (const m of d.models) {
       const g = plan.grants.find((x) => x.uid === m.uid);
-      const extra = g ? choice[g.uid] ?? g.exp : 0;
+      const extra = g ? (choice[g.uid] ?? g.exp) : 0;
       m.exp = startOf(c, m) + extra;
       total += extra * (g?.count ?? 1);
     }
     d.stash = { ...(d.stash ?? { wyrd: 0, items: [] }), gold: plan.allowedValue };
     const t = plan.targets;
-    campState(d).catchUp = { round, peers: t?.peers ?? 0, rating: t?.rating ?? 0, value: t?.value ?? 0, battles: t?.battles ?? 0, gold: plan.allowedValue, exp: total, ...(over.length ? { over: over.slice(0, 12).map((x) => x.slice(0, 200)) } : {}) };
+    campState(d).catchUp = {
+      round,
+      peers: t?.peers ?? 0,
+      rating: t?.rating ?? 0,
+      value: t?.value ?? 0,
+      battles: t?.battles ?? 0,
+      gold: plan.allowedValue,
+      exp: total,
+      ...(over.length ? { over: over.slice(0, 12).map((x) => x.slice(0, 200)) } : {}),
+    };
   });
 }

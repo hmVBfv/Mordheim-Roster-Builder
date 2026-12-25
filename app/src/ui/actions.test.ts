@@ -7,17 +7,19 @@ const leaves = (e: El) => />\s?(Cancel|Close|Keep it)\s?</.test(flat(e.getText()
 const isMain = (e: El) => attr(e, 'type') === '"submit"' || /^\{(`\$\{)?ui\.button\}/.test(attr(e, 'className'));
 
 /** the rows of buttons: where, their class, what they hold */
-const all = screens().flatMap(elements).flatMap(({ el, at }) => {
-  const cls = tag(el) === 'div' ? /^\{(?:`\$\{)?ui\.(row|actions)\b/.exec(attr(el, 'className'))?.[1] : undefined;
-  return cls ? [{ at, cls, els: inside(el) }] : [];
-});
+const all = screens()
+  .flatMap(elements)
+  .flatMap(({ el, at }) => {
+    const cls = tag(el) === 'div' ? /^\{(?:`\$\{)?ui\.(row|actions)\b/.exec(attr(el, 'className'))?.[1] : undefined;
+    return cls ? [{ at, cls, els: inside(el) }] : [];
+  });
 
 describe('the buttons at the foot of a sheet', () => {
   it('finds them (the test is not blind)', () => {
     expect(all.filter((r) => r.cls === 'actions').length).toBeGreaterThan(40);
   });
 
-  it('keep Cancel out of a plain row: a sheet\'s buttons are an actions row', () => {
+  it("keep Cancel out of a plain row: a sheet's buttons are an actions row", () => {
     const bad = all.filter((r) => r.cls === 'row' && r.els.some(leaves) && r.els.some(isMain));
     expect(bad.map((r) => r.at)).toEqual([]);
   });

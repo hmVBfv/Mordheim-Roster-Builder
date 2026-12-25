@@ -9,11 +9,16 @@ export const NOTICE_MS = 3500;
 
 export function Notice({ text, onDone, ms = NOTICE_MS }: { text: string; onDone: () => void; ms?: number }) {
   const done = useEffectEvent(onDone);
-  useEffect(() => { const t = setTimeout(() => done(), ms); return () => clearTimeout(t); }, [ms, text]);
+  useEffect(() => {
+    const t = setTimeout(() => done(), ms);
+    return () => clearTimeout(t);
+  }, [ms, text]);
   return (
     <div className={ui.toast} role="status">
       <span>{text}</span>
-      <button type="button" className={ui.iconButton} onClick={onDone} aria-label="Dismiss"><IconClose /></button>
+      <button type="button" className={ui.iconButton} onClick={onDone} aria-label="Dismiss">
+        <IconClose />
+      </button>
     </div>
   );
 }

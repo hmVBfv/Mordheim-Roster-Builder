@@ -20,17 +20,39 @@ export function StashSection({ ctx, onGive }: { ctx: core.Ctx; onGive: (h: Holdi
           return (
             <li key={`${h.goods.rare ? 'r' : 'c'}:${key}`}>
               <div className={styles.between}>
-                <span><b>{h.name}</b>{h.pieces > 1 && <span className={ui.muted}> ×{h.pieces}</span>}</span>
-                <button type="button" className={ui.buttonQuiet} aria-expanded={open === key} aria-label={`Give ${h.name}`} onClick={() => setOpen(open === key ? null : key)}>Give</button>
+                <span>
+                  <b>{h.name}</b>
+                  {h.pieces > 1 && <span className={ui.muted}> ×{h.pieces}</span>}
+                </span>
+                <button
+                  type="button"
+                  className={ui.buttonQuiet}
+                  aria-expanded={open === key}
+                  aria-label={`Give ${h.name}`}
+                  onClick={() => setOpen(open === key ? null : key)}
+                >
+                  Give
+                </button>
               </div>
               {h.text && <small className={ui.muted}>{h.text}</small>}
               {open === key && (
                 <div className={styles.pick} role="group" aria-label={`Give ${h.name} to`}>
-                  {giveRecipients(ctx, h).filter((r) => r.to !== 'stash').map((r) => (
-                    <button key={String(r.to)} type="button" disabled={!r.ok} onClick={() => { setOpen(null); onGive(h, r.to); }}>
-                      {r.name}<small className={r.ok ? undefined : styles.no}>{r.note}</small>
-                    </button>
-                  ))}
+                  {giveRecipients(ctx, h)
+                    .filter((r) => r.to !== 'stash')
+                    .map((r) => (
+                      <button
+                        key={String(r.to)}
+                        type="button"
+                        disabled={!r.ok}
+                        onClick={() => {
+                          setOpen(null);
+                          onGive(h, r.to);
+                        }}
+                      >
+                        {r.name}
+                        <small className={r.ok ? undefined : styles.no}>{r.note}</small>
+                      </button>
+                    ))}
                 </div>
               )}
             </li>

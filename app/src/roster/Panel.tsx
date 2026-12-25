@@ -22,7 +22,12 @@ export function Panel({ children, actions, foot }: { children: ReactNode; action
 /* the name is the title; what it holds is its description */
 function useNamed(title: string, note?: string) {
   const noteId = useId();
-  const body = <span>{title}{note && <small id={noteId}>{note}</small>}</span>;
+  const body = (
+    <span>
+      {title}
+      {note && <small id={noteId}>{note}</small>}
+    </span>
+  );
   return { body, named: { 'aria-label': title, 'aria-describedby': note ? noteId : undefined } };
 }
 
@@ -40,5 +45,9 @@ export function PanelLink({ title, note, to }: { title: string; note?: string; t
 /** A thing to do, as a button. */
 export function PanelAction({ title, note, run }: { title: string; note?: string; run: () => void }) {
   const { body, named } = useNamed(title, note);
-  return <button type="button" onClick={run} {...named} className={`${ui.buttonQuiet} ${styles.panelAction}`}>{body}</button>;
+  return (
+    <button type="button" onClick={run} {...named} className={`${ui.buttonQuiet} ${styles.panelAction}`}>
+      {body}
+    </button>
+  );
 }

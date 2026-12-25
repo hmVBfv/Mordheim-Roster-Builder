@@ -36,7 +36,9 @@ describe('a Prospect takes the place of a fallen Hero', () => {
     expect(h.uid_def).toBe('conqueror');
     expect(core.isHeroModel(ctx(s), h)).toBe(true);
     expect(s.models.some((m) => m.uid_def === 'prospect')).toBe(false);
-    expect(core.unitGear(ctx(s), h)).toEqual(expect.arrayContaining(['Masterwork Heavy Armour', 'Bec de Corbin', 'Helmet']));
+    expect(core.unitGear(ctx(s), h)).toEqual(
+      expect.arrayContaining(['Masterwork Heavy Armour', 'Bec de Corbin', 'Helmet']),
+    );
     expect(core.svOfModel(ctx(s), h)).toBe(4);
     expect(h.eq).toMatchObject({ Schwert: 1 });
   });
@@ -103,9 +105,14 @@ describe('a Prospect takes the place of a fallen Hero', () => {
     expect(core.promoteProspect(ctx(full), model(full, 'prospect').uid, id)).toBe(full);
   });
 
-  it('is written in the chronicle as taking a place, not as The Lad\'s Got Talent', () => {
+  it("is written in the chronicle as taking a place, not as The Lad's Got Talent", () => {
     const log = (take(fallen()).campaign?.log ?? []) as { type: string; text: string }[];
-    expect(log.filter((e) => e.type === 'promote').map((e) => e.text).join('\n')).toMatch(/took the place of/);
+    expect(
+      log
+        .filter((e) => e.type === 'promote')
+        .map((e) => e.text)
+        .join('\n'),
+    ).toMatch(/took the place of/);
     expect(log.some((e) => /Got Talent/.test(e.text))).toBe(false);
   });
 
@@ -116,6 +123,11 @@ describe('a Prospect takes the place of a fallen Hero', () => {
     expect(core.replaceableHeroes(ctx(dead), model(dead, 'slayer').uid)).toEqual([]); // not a Prospect
     expect(core.replaceableHeroes(ctx(core.setHouseNum(ctx(dead), 'heroes', 1)), p)).toEqual([]); // the warband is full
     const taken = take(dead);
-    expect(core.replaceableHeroes(ctx(core.addUnit(ctx(taken), 'prospect')), model(core.addUnit(ctx(taken), 'prospect'), 'prospect').uid)).toEqual([]); // the place is taken
+    expect(
+      core.replaceableHeroes(
+        ctx(core.addUnit(ctx(taken), 'prospect')),
+        model(core.addUnit(ctx(taken), 'prospect'), 'prospect').uid,
+      ),
+    ).toEqual([]); // the place is taken
   });
 });

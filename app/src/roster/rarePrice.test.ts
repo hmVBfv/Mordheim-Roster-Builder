@@ -12,7 +12,7 @@ describe('priceText', () => {
     expect(priceText('25 warp tokens')).toBe('25 warp tokens');
     expect(priceText('')).toBe('—');
   });
-  it('writes a pair and a multiple of the weapon\'s price in words', () => {
+  it("writes a pair and a multiple of the weapon's price in words", () => {
     expect(priceText('30 (Paar 60)')).toBe('30 gc (pair 60 gc)');
     expect(priceText('25+1D6 (Paar 46+2D6)')).toBe('25+1D6 gc (pair 46+2D6 gc)');
     expect(priceText('4× Preis')).toBe('4 × price');

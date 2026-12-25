@@ -28,7 +28,17 @@ import { putPlan } from '../src/plans.ts';
 import { putStyle } from '../src/style.ts';
 import { reportBug } from '../src/bugs.ts';
 import { addReputation, putFaction, putNpc } from '../src/world.ts';
-import { EXTRA_ROLES, MATRIX, PNG, ROLES, SECRET_KEYS, SECRET_VALUES, type ExtraRole, type ProbeContext, type Role } from './leak-matrix.ts';
+import {
+  EXTRA_ROLES,
+  MATRIX,
+  PNG,
+  ROLES,
+  SECRET_KEYS,
+  SECRET_VALUES,
+  type ExtraRole,
+  type ProbeContext,
+  type Role,
+} from './leak-matrix.ts';
 import type { CampaignRole } from '../src/campaigns.ts';
 import { startServer } from './helpers.ts';
 
@@ -52,14 +62,17 @@ const DENIED = ['sign_in', 'forbidden'];
 
 /** Routes that change something and need no audit entry, with the reason. Anything else that writes must log (#200). */
 const NOT_AUDITED: Record<string, string> = {
-  'POST /api/v1/auth/login': 'a sign-in is recorded in the sign-in log (login_attempts), with the device and the reason',
-  'POST /api/v1/auth/logout': 'ends the caller\'s own session; nothing else changes',
+  'POST /api/v1/auth/login':
+    'a sign-in is recorded in the sign-in log (login_attempts), with the device and the reason',
+  'POST /api/v1/auth/logout': "ends the caller's own session; nothing else changes",
   'POST /api/v1/auth/totp': 'the second step of a sign-in, recorded in the sign-in log',
-  'POST /api/v1/account/totp/setup': 'draws a secret that is not active until the code is confirmed (that step is logged)',
+  'POST /api/v1/account/totp/setup':
+    'draws a secret that is not active until the code is confirmed (that step is logged)',
   'POST /api/v1/invites/check': 'only reads whether a register link is good',
   'POST /api/v1/shares/peek': 'only reads what a share code holds',
-  'PUT /api/v1/campaigns/:id/archive': 'each member\'s own tidy-up of his list, not a change of the campaign',
-  'PUT /api/v1/campaigns/:id/vanilla': 'the probe\'s campaign is not Vanilla: nothing changes (turning Vanilla off is logged as campaign.vanilla_off)',
+  'PUT /api/v1/campaigns/:id/archive': "each member's own tidy-up of his list, not a change of the campaign",
+  'PUT /api/v1/campaigns/:id/vanilla':
+    "the probe's campaign is not Vanilla: nothing changes (turning Vanilla off is logged as campaign.vanilla_off)",
   'PUT /api/v1/library/:id': 'a private notebook entry of its owner, never shared',
   'DELETE /api/v1/library/:id': 'a private notebook entry of its owner, never shared',
 };
@@ -75,7 +88,12 @@ async function callStream(url: string, token: string | null): Promise<LightMyReq
     } else {
       body = await bodyOf(o);
     }
-    return { statusCode: o.status, headers: o.headers, body, json: () => JSON.parse(body) as unknown } as unknown as LightMyRequestResponse;
+    return {
+      statusCode: o.status,
+      headers: o.headers,
+      body,
+      json: () => JSON.parse(body) as unknown,
+    } as unknown as LightMyRequestResponse;
   } finally {
     o.hangUp();
   }
@@ -86,7 +104,9 @@ describe('leak-test matrix', () => {
     const s = await startServer();
     expect(Object.keys(MATRIX).sort()).toEqual(Object.keys(ACTIONS).sort());
     const registered = s.app.registeredRoutes.map((r) => `${r.action}: ${r.method} ${r.url}`).sort();
-    const listed = Object.entries(MATRIX).flatMap(([action, row]) => Object.keys(row.routes).map((r) => `${action}: ${r}`)).sort();
+    const listed = Object.entries(MATRIX)
+      .flatMap(([action, row]) => Object.keys(row.routes).map((r) => `${action}: ${r}`))
+      .sort();
     expect(registered).toEqual(listed);
   });
 
@@ -98,14 +118,45 @@ describe('leak-test matrix', () => {
     const pendingOne = await s.user('pending', { totp: true });
     const warbandId = randomUUID();
     const spareWarbandId = randomUUID();
-    for (const id of [warbandId, spareWarbandId]) createWarband(s.db, { id, ownerId: player.id, data: SAVE, json: JSON.stringify(SAVE), source: 'save', note: '', appVersion: '', copiedFrom: null }, s.clock.now());
+    for (const id of [warbandId, spareWarbandId])
+      createWarband(
+        s.db,
+        {
+          id,
+          ownerId: player.id,
+          data: SAVE,
+          json: JSON.stringify(SAVE),
+          source: 'save',
+          note: '',
+          appVersion: '',
+          copiedFrom: null,
+        },
+        s.clock.now(),
+      );
     const json = JSON.stringify(SAVE);
-    const incoming = createShare(s.db, { from: victim.id, to: player.id, warbandId: null, name: 'Sent', wbType: 'reikland', json }, s.clock.now());
-    const outgoing = createShare(s.db, { from: player.id, to: victim.id, warbandId: null, name: 'Sent back', wbType: 'reikland', json }, s.clock.now());
-    const code = createShare(s.db, { from: victim.id, to: null, warbandId: null, name: 'By code', wbType: 'reikland', json }, s.clock.now());
+    const incoming = createShare(
+      s.db,
+      { from: victim.id, to: player.id, warbandId: null, name: 'Sent', wbType: 'reikland', json },
+      s.clock.now(),
+    );
+    const outgoing = createShare(
+      s.db,
+      { from: player.id, to: victim.id, warbandId: null, name: 'Sent back', wbType: 'reikland', json },
+      s.clock.now(),
+    );
+    const code = createShare(
+      s.db,
+      { from: victim.id, to: null, warbandId: null, name: 'By code', wbType: 'reikland', json },
+      s.clock.now(),
+    );
     // campaigns: one the victim leads (the player in it, the admin outside), one the admin leads
     const t0 = s.clock.now();
-    const entry = (c: ReturnType<typeof createCampaign>, playerId: string) => enrol(s.db, { campaign: c, playerId, warbandId: randomUUID(), data: SAVE, json, copiedFrom: null, appVersion: '' }, t0).enrolment;
+    const entry = (c: ReturnType<typeof createCampaign>, playerId: string) =>
+      enrol(
+        s.db,
+        { campaign: c, playerId, warbandId: randomUUID(), data: SAVE, json, copiedFrom: null, appVersion: '' },
+        t0,
+      ).enrolment;
     const confirm = (c: ReturnType<typeof createCampaign>, e: ReturnType<typeof entry>) => {
       const r = confirmEnrolment(s.db, c, e, c.created_by, t0);
       if (!r.ok) throw new Error(`not confirmed: ${r.error}`);
@@ -122,17 +173,78 @@ describe('leak-test matrix', () => {
     const ledEntered = entry(led, player.id);
     confirm(led, ledEntered);
     // battles: one in each campaign; in the admin's an entry and two corrections of the player's
-    const battle = createBattle(s.db, { id: randomUUID(), campaignId: theirs.id, round: 1, title: 'The ferry', scenario: '', district: '', warbandIds: [entered.warband_id], by: victim.id }, t0);
-    const ledBattle = createBattle(s.db, { id: randomUUID(), campaignId: led.id, round: 1, title: 'The bridge', scenario: '', district: '', warbandIds: [ledEntered.warband_id], by: admin.id }, t0);
-    const spareBattle = createBattle(s.db, { id: randomUUID(), campaignId: led.id, round: 1, title: 'The spare ford', scenario: '', district: '', warbandIds: [ledEntered.warband_id], by: admin.id }, t0);
+    const battle = createBattle(
+      s.db,
+      {
+        id: randomUUID(),
+        campaignId: theirs.id,
+        round: 1,
+        title: 'The ferry',
+        scenario: '',
+        district: '',
+        warbandIds: [entered.warband_id],
+        by: victim.id,
+      },
+      t0,
+    );
+    const ledBattle = createBattle(
+      s.db,
+      {
+        id: randomUUID(),
+        campaignId: led.id,
+        round: 1,
+        title: 'The bridge',
+        scenario: '',
+        district: '',
+        warbandIds: [ledEntered.warband_id],
+        by: admin.id,
+      },
+      t0,
+    );
+    const spareBattle = createBattle(
+      s.db,
+      {
+        id: randomUUID(),
+        campaignId: led.id,
+        round: 1,
+        title: 'The spare ford',
+        scenario: '',
+        district: '',
+        warbandIds: [ledEntered.warband_id],
+        by: admin.id,
+      },
+      t0,
+    );
     const ledEntryId = randomUUID();
     putEntry(s.db, ledBattle, { id: ledEntryId, turn: 1, kind: 'event', payload: { text: 'Rain.' }, by: admin.id }, t0);
     const ledProposalIds: [string, string] = [randomUUID(), randomUUID()];
-    for (const pid of ledProposalIds) putProposal(s.db, ledBattle, { id: pid, entryId: ledEntryId, payload: { text: 'It was snow.' }, by: player.id }, t0);
+    for (const pid of ledProposalIds)
+      putProposal(
+        s.db,
+        ledBattle,
+        { id: pid, entryId: ledEntryId, payload: { text: 'It was snow.' }, by: player.id },
+        t0,
+      );
     // notes in the victim's campaign: hidden ones the player must never read, and one of the player's own
     const note = (text: string, visibility: 'public' | 'sealed' | 'leader', by: string, leader: boolean) => {
       const nid = randomUUID();
-      const r = putNote(s.db, theirs.id, nid, { battleId: battle.id, turn: 1, kind: 'general', text, lang: '', visibility, mentions: [], protocolEntryId: null }, { id: by, leader }, t0);
+      const r = putNote(
+        s.db,
+        theirs.id,
+        nid,
+        {
+          battleId: battle.id,
+          turn: 1,
+          kind: 'general',
+          text,
+          lang: '',
+          visibility,
+          mentions: [],
+          protocolEntryId: null,
+        },
+        { id: by, leader },
+        t0,
+      );
       if (!r.ok) throw new Error(r.error);
       return nid;
     };
@@ -140,13 +252,46 @@ describe('leak-test matrix', () => {
     note('LEADER-SECRET: the Countess pays him.', 'leader', victim.id, true);
     const ownNoteId = note('Rain over the Stir.', 'public', player.id, false);
     const ownLibraryItemId = randomUUID();
-    putLibraryItem(s.db, player.id, { id: ownLibraryItemId, kind: 'idea', name: 'The ferrymen', body: { text: 'Smugglers on the Stir.', topic: 'warband' } }, t0);
+    putLibraryItem(
+      s.db,
+      player.id,
+      {
+        id: ownLibraryItemId,
+        kind: 'idea',
+        name: 'The ferrymen',
+        body: { text: 'Smugglers on the Stir.', topic: 'warband' },
+      },
+      t0,
+    );
     // pictures in the victim's campaign: a leaders' one the player must never see, and the player's own
-    const picture = (caption: string, visibility: 'public' | 'leader', by: string, leader: boolean, stored: boolean) => {
+    const picture = (
+      caption: string,
+      visibility: 'public' | 'leader',
+      by: string,
+      leader: boolean,
+      stored: boolean,
+    ) => {
       const aid = randomUUID();
-      const r = putAttachment(s.db, theirs.id, aid, { battleId: battle.id, turn: 1, mime: 'image/png', bytes: PNG.length, width: 1, height: 1, caption, visibility }, { id: by, leader }, t0);
+      const r = putAttachment(
+        s.db,
+        theirs.id,
+        aid,
+        {
+          battleId: battle.id,
+          turn: 1,
+          mime: 'image/png',
+          bytes: PNG.length,
+          width: 1,
+          height: 1,
+          caption,
+          visibility,
+        },
+        { id: by, leader },
+        t0,
+      );
       if (!r.ok) throw new Error(r.error);
-      if (stored && !storeFile(s.db, join(s.data, 'uploads'), r.row, PNG, 'image/png', by, t0).ok) throw new Error('not stored');
+      if (stored && !storeFile(s.db, join(s.data, 'uploads'), r.row, PNG, 'image/png', by, t0).ok)
+        throw new Error('not stored');
       return aid;
     };
     picture('LEADER-SECRET: the Countess’s seal.', 'leader', victim.id, true, true);
@@ -158,7 +303,20 @@ describe('leak-test matrix', () => {
     const takenEntered = entry(taken, player.id);
     confirm(taken, takenEntered);
     const pastBattleId = randomUUID();
-    const past = putPastBattle(s.db, taken, pastBattleId, { round: 1, title: 'The old ferry', district: '', playedOn: null, outcomes: { [takenEntered.warband_id]: 'defeat' } }, admin.id, t0);
+    const past = putPastBattle(
+      s.db,
+      taken,
+      pastBattleId,
+      {
+        round: 1,
+        title: 'The old ferry',
+        district: '',
+        playedOn: null,
+        outcomes: { [takenEntered.warband_id]: 'defeat' },
+      },
+      admin.id,
+      t0,
+    );
     if (!past.ok) throw new Error(`${past.error}: ${past.problem}`);
     // a campaign the admin's probe deletes
     const doomed = createCampaign(s.db, { name: 'The Admin’s Doomed Campaign', by: admin.id }, t0);
@@ -167,8 +325,17 @@ describe('leak-test matrix', () => {
     const viewer = await s.user('viewer');
     const leader = await s.user('leader');
     const outsider = await s.user('outsider');
-    const memberOf: Record<ExtraRole, Map<string, CampaignRole>> = { viewer: new Map(), leader: new Map(), outsider: new Map() };
-    for (const [c, by] of [[theirs, victim.id], [led, admin.id], [taken, admin.id], [doomed, admin.id]] as const) {
+    const memberOf: Record<ExtraRole, Map<string, CampaignRole>> = {
+      viewer: new Map(),
+      leader: new Map(),
+      outsider: new Map(),
+    };
+    for (const [c, by] of [
+      [theirs, victim.id],
+      [led, admin.id],
+      [taken, admin.id],
+      [doomed, admin.id],
+    ] as const) {
       expect(setMember(s.db, c.id, viewer.id, 'viewer', by, t0)).toBe(true);
       memberOf.viewer.set(c.id, 'viewer');
     }
@@ -179,7 +346,28 @@ describe('leak-test matrix', () => {
     // published chapters, one in each campaign
     const chapter = (c: { id: string }, by: string) => {
       const chid = randomUUID();
-      const r = putChapter(s.db, c.id, chid, { refKey: 'prolog', kind: 'prologue', publishedOn: '2026-06-01', de: { label: 'Prolog', title: 'Auf Flügeln aus Feuer', icDate: '', place: '', victor: '', text: 'Der Komet fiel.' }, en: null, place: { segment: 'pre', pos: '5' } }, by, t0);
+      const r = putChapter(
+        s.db,
+        c.id,
+        chid,
+        {
+          refKey: 'prolog',
+          kind: 'prologue',
+          publishedOn: '2026-06-01',
+          de: {
+            label: 'Prolog',
+            title: 'Auf Flügeln aus Feuer',
+            icDate: '',
+            place: '',
+            victor: '',
+            text: 'Der Komet fiel.',
+          },
+          en: null,
+          place: { segment: 'pre', pos: '5' },
+        },
+        by,
+        t0,
+      );
       if (!r.ok) throw new Error(r.error);
       return chid;
     };
@@ -188,17 +376,57 @@ describe('leak-test matrix', () => {
     // the background: truths in the victim's campaign no role of the matrix may ever read; plain entries in the admin's, which the probes read, reveal and take out
     const background = (c: { id: string }, by: string, title: string, truth: string) => {
       const eid = randomUUID();
-      const r = putBackground(s.db, c.id, eid, { kind: 'thread', title, truth, playersKnow: '', status: 'active', reveal: 'hidden', hintLimits: '', revealFromBattle: null, refs: [], battleId: null, baseSeq: 0 }, by, t0);
+      const r = putBackground(
+        s.db,
+        c.id,
+        eid,
+        {
+          kind: 'thread',
+          title,
+          truth,
+          playersKnow: '',
+          status: 'active',
+          reveal: 'hidden',
+          hintLimits: '',
+          revealFromBattle: null,
+          refs: [],
+          battleId: null,
+          baseSeq: 0,
+        },
+        by,
+        t0,
+      );
       if (!r.ok) throw new Error(r.error);
       return eid;
     };
-    background(theirs, victim.id, 'BACKGROUND-SECRET: who pays the ferryman', 'BACKGROUND-SECRET: the Countess pays him.');
+    background(
+      theirs,
+      victim.id,
+      'BACKGROUND-SECRET: who pays the ferryman',
+      'BACKGROUND-SECRET: the Countess pays him.',
+    );
     const ledBackgroundId = background(led, admin.id, 'The ferryman', 'He is paid by somebody.');
     const spareBackgroundId = background(led, admin.id, 'A spare', 'To be taken out.');
     // hidden NPC warbands (wish #79): one of the victim's campaign no role of the matrix may ever read, plain ones in the admin's, which the probes read and take out
     const npcWarband = (c: { id: string }, by: string, name: string) => {
       const wid = randomUUID();
-      const r = putNpcWarband(s.db, c.id, wid, { name, save: { planner: true, name, note: name.startsWith('NPCWARBAND-SECRET') ? 'NPCWARBAND-SECRET: the Count’s own guard.' : '' }, summary: { value: 100, exp: 2, rating: 12, models: 3, kind: 'Mercenaries' }, baseSeq: 0 }, by, t0);
+      const r = putNpcWarband(
+        s.db,
+        c.id,
+        wid,
+        {
+          name,
+          save: {
+            planner: true,
+            name,
+            note: name.startsWith('NPCWARBAND-SECRET') ? 'NPCWARBAND-SECRET: the Count’s own guard.' : '',
+          },
+          summary: { value: 100, exp: 2, rating: 12, models: 3, kind: 'Mercenaries' },
+          baseSeq: 0,
+        },
+        by,
+        t0,
+      );
       if (!r.ok) throw new Error(r.error);
       return wid;
     };
@@ -208,7 +436,14 @@ describe('leak-test matrix', () => {
     // questions in the victim's campaign: one asked of the victim that no role of the matrix may read, and one asked of the player
     const question = (text: string, to: string) => {
       const qid = randomUUID();
-      const r = putQuestion(s.db, theirs.id, qid, { to, text, battleId: battle.id, status: 'open' }, { id: victim.id }, t0);
+      const r = putQuestion(
+        s.db,
+        theirs.id,
+        qid,
+        { to, text, battleId: battle.id, status: 'open' },
+        { id: victim.id },
+        t0,
+      );
       if (!r.ok) throw new Error(r.error);
       return qid;
     };
@@ -224,10 +459,32 @@ describe('leak-test matrix', () => {
     const ledFactionId = faction('The Watch');
     const spareFactionId = faction('A spare faction');
     const ledNpcId = randomUUID();
-    const npcMade = putNpc(s.db, led.id, ledNpcId, { factionId: ledFactionId, nameDe: '', nameEn: 'Captain Brandt', publicStatus: 'alive', statlineTts: '', named: false, profile: null }, { id: admin.id }, t0);
+    const npcMade = putNpc(
+      s.db,
+      led.id,
+      ledNpcId,
+      {
+        factionId: ledFactionId,
+        nameDe: '',
+        nameEn: 'Captain Brandt',
+        publicStatus: 'alive',
+        statlineTts: '',
+        named: false,
+        profile: null,
+      },
+      { id: admin.id },
+      t0,
+    );
     if (!npcMade.ok) throw new Error(npcMade.error);
     const ledEventId = randomUUID();
-    const eventMade = addReputation(s.db, led.id, ledEventId, { warbandId: ledEntered.warband_id, factionId: ledFactionId, delta: 1, reason: 'Paid the toll.', battleId: null }, { id: admin.id }, t0);
+    const eventMade = addReputation(
+      s.db,
+      led.id,
+      ledEventId,
+      { warbandId: ledEntered.warband_id, factionId: ledFactionId, delta: 1, reason: 'Paid the toll.', battleId: null },
+      { id: admin.id },
+      t0,
+    );
     if (!eventMade.ok) throw new Error(eventMade.error);
     // scenarios: a draft in the victim's campaign no role of the matrix may read, a released one the player reads; drafts in the admin's, which the probes release and take out
     const scenario = (c: { id: string }, by: string, title: string, body: string, npcs: ScenarioInput['npcs'] = []) => {
@@ -236,25 +493,82 @@ describe('leak-test matrix', () => {
       if (!r.ok) throw new Error(r.error);
       return sid;
     };
-    scenario(theirs, victim.id, 'SCENARIO-SECRET: the ambush', 'SCENARIO-SECRET: the Countess’s men wait at the ferry.');
+    scenario(
+      theirs,
+      victim.id,
+      'SCENARIO-SECRET: the ambush',
+      'SCENARIO-SECRET: the Countess’s men wait at the ferry.',
+    );
     // a played scenario with an NPC whose name, a characteristic, skills and rules are hidden: the player reads "?" there (ADR 0022)
-    const playedScenario = scenario(theirs, victim.id, 'The night at the ferry', 'Rules of the night.', [{
-      id: randomUUID(), name: 'NPC-HIDDEN-SECRET Voss', type: 'NPC-HIDDEN-SECRET Hero', profile: { M: '4', WS: 'NPC-HIDDEN-SECRET' }, sv: '5+', skills: [{ name: 'NPC-HIDDEN-SECRET skill', text: '' }],
-      equipment: 'Boat hook', equipmentTips: [{ name: 'Boat hook', text: 'NPC-HIDDEN-SECRET tooltip' }], rules: 'NPC-HIDDEN-SECRET rule', from: { kind: 'hired', key: 'hired/ogre', label: 'NPC-HIDDEN-SECRET Ogre' }, hidden: ['name', 'WS', 'skills', 'equipmentTips', 'rules'],
-    }]);
+    const playedScenario = scenario(theirs, victim.id, 'The night at the ferry', 'Rules of the night.', [
+      {
+        id: randomUUID(),
+        name: 'NPC-HIDDEN-SECRET Voss',
+        type: 'NPC-HIDDEN-SECRET Hero',
+        profile: { M: '4', WS: 'NPC-HIDDEN-SECRET' },
+        sv: '5+',
+        skills: [{ name: 'NPC-HIDDEN-SECRET skill', text: '' }],
+        equipment: 'Boat hook',
+        equipmentTips: [{ name: 'Boat hook', text: 'NPC-HIDDEN-SECRET tooltip' }],
+        rules: 'NPC-HIDDEN-SECRET rule',
+        from: { kind: 'hired', key: 'hired/ogre', label: 'NPC-HIDDEN-SECRET Ogre' },
+        hidden: ['name', 'WS', 'skills', 'equipmentTips', 'rules'],
+      },
+    ]);
     const played = releaseScenario(s.db, theirs.id, playedScenario, battle.id, victim.id, t0);
     if (!played.ok) throw new Error(played.error);
     const ledScenarioId = scenario(led, admin.id, 'A draft', 'To be released.');
     const spareScenarioId = scenario(led, admin.id, 'A spare draft', 'To be taken out.');
     // style guides: one in the victim's campaign no role of the matrix may read, one in the admin's, which the probes read and change
-    const secretStyle = putStyle(s.db, theirs.id, { text: 'STYLE-SECRET: never name the Countess.', baseSeq: 0 }, victim.id, t0);
+    const secretStyle = putStyle(
+      s.db,
+      theirs.id,
+      { text: 'STYLE-SECRET: never name the Countess.', baseSeq: 0 },
+      victim.id,
+      t0,
+    );
     if (!secretStyle.ok) throw new Error(secretStyle.error);
-    const secretPlan = putPlan(s.db, theirs.id, 2, { text: 'PLAN-SECRET: the ferryman dies at the jetty.', baseSeq: 0 }, victim.id, t0);
+    const secretPlan = putPlan(
+      s.db,
+      theirs.id,
+      2,
+      { text: 'PLAN-SECRET: the ferryman dies at the jetty.', baseSeq: 0 },
+      victim.id,
+      t0,
+    );
     if (!secretPlan.ok) throw new Error(secretPlan.error);
     // opponents: a group and a skill in the victim's campaign no role of the matrix may read, a spare group and skill in the admin's for the probes to take out
     const opp = (c: { id: string }, by: string, name: string, skill: string) => {
-      const gid = randomUUID(), sid = randomUUID();
-      const g = putGroup(s.db, c.id, gid, { name, note: '', profiles: [{ id: 'p1', name, type: 'Henchman', count: 1, profile: { M: '4' }, sv: '', skills: [{ name: skill, text: skill }], equipment: '', equipmentTips: [], rules: '', note: '', from: null }], baseSeq: 0 }, by, t0);
+      const gid = randomUUID(),
+        sid = randomUUID();
+      const g = putGroup(
+        s.db,
+        c.id,
+        gid,
+        {
+          name,
+          note: '',
+          profiles: [
+            {
+              id: 'p1',
+              name,
+              type: 'Henchman',
+              count: 1,
+              profile: { M: '4' },
+              sv: '',
+              skills: [{ name: skill, text: skill }],
+              equipment: '',
+              equipmentTips: [],
+              rules: '',
+              note: '',
+              from: null,
+            },
+          ],
+          baseSeq: 0,
+        },
+        by,
+        t0,
+      );
       const k = putSkill(s.db, c.id, sid, { name: skill, text: skill, baseSeq: 0 }, by, t0);
       if (!g.ok || !k.ok) throw new Error('opponents');
       return { gid, sid };
@@ -266,7 +580,25 @@ describe('leak-test matrix', () => {
     // chapter drafts: one in the victim's campaign no role of the matrix may read, two in the admin's, which the probes publish and throw away
     const draft = (c: { id: string }, by: string, title: string, text: string) => {
       const did = randomUUID();
-      const r = putDraft(s.db, c.id, did, { refKey: 'battle-1', kind: 'battle', lang: 'de', title, label: '', icDate: '', place: '', victor: '', text, baseSeq: 0 }, by, t0);
+      const r = putDraft(
+        s.db,
+        c.id,
+        did,
+        {
+          refKey: 'battle-1',
+          kind: 'battle',
+          lang: 'de',
+          title,
+          label: '',
+          icDate: '',
+          place: '',
+          victor: '',
+          text,
+          baseSeq: 0,
+        },
+        by,
+        t0,
+      );
       if (!r.ok) throw new Error(r.error);
       return did;
     };
@@ -276,24 +608,89 @@ describe('leak-test matrix', () => {
     // problem reports: the player's own one, which the probes read and sort, and two of the victim's – their words and a warband copy – that no role of the matrix may read in the list or among their own
     const bug = (by: string, title: string, text: string, save?: Record<string, unknown>, campaignId?: string) => {
       const id = randomUUID();
-      const r = reportBug(s.db, by, { id, kind: 'bug', title, text, sourceRef: '', appVersion: '', device: '', view: '', context: null, jsErrors: [], attach: save ? { warbandId: randomUUID(), rev: 1, save } : null, attachCampaign: campaignId ?? null }, t0);
+      const r = reportBug(
+        s.db,
+        by,
+        {
+          id,
+          kind: 'bug',
+          title,
+          text,
+          sourceRef: '',
+          appVersion: '',
+          device: '',
+          view: '',
+          context: null,
+          jsErrors: [],
+          attach: save ? { warbandId: randomUUID(), rev: 1, save } : null,
+          attachCampaign: campaignId ?? null,
+        },
+        t0,
+      );
       if (!r.ok) throw new Error(r.error);
       return id;
     };
     const bugId = bug(player.id, 'The roster does not scroll', 'It stops at the third hero.');
-    bug(victim.id, 'Gold drifts', 'BUG-SECRET: the Countess pays the ferryman.', { name: 'BUG-SECRET: the Countess’s warband' });
+    bug(victim.id, 'Gold drifts', 'BUG-SECRET: the Countess pays the ferryman.', {
+      name: 'BUG-SECRET: the Countess’s warband',
+    });
     // and one of the victim's that carries the structure of their campaign (wish 253): only the admin may read it, and the matrix reads none of the victim's
     bug(victim.id, 'The round is off', 'BUG-SECRET: the round counter.', undefined, theirs.id);
     const ctx: ProbeContext = {
-      victimId: victim.id, victimName: victim.username,
-      inviteToken: s.invite().token, spareInviteId: s.invite().id,
-      code: () => pendingOne.code(), username: player.username, password: 'correct horse battery',
-      warbandId, spareWarbandId, save: SAVE, headRev: () => warbandById(s.db, warbandId)!.head_rev,
-      incomingShareId: incoming.id, outgoingShareId: outgoing.id, shareCode: code.code!,
-      campaignId: theirs.id, enteredWarbandId: entered.warband_id, ownEnrolmentId: own.id, ledCampaignId: led.id, pendingEnrolmentIds: pending,
-      battleId: battle.id, ledBattleId: ledBattle.id, spareBattleId: spareBattle.id, ledEntryId, ledProposalIds, ledWarbandId: ledEntered.warband_id, ownNoteId, ownLibraryItemId, ownPictureId, pendingPictureId,
-      doomedCampaignId: doomed.id, doomedCampaignName: doomed.name,
-      historyCampaignId: taken.id, historyWarbandId: takenEntered.warband_id, pastBattleId, chapterId, ledChapterId, ledBackgroundId, spareBackgroundId, ledNpcWarbandId, spareNpcWarbandId, userId: player.id, ownQuestionId, ledFactionId, spareFactionId, ledNpcId, ledEventId, ledScenarioId, spareScenarioId, ledStyleSeq: ledStyle.style.seq, spareOpponentGroupId: spareOpp.gid, spareOpponentSkillId: spareOpp.sid, ledDraftId, spareDraftId, bugId,
+      victimId: victim.id,
+      victimName: victim.username,
+      inviteToken: s.invite().token,
+      spareInviteId: s.invite().id,
+      code: () => pendingOne.code(),
+      username: player.username,
+      password: 'correct horse battery',
+      warbandId,
+      spareWarbandId,
+      save: SAVE,
+      headRev: () => warbandById(s.db, warbandId)!.head_rev,
+      incomingShareId: incoming.id,
+      outgoingShareId: outgoing.id,
+      shareCode: code.code!,
+      campaignId: theirs.id,
+      enteredWarbandId: entered.warband_id,
+      ownEnrolmentId: own.id,
+      ledCampaignId: led.id,
+      pendingEnrolmentIds: pending,
+      battleId: battle.id,
+      ledBattleId: ledBattle.id,
+      spareBattleId: spareBattle.id,
+      ledEntryId,
+      ledProposalIds,
+      ledWarbandId: ledEntered.warband_id,
+      ownNoteId,
+      ownLibraryItemId,
+      ownPictureId,
+      pendingPictureId,
+      doomedCampaignId: doomed.id,
+      doomedCampaignName: doomed.name,
+      historyCampaignId: taken.id,
+      historyWarbandId: takenEntered.warband_id,
+      pastBattleId,
+      chapterId,
+      ledChapterId,
+      ledBackgroundId,
+      spareBackgroundId,
+      ledNpcWarbandId,
+      spareNpcWarbandId,
+      userId: player.id,
+      ownQuestionId,
+      ledFactionId,
+      spareFactionId,
+      ledNpcId,
+      ledEventId,
+      ledScenarioId,
+      spareScenarioId,
+      ledStyleSeq: ledStyle.style.seq,
+      spareOpponentGroupId: spareOpp.gid,
+      spareOpponentSkillId: spareOpp.sid,
+      ledDraftId,
+      spareDraftId,
+      bugId,
     };
     // a fresh session per request: a probe may sign its role out
     const tokenFor: Record<Role, () => string | null> = {
@@ -331,7 +728,11 @@ describe('leak-test matrix', () => {
     /** Allowed writes of the leader that are not sent: the admin has just done them in the same campaign (a spare thing taken out is gone for the
         next caller), and the leader's right to them is the admin's. Their refusals and every read are checked. */
     const notSent: string[] = [];
-    const extraDecisions: Record<ExtraRole, { allowed: number; refused: number }> = { viewer: { allowed: 0, refused: 0 }, leader: { allowed: 0, refused: 0 }, outsider: { allowed: 0, refused: 0 } };
+    const extraDecisions: Record<ExtraRole, { allowed: number; refused: number }> = {
+      viewer: { allowed: 0, refused: 0 },
+      leader: { allowed: 0, refused: 0 },
+      outsider: { allowed: 0, refused: 0 },
+    };
     for (const [action, row] of Object.entries(MATRIX) as [Action, (typeof MATRIX)[Action]][]) {
       for (const [route, probe] of Object.entries(row.routes)) {
         for (const role of ROLES) {
@@ -339,37 +740,60 @@ describe('leak-test matrix', () => {
           const extra = (EXTRA_ROLES as Role[]).includes(role);
           const mayDo = extra ? expected(role as ExtraRole, action, p.url) : row.allowed.includes(role);
           if (extra) extraDecisions[role as ExtraRole][mayDo ? 'allowed' : 'refused']++;
-          if (role === 'leader' && mayDo && p.method !== 'GET' && p.method !== 'HEAD' && /\/campaigns\//.test(p.url)) { notSent.push(`${route} (${action})`); probes++; continue; }
+          if (role === 'leader' && mayDo && p.method !== 'GET' && p.method !== 'HEAD' && /\/campaigns\//.test(p.url)) {
+            notSent.push(`${route} (${action})`);
+            probes++;
+            continue;
+          }
           const seqBefore = lastSeq();
           const res = p.stream
             ? await callStream(`${s.url}${p.url}`, tokenFor[role]())
-            : await s.call({ method: p.method, url: p.url, body: p.body, token: tokenFor[role](), ...(p.headers ? { headers: p.headers } : {}) });
+            : await s.call({
+                method: p.method,
+                url: p.url,
+                body: p.body,
+                token: tokenFor[role](),
+                ...(p.headers ? { headers: p.headers } : {}),
+              });
           probes++;
           const where = `${role} ${route} (${action})`;
-          const json = (res.headers['content-type'] ?? '').startsWith('application/json') && res.body ? (res.json() as Record<string, unknown>) : null;
+          const json =
+            (res.headers['content-type'] ?? '').startsWith('application/json') && res.body
+              ? (res.json() as Record<string, unknown>)
+              : null;
           // someone else's warband, or a campaign one is not part of, does not exist for them: there a 404 is the refusal
           const owned = !!(ACTIONS[action] as { target?: string }).target;
-          const denied = ((res.statusCode === 401 || res.statusCode === 403) && DENIED.includes(String(json?.error)))
-            || (owned && res.statusCode === 404 && json?.error === 'not_found');
+          const denied =
+            ((res.statusCode === 401 || res.statusCode === 403) && DENIED.includes(String(json?.error))) ||
+            (owned && res.statusCode === 404 && json?.error === 'not_found');
           if (!mayDo) {
-            if (!denied) problems.push(`${where}: expected to be turned away, got ${res.statusCode} ${res.body.slice(0, 80)}`);
-            else if (Object.keys(json!).join() !== 'error') problems.push(`${where}: a refusal says more than the error: ${res.body}`);
+            if (!denied)
+              problems.push(`${where}: expected to be turned away, got ${res.statusCode} ${res.body.slice(0, 80)}`);
+            else if (Object.keys(json!).join() !== 'error')
+              problems.push(`${where}: a refusal says more than the error: ${res.body}`);
             continue;
           }
           if (denied) {
             problems.push(`${where}: turned away (${res.statusCode})`);
             continue;
           }
-          if (!extra && p.method !== 'GET' && p.method !== 'HEAD' && res.statusCode < 300 && lastSeq() === seqBefore) unlogged.add(route);
+          if (!extra && p.method !== 'GET' && p.method !== 'HEAD' && res.statusCode < 300 && lastSeq() === seqBefore)
+            unlogged.add(route);
           if (json) {
             const found = walk(json);
-            for (const k of found.keys.filter((k) => SECRET_KEYS.includes(k))) problems.push(`${where}: answer carries "${k}"`);
-            for (const v of found.values.filter((v) => SECRET_VALUES.some((re) => re.test(v)))) problems.push(`${where}: answer carries a secret value ${v.slice(0, 12)}…`);
+            for (const k of found.keys.filter((k) => SECRET_KEYS.includes(k)))
+              problems.push(`${where}: answer carries "${k}"`);
+            for (const v of found.values.filter((v) => SECRET_VALUES.some((re) => re.test(v))))
+              problems.push(`${where}: answer carries a secret value ${v.slice(0, 12)}…`);
             if (res.statusCode < 300) {
               // an extra role is shown what the same action shows a player, else what it shows the admin, else everybody
-              const allowed = row.fields?.[role] ?? (extra ? row.fields?.user ?? row.fields?.admin ?? row.fields?.anonymous : undefined);
+              const allowed =
+                row.fields?.[role] ??
+                (extra ? (row.fields?.user ?? row.fields?.admin ?? row.fields?.anonymous) : undefined);
               if (!allowed) problems.push(`${where}: no fields listed for a JSON answer`);
-              else for (const k of Object.keys(json).filter((k) => !allowed.includes(k))) problems.push(`${where}: field "${k}" is not in the matrix`);
+              else
+                for (const k of Object.keys(json).filter((k) => !allowed.includes(k)))
+                  problems.push(`${where}: field "${k}" is not in the matrix`);
             }
           }
         }

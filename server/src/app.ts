@@ -121,7 +121,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.removeContentTypeParser('application/json');
   app.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
     const text = body as string;
-    if (!req.actor && text.length > ANONYMOUS_BODY_LIMIT) return done(tooLarge('body too large without an account'), undefined);
+    if (!req.actor && text.length > ANONYMOUS_BODY_LIMIT)
+      return done(tooLarge('body too large without an account'), undefined);
     if (tooManyContainers(text)) return done(tooLarge('too many objects in one body'), undefined);
     json(req, text, done);
   });
@@ -134,13 +135,16 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.addHook('onRoute', (route) => {
     const action = route.config?.action;
     if (!isAction(action)) {
-      throw new UncheckedRouteError(`${String(route.method)} ${route.url}: every route names its action for can() (server/src/policy.ts)`);
+      throw new UncheckedRouteError(
+        `${String(route.method)} ${route.url}: every route names its action for can() (server/src/policy.ts)`,
+      );
     }
     for (const method of [route.method].flat()) app.registeredRoutes.push({ method, url: route.url, action });
     // open to everybody (signing in, an invite, the code after the password) and paths without a route: no more than 64 KB is
     // even read (INPUT-2); routes for members up to 3 MB, unless they set their own (a picture's bytes)
     const who = ACTIONS[action].who;
-    if (route.bodyLimit === undefined) route.bodyLimit = who === 'public' || who === 'pending' ? ANONYMOUS_BODY_LIMIT : BODY_LIMIT;
+    if (route.bodyLimit === undefined)
+      route.bodyLimit = who === 'public' || who === 'pending' ? ANONYMOUS_BODY_LIMIT : BODY_LIMIT;
   });
 
   app.addHook('onRequest', async (req, reply) => {
@@ -164,17 +168,37 @@ export function buildApp(deps: AppDeps): FastifyInstance {
           return reply.code(403).send({ error: 'cross_origin' });
         }
         // a session in use lives on – its cookie with it (security review AUTH-14)
-        req.actor = readActor(db, req, now(), (token) => reply.header('Set-Cookie', sessionCookie(token, (deps.config.publicOrigin ?? '').startsWith('https:'), SESSION_DAYS)), (m) => {
-          // a failure here must never stop the request
-          try { recordMove(db, { ...m, place: placeOf(m.ip, deps.geo ?? null), prevPlace: placeOf(m.prevIp, deps.geo ?? null) }, now()); } catch (err) { app.log.warn({ event: 'move_not_noted', err }, 'a move of a session could not be noted'); }
-        });
+        req.actor = readActor(
+          db,
+          req,
+          now(),
+          (token) =>
+            reply.header(
+              'Set-Cookie',
+              sessionCookie(token, (deps.config.publicOrigin ?? '').startsWith('https:'), SESSION_DAYS),
+            ),
+          (m) => {
+            // a failure here must never stop the request
+            try {
+              recordMove(
+                db,
+                { ...m, place: placeOf(m.ip, deps.geo ?? null), prevPlace: placeOf(m.prevIp, deps.geo ?? null) },
+                now(),
+              );
+            } catch (err) {
+              app.log.warn({ event: 'move_not_noted', err }, 'a move of a session could not be noted');
+            }
+          },
+        );
         // the account the app made the request for: another than the cookie's is refused, never answered for the cookie
         // (a tab where somebody else signed in meanwhile; its unsent items stay its author's – independent review of CLIENT-1)
         const claimed = req.headers['x-roster-user'];
-        if (typeof claimed === 'string' && req.actor && claimed !== req.actor.id) return reply.code(409).send({ error: 'other_user' });
+        if (typeof claimed === 'string' && req.actor && claimed !== req.actor.id)
+          return reply.code(409).send({ error: 'other_user' });
       }
     }
-    if (!can(req.actor, action)) return reply.code(req.actor ? 403 : 401).send({ error: req.actor ? 'forbidden' : 'sign_in' });
+    if (!can(req.actor, action))
+      return reply.code(req.actor ? 403 : 401).send({ error: req.actor ? 'forbidden' : 'sign_in' });
   });
 
   app.addHook('onSend', async (req, reply) => {
@@ -206,14 +230,32 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     return reply.code(report.status === 'ok' ? 200 : 503).send(report);
   });
 
-  registerAccountRoutes(app, { db, now, config: { publicOrigin: deps.config.publicOrigin ?? null }, totpKey: deps.totpKey ?? null, hashCost: deps.hashCost, geo: deps.geo ?? null });
+  registerAccountRoutes(app, {
+    db,
+    now,
+    config: { publicOrigin: deps.config.publicOrigin ?? null },
+    totpKey: deps.totpKey ?? null,
+    hashCost: deps.hashCost,
+    geo: deps.geo ?? null,
+  });
   registerWarbandRoutes(app, { db, now });
   registerShareRoutes(app, { db, now });
   registerLibraryRoutes(app, { db, now });
   registerCampaignRoutes(app, { db, now, uploadDir: deps.config.uploadDir ?? null });
-  registerBattleRoutes(app, { db, now, dataDir: deps.config.dataDir ?? null, uploadDir: deps.config.uploadDir ?? null, log: app.log });
+  registerBattleRoutes(app, {
+    db,
+    now,
+    dataDir: deps.config.dataDir ?? null,
+    uploadDir: deps.config.uploadDir ?? null,
+    log: app.log,
+  });
   registerNoteRoutes(app, { db, now });
-  registerAttachmentRoutes(app, { db, now, uploadDir: deps.config.uploadDir ?? null, ...(deps.pictureQuota ? { quota: deps.pictureQuota } : {}) });
+  registerAttachmentRoutes(app, {
+    db,
+    now,
+    uploadDir: deps.config.uploadDir ?? null,
+    ...(deps.pictureQuota ? { quota: deps.pictureQuota } : {}),
+  });
   registerTimelineRoutes(app, { db, now });
   registerBackgroundRoutes(app, { db, now });
   registerNpcWarbandRoutes(app, { db, now });

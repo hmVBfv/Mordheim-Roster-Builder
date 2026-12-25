@@ -5,12 +5,40 @@ import { api, ApiError } from '../account/api.ts';
 import type { Block } from './data.ts';
 import { stem, textOf, words } from './search.ts';
 
-export type Group = 'rules' | 'abilities' | 'skills' | 'weapons' | 'equipment' | 'mutations' | 'warband' | 'campaign' | 'magic' | 'hired' | 'scenarios' | 'optional' | 'settings';
+export type Group =
+  | 'rules'
+  | 'abilities'
+  | 'skills'
+  | 'weapons'
+  | 'equipment'
+  | 'mutations'
+  | 'warband'
+  | 'campaign'
+  | 'magic'
+  | 'hired'
+  | 'scenarios'
+  | 'optional'
+  | 'settings';
 /** The publication an entry comes from; an FAQ has no page. `of` is the warband, warrior or item it belongs to. */
-export interface Source { book: string; page?: number; of?: string }
+export interface Source {
+  book: string;
+  page?: number;
+  of?: string;
+}
 /** An answer of the Ultimate FAQ, or of the author named in `by`. */
-export interface Faq { q: string; a: string; by?: string }
-export interface Entry { id: string; term: string; group: Group; sources: Source[]; blocks: Block[]; faq?: Faq[] }
+export interface Faq {
+  q: string;
+  a: string;
+  by?: string;
+}
+export interface Entry {
+  id: string;
+  term: string;
+  group: Group;
+  sources: Source[];
+  blocks: Block[];
+  faq?: Faq[];
+}
 
 export const FILTERS: { id: string; title: string; groups: Group[] }[] = [
   { id: 'all', title: 'All', groups: [] },
@@ -34,18 +62,26 @@ async function keep(entries: Entry[]) {
   try {
     localStorage.removeItem('roster.rulebook'); // where the first version kept it
     await (await caches.open(KEPT)).put(COPY, new Response(JSON.stringify(entries)));
-  } catch { /* full or closed */ }
+  } catch {
+    /* full or closed */
+  }
 }
 
 async function kept(): Promise<Entry[]> {
   try {
     const copy = await (await caches.open(KEPT)).match(COPY);
-    return copy ? await copy.json() as Entry[] : [];
-  } catch { return []; }
+    return copy ? ((await copy.json()) as Entry[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 async function forget() {
-  try { await caches.delete(KEPT); } catch { /* none */ }
+  try {
+    await caches.delete(KEPT);
+  } catch {
+    /* none */
+  }
 }
 
 /** From the server (signed in only); the last answer is kept on the device for the table without a connection. */
@@ -56,7 +92,10 @@ export async function loadIndex(): Promise<Entry[]> {
     return ENTRIES;
   } catch (e) {
     if (e instanceof ApiError && e.unreachable) return kept();
-    if (e instanceof ApiError && e.status === 401) { await forget(); return []; }
+    if (e instanceof ApiError && e.status === 401) {
+      await forget();
+      return [];
+    }
     throw e;
   }
 }
@@ -70,15 +109,22 @@ const taken = new WeakMap<Entry, { term: string[]; all: string[] }>();
 function stemsOf(e: Entry) {
   let s = taken.get(e);
   if (!s) {
-    const text = [...e.sources.map((x) => x.of ?? ''), e.term, ...e.blocks.map(textOf), ...(e.faq ?? []).flatMap((f) => [f.q, f.a])].join(' ');
-    taken.set(e, s = { term: stems(e.term), all: [...new Set(stems(text))] });
+    const text = [
+      ...e.sources.map((x) => x.of ?? ''),
+      e.term,
+      ...e.blocks.map(textOf),
+      ...(e.faq ?? []).flatMap((f) => [f.q, f.a]),
+    ].join(' ');
+    taken.set(e, (s = { term: stems(e.term), all: [...new Set(stems(text))] }));
   }
   return s;
 }
 
 /** The entries for a query: those named after it first, then those that only mention it. Without a query all of them, A to Z. */
 export function findEntries(entries: Entry[], query: string): { named: Entry[]; mentioned: Entry[] } {
-  const q = words(query).filter((w) => w.length >= 2).map(stem);
+  const q = words(query)
+    .filter((w) => w.length >= 2)
+    .map(stem);
   if (!q.length) return { named: entries, mentioned: [] };
   const named: Entry[] = [];
   const mentioned: Entry[] = [];

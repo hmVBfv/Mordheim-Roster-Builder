@@ -13,7 +13,15 @@ import { update } from '../warband/update.ts';
 import { bookGoldOn } from './locationApply.ts';
 import { joinedAfterBattle, postbattleOn, type Find, type PostBattleState } from './postbattle.ts';
 
-export interface DutyOption { id: 'pay' | 'double' | 'sacrifice' | 'leave'; label: string; gc: number; available: boolean; why?: string; units?: string[]; count?: number }
+export interface DutyOption {
+  id: 'pay' | 'double' | 'sacrifice' | 'leave';
+  label: string;
+  gc: number;
+  available: boolean;
+  why?: string;
+  units?: string[];
+  count?: number;
+}
 export interface DutyLine {
   id: string;
   title: string;
@@ -34,7 +42,8 @@ export function sacrificeCandidates(ctx: Ctx, units: readonly string[]): { uid: 
   for (const m of ctx.s.models) {
     if (!units.includes(m.uid_def)) continue;
     const name = unitDef(ctx, m.uid_def)?.name ?? m.uid_def;
-    for (let i = 0; i < memberCount(m); i++) out.push({ uid: m.uid, i, label: `${name}${memberCount(m) > 1 ? ` ${i + 1}` : ''}` });
+    for (let i = 0; i < memberCount(m); i++)
+      out.push({ uid: m.uid, i, label: `${name}${memberCount(m) > 1 ? ` ${i + 1}` : ''}` });
   }
   return out;
 }
@@ -52,16 +61,35 @@ export function dutiesDue(ctx: Ctx, round: number): DutyLine[] {
     const res = resolved.find((r) => r.id === d.id) ?? null;
     if (!res && joined(m.uid)) continue;
     out.push({
-      id: d.id, title: d.title, text: d.text, uid: m.uid, resolved: res ? { option: res.option, gc: res.gc } : null,
+      id: d.id,
+      title: d.title,
+      text: d.text,
+      uid: m.uid,
+      resolved: res ? { option: res.option, gc: res.gc } : null,
       options: d.options.map((o) => {
-        let available = true, why: string | undefined;
+        let available = true,
+          why: string | undefined;
         if (o.id === 'double') {
           // the Troll counts twice for the maximum: no room, no choice
           const room = warbandMax(ctx) - totalModels(ctx) - (m.countsTwo ? 0 : 0);
-          if (!m.countsTwo && room < 1) { available = false; why = `The warband is at its maximum (${totalModels(ctx)} of ${warbandMax(ctx)}): counting as two would exceed it. Pay, or let someone go first.`; }
+          if (!m.countsTwo && room < 1) {
+            available = false;
+            why = `The warband is at its maximum (${totalModels(ctx)} of ${warbandMax(ctx)}): counting as two would exceed it. Pay, or let someone go first.`;
+          }
         }
-        if (o.id === 'sacrifice' && sacrificeCandidates(ctx, o.units ?? []).length < (o.count ?? 2)) { available = false; why = `There are not two to sacrifice.`; }
-        return { id: o.id, label: o.label, gc: o.gc, available, ...(why ? { why } : {}), ...(o.units ? { units: o.units } : {}), ...(o.count ? { count: o.count } : {}) };
+        if (o.id === 'sacrifice' && sacrificeCandidates(ctx, o.units ?? []).length < (o.count ?? 2)) {
+          available = false;
+          why = `There are not two to sacrifice.`;
+        }
+        return {
+          id: o.id,
+          label: o.label,
+          gc: o.gc,
+          available,
+          ...(why ? { why } : {}),
+          ...(o.units ? { units: o.units } : {}),
+          ...(o.count ? { count: o.count } : {}),
+        };
       }),
     });
   }
@@ -74,7 +102,13 @@ export interface DutyChoice {
 }
 
 /** Why this choice cannot be made (null if it can). */
-export function dutyProblem(ctx: Ctx, round: number, dutyId: string, option: string, choice: DutyChoice = {}): string | null {
+export function dutyProblem(
+  ctx: Ctx,
+  round: number,
+  dutyId: string,
+  option: string,
+  choice: DutyChoice = {},
+): string | null {
   const d = dutiesDue(ctx, round).find((x) => x.id === dutyId);
   if (!d) return 'There is no such duty.';
   if (d.resolved) return 'This duty is settled: take it back first.';
@@ -82,10 +116,15 @@ export function dutyProblem(ctx: Ctx, round: number, dutyId: string, option: str
   if (!o) return 'There is no such choice.';
   if (!o.available) return o.why ?? 'Not possible.';
   if (option === 'sacrifice') {
-    const want = o.count ?? 2, pick = choice.sacrifice ?? [];
+    const want = o.count ?? 2,
+      pick = choice.sacrifice ?? [];
     const ok = new Set(sacrificeCandidates(ctx, o.units ?? []).map((c) => `${c.uid}:${c.i}`));
     if (pick.length !== want) return `Choose two to sacrifice (now ${pick.length}).`;
-    if (new Set(pick.map((p) => `${p.uid}:${p.i}`)).size !== pick.length || pick.some((p) => !ok.has(`${p.uid}:${p.i}`))) return 'Those cannot be sacrificed.';
+    if (
+      new Set(pick.map((p) => `${p.uid}:${p.i}`)).size !== pick.length ||
+      pick.some((p) => !ok.has(`${p.uid}:${p.i}`))
+    )
+      return 'Those cannot be sacrificed.';
   }
   return null;
 }
@@ -97,7 +136,13 @@ function letGo(ctx: Ctx, m: Model, i: number): WarbandState {
 
 /** Settles a duty with the choice made: gold paid (a booking naming the origin), the double count set, men let go. Recorded in the round with a
     find. A choice that cannot be made leaves the state as it was. */
-export function resolveDuty(ctx: Ctx, round: number, dutyId: string, option: string, choice: DutyChoice = {}): WarbandState {
+export function resolveDuty(
+  ctx: Ctx,
+  round: number,
+  dutyId: string,
+  option: string,
+  choice: DutyChoice = {},
+): WarbandState {
   if (dutyProblem(ctx, round, dutyId, option, choice)) return ctx.s;
   const d = dutiesDue(ctx, round).find((x) => x.id === dutyId)!;
   const o = d.options.find((x) => x.id === option)!;
@@ -107,18 +152,32 @@ export function resolveDuty(ctx: Ctx, round: number, dutyId: string, option: str
   if (option === 'sacrifice') {
     // the highest index first, so that the indexes of the others stay what they were
     const picks = [...(choice.sacrifice ?? [])].sort((a, b) => (a.uid === b.uid ? b.i - a.i : a.uid - b.uid));
-    for (const p of picks) { const m = s.models.find((x) => x.uid === p.uid); if (m) s = letGo(ctxOf(ctx.data, s), m, p.i); }
+    for (const p of picks) {
+      const m = s.models.find((x) => x.uid === p.uid);
+      if (m) s = letGo(ctxOf(ctx.data, s), m, p.i);
+    }
   }
   return update(ctxOf(ctx.data, s), (dr, c) => {
     const rec = postbattleOn(dr, c, round);
     if (o.gc) bookGoldOn(dr, c, -o.gc, `${d.title}: ${o.label}`, source);
-    if (option === 'double') { const m = (dr.models as Model[]).find((x) => x.uid === d.uid); if (m) m.countsTwo = true; }
-    else { const m = (dr.models as Model[]).find((x) => x.uid === d.uid); if (m) delete m.countsTwo; }
+    if (option === 'double') {
+      const m = (dr.models as Model[]).find((x) => x.uid === d.uid);
+      if (m) m.countsTwo = true;
+    } else {
+      const m = (dr.models as Model[]).find((x) => x.uid === d.uid);
+      if (m) delete m.countsTwo;
+    }
     const duties = rec.duties ?? { resolved: [] };
     duties.resolved.push({ id: dutyId, option, gc: o.gc });
     rec.duties = duties;
     const finds = rec.finds ?? [];
-    finds.push({ id: finds.reduce((n, f) => Math.max(n, f.id), 0) + 1, kind: o.gc ? 'gold' : 'note', source, ...(o.gc ? { amount: -o.gc } : {}), text: `${d.title}: ${o.label}.` } satisfies Find);
+    finds.push({
+      id: finds.reduce((n, f) => Math.max(n, f.id), 0) + 1,
+      kind: o.gc ? 'gold' : 'note',
+      source,
+      ...(o.gc ? { amount: -o.gc } : {}),
+      text: `${d.title}: ${o.label}.`,
+    } satisfies Find);
     rec.finds = finds;
   });
 }

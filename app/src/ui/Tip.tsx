@@ -14,7 +14,11 @@ import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, useSyncE
 import { createPortal } from 'react-dom';
 import ui from './ui.module.css';
 
-export interface TipEntry { name: string; line: string; text: string }
+export interface TipEntry {
+  name: string;
+  line: string;
+  text: string;
+}
 
 /* which bubble is open, shared by every word */
 let openId: string | null = null;
@@ -26,7 +30,9 @@ function setOpen(id: string | null) {
 }
 function subscribe(f: () => void) {
   listeners.add(f);
-  return () => { listeners.delete(f); };
+  return () => {
+    listeners.delete(f);
+  };
 }
 
 const EDGE = 8;
@@ -39,7 +45,8 @@ const GAP = 6;
 function place(word: HTMLElement, bubble: HTMLElement) {
   const r = word.getBoundingClientRect();
   bubble.style.maxHeight = '';
-  const w = bubble.offsetWidth, natural = bubble.offsetHeight;
+  const w = bubble.offsetWidth,
+    natural = bubble.offsetHeight;
   const below = window.innerHeight - r.bottom - GAP - EDGE;
   const above = r.top - GAP - EDGE;
   const under = natural <= below || (natural > above && below >= above);
@@ -53,7 +60,11 @@ function place(word: HTMLElement, bubble: HTMLElement) {
 
 function TipButton({ label, tips }: { label: string; tips: readonly TipEntry[] }) {
   const id = useId();
-  const open = useSyncExternalStore(subscribe, () => openId === id, () => false);
+  const open = useSyncExternalStore(
+    subscribe,
+    () => openId === id,
+    () => false,
+  );
   const pinned = useRef(false);
   const word = useRef<HTMLButtonElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
@@ -61,7 +72,10 @@ function TipButton({ label, tips }: { label: string; tips: readonly TipEntry[] }
   const [host, setHost] = useState<HTMLElement>(() => document.body);
 
   useLayoutEffect(() => {
-    if (!open) { pinned.current = false; return; }
+    if (!open) {
+      pinned.current = false;
+      return;
+    }
     const follow = (e?: Event) => {
       // scrolling inside the bubble is not the page moving
       if (e?.target instanceof Node && bubble.current?.contains(e.target)) return;
@@ -69,8 +83,12 @@ function TipButton({ label, tips }: { label: string; tips: readonly TipEntry[] }
     };
     follow();
     // a touch on the bubble (it scrolls) or on its word is not "elsewhere"
-    const away = (e: PointerEvent) => { if (!word.current?.contains(e.target as Node) && !bubble.current?.contains(e.target as Node)) setOpen(null); };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(null); };
+    const away = (e: PointerEvent) => {
+      if (!word.current?.contains(e.target as Node) && !bubble.current?.contains(e.target as Node)) setOpen(null);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(null);
+    };
     document.addEventListener('pointerdown', away, true);
     document.addEventListener('keydown', key);
     window.addEventListener('scroll', follow, true);
@@ -84,7 +102,12 @@ function TipButton({ label, tips }: { label: string; tips: readonly TipEntry[] }
   }, [open]);
 
   // a word that leaves the page takes its bubble with it
-  useEffect(() => () => { if (openId === id) setOpen(null); }, [id]);
+  useEffect(
+    () => () => {
+      if (openId === id) setOpen(null);
+    },
+    [id],
+  );
 
   const bubbleId = `${id}-tip`;
   return (
@@ -97,28 +120,40 @@ function TipButton({ label, tips }: { label: string; tips: readonly TipEntry[] }
         aria-expanded={open}
         aria-describedby={open ? bubbleId : undefined}
         onClick={(e) => {
-          if (open && pinned.current) { setOpen(null); return; }
+          if (open && pinned.current) {
+            setOpen(null);
+            return;
+          }
           pinned.current = true;
           setHost(e.currentTarget.closest('dialog') ?? document.body);
           setOpen(id);
         }}
-        onPointerEnter={(e) => { if (e.pointerType === 'mouse' && openId !== id) { pinned.current = false; setHost(e.currentTarget.closest('dialog') ?? document.body); setOpen(id); } }}
-        onPointerLeave={(e) => { if (e.pointerType === 'mouse' && openId === id && !pinned.current) setOpen(null); }}
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse' && openId !== id) {
+            pinned.current = false;
+            setHost(e.currentTarget.closest('dialog') ?? document.body);
+            setOpen(id);
+          }
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === 'mouse' && openId === id && !pinned.current) setOpen(null);
+        }}
       >
         {label}
       </button>
-      {open && createPortal(
-        <div ref={bubble} id={bubbleId} role="tooltip" className={ui.tipBubble}>
-          {tips.map((t, i) => (
-            <Fragment key={i}>
-              <b>{t.name}</b>
-              {t.line && <small>{t.line}</small>}
-              <p>{t.text}</p>
-            </Fragment>
-          ))}
-        </div>,
-        host,
-      )}
+      {open &&
+        createPortal(
+          <div ref={bubble} id={bubbleId} role="tooltip" className={ui.tipBubble}>
+            {tips.map((t, i) => (
+              <Fragment key={i}>
+                <b>{t.name}</b>
+                {t.line && <small>{t.line}</small>}
+                <p>{t.text}</p>
+              </Fragment>
+            ))}
+          </div>,
+          host,
+        )}
     </>
   );
 }

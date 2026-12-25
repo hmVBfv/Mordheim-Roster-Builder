@@ -3,7 +3,10 @@ import boot from '../../public/theme-boot.js?raw';
 import { applyTheme, BAR_COLOURS, readChoice, resolveTheme, setChoice, THEME_CHOICES, THEME_KEY } from './theme.ts';
 import css from './tokens.css?raw';
 
-beforeEach(() => { localStorage.clear(); document.documentElement.removeAttribute('data-theme'); });
+beforeEach(() => {
+  localStorage.clear();
+  document.documentElement.removeAttribute('data-theme');
+});
 
 describe('theme', () => {
   it('follows the system within the pair of Mordheim unless chosen otherwise', () => {
@@ -25,7 +28,10 @@ describe('theme', () => {
     expect(readChoice()).toBe('codex');
   });
 
-  it.each([['parchment', 'codex'], ['system', 'system-mordheim']])('a stored %s, which is gone, becomes %s', (old, now) => {
+  it.each([
+    ['parchment', 'codex'],
+    ['system', 'system-mordheim'],
+  ])('a stored %s, which is gone, becomes %s', (old, now) => {
     localStorage.setItem(THEME_KEY, old);
     expect(readChoice()).toBe(now);
     new Function(boot)();

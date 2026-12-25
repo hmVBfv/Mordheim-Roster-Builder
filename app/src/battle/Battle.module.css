@@ -267,4 +267,7 @@
   color: var(--danger);
 }
 
-.fighter > span:first-of-type { flex: 1; min-width: 12rem; }
+.fighter > span:first-of-type {
+  flex: 1;
+  min-width: 12rem;
+}

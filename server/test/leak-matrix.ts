@@ -129,7 +129,10 @@ export interface Probe {
 }
 
 /** A real 1×1 PNG: the bytes of a picture probe. */
-export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+export const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 export interface MatrixRow {
   /** Who may call it at all. */
@@ -145,7 +148,8 @@ const signedIn: Role[] = ['user', 'admin'];
 const VIEW = ['campaign', 'role', 'members', 'enrolments', 'battles'];
 /** A battle as its campaign's members see it. */
 const BATTLE = ['battle', 'seq', 'participants', 'entries', 'proposals', 'unchanged', 'marks'];
-const same = (roles: Role[], fields: string[]) => Object.fromEntries(roles.map((r) => [r, fields])) as Partial<Record<Role, string[]>>;
+const same = (roles: Role[], fields: string[]) =>
+  Object.fromEntries(roles.map((r) => [r, fields])) as Partial<Record<Role, string[]>>;
 
 export const MATRIX: Record<Action, MatrixRow> = {
   'health.read': {
@@ -172,12 +176,20 @@ export const MATRIX: Record<Action, MatrixRow> = {
   },
   'auth.login': {
     allowed: ROLES,
-    routes: { 'POST /api/v1/auth/login': (c) => ({ method: 'POST', url: '/api/v1/auth/login', body: { username: c.username, password: c.password } }) },
+    routes: {
+      'POST /api/v1/auth/login': (c) => ({
+        method: 'POST',
+        url: '/api/v1/auth/login',
+        body: { username: c.username, password: c.password },
+      }),
+    },
     fields: same(ROLES, ['stage', 'user']),
   },
   'auth.totp': {
     allowed: ['pending'],
-    routes: { 'POST /api/v1/auth/totp': (c) => ({ method: 'POST', url: '/api/v1/auth/totp', body: { code: c.code() } }) },
+    routes: {
+      'POST /api/v1/auth/totp': (c) => ({ method: 'POST', url: '/api/v1/auth/totp', body: { code: c.code() } }),
+    },
     fields: { pending: ['stage', 'user'] },
   },
   'auth.logout': {
@@ -197,26 +209,52 @@ export const MATRIX: Record<Action, MatrixRow> = {
   },
   'invites.read': {
     allowed: ROLES,
-    routes: { 'POST /api/v1/invites/check': (c) => ({ method: 'POST', url: '/api/v1/invites/check', body: { token: c.inviteToken } }) },
+    routes: {
+      'POST /api/v1/invites/check': (c) => ({
+        method: 'POST',
+        url: '/api/v1/invites/check',
+        body: { token: c.inviteToken },
+      }),
+    },
     fields: same(ROLES, ['kind', 'expiresAt', 'username']),
   },
   'invites.accept': {
     allowed: ROLES,
     // a used-up link: reaching the route is enough, the flows are in accounts.test.ts
-    routes: { 'POST /api/v1/invites/accept': () => ({ method: 'POST', url: '/api/v1/invites/accept', body: { token: 'gone', password: 'x' } }) },
+    routes: {
+      'POST /api/v1/invites/accept': () => ({
+        method: 'POST',
+        url: '/api/v1/invites/accept',
+        body: { token: 'gone', password: 'x' },
+      }),
+    },
     fields: same(ROLES, ['stage', 'user']),
   },
   'account.password': {
     allowed: signedIn,
-    routes: { 'POST /api/v1/account/password': () => ({ method: 'POST', url: '/api/v1/account/password', body: { current: 'not it', next: 'not changed either' } }) },
+    routes: {
+      'POST /api/v1/account/password': () => ({
+        method: 'POST',
+        url: '/api/v1/account/password',
+        body: { current: 'not it', next: 'not changed either' },
+      }),
+    },
     fields: same(signedIn, ['ok', 'signedOut']),
   },
   'account.totp': {
     allowed: signedIn,
     routes: {
       'POST /api/v1/account/totp/setup': () => ({ method: 'POST', url: '/api/v1/account/totp/setup', body: {} }),
-      'POST /api/v1/account/totp/enable': () => ({ method: 'POST', url: '/api/v1/account/totp/enable', body: { code: '000000' } }),
-      'POST /api/v1/account/totp/disable': () => ({ method: 'POST', url: '/api/v1/account/totp/disable', body: { password: 'not it' } }),
+      'POST /api/v1/account/totp/enable': () => ({
+        method: 'POST',
+        url: '/api/v1/account/totp/enable',
+        body: { code: '000000' },
+      }),
+      'POST /api/v1/account/totp/disable': () => ({
+        method: 'POST',
+        url: '/api/v1/account/totp/disable',
+        body: { password: 'not it' },
+      }),
     },
     fields: same(signedIn, ['secret', 'uri', 'recoveryCodes', 'ok']),
   },
@@ -227,7 +265,13 @@ export const MATRIX: Record<Action, MatrixRow> = {
   },
   'admin.users.write': {
     allowed: ['admin'],
-    routes: { 'POST /api/v1/admin/users/:id/:op': (c) => ({ method: 'POST', url: `/api/v1/admin/users/${c.victimId}/sign-out`, body: {} }) },
+    routes: {
+      'POST /api/v1/admin/users/:id/:op': (c) => ({
+        method: 'POST',
+        url: `/api/v1/admin/users/${c.victimId}/sign-out`,
+        body: {},
+      }),
+    },
     fields: { admin: ['link', 'token', 'ok', 'revoked', 'signedOut'] },
   },
   'admin.invites.read': {
@@ -239,7 +283,10 @@ export const MATRIX: Record<Action, MatrixRow> = {
     allowed: ['admin'],
     routes: {
       'POST /api/v1/admin/invites': () => ({ method: 'POST', url: '/api/v1/admin/invites', body: { note: 'matrix' } }),
-      'DELETE /api/v1/admin/invites/:id': (c) => ({ method: 'DELETE', url: `/api/v1/admin/invites/${c.spareInviteId}` }),
+      'DELETE /api/v1/admin/invites/:id': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/admin/invites/${c.spareInviteId}`,
+      }),
     },
     fields: { admin: ['id', 'link', 'token', 'ok'] },
   },
@@ -256,7 +303,12 @@ export const MATRIX: Record<Action, MatrixRow> = {
   // where and with what a person signed in (wish #69): the admin only – not the person themselves
   'admin.signins.read': {
     allowed: ['admin'],
-    routes: { 'GET /api/v1/admin/users/:id/signins': (c) => ({ method: 'GET', url: `/api/v1/admin/users/${c.victimId}/signins` }) },
+    routes: {
+      'GET /api/v1/admin/users/:id/signins': (c) => ({
+        method: 'GET',
+        url: `/api/v1/admin/users/${c.victimId}/signins`,
+      }),
+    },
     fields: { admin: ['signins', 'devices', 'located'] },
   },
   // each signed-in user lists and syncs only their own
@@ -270,7 +322,13 @@ export const MATRIX: Record<Action, MatrixRow> = {
   },
   'warbands.create': {
     allowed: signedIn,
-    routes: { 'POST /api/v1/warbands': (c) => ({ method: 'POST', url: '/api/v1/warbands', body: { id: randomUUID(), data: c.save, source: 'save' } }) },
+    routes: {
+      'POST /api/v1/warbands': (c) => ({
+        method: 'POST',
+        url: '/api/v1/warbands',
+        body: { id: randomUUID(), data: c.save, source: 'save' },
+      }),
+    },
     fields: same(signedIn, ['warband', 'rev']),
   },
   'warband.read': {
@@ -278,18 +336,36 @@ export const MATRIX: Record<Action, MatrixRow> = {
     routes: {
       'GET /api/v1/warbands/:id': (c) => ({ method: 'GET', url: `/api/v1/warbands/${c.warbandId}` }),
       'GET /api/v1/warbands/:id/versions': (c) => ({ method: 'GET', url: `/api/v1/warbands/${c.warbandId}/versions` }),
-      'GET /api/v1/warbands/:id/versions/:rev': (c) => ({ method: 'GET', url: `/api/v1/warbands/${c.warbandId}/versions/1` }),
+      'GET /api/v1/warbands/:id/versions/:rev': (c) => ({
+        method: 'GET',
+        url: `/api/v1/warbands/${c.warbandId}/versions/1`,
+      }),
     },
     fields: { user: ['warband', 'head', 'draft', 'versions', 'version'] },
   },
   'warband.write': {
     allowed: ['user'],
     routes: {
-      'POST /api/v1/warbands/:id/versions': (c) => ({ method: 'POST', url: `/api/v1/warbands/${c.warbandId}/versions`, body: { baseRev: c.headRev(), data: c.save } }),
-      'PUT /api/v1/warbands/:id/autosave': (c) => ({ method: 'PUT', url: `/api/v1/warbands/${c.warbandId}/autosave`, body: { baseRev: c.headRev(), data: c.save, force: true } }),
-      'DELETE /api/v1/warbands/:id/autosave': (c) => ({ method: 'DELETE', url: `/api/v1/warbands/${c.warbandId}/autosave` }),
+      'POST /api/v1/warbands/:id/versions': (c) => ({
+        method: 'POST',
+        url: `/api/v1/warbands/${c.warbandId}/versions`,
+        body: { baseRev: c.headRev(), data: c.save },
+      }),
+      'PUT /api/v1/warbands/:id/autosave': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/warbands/${c.warbandId}/autosave`,
+        body: { baseRev: c.headRev(), data: c.save, force: true },
+      }),
+      'DELETE /api/v1/warbands/:id/autosave': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/warbands/${c.warbandId}/autosave`,
+      }),
       'DELETE /api/v1/warbands/:id': (c) => ({ method: 'DELETE', url: `/api/v1/warbands/${c.spareWarbandId}` }),
-      'POST /api/v1/warbands/:id/unarchive': (c) => ({ method: 'POST', url: `/api/v1/warbands/${c.spareWarbandId}/unarchive`, body: {} }),
+      'POST /api/v1/warbands/:id/unarchive': (c) => ({
+        method: 'POST',
+        url: `/api/v1/warbands/${c.spareWarbandId}/unarchive`,
+        body: {},
+      }),
     },
     fields: { user: ['warband', 'rev', 'seq', 'dropped'] },
   },
@@ -302,13 +378,21 @@ export const MATRIX: Record<Action, MatrixRow> = {
   },
   'library.write': {
     allowed: signedIn,
-    routes: { 'PUT /api/v1/library/:id': () => ({ method: 'PUT', url: `/api/v1/library/${randomUUID()}`, body: { kind: 'idea', name: 'A probe', body: { text: 'Fog.', topic: 'other' } } }) },
+    routes: {
+      'PUT /api/v1/library/:id': () => ({
+        method: 'PUT',
+        url: `/api/v1/library/${randomUUID()}`,
+        body: { kind: 'idea', name: 'A probe', body: { text: 'Fog.', topic: 'other' } },
+      }),
+    },
     fields: same(signedIn, ['item']),
   },
   'library.remove': {
     // the idea is the user role's: for the admin it does not exist
     allowed: ['user'],
-    routes: { 'DELETE /api/v1/library/:id': (c) => ({ method: 'DELETE', url: `/api/v1/library/${c.ownLibraryItemId}` }) },
+    routes: {
+      'DELETE /api/v1/library/:id': (c) => ({ method: 'DELETE', url: `/api/v1/library/${c.ownLibraryItemId}` }),
+    },
     fields: { user: ['removed'] },
   },
   'people.list': {
@@ -326,15 +410,27 @@ export const MATRIX: Record<Action, MatrixRow> = {
     routes: {
       'POST /api/v1/shares': (c) => ({ method: 'POST', url: '/api/v1/shares', body: { data: c.save } }),
       'POST /api/v1/shares/peek': (c) => ({ method: 'POST', url: '/api/v1/shares/peek', body: { code: c.shareCode } }),
-      'POST /api/v1/shares/redeem': (c) => ({ method: 'POST', url: '/api/v1/shares/redeem', body: { code: c.shareCode, warbandId: randomUUID() } }),
+      'POST /api/v1/shares/redeem': (c) => ({
+        method: 'POST',
+        url: '/api/v1/shares/redeem',
+        body: { code: c.shareCode, warbandId: randomUUID() },
+      }),
     },
     fields: same(signedIn, ['id', 'code', 'expiresAt', 'name', 'wbType', 'from', 'warband', 'head']),
   },
   'share.answer': {
     allowed: ['user'],
     routes: {
-      'POST /api/v1/shares/:id/accept': (c) => ({ method: 'POST', url: `/api/v1/shares/${c.incomingShareId}/accept`, body: { warbandId: randomUUID() } }),
-      'POST /api/v1/shares/:id/decline': (c) => ({ method: 'POST', url: `/api/v1/shares/${c.incomingShareId}/decline`, body: {} }),
+      'POST /api/v1/shares/:id/accept': (c) => ({
+        method: 'POST',
+        url: `/api/v1/shares/${c.incomingShareId}/accept`,
+        body: { warbandId: randomUUID() },
+      }),
+      'POST /api/v1/shares/:id/decline': (c) => ({
+        method: 'POST',
+        url: `/api/v1/shares/${c.incomingShareId}/decline`,
+        body: {},
+      }),
     },
     fields: { user: ['warband', 'head', 'ok'] },
   },
@@ -351,7 +447,13 @@ export const MATRIX: Record<Action, MatrixRow> = {
   'campaigns.create': {
     // anybody starts one and leads it, authenticator or not (ADR 0030); the admin's probe comes last
     allowed: ['user', 'admin'],
-    routes: { 'POST /api/v1/campaigns': () => ({ method: 'POST', url: '/api/v1/campaigns', body: { name: 'Probing the Hel Fenn' } }) },
+    routes: {
+      'POST /api/v1/campaigns': () => ({
+        method: 'POST',
+        url: '/api/v1/campaigns',
+        body: { name: 'Probing the Hel Fenn' },
+      }),
+    },
     fields: { user: VIEW, admin: VIEW },
   },
   'campaign.read': {
@@ -359,62 +461,183 @@ export const MATRIX: Record<Action, MatrixRow> = {
     routes: {
       'GET /api/v1/campaigns/:id': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}` }),
       'GET /api/v1/campaigns/:id/battles': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/battles` }),
-      'GET /api/v1/campaigns/:id/battles/:bid': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/battles/${c.battleId}` }),
+      'GET /api/v1/campaigns/:id/battles/:bid': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.campaignId}/battles/${c.battleId}`,
+      }),
       'GET /api/v1/campaigns/:id/notes': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/notes` }),
-      'GET /api/v1/campaigns/:id/attachments': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/attachments` }),
-      'GET /api/v1/campaigns/:id/attachments/:aid/file': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/attachments/${c.ownPictureId}/file` }),
-      'GET /api/v1/campaigns/:id/timeline': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/timeline` }),
+      'GET /api/v1/campaigns/:id/attachments': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.campaignId}/attachments`,
+      }),
+      'GET /api/v1/campaigns/:id/attachments/:aid/file': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.campaignId}/attachments/${c.ownPictureId}/file`,
+      }),
+      'GET /api/v1/campaigns/:id/timeline': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.campaignId}/timeline`,
+      }),
       'GET /api/v1/campaigns/:id/catchup': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/catchup` }),
       'GET /api/v1/campaigns/:id/ratings': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/ratings` }),
-      'GET /api/v1/campaigns/:id/statistics': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/statistics` }),
-      'GET /api/v1/campaigns/:id/statistics/warriors': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/statistics/warriors` }),
-      'GET /api/v1/campaigns/:id/statistics/battles': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/statistics/battles` }),
-      'GET /api/v1/campaigns/:id/chapters/:chid': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/chapters/${c.chapterId}` }),
+      'GET /api/v1/campaigns/:id/statistics': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.campaignId}/statistics`,
+      }),
+      'GET /api/v1/campaigns/:id/statistics/warriors': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.campaignId}/statistics/warriors`,
+      }),
+      'GET /api/v1/campaigns/:id/statistics/battles': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.campaignId}/statistics/battles`,
+      }),
+      'GET /api/v1/campaigns/:id/chapters/:chid': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.campaignId}/chapters/${c.chapterId}`,
+      }),
     },
-    fields: { user: [...VIEW, ...BATTLE, 'notes', 'attachments', 'positions', 'entries', 'outcomes', 'marks', 'chapters', 'chapter', 'peers', 'round', 'ratings', 'statistics', 'warbands', 'killers'] },
+    fields: {
+      user: [
+        ...VIEW,
+        ...BATTLE,
+        'notes',
+        'attachments',
+        'positions',
+        'entries',
+        'outcomes',
+        'marks',
+        'chapters',
+        'chapter',
+        'peers',
+        'round',
+        'ratings',
+        'statistics',
+        'warbands',
+        'killers',
+      ],
+    },
   },
   'campaign.warband.read': {
     allowed: ['user'],
-    routes: { 'GET /api/v1/campaigns/:id/warbands/:wid': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/warbands/${c.enteredWarbandId}` }) },
+    routes: {
+      'GET /api/v1/campaigns/:id/warbands/:wid': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.campaignId}/warbands/${c.enteredWarbandId}`,
+      }),
+    },
     fields: { user: ['warband', 'player', 'status', 'head', 'draft', 'tags'] },
   },
   'campaign.enrol': {
     allowed: ['user'],
     routes: {
-      'POST /api/v1/campaigns/:id/enrolments': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.campaignId}/enrolments`, body: { warbandId: randomUUID(), data: c.save } }),
-      'DELETE /api/v1/campaigns/:id/enrolments/:eid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.campaignId}/enrolments/${c.ownEnrolmentId}` }),
+      'POST /api/v1/campaigns/:id/enrolments': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.campaignId}/enrolments`,
+        body: { warbandId: randomUUID(), data: c.save },
+      }),
+      'DELETE /api/v1/campaigns/:id/enrolments/:eid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.campaignId}/enrolments/${c.ownEnrolmentId}`,
+      }),
     },
     fields: { user: [...VIEW, 'enrolmentId', 'warband', 'head'] },
   },
   'campaign.delete': {
     // the user role is a player there (403), the admin leads it; the admin's probe comes last and deletes it
     allowed: ['admin'],
-    routes: { 'DELETE /api/v1/campaigns/:id': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.doomedCampaignId}`, body: { name: c.doomedCampaignName } }) },
+    routes: {
+      'DELETE /api/v1/campaigns/:id': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.doomedCampaignId}`,
+        body: { name: c.doomedCampaignName },
+      }),
+    },
     fields: { admin: ['deleted'] },
   },
   'campaign.archive': {
     // every member files it away for themselves; the admin is outside the victim's campaign (404)
     allowed: ['user'],
-    routes: { 'PUT /api/v1/campaigns/:id/archive': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.campaignId}/archive`, body: { archived: true } }) },
+    routes: {
+      'PUT /api/v1/campaigns/:id/archive': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.campaignId}/archive`,
+        body: { archived: true },
+      }),
+    },
     fields: { user: ['archived'] },
   },
   'campaign.manage': {
     // the user role is a player there (403), the admin leads it
     allowed: ['admin'],
     routes: {
-      'PATCH /api/v1/campaigns/:id': (c) => ({ method: 'PATCH', url: `/api/v1/campaigns/${c.ledCampaignId}`, body: { name: 'The Probed Fenn' } }),
-      'PUT /api/v1/campaigns/:id/members/:userId': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/members/${c.victimId}`, body: { role: 'viewer' } }),
-      'DELETE /api/v1/campaigns/:id/members/:userId': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.ledCampaignId}/members/${c.victimId}` }),
-      'POST /api/v1/campaigns/:id/enrolments/:eid/confirm': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.ledCampaignId}/enrolments/${c.pendingEnrolmentIds[0]}/confirm`, body: {} }),
-      'POST /api/v1/campaigns/:id/enrolments/:eid/decline': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.ledCampaignId}/enrolments/${c.pendingEnrolmentIds[1]}/decline`, body: {} }),
-      'POST /api/v1/campaigns/:id/rounds/advance': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.ledCampaignId}/rounds/advance`, body: {} }),
-      'PUT /api/v1/campaigns/:id/opening': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/opening`, body: { text: 'The probed ferry.' } }),
-      'PUT /api/v1/campaigns/:id/vanilla': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/vanilla`, body: { vanilla: false } }),
-      'PUT /api/v1/campaigns/:id/house-rules': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/house-rules`, body: { rules: { freeDagger: true } } }),
-      'PUT /api/v1/campaigns/:id/history/:bid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.historyCampaignId}/history/${randomUUID()}`, body: { round: 2, title: 'The probed mill', outcomes: { [c.historyWarbandId]: 'victory' } } }),
-      'DELETE /api/v1/campaigns/:id/history/:bid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.historyCampaignId}/history/${c.pastBattleId}` }),
-      'PUT /api/v1/campaigns/:id/chapters/:chid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/chapters/${randomUUID()}`, body: { refKey: `probe-${randomUUID().slice(0, 8)}`, kind: 'chapter', de: { title: 'Die Sonde', text: 'Nebel.' }, place: { segment: 'pre', pos: '5' } } }),
-      'DELETE /api/v1/campaigns/:id/chapters/:chid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.ledCampaignId}/chapters/${c.ledChapterId}` }),
+      'PATCH /api/v1/campaigns/:id': (c) => ({
+        method: 'PATCH',
+        url: `/api/v1/campaigns/${c.ledCampaignId}`,
+        body: { name: 'The Probed Fenn' },
+      }),
+      'PUT /api/v1/campaigns/:id/members/:userId': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/members/${c.victimId}`,
+        body: { role: 'viewer' },
+      }),
+      'DELETE /api/v1/campaigns/:id/members/:userId': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/members/${c.victimId}`,
+      }),
+      'POST /api/v1/campaigns/:id/enrolments/:eid/confirm': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/enrolments/${c.pendingEnrolmentIds[0]}/confirm`,
+        body: {},
+      }),
+      'POST /api/v1/campaigns/:id/enrolments/:eid/decline': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/enrolments/${c.pendingEnrolmentIds[1]}/decline`,
+        body: {},
+      }),
+      'POST /api/v1/campaigns/:id/rounds/advance': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/rounds/advance`,
+        body: {},
+      }),
+      'PUT /api/v1/campaigns/:id/opening': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/opening`,
+        body: { text: 'The probed ferry.' },
+      }),
+      'PUT /api/v1/campaigns/:id/vanilla': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/vanilla`,
+        body: { vanilla: false },
+      }),
+      'PUT /api/v1/campaigns/:id/house-rules': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/house-rules`,
+        body: { rules: { freeDagger: true } },
+      }),
+      'PUT /api/v1/campaigns/:id/history/:bid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.historyCampaignId}/history/${randomUUID()}`,
+        body: { round: 2, title: 'The probed mill', outcomes: { [c.historyWarbandId]: 'victory' } },
+      }),
+      'DELETE /api/v1/campaigns/:id/history/:bid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.historyCampaignId}/history/${c.pastBattleId}`,
+      }),
+      'PUT /api/v1/campaigns/:id/chapters/:chid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/chapters/${randomUUID()}`,
+        body: {
+          refKey: `probe-${randomUUID().slice(0, 8)}`,
+          kind: 'chapter',
+          de: { title: 'Die Sonde', text: 'Nebel.' },
+          place: { segment: 'pre', pos: '5' },
+        },
+      }),
+      'DELETE /api/v1/campaigns/:id/chapters/:chid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/chapters/${c.ledChapterId}`,
+      }),
     },
     fields: { admin: [...VIEW, 'left', 'chapter', 'removed'] },
   },
@@ -422,14 +645,44 @@ export const MATRIX: Record<Action, MatrixRow> = {
     // the user role is a player there (403), the admin leads it
     allowed: ['admin'],
     routes: {
-      'POST /api/v1/campaigns/:id/battles': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.ledCampaignId}/battles`, body: { id: randomUUID(), title: 'Probing the ferry', warbandIds: [c.ledWarbandId] } }),
-      'PATCH /api/v1/campaigns/:id/battles/:bid': (c) => ({ method: 'PATCH', url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}`, body: { turn: 2 } }),
-      'DELETE /api/v1/campaigns/:id/battles/:bid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.spareBattleId}` }),
-      'PUT /api/v1/campaigns/:id/battles/:bid/protocol/:eid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/protocol/${randomUUID()}`, body: { turn: 2, kind: 'event', payload: { text: 'The ferry drifts.' } } }),
-      'DELETE /api/v1/campaigns/:id/battles/:bid/protocol/:eid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/protocol/${c.ledEntryId}` }),
-      'POST /api/v1/campaigns/:id/battles/:bid/proposals/:pid/accept': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/proposals/${c.ledProposalIds[0]}/accept`, body: {} }),
-      'POST /api/v1/campaigns/:id/battles/:bid/proposals/:pid/reject': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/proposals/${c.ledProposalIds[1]}/reject`, body: {} }),
-      'POST /api/v1/campaigns/:id/battles/:bid/close': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/close`, body: {} }),
+      'POST /api/v1/campaigns/:id/battles': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/battles`,
+        body: { id: randomUUID(), title: 'Probing the ferry', warbandIds: [c.ledWarbandId] },
+      }),
+      'PATCH /api/v1/campaigns/:id/battles/:bid': (c) => ({
+        method: 'PATCH',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}`,
+        body: { turn: 2 },
+      }),
+      'DELETE /api/v1/campaigns/:id/battles/:bid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.spareBattleId}`,
+      }),
+      'PUT /api/v1/campaigns/:id/battles/:bid/protocol/:eid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/protocol/${randomUUID()}`,
+        body: { turn: 2, kind: 'event', payload: { text: 'The ferry drifts.' } },
+      }),
+      'DELETE /api/v1/campaigns/:id/battles/:bid/protocol/:eid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/protocol/${c.ledEntryId}`,
+      }),
+      'POST /api/v1/campaigns/:id/battles/:bid/proposals/:pid/accept': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/proposals/${c.ledProposalIds[0]}/accept`,
+        body: {},
+      }),
+      'POST /api/v1/campaigns/:id/battles/:bid/proposals/:pid/reject': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/proposals/${c.ledProposalIds[1]}/reject`,
+        body: {},
+      }),
+      'POST /api/v1/campaigns/:id/battles/:bid/close': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/close`,
+        body: {},
+      }),
     },
     fields: { admin: [...BATTLE, 'entry', 'removed'] },
   },
@@ -437,7 +690,11 @@ export const MATRIX: Record<Action, MatrixRow> = {
     // a mark is the player's own: the user role marks its warband in the admin's campaign (still open: refused, but reached)
     allowed: ['user'],
     routes: {
-      'POST /api/v1/campaigns/:id/battles/:bid/marks': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/marks`, body: { warbandId: c.ledWarbandId, rev: 1 } }),
+      'POST /api/v1/campaigns/:id/battles/:bid/marks': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/marks`,
+        body: { warbandId: c.ledWarbandId, rev: 1 },
+      }),
     },
     fields: { user: ['tag', 'changes'] },
   },
@@ -445,7 +702,11 @@ export const MATRIX: Record<Action, MatrixRow> = {
     // the player confirms the version of its warband for a battle of the admin's campaign; the admin, a leader there, may do it for them
     allowed: ['user', 'admin'],
     routes: {
-      'POST /api/v1/campaigns/:id/battles/:bid/confirm': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/confirm`, body: { warbandId: c.ledWarbandId, rev: 1 } }),
+      'POST /api/v1/campaigns/:id/battles/:bid/confirm': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/confirm`,
+        body: { warbandId: c.ledWarbandId, rev: 1 },
+      }),
     },
     fields: { user: [...BATTLE], admin: [...BATTLE] },
   },
@@ -453,107 +714,224 @@ export const MATRIX: Record<Action, MatrixRow> = {
     allowed: ['user'],
     routes: {
       // first: the note is taken out further down
-      'PUT /api/v1/campaigns/:id/timeline/:type/:itemId': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.campaignId}/timeline/note/${c.ownNoteId}`, body: { segment: 'pre', pos: '5' } }),
-      'PUT /api/v1/campaigns/:id/notes/:nid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.campaignId}/notes/${randomUUID()}`, body: { battleId: c.battleId, turn: 2, kind: 'quote', text: 'Bolt the doors.' } }),
-      'DELETE /api/v1/campaigns/:id/notes/:nid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.campaignId}/notes/${c.ownNoteId}` }),
-      'PUT /api/v1/campaigns/:id/attachments/:aid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.campaignId}/attachments/${randomUUID()}`, body: { mime: 'image/png', bytes: PNG.length, width: 1, height: 1, caption: 'Probing the ferry' } }),
-      'PUT /api/v1/campaigns/:id/attachments/:aid/file': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.campaignId}/attachments/${c.pendingPictureId}/file`, body: PNG, headers: { 'content-type': 'image/png' } }),
-      'DELETE /api/v1/campaigns/:id/attachments/:aid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.campaignId}/attachments/${c.ownPictureId}` }),
+      'PUT /api/v1/campaigns/:id/timeline/:type/:itemId': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.campaignId}/timeline/note/${c.ownNoteId}`,
+        body: { segment: 'pre', pos: '5' },
+      }),
+      'PUT /api/v1/campaigns/:id/notes/:nid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.campaignId}/notes/${randomUUID()}`,
+        body: { battleId: c.battleId, turn: 2, kind: 'quote', text: 'Bolt the doors.' },
+      }),
+      'DELETE /api/v1/campaigns/:id/notes/:nid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.campaignId}/notes/${c.ownNoteId}`,
+      }),
+      'PUT /api/v1/campaigns/:id/attachments/:aid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.campaignId}/attachments/${randomUUID()}`,
+        body: { mime: 'image/png', bytes: PNG.length, width: 1, height: 1, caption: 'Probing the ferry' },
+      }),
+      'PUT /api/v1/campaigns/:id/attachments/:aid/file': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.campaignId}/attachments/${c.pendingPictureId}/file`,
+        body: PNG,
+        headers: { 'content-type': 'image/png' },
+      }),
+      'DELETE /api/v1/campaigns/:id/attachments/:aid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.campaignId}/attachments/${c.ownPictureId}`,
+      }),
     },
     fields: { user: ['note', 'seq', 'removed', 'attachment', 'position'] },
   },
   'questions.read': {
     // the user role is a player in the victim's campaign, the admin outside it
     allowed: ['user'],
-    routes: { 'GET /api/v1/campaigns/:id/questions': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/questions` }) },
+    routes: {
+      'GET /api/v1/campaigns/:id/questions': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.campaignId}/questions`,
+      }),
+    },
     fields: { user: ['questions', 'seq'] },
   },
   'questions.write': {
     // the user role is a player in the admin's campaign (403), the admin leads it
     allowed: ['admin'],
     routes: {
-      'PUT /api/v1/campaigns/:id/questions/:qid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/questions/${randomUUID()}`, body: { to: c.userId, text: 'How did the night go?' } }),
+      'PUT /api/v1/campaigns/:id/questions/:qid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/questions/${randomUUID()}`,
+        body: { to: c.userId, text: 'How did the night go?' },
+      }),
     },
     fields: { admin: ['question', 'seq'] },
   },
   'questions.answer': {
     allowed: ['user'],
     routes: {
-      'POST /api/v1/campaigns/:id/questions/:qid/answer': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.campaignId}/questions/${c.ownQuestionId}/answer`, body: { noteId: randomUUID(), text: 'We slept in the barn.' } }),
+      'POST /api/v1/campaigns/:id/questions/:qid/answer': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.campaignId}/questions/${c.ownQuestionId}/answer`,
+        body: { noteId: randomUUID(), text: 'We slept in the barn.' },
+      }),
     },
     fields: { user: ['question', 'note', 'seq'] },
   },
   'world.read': {
     // the user role is a player in the victim's campaign, the admin outside it – a viewer would read it too: it is mechanics
     allowed: ['user'],
-    routes: { 'GET /api/v1/campaigns/:id/world': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/world` }) },
+    routes: {
+      'GET /api/v1/campaigns/:id/world': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/world` }),
+    },
     fields: { user: ['factions', 'npcs', 'reputation', 'seq'] },
   },
   'world.write': {
     // the user role is a player in the admin's campaign (403), the admin leads it
     allowed: ['admin'],
     routes: {
-      'PUT /api/v1/campaigns/:id/world/factions/:fid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/world/factions/${randomUUID()}`, body: { nameEn: 'The Ferrymen', nameDe: 'Die Fährleute', publicStatus: 'hold the Stir crossing' } }),
-      'PUT /api/v1/campaigns/:id/world/npcs/:nid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/world/npcs/${randomUUID()}`, body: { factionId: c.ledFactionId, nameEn: 'Old Marek', publicStatus: 'alive' } }),
-      'PUT /api/v1/campaigns/:id/world/reputation/:rid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/world/reputation/${randomUUID()}`, body: { warbandId: c.ledWarbandId, factionId: c.ledFactionId, delta: 2, reason: 'Escorted the barge.' } }),
-      'DELETE /api/v1/campaigns/:id/world/reputation/:rid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.ledCampaignId}/world/reputation/${c.ledEventId}` }),
-      'DELETE /api/v1/campaigns/:id/world/npcs/:nid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.ledCampaignId}/world/npcs/${c.ledNpcId}` }),
-      'DELETE /api/v1/campaigns/:id/world/factions/:fid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.ledCampaignId}/world/factions/${c.spareFactionId}` }),
+      'PUT /api/v1/campaigns/:id/world/factions/:fid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/world/factions/${randomUUID()}`,
+        body: { nameEn: 'The Ferrymen', nameDe: 'Die Fährleute', publicStatus: 'hold the Stir crossing' },
+      }),
+      'PUT /api/v1/campaigns/:id/world/npcs/:nid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/world/npcs/${randomUUID()}`,
+        body: { factionId: c.ledFactionId, nameEn: 'Old Marek', publicStatus: 'alive' },
+      }),
+      'PUT /api/v1/campaigns/:id/world/reputation/:rid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/world/reputation/${randomUUID()}`,
+        body: { warbandId: c.ledWarbandId, factionId: c.ledFactionId, delta: 2, reason: 'Escorted the barge.' },
+      }),
+      'DELETE /api/v1/campaigns/:id/world/reputation/:rid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/world/reputation/${c.ledEventId}`,
+      }),
+      'DELETE /api/v1/campaigns/:id/world/npcs/:nid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/world/npcs/${c.ledNpcId}`,
+      }),
+      'DELETE /api/v1/campaigns/:id/world/factions/:fid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/world/factions/${c.spareFactionId}`,
+      }),
     },
     fields: { admin: ['factions', 'npcs', 'reputation', 'seq', 'removed'] },
   },
   'scenarios.read': {
     // the user role is a player in the victim's campaign, the admin outside it. A player reads the released scenario there and never the draft
     allowed: ['user'],
-    routes: { 'GET /api/v1/campaigns/:id/scenarios': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/scenarios` }) },
+    routes: {
+      'GET /api/v1/campaigns/:id/scenarios': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.campaignId}/scenarios`,
+      }),
+    },
     fields: { user: ['scenarios', 'seq'] },
   },
   'scenarios.write': {
     // the user role is a player in the admin's campaign (403), the admin leads it
     allowed: ['admin'],
     routes: {
-      'PUT /api/v1/campaigns/:id/scenarios/:sid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/scenarios/${randomUUID()}`, body: { title: 'The ferry at night', body: 'Rules of the night.', npcStatlines: 'Captain Brandt M4 WS4' } }),
-      'POST /api/v1/campaigns/:id/scenarios/:sid/release': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.ledCampaignId}/scenarios/${c.ledScenarioId}/release`, body: { battleId: c.ledBattleId } }),
-      'DELETE /api/v1/campaigns/:id/scenarios/:sid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.ledCampaignId}/scenarios/${c.spareScenarioId}` }),
+      'PUT /api/v1/campaigns/:id/scenarios/:sid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/scenarios/${randomUUID()}`,
+        body: { title: 'The ferry at night', body: 'Rules of the night.', npcStatlines: 'Captain Brandt M4 WS4' },
+      }),
+      'POST /api/v1/campaigns/:id/scenarios/:sid/release': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/scenarios/${c.ledScenarioId}/release`,
+        body: { battleId: c.ledBattleId },
+      }),
+      'DELETE /api/v1/campaigns/:id/scenarios/:sid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/scenarios/${c.spareScenarioId}`,
+      }),
     },
     fields: { admin: ['scenario', 'seq', 'removed'] },
   },
   'backstory.read': {
     // the user role is a player in the victim's campaign, the admin outside it – a viewer would read it too: it is the story the players lived
     allowed: ['user'],
-    routes: { 'GET /api/v1/campaigns/:id/backstory': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.campaignId}/backstory` }) },
+    routes: {
+      'GET /api/v1/campaigns/:id/backstory': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.campaignId}/backstory`,
+      }),
+    },
     fields: { user: ['backstory'] },
   },
   'backstory.write': {
     // the user role is a player in the admin's campaign (403), the admin leads it
     allowed: ['admin'],
-    routes: { 'PUT /api/v1/campaigns/:id/backstory': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/backstory`, body: { sections: [{ heading: 'Battle 1 – the ferry', battleNo: 1, text: 'Rain over the Stir.' }], baseSeq: 0 } }) },
+    routes: {
+      'PUT /api/v1/campaigns/:id/backstory': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/backstory`,
+        body: { sections: [{ heading: 'Battle 1 – the ferry', battleNo: 1, text: 'Rain over the Stir.' }], baseSeq: 0 },
+      }),
+    },
     fields: { admin: ['backstory'] },
   },
   'plans.read': {
     // the admin leads the campaign (the user role is a player there: 403); the plans of the victim's campaign carry a marker no role may read
     allowed: ['admin'],
-    routes: { 'GET /api/v1/campaigns/:id/plans': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.ledCampaignId}/plans` }) },
+    routes: {
+      'GET /api/v1/campaigns/:id/plans': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.ledCampaignId}/plans` }),
+    },
     fields: { admin: ['plans'] },
   },
   'plans.write': {
     allowed: ['admin'],
-    routes: { 'PUT /api/v1/campaigns/:id/plans/:round': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/plans/2`, body: { text: 'The ferry burns.', baseSeq: 0 } }) },
+    routes: {
+      'PUT /api/v1/campaigns/:id/plans/:round': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/plans/2`,
+        body: { text: 'The ferry burns.', baseSeq: 0 },
+      }),
+    },
     fields: { admin: ['plan'] },
   },
   'opponents.read': {
     // the admin leads the campaign (the user role is a player there: 403); the opponents of the victim's campaign carry a marker no role may read
     allowed: ['admin'],
-    routes: { 'GET /api/v1/campaigns/:id/opponents': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.ledCampaignId}/opponents` }) },
+    routes: {
+      'GET /api/v1/campaigns/:id/opponents': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/opponents`,
+      }),
+    },
     fields: { admin: ['groups', 'skills', 'seq'] },
   },
   'opponents.write': {
     allowed: ['admin'],
     routes: {
-      'PUT /api/v1/campaigns/:id/opponents/groups/:gid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/opponents/groups/${randomUUID()}`, body: { name: 'The ferrymen', profiles: [{ id: 'p1', name: 'Ferryman', profile: { M: '4', WS: '3' } }], baseSeq: 0 } }),
-      'DELETE /api/v1/campaigns/:id/opponents/groups/:gid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.ledCampaignId}/opponents/groups/${c.spareOpponentGroupId}` }),
-      'PUT /api/v1/campaigns/:id/opponents/skills/:sid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/opponents/skills/${randomUUID()}`, body: { name: 'Ferryman’s Luck', text: 'Re-roll one dice.', baseSeq: 0 } }),
-      'DELETE /api/v1/campaigns/:id/opponents/skills/:sid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.ledCampaignId}/opponents/skills/${c.spareOpponentSkillId}` }),
+      'PUT /api/v1/campaigns/:id/opponents/groups/:gid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/opponents/groups/${randomUUID()}`,
+        body: {
+          name: 'The ferrymen',
+          profiles: [{ id: 'p1', name: 'Ferryman', profile: { M: '4', WS: '3' } }],
+          baseSeq: 0,
+        },
+      }),
+      'DELETE /api/v1/campaigns/:id/opponents/groups/:gid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/opponents/groups/${c.spareOpponentGroupId}`,
+      }),
+      'PUT /api/v1/campaigns/:id/opponents/skills/:sid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/opponents/skills/${randomUUID()}`,
+        body: { name: 'Ferryman’s Luck', text: 'Re-roll one dice.', baseSeq: 0 },
+      }),
+      'DELETE /api/v1/campaigns/:id/opponents/skills/:sid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/opponents/skills/${c.spareOpponentSkillId}`,
+      }),
     },
     fields: { admin: ['group', 'skill', 'removed', 'seq'] },
   },
@@ -565,26 +943,56 @@ export const MATRIX: Record<Action, MatrixRow> = {
   'style.read': {
     // the admin leads the campaign (the user role is a player there: 403); the style guide of the victim's campaign carries a marker no role may read
     allowed: ['admin'],
-    routes: { 'GET /api/v1/campaigns/:id/style': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.ledCampaignId}/style` }) },
+    routes: {
+      'GET /api/v1/campaigns/:id/style': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.ledCampaignId}/style` }),
+    },
     fields: { admin: ['style'] },
   },
   'style.write': {
     allowed: ['admin'],
-    routes: { 'PUT /api/v1/campaigns/:id/style': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/style`, body: { text: 'German, past tense, close third person.', baseSeq: c.ledStyleSeq } }) },
+    routes: {
+      'PUT /api/v1/campaigns/:id/style': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/style`,
+        body: { text: 'German, past tense, close third person.', baseSeq: c.ledStyleSeq },
+      }),
+    },
     fields: { admin: ['style'] },
   },
   'drafts.read': {
     // the admin leads the campaign (the user role is a player there: 403); the drafts of the victim's campaign carry a marker no role may read
     allowed: ['admin'],
-    routes: { 'GET /api/v1/campaigns/:id/chapter-drafts': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.ledCampaignId}/chapter-drafts` }) },
+    routes: {
+      'GET /api/v1/campaigns/:id/chapter-drafts': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/chapter-drafts`,
+      }),
+    },
     fields: { admin: ['drafts', 'seq'] },
   },
   'drafts.write': {
     allowed: ['admin'],
     routes: {
-      'PUT /api/v1/campaigns/:id/chapter-drafts/:did': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/chapter-drafts/${randomUUID()}`, body: { refKey: 'battle-2', kind: 'battle', lang: 'de', title: 'Die Mühle', text: 'Nebel lag über dem Mühlbach.' } }),
-      'POST /api/v1/campaigns/:id/chapter-drafts/:did/publish': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.ledCampaignId}/chapter-drafts/${c.ledDraftId}/publish`, body: { at: { segment: 'pre', pos: '5' } } }),
-      'DELETE /api/v1/campaigns/:id/chapter-drafts/:did': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.ledCampaignId}/chapter-drafts/${c.spareDraftId}` }),
+      'PUT /api/v1/campaigns/:id/chapter-drafts/:did': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/chapter-drafts/${randomUUID()}`,
+        body: {
+          refKey: 'battle-2',
+          kind: 'battle',
+          lang: 'de',
+          title: 'Die Mühle',
+          text: 'Nebel lag über dem Mühlbach.',
+        },
+      }),
+      'POST /api/v1/campaigns/:id/chapter-drafts/:did/publish': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/chapter-drafts/${c.ledDraftId}/publish`,
+        body: { at: { segment: 'pre', pos: '5' } },
+      }),
+      'DELETE /api/v1/campaigns/:id/chapter-drafts/:did': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/chapter-drafts/${c.spareDraftId}`,
+      }),
     },
     fields: { admin: ['draft', 'chapter', 'seq', 'removed'] },
   },
@@ -592,17 +1000,34 @@ export const MATRIX: Record<Action, MatrixRow> = {
     // the user role is a player there (403), the admin leads it
     allowed: ['admin'],
     routes: {
-      'GET /api/v1/campaigns/:id/background': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.ledCampaignId}/background` }),
-      'GET /api/v1/campaigns/:id/background/:eid': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.ledCampaignId}/background/${c.ledBackgroundId}` }),
+      'GET /api/v1/campaigns/:id/background': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/background`,
+      }),
+      'GET /api/v1/campaigns/:id/background/:eid': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/background/${c.ledBackgroundId}`,
+      }),
     },
     fields: { admin: ['entries', 'seq', 'entry', 'revisions', 'reveals'] },
   },
   'background.write': {
     allowed: ['admin'],
     routes: {
-      'PUT /api/v1/campaigns/:id/background/:eid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/background/${randomUUID()}`, body: { kind: 'thread', title: 'Probing the ferryman', truth: 'Nothing of this may leave.' } }),
-      'POST /api/v1/campaigns/:id/background/:eid/reveal': (c) => ({ method: 'POST', url: `/api/v1/campaigns/${c.ledCampaignId}/background/${c.ledBackgroundId}/reveal`, body: { noteId: randomUUID(), text: 'The ferryman did not come back.', level: 'hint' } }),
-      'DELETE /api/v1/campaigns/:id/background/:eid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.ledCampaignId}/background/${c.spareBackgroundId}` }),
+      'PUT /api/v1/campaigns/:id/background/:eid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/background/${randomUUID()}`,
+        body: { kind: 'thread', title: 'Probing the ferryman', truth: 'Nothing of this may leave.' },
+      }),
+      'POST /api/v1/campaigns/:id/background/:eid/reveal': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/background/${c.ledBackgroundId}/reveal`,
+        body: { noteId: randomUUID(), text: 'The ferryman did not come back.', level: 'hint' },
+      }),
+      'DELETE /api/v1/campaigns/:id/background/:eid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/background/${c.spareBackgroundId}`,
+      }),
     },
     fields: { admin: ['entry', 'seq', 'note', 'removed'] },
   },
@@ -610,16 +1035,33 @@ export const MATRIX: Record<Action, MatrixRow> = {
     // the user role is a player there (403), the admin leads it
     allowed: ['admin'],
     routes: {
-      'GET /api/v1/campaigns/:id/npc-warbands': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.ledCampaignId}/npc-warbands` }),
-      'GET /api/v1/campaigns/:id/npc-warbands/:wid': (c) => ({ method: 'GET', url: `/api/v1/campaigns/${c.ledCampaignId}/npc-warbands/${c.ledNpcWarbandId}` }),
+      'GET /api/v1/campaigns/:id/npc-warbands': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/npc-warbands`,
+      }),
+      'GET /api/v1/campaigns/:id/npc-warbands/:wid': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/npc-warbands/${c.ledNpcWarbandId}`,
+      }),
     },
     fields: { admin: ['warbands', 'seq', 'warband'] },
   },
   'npcwarband.write': {
     allowed: ['admin'],
     routes: {
-      'PUT /api/v1/campaigns/:id/npc-warbands/:wid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.ledCampaignId}/npc-warbands/${randomUUID()}`, body: { name: 'Probing the watch', save: { planner: true }, summary: { value: 0, exp: 0, rating: 0, models: 0 } } }),
-      'DELETE /api/v1/campaigns/:id/npc-warbands/:wid': (c) => ({ method: 'DELETE', url: `/api/v1/campaigns/${c.ledCampaignId}/npc-warbands/${c.spareNpcWarbandId}` }),
+      'PUT /api/v1/campaigns/:id/npc-warbands/:wid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/npc-warbands/${randomUUID()}`,
+        body: {
+          name: 'Probing the watch',
+          save: { planner: true },
+          summary: { value: 0, exp: 0, rating: 0, models: 0 },
+        },
+      }),
+      'DELETE /api/v1/campaigns/:id/npc-warbands/:wid': (c) => ({
+        method: 'DELETE',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/npc-warbands/${c.spareNpcWarbandId}`,
+      }),
     },
     fields: { admin: ['warband', 'seq', 'removed'] },
   },
@@ -627,7 +1069,16 @@ export const MATRIX: Record<Action, MatrixRow> = {
     // anyone signed in may send one – the admin too, with the authenticator
     allowed: signedIn,
     routes: {
-      'POST /api/v1/bugs': () => ({ method: 'POST', url: '/api/v1/bugs', body: { id: randomUUID(), kind: 'bug', title: 'The roster does not scroll', text: 'It stops at the third hero.' } }),
+      'POST /api/v1/bugs': () => ({
+        method: 'POST',
+        url: '/api/v1/bugs',
+        body: {
+          id: randomUUID(),
+          kind: 'bug',
+          title: 'The roster does not scroll',
+          text: 'It stops at the third hero.',
+        },
+      }),
     },
     fields: same(signedIn, ['bug']),
   },
@@ -648,26 +1099,48 @@ export const MATRIX: Record<Action, MatrixRow> = {
   },
   'bugs.write': {
     allowed: ['admin'],
-    routes: { 'PATCH /api/v1/bugs/:id': (c) => ({ method: 'PATCH', url: `/api/v1/bugs/${c.bugId}`, body: { status: 'confirmed', severity: 'S3' } }) },
+    routes: {
+      'PATCH /api/v1/bugs/:id': (c) => ({
+        method: 'PATCH',
+        url: `/api/v1/bugs/${c.bugId}`,
+        body: { status: 'confirmed', severity: 'S3' },
+      }),
+    },
     fields: { admin: ['bug'] },
   },
   'battle.propose': {
     allowed: ['user'],
     routes: {
-      'PUT /api/v1/campaigns/:id/battles/:bid/proposals/:pid': (c) => ({ method: 'PUT', url: `/api/v1/campaigns/${c.campaignId}/battles/${c.battleId}/proposals/${randomUUID()}`, body: { text: 'Magda was taken out in turn 3, not 4.' } }),
+      'PUT /api/v1/campaigns/:id/battles/:bid/proposals/:pid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.campaignId}/battles/${c.battleId}/proposals/${randomUUID()}`,
+        body: { text: 'Magda was taken out in turn 3, not 4.' },
+      }),
     },
     fields: { user: ['ok', 'seq'] },
   },
 };
 
 /** Keys no answer may carry, at any depth. */
-export const SECRET_KEYS = ['pw_hash', 'pwHash', 'token_hash', 'tokenHash', 'totp_secret_enc', 'totp_pending_enc', 'totp_recovery', 'password'];
+export const SECRET_KEYS = [
+  'pw_hash',
+  'pwHash',
+  'token_hash',
+  'tokenHash',
+  'totp_secret_enc',
+  'totp_pending_enc',
+  'totp_recovery',
+  'password',
+];
 /** Values no answer may carry: a password hash, an encrypted secret. */
-export const SECRET_VALUES = [/^scrypt\$/, /^v1:[\w-]+:[\w-]+:[\w-]+$/,
+export const SECRET_VALUES = [
+  /^scrypt\$/,
+  /^v1:[\w-]+:[\w-]+:[\w-]+$/,
   // a bug token (phase 4c2) is shown once by roster-cli and never by the server
   /^rbt_[\w-]{20,}$/,
   // a sealed note before its battle is closed, and a leaders' note: no role of the matrix may ever read them (ADR 0011)
-  /SEALED-SECRET/, /LEADER-SECRET/,
+  /SEALED-SECRET/,
+  /LEADER-SECRET/,
   // the background's truth (phase 4b1): only leaders read it – and the entries the probes read in the admin's own campaign do not carry it
   /BACKGROUND-SECRET/,
   // a hidden NPC warband of the victim's campaign (wish #79): only its leaders read it, and none of them is a role of the matrix
@@ -687,4 +1160,5 @@ export const SECRET_VALUES = [/^scrypt\$/, /^v1:[\w-]+:[\w-]+:[\w-]+$/,
   // a chapter draft of the victim's campaign (phase 4b5b): only its leaders read it, and none of them is a role of the matrix
   /DRAFT-SECRET/,
   // a problem report (phase 4c1): its words reach only its reporter and, in the report's own detail, the admin – the probes read a report without the marker; the list carries no words and no copy of a warband
-  /BUG-SECRET/];
+  /BUG-SECRET/,
+];

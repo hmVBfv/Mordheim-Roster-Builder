@@ -17,7 +17,9 @@ test.beforeEach(({ page }) => {
   });
   page.on('pageerror', (e) => errors.push(String(e)));
 });
-test.afterEach(() => { expect(errors, 'console errors').toEqual([]); });
+test.afterEach(() => {
+  expect(errors, 'console errors').toEqual([]);
+});
 
 for (const theme of ['ashes', 'codex'] as const) {
   test(`the story page and a warrior's life, in ${theme}`, async ({ page }) => {
@@ -38,17 +40,32 @@ for (const theme of ['ashes', 'codex'] as const) {
 
     await page.getByRole('button', { name: 'Write the prologue' }).click();
     const sheet = page.getByRole('dialog', { name: 'The prologue' });
-    await sheet.getByLabel('Prologue').fill('They came up the river with the last barge, and the ferryman did not ask their names.');
+    await sheet
+      .getByLabel('Prologue')
+      .fill('They came up the river with the last barge, and the ferryman did not ask their names.');
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-story-write`);
     await sheet.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('region', { name: 'Prologue' }).getByText('the ferryman did not ask their names', { exact: false })).toBeVisible();
+    await expect(
+      page
+        .getByRole('region', { name: 'Prologue' })
+        .getByText('the ferryman did not ask their names', { exact: false }),
+    ).toBeVisible();
     // saved in the warband itself, and on its way to the server as the draft
-    await expect.poll(() => (srv.state.warbands.get(id)!.draft?.data as { story?: { prologue?: string } } | undefined)?.story?.prologue, { timeout: 8000 }).toMatch(/last barge/);
+    await expect
+      .poll(
+        () =>
+          (srv.state.warbands.get(id)!.draft?.data as { story?: { prologue?: string } } | undefined)?.story?.prologue,
+        { timeout: 8000 },
+      )
+      .toMatch(/last barge/);
 
     // a life, from the chip
-    await page.getByRole('group', { name: 'Heroes' }).getByRole('button', { name: /Ulrich the Grey/ }).click();
+    await page
+      .getByRole('group', { name: 'Heroes' })
+      .getByRole('button', { name: /Ulrich the Grey/ })
+      .click();
     const life = page.getByRole('dialog', { name: 'Ulrich the Grey' });
     await expect(life.getByRole('button', { name: 'Edit the profile' })).toBeVisible();
     await noSideScroll(page);
@@ -62,7 +79,10 @@ for (const theme of ['ashes', 'codex'] as const) {
     await shot(page, `${theme}-story-profile`);
     await profile.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('Ulrich the Grey: profile saved.')).toBeVisible();
-    await page.getByRole('group', { name: 'Heroes' }).getByRole('button', { name: /Ulrich the Grey/ }).click();
+    await page
+      .getByRole('group', { name: 'Heroes' })
+      .getByRole('button', { name: /Ulrich the Grey/ })
+      .click();
     const again = page.getByRole('dialog', { name: 'Ulrich the Grey' });
     await expect(again.getByRole('definition').filter({ hasText: 'Ulrich Brandt' })).toBeVisible();
     await expect(again.getByRole('definition').filter({ hasText: 'the Grey' })).toBeVisible();
@@ -74,7 +94,11 @@ test('his story so far, from the last tab of the warrior on the roster', async (
   serverWarband(srv, 'The Silver Caravan');
   await page.goto('warbands');
   await page.getByRole('link', { name: /The Silver Caravan/ }).click();
-  await (await unit(page, 'Ulrich the Grey', 'Story & more')).getByRole('link', { name: /^Story so far & profile/ }).click();
+  await (
+    await unit(page, 'Ulrich the Grey', 'Story & more')
+  )
+    .getByRole('link', { name: /^Story so far & profile/ })
+    .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Story' })).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Ulrich the Grey' })).toBeVisible();
   // Back closes the sheet and stays in the app

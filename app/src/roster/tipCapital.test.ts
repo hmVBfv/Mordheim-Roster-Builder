@@ -15,7 +15,8 @@ describe('the text of a bubble', () => {
         const s = core.addUnit(core.ctxOf(data, core.newWarband(data, wb)), u.id);
         const m = s.models.at(-1);
         if (!m) continue;
-        for (const r of warriorFacts(core.ctxOf(data, s), m).rules) for (const t of r.tips) if (lower(t.text)) bad.push(`${wb}/${u.id}: ${r.label}: ${t.text.slice(0, 30)}`);
+        for (const r of warriorFacts(core.ctxOf(data, s), m).rules)
+          for (const t of r.tips) if (lower(t.text)) bad.push(`${wb}/${u.id}: ${r.label}: ${t.text.slice(0, 30)}`);
       }
     }
     expect(bad).toEqual([]);
@@ -24,9 +25,11 @@ describe('the text of a bubble', () => {
   it('starts with a capital for the rules of every warband and every item', () => {
     const bad: string[] = [];
     for (const wb of Object.keys(data.WARBANDS)) {
-      for (const r of warbandRuleTexts(core.ctxOf(data, core.newWarband(data, wb))).rules) if (lower(r.text)) bad.push(`${wb}: ${r.name}`);
+      for (const r of warbandRuleTexts(core.ctxOf(data, core.newWarband(data, wb))).rules)
+        if (lower(r.text)) bad.push(`${wb}: ${r.name}`);
     }
-    for (const it of data.CATALOG) for (const t of itemTip(data, it.de)) if (lower(t.text)) bad.push(`item ${it.de}: ${t.text.slice(0, 30)}`);
+    for (const it of data.CATALOG)
+      for (const t of itemTip(data, it.de)) if (lower(t.text)) bad.push(`item ${it.de}: ${t.text.slice(0, 30)}`);
     expect(bad).toEqual([]);
   });
 });

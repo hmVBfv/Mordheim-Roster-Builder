@@ -1,17 +1,67 @@
 /* The Library: the list of ideas as cards, side by side from tablet width. */
-.title { margin: 0; font-size: var(--type-l); }
-.list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
-.idea { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--surface); border: 1px dashed var(--border); border-left: 4px solid var(--gold); border-radius: var(--radius); min-width: 0; overflow-wrap: anywhere; }
-.head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.chip { font-size: var(--type-xs); color: var(--text-muted); border: 1px solid var(--border); border-radius: var(--radius-pill); padding: 0 var(--space-2); white-space: nowrap; }
-.excerpt { margin: 0; white-space: pre-line; }
-.meta { font-size: var(--type-s); color: var(--text-muted); }
+.title {
+  margin: 0;
+  font-size: var(--type-l);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.idea {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-left: 4px solid var(--gold);
+  border-radius: var(--radius);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.chip {
+  font-size: var(--type-xs);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+}
+.excerpt {
+  margin: 0;
+  white-space: pre-line;
+}
+.meta {
+  font-size: var(--type-s);
+  color: var(--text-muted);
+}
 @media (min-width: 900px) {
-  .list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; }
+  .list {
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    align-items: start;
+  }
 }
 
-.sources { display: grid; gap: 0; color: var(--text-muted); font-size: var(--type-s); }
-.source { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+.sources {
+  display: grid;
+  gap: 0;
+  color: var(--text-muted);
+  font-size: var(--type-s);
+}
+.source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
 
 /* where a place lies, or where a group comes from (report #39) */
 .where {
@@ -20,33 +70,125 @@
   color: var(--text-muted);
 }
 
-.links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
-.links > li { display: inline-flex; align-items: center; gap: var(--space-1); }
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.links > li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
 
 /* a folder of entries (#99): a title over its list */
-.folder { display: grid; gap: var(--space-2); }
-.folderTitle { margin: var(--space-2) 0 0; font-size: var(--type-m); color: var(--text-muted); border-bottom: 1px solid var(--border); }
+.folder {
+  display: grid;
+  gap: var(--space-2);
+}
+.folderTitle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--type-m);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
 
 /* what an entry of the lore belongs with: a tap searches for it */
-.tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.tag { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 var(--space-2); font-size: var(--type-s); color: var(--text-muted); background: none; border: 1px solid var(--border); border-radius: var(--radius-pill); cursor: pointer; }
-.tag:hover { color: var(--text); }
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-2);
+  font-size: var(--type-s);
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.tag:hover {
+  color: var(--text);
+}
 
 /* The lore: hundreds of entries, each a name and one line until it is opened. The search stays under the header: it sticks in this
    block, not in a cell of the page's grid. */
-.loreList { display: flex; flex-direction: column; gap: var(--space-4); }
-.loreList > * { min-width: 0; }
-.loreList > .list { gap: var(--space-2); }
-.loreSearch { position: sticky; top: var(--header-height); z-index: 1; margin-inline: calc(-1 * var(--space-4)); padding: var(--space-2) var(--space-4); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--border); }
-@media (min-width: 900px) {
-  .loreSearch { margin-inline: calc(-1 * var(--space-5)); padding-inline: var(--space-5); }
+.loreList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
-.lore { background: var(--surface); border: 1px dashed var(--border); border-left: 4px solid var(--gold); border-radius: var(--radius); min-width: 0; overflow-wrap: anywhere; }
+.loreList > * {
+  min-width: 0;
+}
+.loreList > .list {
+  gap: var(--space-2);
+}
+.loreSearch {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 1;
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-2) var(--space-4);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--border);
+}
+@media (min-width: 900px) {
+  .loreSearch {
+    margin-inline: calc(-1 * var(--space-5));
+    padding-inline: var(--space-5);
+  }
+}
+.lore {
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-left: 4px solid var(--gold);
+  border-radius: var(--radius);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 /* the entry is the box, its line has none of its own */
-.lore .loreLine { border: 0; min-height: 60px; padding-block: var(--space-1); line-height: 1.35; }
-.loreWords { flex: 1; min-width: 0; display: grid; }
+.lore .loreLine {
+  border: 0;
+  min-height: 60px;
+  padding-block: var(--space-1);
+  line-height: 1.35;
+}
+.loreWords {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
 /* one line while closed, whole once open */
-.loreStatus { color: var(--text-muted); font-size: var(--type-s); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lore details[open] .loreStatus { white-space: normal; }
-.loreBody { display: grid; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-3); }
-.loreWhere { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.loreStatus {
+  color: var(--text-muted);
+  font-size: var(--type-s);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lore details[open] .loreStatus {
+  white-space: normal;
+}
+.loreBody {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-3);
+}
+.loreWhere {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}

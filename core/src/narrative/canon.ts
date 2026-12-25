@@ -12,8 +12,16 @@
 /** The version of the file's layout; it rises when a marker or a line's meaning changes. */
 export const CANON_FORMAT = 1;
 
-interface Profile { name_de?: string; name_en?: string; title_de?: string; title_en?: string }
-interface Person { name?: string; profile?: Profile }
+interface Profile {
+  name_de?: string;
+  name_en?: string;
+  title_de?: string;
+  title_en?: string;
+}
+interface Person {
+  name?: string;
+  profile?: Profile;
+}
 
 export interface CanonWarband {
   /** The warband's own name (what stands on its list). */
@@ -31,8 +39,18 @@ export interface CanonInput {
   people: { nameDe: string; nameEn: string; faction: string }[];
 }
 
-interface Entry { de: string; en: string; what: string }
-export interface CanonStats { names: number; onlyDe: number; onlyEn: number; same: number; incomplete: number }
+interface Entry {
+  de: string;
+  en: string;
+  what: string;
+}
+export interface CanonStats {
+  names: number;
+  onlyDe: number;
+  onlyEn: number;
+  same: number;
+  incomplete: number;
+}
 
 const lower = (s: string) => s.toLocaleLowerCase('de');
 const clean = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -43,7 +61,8 @@ function entries(input: CanonInput): { done: Entry[]; open: string[] } {
   const done: Entry[] = [];
   const open: string[] = [];
   const add = (de: string, en: string, what: string, who: string) => {
-    de = clean(de); en = clean(en);
+    de = clean(de);
+    en = clean(en);
     if (de && en) done.push({ de, en, what });
     else if (de || en) open.push(`${de || en} – ${who}: no ${de ? 'English' : 'German'} name`);
   };
@@ -63,12 +82,19 @@ function entries(input: CanonInput): { done: Entry[]; open: string[] } {
         const pr = p.profile;
         if (!pr) continue;
         add(pr.name_de ?? '', pr.name_en ?? '', what, who);
-        if (clean(pr.title_de) || clean(pr.title_en)) add(pr.title_de ?? '', pr.title_en ?? '', 'title', `title of ${clean(pr.name_de) || clean(pr.name_en) || 'a warrior'}`);
+        if (clean(pr.title_de) || clean(pr.title_en))
+          add(
+            pr.title_de ?? '',
+            pr.title_en ?? '',
+            'title',
+            `title of ${clean(pr.name_de) || clean(pr.name_en) || 'a warrior'}`,
+          );
       }
     }
   }
   for (const f of input.factions) add(f.nameDe, f.nameEn, 'faction', 'faction');
-  for (const p of input.people) add(p.nameDe, p.nameEn, p.faction ? `person of ${clean(p.faction)}` : 'person', 'person');
+  for (const p of input.people)
+    add(p.nameDe, p.nameEn, p.faction ? `person of ${clean(p.faction)}` : 'person', 'person');
   return { done, open };
 }
 
@@ -88,9 +114,18 @@ export function canonText(input: CanonInput, date: string): { text: string; stat
   const incomplete = [...new Set(open)].sort((a, b) => a.localeCompare(b, 'de'));
   // every pair once, as it is for reading
   const seen = new Set<string>();
-  const pairs = done.filter((e) => { const k = lower(`${e.de}|${e.en}|${e.what}`); if (seen.has(k)) return false; seen.add(k); return true; });
+  const pairs = done.filter((e) => {
+    const k = lower(`${e.de}|${e.en}|${e.what}`);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 
-  const block = (marker: string, what: string, lines: string[]) => ['', `# == ${marker}: ${what}`, ...(lines.length ? lines : ['# (none)'])];
+  const block = (marker: string, what: string, lines: string[]) => [
+    '',
+    `# == ${marker}: ${what}`,
+    ...(lines.length ? lines : ['# (none)']),
+  ];
   const text = [
     `# Canon of ${clean(input.campaign)}`,
     '# The names the campaign uses in German and English: warbands, warriors, titles, factions, people –',
@@ -107,5 +142,14 @@ export function canonText(input: CanonInput, date: string): { text: string; stat
     ...(pairs.length ? pairs.map((e) => `#   ${e.de} | ${e.en} | ${e.what}`) : ['# (none)']),
     '',
   ].join('\n');
-  return { text, stats: { names: pairs.length, onlyDe: onlyDe.length, onlyEn: onlyEn.length, same: same.length, incomplete: incomplete.length } };
+  return {
+    text,
+    stats: {
+      names: pairs.length,
+      onlyDe: onlyDe.length,
+      onlyEn: onlyEn.length,
+      same: same.length,
+      incomplete: incomplete.length,
+    },
+  };
 }

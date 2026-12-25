@@ -14,9 +14,11 @@ describe('notes next to a text', () => {
     for (const { file: f, text } of screens().filter((x) => !META.includes(x.file))) {
       const t = flat(text);
       // a <small> that begins with the dot and runs on in words
-      for (const m of t.matchAll(/<small[^>]*>\s*· ([^<{]*)</g)) if (WORDS(m[1] ?? '') >= 4) bad.push(`${f}: <small> · ${(m[1] ?? '').slice(0, 50)}`);
+      for (const m of t.matchAll(/<small[^>]*>\s*· ([^<{]*)</g))
+        if (WORDS(m[1] ?? '') >= 4) bad.push(`${f}: <small> · ${(m[1] ?? '').slice(0, 50)}`);
       // a string that begins with the dot and runs on in words, put after a text (` · not a warband of the rulebook …`)
-      for (const m of t.matchAll(/['`]\s·\s([a-z][^'`${}]*)['`]/g)) if (WORDS(m[1] ?? '') >= 4) bad.push(`${f}: ' · ${(m[1] ?? '').slice(0, 50)}`);
+      for (const m of t.matchAll(/['`]\s·\s([a-z][^'`${}]*)['`]/g))
+        if (WORDS(m[1] ?? '') >= 4) bad.push(`${f}: ' · ${(m[1] ?? '').slice(0, 50)}`);
     }
     expect(bad).toEqual([]);
   });

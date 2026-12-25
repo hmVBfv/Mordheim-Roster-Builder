@@ -5,14 +5,20 @@ import { boxOf, noSideScroll, tapTargets, useTheme } from './helpers.ts';
 import { playServer } from './play.ts';
 
 /** What is on the screen: a sheet stands over a page that may be scrolled, so not the whole page. */
-const shot = (page: Page, name: string) => page.screenshot({ path: `test-results/screens/${test.info().project.name}-${name}.png` });
+const shot = (page: Page, name: string) =>
+  page.screenshot({ path: `test-results/screens/${test.info().project.name}-${name}.png` });
 const quick = () => test.info().project.name === 'quickbuild';
-const SIZES = [{ width: 360, height: 740 }, { width: 1440, height: 900 }] as const;
+const SIZES = [
+  { width: 360, height: 740 },
+  { width: 1440, height: 900 },
+] as const;
 
 /** Title, cross and bar stand at the edges of the sheet, on top, at the top, in the middle and at the end of the scrolling. */
 async function framed(page: Page, sheet: Locator, main: string) {
   for (const part of [0, 0.5, 1]) {
-    await sheet.evaluate((d, p) => { d.scrollTop = (d.scrollHeight - d.clientHeight) * p; }, part);
+    await sheet.evaluate((d, p) => {
+      d.scrollTop = (d.scrollHeight - d.clientHeight) * p;
+    }, part);
     const at = `${main}, scrolled to ${part}`;
     const box = (await boxOf(sheet))!;
     const cross = (await boxOf(sheet.getByRole('button', { name: 'Close sheet' })))!;
@@ -27,14 +33,19 @@ async function framed(page: Page, sheet: Locator, main: string) {
     expect(box.x + box.width - button.x - button.width, `${at}: its last button at the right`).toBeLessThan(44);
     // nothing lies over them
     for (const name of ['Close sheet', main]) {
-      const free = await sheet.getByRole('button', { name, exact: true }).last().evaluate((b) => {
-        const r = b.getBoundingClientRect();
-        return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-      });
+      const free = await sheet
+        .getByRole('button', { name, exact: true })
+        .last()
+        .evaluate((b) => {
+          const r = b.getBoundingClientRect();
+          return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        });
       expect(free, `${at}: nothing over “${name}”`).toBe(true);
     }
   }
-  await sheet.evaluate((d) => { d.scrollTop = 0; });
+  await sheet.evaluate((d) => {
+    d.scrollTop = 0;
+  });
 }
 
 async function founded(page: Page) {
@@ -56,7 +67,10 @@ for (const theme of ['ashes', 'codex'] as const) {
       await page.getByRole('button', { name: '+ Recruit' }).click();
       const sheet = page.locator('dialog[open]');
       await framed(page, sheet, 'Close');
-      if (size.width === 360) { await noSideScroll(page); await tapTargets(page); }
+      if (size.width === 360) {
+        await noSideScroll(page);
+        await tapTargets(page);
+      }
       await shot(page, `${theme}-sheet-recruit-${size.width}`);
       await sheet.getByRole('button', { name: 'Close sheet' }).click();
       await expect(page.locator('dialog[open]')).toHaveCount(0);
@@ -71,7 +85,9 @@ for (const theme of ['ashes', 'codex'] as const) {
   });
 }
 
-test("What's new: the newest month is open, the others are folded, and the cross is there at once", async ({ page }) => {
+test("What's new: the newest month is open, the others are folded, and the cross is there at once", async ({
+  page,
+}) => {
   await page.route('**/api/v1/**', (r) => r.fulfill({ json: { user: null, pending: false } }));
   await page.goto(quick() ? '#/home' : './');
   await page.getByRole('region', { name: "What's new" }).locator('summary').click();
@@ -82,7 +98,8 @@ test("What's new: the newest month is open, the others are folded, and the cross
   expect(await months.count()).toBeGreaterThan(1);
   expect(await news.locator('details[open]').count()).toBe(1);
   await framed(page, news, 'Close');
-  await noSideScroll(page); await tapTargets(page);
+  await noSideScroll(page);
+  await tapTargets(page);
   await shot(page, 'sheet-whats-new-360');
   await months.nth(1).locator('summary').click();
   await expect(months.nth(1).locator('li').first()).toBeVisible();
@@ -90,7 +107,9 @@ test("What's new: the newest month is open, the others are folded, and the cross
   await expect(news).toBeHidden();
 });
 
-test('a form keeps Cancel and Save in view, the first field has the focus, and a question takes their place', async ({ page }) => {
+test('a form keeps Cancel and Save in view, the first field has the focus, and a question takes their place', async ({
+  page,
+}) => {
   test.skip(quick(), 'the Library is the campaign app’s');
   const srv = await playServer(page);
   srv.libraryFrom({ name: 'The ferrymen of the Stir', body: { text: 'They know every ford.', topic: 'warband' } });

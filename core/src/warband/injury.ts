@@ -18,12 +18,40 @@ import { unitDef } from '../rules/lookup.ts';
 import { memberCount, memberName } from '../rules/profile.ts';
 import { bookOn, ensureLedger, syncTreasury } from '../trade/ledger.ts';
 import { dismissHire } from '../trade/market.ts';
-import { addCasualtyOn, killHenchMemberOn, killHeroOn, linkFallenOn, retypeCasualty, stripGearSettled } from './casualties.ts';
+import {
+  addCasualtyOn,
+  killHenchMemberOn,
+  killHeroOn,
+  linkFallenOn,
+  retypeCasualty,
+  stripGearSettled,
+} from './casualties.ts';
 import { campState, logEvent } from './log.ts';
 import { findModel, update, type WarbandDraft } from './update.ts';
 
 /** The results of the Heroes' Serious Injuries chart, as the data keys them. */
-export const HERO_CODES = ['11-15', '16-21', '22', '23', '24', '25', '26', '31', '32', '33', '34', '35', '36', '41-55', '56', '61', '62-63', '64', '65', '66'] as const;
+export const HERO_CODES = [
+  '11-15',
+  '16-21',
+  '22',
+  '23',
+  '24',
+  '25',
+  '26',
+  '31',
+  '32',
+  '33',
+  '34',
+  '35',
+  '36',
+  '41-55',
+  '56',
+  '61',
+  '62-63',
+  '64',
+  '65',
+  '66',
+] as const;
 export type HeroCode = (typeof HERO_CODES)[number];
 
 /** The result a D66 lands on ("23", or 23 – tens die first), or null. */
@@ -31,10 +59,12 @@ export function heroCodeOf(d66: number | string): HeroCode | null {
   const t = String(d66).trim();
   if (!/^[1-6][1-6]$/.test(t)) return null;
   const v = Number(t);
-  return HERO_CODES.find((c) => {
-    const [a, b = a] = c.split('-').map(Number) as [number, number?];
-    return v >= a && v <= (b as number);
-  }) ?? null;
+  return (
+    HERO_CODES.find((c) => {
+      const [a, b = a] = c.split('-').map(Number) as [number, number?];
+      return v >= a && v <= (b as number);
+    }) ?? null
+  );
 }
 
 /** Results a further roll of Multiple Injuries may not be: they are rolled
@@ -77,12 +107,22 @@ export type CaptiveFate = { fate: 'exchanged' } | { fate: 'ransomed'; gold: numb
 export type InjuryRoll = { hero: HeroRoll } | { d6: number; member?: number };
 
 /** Which districts the warband holds that change injuries. */
-export interface InjuryDistricts { morr: boolean; sigmar: boolean; gaol: boolean; amphitheatre: boolean }
+export interface InjuryDistricts {
+  morr: boolean;
+  sigmar: boolean;
+  gaol: boolean;
+  amphitheatre: boolean;
+}
 
 export function injuryDistricts(ctx: Ctx): InjuryDistricts {
-  const held = ctx.s.campaign?.on ? ctx.s.campaign.districts ?? {} : {};
+  const held = ctx.s.campaign?.on ? (ctx.s.campaign.districts ?? {}) : {};
   const has = (id: string, control = false) => held[id] === 'control' || (!control && held[id] === 'foothold');
-  return { morr: has('templemorr'), sigmar: has('templesigmar'), gaol: has('gaol', true), amphitheatre: has('amphitheatre') };
+  return {
+    morr: has('templemorr'),
+    sigmar: has('templesigmar'),
+    gaol: has('gaol', true),
+    amphitheatre: has('amphitheatre'),
+  };
 }
 
 /** Does he carry a Peg Leg (Pirates)? */
@@ -95,26 +135,46 @@ const isInt = (n: unknown, lo: number, hi: number) => Number.isInteger(n) && (n 
 
 /** What is missing or wrong in a roll for this warrior, or null. The
     interface shows it; `injure` refuses such a roll. */
-export function heroRollProblem(ctx: Ctx, m: Model | null, r: HeroRoll, allowed: readonly HeroCode[] = HERO_CODES): string | null {
+export function heroRollProblem(
+  ctx: Ctx,
+  m: Model | null,
+  r: HeroRoll,
+  allowed: readonly HeroCode[] = HERO_CODES,
+): string | null {
   if (!r || !HERO_CODES.includes(r.code)) return 'not a result of the chart';
   if (!allowed.includes(r.code)) return `${r.code} is rolled again here`;
   const dist = injuryDistricts(ctx);
-  if (r.saved === 'morr' && !(r.code === '11-15' && dist.morr)) return 'the Temple of Morr saves only from 11–15, with a foothold there';
-  if (r.saved === 'sigmar' && !(SIGMAR.has(r.code) && dist.sigmar)) return 'the Temple of Sigmar saves only from 22–35, with a foothold there';
-  if (r.saved === 'peg' && !((r.code === '22' || r.code === '25') && hasPegLeg(m))) return 'a Peg Leg ignores only a Leg Wound or a Smashed Leg';
+  if (r.saved === 'morr' && !(r.code === '11-15' && dist.morr))
+    return 'the Temple of Morr saves only from 11–15, with a foothold there';
+  if (r.saved === 'sigmar' && !(SIGMAR.has(r.code) && dist.sigmar))
+    return 'the Temple of Sigmar saves only from 22–35, with a foothold there';
+  if (r.saved === 'peg' && !((r.code === '22' || r.code === '25') && hasPegLeg(m)))
+    return 'a Peg Leg ignores only a Leg Wound or a Smashed Leg';
   if (r.saved) return null;
   switch (r.code) {
     case '16-21': {
       const more = r.more ?? [];
       if (!isInt(more.length, 1, 6)) return 'Multiple Injuries: one to six further results';
-      for (const x of more) { const p = heroRollProblem(ctx, m, x, HERO_CODES.filter((c) => !NOT_IN_MULTIPLE.includes(c))); if (p) return p; }
+      for (const x of more) {
+        const p = heroRollProblem(
+          ctx,
+          m,
+          x,
+          HERO_CODES.filter((c) => !NOT_IN_MULTIPLE.includes(c)),
+        );
+        if (p) return p;
+      }
       return null;
     }
-    case '23': case '24': case '25': case '56':
+    case '23':
+    case '24':
+    case '25':
+    case '56':
       if (!isInt(r.d6, 1, 6)) return 'the D6 it asks for';
       if (r.code === '56' && !String(r.hates ?? '').trim()) return 'whom he hates';
       return null;
-    case '35': return isInt(r.games, 1, 3) ? null : 'the D3: games he misses';
+    case '35':
+      return isInt(r.games, 1, 3) ? null : 'the D3: games he misses';
     case '61':
       if (dist.gaol) return null;
       if (!r.captured) return 'what became of him';
@@ -124,7 +184,8 @@ export function heroRollProblem(ctx: Ctx, m: Model | null, r: HeroRoll, allowed:
       if (dist.amphitheatre) return null;
       if (!r.pit) return 'the pit fight: won or lost';
       return r.pit.won ? null : heroRollProblem(ctx, m, r.pit.then, AFTER_PIT);
-    default: return null;
+    default:
+      return null;
   }
 }
 
@@ -132,7 +193,8 @@ export function heroRollProblem(ctx: Ctx, m: Model | null, r: HeroRoll, allowed:
 
 type Outcome = 'dead' | 'injured' | 'recovered';
 
-const injName = (c: Ctx, code: string) => c.data.INJEN[code] || c.data.INJURIES.find((j) => j.code === code)?.name || code;
+const injName = (c: Ctx, code: string) =>
+  c.data.INJEN[code] || c.data.INJURIES.find((j) => j.code === code)?.name || code;
 
 function lasting(c: Ctx, m: Model, code: string, extra?: Partial<Injury>): void {
   const j = c.data.INJURIES.find((x) => x.code === code);
@@ -149,8 +211,10 @@ function missGames(m: Model, n: number, why: string): void {
 /** Gold in or out because of an injury: booked when the ledger is kept,
     else straight into the treasury, as the Roster Builder does. */
 function goldOn(d: WarbandDraft, c: Ctx, amount: number, text: string, source?: string): void {
-  if (Array.isArray(d.ledger)) { const e = bookOn(d, c, 'adjust', amount, { text }); if (e && source) e.source = source; }
-  else {
+  if (Array.isArray(d.ledger)) {
+    const e = bookOn(d, c, 'adjust', amount, { text });
+    if (e && source) e.source = source;
+  } else {
     d.stash = d.stash || { wyrd: 0, gold: null, items: [] };
     d.stash.gold = Math.max(0, goldTreasury(c) + amount);
   }
@@ -170,12 +234,18 @@ export function heroRollText(ctx: Ctx, r: HeroRoll, m?: Model | null): string {
   if (r.saved === 'peg') return `${name}, ignored: his Peg Leg`;
   if (r.code === '31' && eyeProof(ctx, m)) return `${name}, but she is already blind: Full Recovery`;
   switch (r.code) {
-    case '16-21': return `${name}: ${(r.more ?? []).map((x) => heroRollText(ctx, x, m)).join('; ')}`;
-    case '23': return r.d6 === 1 ? 'Arm Wound: arm amputated' : 'Arm Wound: misses the next game';
-    case '24': return (r.d6 ?? 0) <= 3 ? 'Madness: Stupidity' : 'Madness: Frenzy';
-    case '25': return r.d6 === 1 ? 'Smashed Leg: may not run' : 'Smashed Leg: misses the next game';
-    case '35': return `Deep Wound: misses ${r.games} game${r.games === 1 ? '' : 's'}`;
-    case '56': return `Bitter Enmity: hates ${String(r.hates ?? '').trim()}`;
+    case '16-21':
+      return `${name}: ${(r.more ?? []).map((x) => heroRollText(ctx, x, m)).join('; ')}`;
+    case '23':
+      return r.d6 === 1 ? 'Arm Wound: arm amputated' : 'Arm Wound: misses the next game';
+    case '24':
+      return (r.d6 ?? 0) <= 3 ? 'Madness: Stupidity' : 'Madness: Frenzy';
+    case '25':
+      return r.d6 === 1 ? 'Smashed Leg: may not run' : 'Smashed Leg: misses the next game';
+    case '35':
+      return `Deep Wound: misses ${r.games} game${r.games === 1 ? '' : 's'}`;
+    case '56':
+      return `Bitter Enmity: hates ${String(r.hates ?? '').trim()}`;
     case '61':
       if (dist.gaol) return 'Captured, but freed from the Gaol: Full Recovery';
       if (r.captured?.fate === 'exchanged') return 'Captured, then exchanged';
@@ -183,9 +253,11 @@ export function heroRollText(ctx: Ctx, r: HeroRoll, m?: Model | null): string {
       if (r.captured?.fate === 'held') return `Captured, held${r.captured.by ? ` by ${r.captured.by}` : ''}`;
       return 'Captured and never returned';
     case '65':
-      if (dist.amphitheatre || r.pit?.won) return `Sold to the Pits: won the fight${dist.amphitheatre ? ' (the Amphitheatre)' : ''}, +50 gc, +2 experience`;
+      if (dist.amphitheatre || r.pit?.won)
+        return `Sold to the Pits: won the fight${dist.amphitheatre ? ' (the Amphitheatre)' : ''}, +50 gc, +2 experience`;
       return `Sold to the Pits: lost the fight, weapons and armour gone; then ${r.pit && !r.pit.won ? heroRollText(ctx, r.pit.then, m) : '?'}`;
-    default: return name;
+    default:
+      return name;
   }
 }
 
@@ -211,19 +283,42 @@ function applyHero(d: WarbandDraft, c: Ctx, uid: number, r: HeroRoll, cas: Casua
       }
       return out;
     }
-    case '22': case '26': case '31': case '32': case '33': case '34': case '62-63': case '64':
+    case '22':
+    case '26':
+    case '31':
+    case '32':
+    case '33':
+    case '34':
+    case '62-63':
+    case '64':
       lasting(c, m, r.code);
       return 'injured';
-    case '23': if (r.d6 === 1) lasting(c, m, '23a'); else missGames(m, 1, injName(c, '23')); return 'injured';
-    case '24': lasting(c, m, (r.d6 ?? 0) <= 3 ? '24a' : '24b'); return 'injured';
-    case '25': if (r.d6 === 1) lasting(c, m, '25a'); else missGames(m, 1, injName(c, '25')); return 'injured';
-    case '35': missGames(m, Number(r.games) || 1, injName(c, '35')); return 'injured';
+    case '23':
+      if (r.d6 === 1) lasting(c, m, '23a');
+      else missGames(m, 1, injName(c, '23'));
+      return 'injured';
+    case '24':
+      lasting(c, m, (r.d6 ?? 0) <= 3 ? '24a' : '24b');
+      return 'injured';
+    case '25':
+      if (r.d6 === 1) lasting(c, m, '25a');
+      else missGames(m, 1, injName(c, '25'));
+      return 'injured';
+    case '35':
+      missGames(m, Number(r.games) || 1, injName(c, '35'));
+      return 'injured';
     case '36': {
       const lost = stripGearSettled(d, c, m, false);
-      logEvent(d, 'injury', `${nm} was Robbed — all his equipment is lost (${lost} gc).`, { uid: m.uid, uid_def: m.uid_def, cause: 'robbed', gold: -lost });
+      logEvent(d, 'injury', `${nm} was Robbed — all his equipment is lost (${lost} gc).`, {
+        uid: m.uid,
+        uid_def: m.uid_def,
+        cause: 'robbed',
+        gold: -lost,
+      });
       return 'injured';
     }
-    case '41-55': return 'recovered';
+    case '41-55':
+      return 'recovered';
     case '56': {
       const who = String(r.hates ?? '').trim();
       lasting(c, m, '56', { name: `Bitter Enmity (hates ${who})`, text: `Hatred of ${who}.` });
@@ -237,20 +332,36 @@ function applyHero(d: WarbandDraft, c: Ctx, uid: number, r: HeroRoll, cas: Casua
       }
       if (r.captured?.fate === 'ransomed' && r.captured.gold > 0) {
         goldOn(d, c, -r.captured.gold, `Ransom for ${nm}`);
-        logEvent(d, 'injury', `${nm} was ransomed for ${r.captured.gold} gc.`, { uid: m.uid, uid_def: m.uid_def, cause: 'ransom', gold: -r.captured.gold });
+        logEvent(d, 'injury', `${nm} was ransomed for ${r.captured.gold} gc.`, {
+          uid: m.uid,
+          uid_def: m.uid_def,
+          cause: 'ransom',
+          gold: -r.captured.gold,
+        });
       }
-      if (r.captured?.fate === 'held') m.captive = { by: String(r.captured.by ?? '').trim(), round: Number(campState(d).round) || 0 };
+      if (r.captured?.fate === 'held')
+        m.captive = { by: String(r.captured.by ?? '').trim(), round: Number(campState(d).round) || 0 };
       return 'injured';
     case '65':
       if (dist.amphitheatre || r.pit?.won) {
         goldOn(d, c, 50, `${nm} won his pit fight`, 'pit');
         m.exp = (Number(m.exp) || 0) + 2;
-        logEvent(d, 'injury', `${nm} won his pit fight — +50 gc, +2 experience.`, { uid: m.uid, uid_def: m.uid_def, cause: 'pit-won', gold: 50 });
+        logEvent(d, 'injury', `${nm} won his pit fight — +50 gc, +2 experience.`, {
+          uid: m.uid,
+          uid_def: m.uid_def,
+          cause: 'pit-won',
+          gold: 50,
+        });
         return 'injured';
       }
       {
         const lost = stripGearSettled(d, c, m, true);
-        logEvent(d, 'injury', `${nm} lost his pit fight — his weapons and armour are gone (${lost} gc).`, { uid: m.uid, uid_def: m.uid_def, cause: 'pit-lost', gold: -lost });
+        logEvent(d, 'injury', `${nm} lost his pit fight — his weapons and armour are gone (${lost} gc).`, {
+          uid: m.uid,
+          uid_def: m.uid_def,
+          cause: 'pit-lost',
+          gold: -lost,
+        });
         const o = r.pit && !r.pit.won ? applyHero(d, c, uid, r.pit.then, cas) : 'injured';
         return o === 'recovered' ? 'injured' : o;
       }
@@ -268,17 +379,32 @@ function casualtyFor(d: WarbandDraft, c: Ctx, uid: number, who: string | null, i
   const list = campState(d).casualties as Casualty[];
   if (id != null) return list.find((x) => x.id === id) ?? null;
   const open = pendingCasualtyFor(c, uid, who);
-  return open ? list.find((x) => x.id === open.id) ?? null : null;
+  return open ? (list.find((x) => x.id === open.id) ?? null) : null;
 }
 
 /** Writes the outcome into the casualty record (creating one after the fact
     in a campaign, as the Roster Builder does) and links a death to its
     Fallen record. */
-function closeCasualty(d: WarbandDraft, c: Ctx, cas: Casualty | null, before: number, victim: { uid: number; name: string }, outcome: Outcome, code: string, detail: string, roll: InjuryRoll): Casualty | null {
+function closeCasualty(
+  d: WarbandDraft,
+  c: Ctx,
+  cas: Casualty | null,
+  before: number,
+  victim: { uid: number; name: string },
+  outcome: Outcome,
+  code: string,
+  detail: string,
+  roll: InjuryRoll,
+): Casualty | null {
   const camp = campState(d);
   const list = camp.casualties as Casualty[];
-  let r = cas ?? (list.length > before ? list[list.length - 1] as Casualty : null);
-  if (!r && camp.on) r = addCasualtyOn(d, c, { victim: { uid: victim.uid, name: victim.name, wb: d.wb ?? '' }, result: outcome, detail });
+  let r = cas ?? (list.length > before ? (list[list.length - 1] as Casualty) : null);
+  if (!r && camp.on)
+    r = addCasualtyOn(d, c, {
+      victim: { uid: victim.uid, name: victim.name, wb: d.wb ?? '' },
+      result: outcome,
+      detail,
+    });
   if (!r) return null;
   r.result = outcome;
   r.detail = detail;
@@ -311,7 +437,7 @@ export function injure(ctx: Ctx, id: number | string, roll: InjuryRoll, opts: In
   const m0 = findModel(ctx.s, id);
   if (!m0) return ctx.s;
   const hero = isHeroModel(ctx, m0);
-  if (hero !== ('hero' in roll) || m0.captive) return ctx.s;
+  if (hero !== 'hero' in roll || m0.captive) return ctx.s;
   if ('hero' in roll && heroRollProblem(ctx, m0, roll.hero)) return ctx.s;
   if ('d6' in roll && (!isInt(roll.d6, 1, 6) || !isInt(roll.member ?? 0, 0, memberCount(m0) - 1))) return ctx.s;
   const s0 = ensureLedger(ctx);
@@ -331,7 +457,17 @@ export function injure(ctx: Ctx, id: number | string, roll: InjuryRoll, opts: In
       const cas = casualtyFor(d, c, m.uid, who, opts.casualtyId ?? null);
       const dead = roll.d6 <= 2;
       if (dead) killHenchMemberOn(d, c, m.uid, i, cas);
-      closeCasualty(d, c, cas, before, { uid: m.uid, name: who }, dead ? 'dead' : 'recovered', dead ? '1-2' : '3-6', dead ? 'Dead' : 'fights on', roll);
+      closeCasualty(
+        d,
+        c,
+        cas,
+        before,
+        { uid: m.uid, name: who },
+        dead ? 'dead' : 'recovered',
+        dead ? '1-2' : '3-6',
+        dead ? 'Dead' : 'fights on',
+        roll,
+      );
     }
     syncTreasury(d, c);
   });
@@ -344,7 +480,9 @@ function injureHire(ctx: Ctx, uid: string, roll: InjuryRoll): WarbandState {
   if (!rec || !('d6' in roll) || !isInt(roll.d6, 1, 6) || roll.d6 > 2) return ctx.s;
   const name = rec.name || ctx.data.HIREDSWORDS[rec.key]?.name || 'The Hired Sword';
   const gone = dismissHire(ctx, uid, 'hs');
-  return update(ctxOf(ctx.data, gone), (d) => { logEvent(d, 'death', `${name} (Hired Sword) was slain.`, { name, hire: rec.key }); });
+  return update(ctxOf(ctx.data, gone), (d) => {
+    logEvent(d, 'death', `${name} (Hired Sword) was slain.`, { name, hire: rec.key });
+  });
 }
 
 /** Ends a captivity (61 "held"): exchanged or ransomed he returns with all
@@ -360,7 +498,7 @@ export function releaseCaptive(ctx: Ctx, uid: number, fate: CaptiveFate): Warban
     const m = findModel(d, uid) as Model;
     const nm = m.name || unitDef(c, m.uid_def)?.name || 'He';
     const casId = m.captive?.casualtyId;
-    const cas = casId == null ? null : (campState(d).casualties as Casualty[]).find((x) => x.id === casId) ?? null;
+    const cas = casId == null ? null : ((campState(d).casualties as Casualty[]).find((x) => x.id === casId) ?? null);
     const roll: HeroRoll = { code: '61', captured: JSON.parse(JSON.stringify(fate)) as CaptiveFate };
     if (fate.fate === 'lost') {
       const before = (campState(d).casualties as Casualty[]).length;
@@ -369,7 +507,16 @@ export function releaseCaptive(ctx: Ctx, uid: number, fate: CaptiveFate): Warban
     } else {
       delete m.captive;
       if (fate.fate === 'ransomed' && fate.gold > 0) goldOn(d, c, -fate.gold, `Ransom for ${nm}`);
-      logEvent(d, 'injury', `${nm} ${fate.fate === 'ransomed' ? `was ransomed for ${fate.gold} gc` : 'was exchanged'} and returns with all his equipment.`, { uid: m.uid, uid_def: m.uid_def, ...(fate.fate === 'ransomed' && fate.gold > 0 ? { cause: 'ransom', gold: -fate.gold } : {}) });
+      logEvent(
+        d,
+        'injury',
+        `${nm} ${fate.fate === 'ransomed' ? `was ransomed for ${fate.gold} gc` : 'was exchanged'} and returns with all his equipment.`,
+        {
+          uid: m.uid,
+          uid_def: m.uid_def,
+          ...(fate.fate === 'ransomed' && fate.gold > 0 ? { cause: 'ransom', gold: -fate.gold } : {}),
+        },
+      );
       if (cas) {
         cas.detail = heroRollText(c, roll);
         cas.injury = { hero: roll };

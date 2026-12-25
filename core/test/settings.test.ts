@@ -15,7 +15,16 @@ const shared = data.CATALOG.find((i) => sourcesOf(i).includes('core') && sources
 
 describe('the settings as data (#164)', () => {
   it('lists every setting of mordheimer.net with its name, its page and a summary, the core rules first', () => {
-    expect(data.SETTINGS.map((s) => s.id)).toEqual(['core', 'border-town-burning', 'empire-in-flames', 'khemri', 'lustria', 'albion', 'the-nemesis-crown', 'the-procession-of-morr']);
+    expect(data.SETTINGS.map((s) => s.id)).toEqual([
+      'core',
+      'border-town-burning',
+      'empire-in-flames',
+      'khemri',
+      'lustria',
+      'albion',
+      'the-nemesis-crown',
+      'the-procession-of-morr',
+    ]);
     for (const s of data.SETTINGS) {
       expect(s.name, s.id).toMatch(/\S/);
       expect(s.summary.length, s.id).toBeGreaterThan(40);
@@ -71,12 +80,14 @@ describe('the items of a setting (#165)', () => {
     expect(core.catalogIn(data, all)).toHaveLength(data.CATALOG.length);
     const mordheim = core.catalogIn(data, ['core']);
     expect(mordheim.length).toBeLessThan(data.CATALOG.length);
-    expect(mordheim.every((i) => !sourcesOf(i).length || sourcesOf(i).some((k) => k === 'core' || k === 'warband'))).toBe(true);
+    expect(
+      mordheim.every((i) => !sourcesOf(i).length || sourcesOf(i).some((k) => k === 'core' || k === 'warband')),
+    ).toBe(true);
   });
 
   it('names a setting by its id, and knows only the settings of the data', () => {
     expect(core.settingName(data, 'khemri')).toBe('Khemri');
-    expect(core.settingName(data, 'warband')).toBe('A warband\'s own item');
+    expect(core.settingName(data, 'warband')).toBe("A warband's own item");
     expect(core.settingName(data, 'somewhere-else')).toBe('Somewhere Else');
   });
 });
@@ -88,7 +99,21 @@ describe('the vanilla items (#165, audit of 30.10.2026)', () => {
 
   it('are the items of the rulebook: weapons, armour and equipment of its pages and its price chart', () => {
     expect(vanilla.length).toBe(69);
-    for (const en of ['Axe', 'Dagger', 'Bow', 'Handgun', 'Buckler', 'Garlic', 'Bugman\'s Ale', 'Elven Cloak', 'Lantern', 'Rope & Hook', 'Warhorse', 'Wardog', 'Riding/Draft Horse']) {
+    for (const en of [
+      'Axe',
+      'Dagger',
+      'Bow',
+      'Handgun',
+      'Buckler',
+      'Garlic',
+      "Bugman's Ale",
+      'Elven Cloak',
+      'Lantern',
+      'Rope & Hook',
+      'Warhorse',
+      'Wardog',
+      'Riding/Draft Horse',
+    ]) {
       expect(core.itemIsVanilla(data.CATALOG.find((i) => i.en.toLowerCase() === en.toLowerCase())!), en).toBe(true);
     }
   });
@@ -102,7 +127,13 @@ describe('the vanilla items (#165, audit of 30.10.2026)', () => {
   it('are what `core` stands for: no item carries `core` in its settings without being in the rulebook', () => {
     const wrong = data.CATALOG.filter((i) => (i.settings ?? []).includes('core') && !i.vanilla).map((i) => i.en);
     expect(wrong).toEqual([]);
-    const rest = data.CATALOG.filter((i) => i.vanilla && (i.settings ?? []).length && !(i.settings ?? []).includes('core') && !(i.settings ?? []).every((s) => s.startsWith('warband:'))).map((i) => i.en);
+    const rest = data.CATALOG.filter(
+      (i) =>
+        i.vanilla &&
+        (i.settings ?? []).length &&
+        !(i.settings ?? []).includes('core') &&
+        !(i.settings ?? []).every((s) => s.startsWith('warband:')),
+    ).map((i) => i.en);
     expect(rest).toEqual([]);
   });
 
@@ -114,7 +145,7 @@ describe('the vanilla items (#165, audit of 30.10.2026)', () => {
     expect(v.some((i) => core.itemSources(i).includes('khemri') && !core.itemSources(i).includes('core'))).toBe(false);
   });
 
-  it('say how the skills stand: every skill of the five lists is the rulebook\'s, so the vanilla skill lists are those', () => {
+  it("say how the skills stand: every skill of the five lists is the rulebook's, so the vanilla skill lists are those", () => {
     expect(data.VANILLA.skillLists).toEqual(Object.keys(data.SKILLLISTS));
     expect(data.VANILLA.skillLists).toEqual(['combat', 'shooting', 'academic', 'strength', 'speed']);
     for (const k of data.VANILLA.skillLists) expect(core.isVanillaSkillList(data, k), k).toBe(true);
@@ -129,9 +160,16 @@ describe('the vanilla items (#165, audit of 30.10.2026)', () => {
     expect(core.catalogForCampaign(data, { vanilla: true })).toHaveLength(69);
   });
 
-  it('has the rulebook\'s Riding/Draft Horse (core price chart: 40 gc, Rare 8, humans only), beside the variants of the settings', () => {
+  it("has the rulebook's Riding/Draft Horse (core price chart: 40 gc, Rare 8, humans only), beside the variants of the settings", () => {
     const horse = data.CATALOG.find((i) => i.en === 'Riding/Draft Horse')!;
-    expect(horse).toMatchObject({ cost: 40, rare: 'Rare 8', vanilla: true, grade: 'core', only: { human: true }, settings: ['core'] });
+    expect(horse).toMatchObject({
+      cost: 40,
+      rare: 'Rare 8',
+      vanilla: true,
+      grade: 'core',
+      only: { human: true },
+      settings: ['core'],
+    });
     expect(horse.source).toEqual(['https://mordheimer.net/docs/trading-post']);
     expect(core.itemInfo(data, 'Riding/Draft Horse')?.name).toBe('Riding/Draft Horse');
     expect(core.catalogVanilla(data).map((i) => i.en)).toContain('Riding/Draft Horse');
@@ -140,7 +178,9 @@ describe('the vanilla items (#165, audit of 30.10.2026)', () => {
   });
 
   it('knows the warbands of the rulebook: the six of grade core, and no other', () => {
-    const rulebook = Object.keys(data.WARBANDS).filter((k) => core.isVanillaWarband(data, k)).sort();
+    const rulebook = Object.keys(data.WARBANDS)
+      .filter((k) => core.isVanillaWarband(data, k))
+      .sort();
     expect(rulebook).toEqual(['merc', 'possessed', 'skaven', 'sos', 'undead', 'wh']);
     expect(core.isVanillaWarband(data, 'caravans')).toBe(false);
     expect(core.isVanillaWarband(data, 'nothing')).toBe(false);

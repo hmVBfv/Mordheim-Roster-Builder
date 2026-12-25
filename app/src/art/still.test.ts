@@ -6,15 +6,24 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startStill, stopStill } from './still.ts';
 
-const focus = (on: boolean) => { document.hasFocus = () => on; window.dispatchEvent(new Event(on ? 'focus' : 'blur')); };
+const focus = (on: boolean) => {
+  document.hasFocus = () => on;
+  window.dispatchEvent(new Event(on ? 'focus' : 'blur'));
+};
 const visibility = (v: 'visible' | 'hidden') => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
   document.dispatchEvent(new Event('visibilitychange'));
 };
 const still = () => document.documentElement.hasAttribute('data-still');
 
-beforeEach(() => { document.hasFocus = () => true; Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); });
-afterEach(() => { stopStill(); document.documentElement.removeAttribute('data-still'); });
+beforeEach(() => {
+  document.hasFocus = () => true;
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+});
+afterEach(() => {
+  stopStill();
+  document.documentElement.removeAttribute('data-still');
+});
 
 describe('a window nobody is at', () => {
   it('moves while it is in front and in focus', () => {
@@ -45,7 +54,7 @@ describe('a window nobody is at', () => {
 
 describe('the pictures', () => {
   it('every endless animation of the banner stops while the window is held still, and none is left out', () => {
-    const css = readFileSync(join(process.cwd(), 'src/art/art.module.css'), 'utf8') // vitest runs in app/;
+    const css = readFileSync(join(process.cwd(), 'src/art/art.module.css'), 'utf8'); // vitest runs in app/;
     const animated = [...css.matchAll(/\.(\w+)\s*\{\s*animation:[^;]*\binfinite\b/g)].map((m) => m[1]!);
     expect(animated.length).toBeGreaterThanOrEqual(9);
     const still = css.slice(css.indexOf('data-still'));

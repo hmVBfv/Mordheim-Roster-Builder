@@ -34,12 +34,21 @@ export function ttsCards(ctx: core.Ctx): TtsCard[] {
       });
     }
   }
-  for (const [list, table] of [[ctx.s.hired, ctx.data.HIREDSWORDS], [ctx.s.dp, ctx.data.DRAMATIS]] as const) {
+  for (const [list, table] of [
+    [ctx.s.hired, ctx.data.HIREDSWORDS],
+    [ctx.s.dp, ctx.data.DRAMATIS],
+  ] as const) {
     for (const rec of list ?? []) {
       const e = table[rec.key];
       if (!e) continue;
       // hired characters count as the notable sort: the Heroes' darker gold
-      out.push({ id: `tts-${rec.uid}`, label: rec.name || e.name, group: null, name: core.ttsNameFor(rec.name || e.name, true), text: core.ttsTextHS(ctx, e, rec.name, rec) });
+      out.push({
+        id: `tts-${rec.uid}`,
+        label: rec.name || e.name,
+        group: null,
+        name: core.ttsNameFor(rec.name || e.name, true),
+        text: core.ttsTextHS(ctx, e, rec.name, rec),
+      });
     }
   }
   return out;

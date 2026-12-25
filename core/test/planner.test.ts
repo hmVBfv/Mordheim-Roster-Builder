@@ -28,7 +28,9 @@ describe('the planner', () => {
   it('is never told it has too little gold, an ordinary warband is', () => {
     let plain = band(false);
     let plan = band(true);
-    for (const uid of plain.models.map((m) => m.uid)) { plain = core.setEqQty(ctx(plain), uid, 'Schwert', 1); }
+    for (const uid of plain.models.map((m) => m.uid)) {
+      plain = core.setEqQty(ctx(plain), uid, 'Schwert', 1);
+    }
     plain = { ...plain, stash: { ...plain.stash!, gold: 10 } };
     plan = { ...plan, stash: { ...plan.stash!, gold: 10 } };
     expect(core.goldCurrent(ctx(plain))).toBeLessThan(0);
@@ -39,18 +41,37 @@ describe('the planner', () => {
   it('keeps the experience a model needs for the advances it has: a Hero by the Hero thresholds, a group by its own', () => {
     let s = band(true);
     const [capt, champ, warr] = s.models.map((m) => m.uid) as [number, number, number];
-    const start = (uid: number) => core.advanceStatus(ctx(s), s.models.find((m) => m.uid === uid)!)!.start;
+    const start = (uid: number) =>
+      core.advanceStatus(
+        ctx(s),
+        s.models.find((m) => m.uid === uid)!,
+      )!.start;
     // no advance: the experience he starts with
-    expect(core.expNeeded(ctx(s), s.models.find((m) => m.uid === capt)!)).toBe(start(capt));
+    expect(
+      core.expNeeded(
+        ctx(s),
+        s.models.find((m) => m.uid === capt)!,
+      ),
+    ).toBe(start(capt));
     s = core.addAdvance(ctx(s), champ, 'S');
     s = core.addAdvance(ctx(s), champ, 'T');
     s = core.addAdvance(ctx(s), champ, 'W');
     // three advances of a Hero: the third threshold above the start (2, 4, 6 …)
     const th = core.xpThresholds(true).filter((t) => t > start(champ));
-    expect(core.expNeeded(ctx(s), s.models.find((m) => m.uid === champ)!)).toBe(th[2]);
+    expect(
+      core.expNeeded(
+        ctx(s),
+        s.models.find((m) => m.uid === champ)!,
+      ),
+    ).toBe(th[2]);
     // a group of Henchmen: 2, 5, 9, 14
     s = core.addAdvance(ctx(s), warr, 'WS');
-    expect(core.expNeeded(ctx(s), s.models.find((m) => m.uid === warr)!)).toBe(core.xpThresholds(false).filter((t) => t > start(warr))[0]);
+    expect(
+      core.expNeeded(
+        ctx(s),
+        s.models.find((m) => m.uid === warr)!,
+      ),
+    ).toBe(core.xpThresholds(false).filter((t) => t > start(warr))[0]);
   });
 
   it('shows its value: all it owns, in gold, whatever the starting gold', () => {
@@ -85,7 +106,12 @@ describe('the planner can open the Trading Post (#89)', () => {
     let s = core.setPlannerTrade(ctx(band(true)), true);
     const hero = s.models.find((m) => m.uid_def === 'capt')!.uid;
     const before = core.plannerValue(ctx(s));
-    const rare = data.CATALOG.find((x) => typeof x.cost === 'number' && core.rarityOf(ctx(s), x.de) != null && core.canReceive(ctx(s), hero, { key: x.de, rare: true }).ok)!;
+    const rare = data.CATALOG.find(
+      (x) =>
+        typeof x.cost === 'number' &&
+        core.rarityOf(ctx(s), x.de) != null &&
+        core.canReceive(ctx(s), hero, { key: x.de, rare: true }).ok,
+    )!;
     const t = core.recordSearch(ctx(s), hero, rare.de, { found: true, paid: Number(rare.cost), to: hero });
     expect(t.ok).toBe(true);
     s = t.state;
@@ -114,7 +140,7 @@ describe('what a planner is tracked by (#79)', () => {
   });
 });
 
-describe('the planner\'s starting list stays open with the Trading Post (#107)', () => {
+describe("the planner's starting list stays open with the Trading Post (#107)", () => {
   /** A planner with a Marksman, its Trading Post open. */
   function trading() {
     let s = core.asPlanner(ctx(core.newWarband(data, 'merc')));
@@ -124,10 +150,15 @@ describe('the planner\'s starting list stays open with the Trading Post (#107)',
     return { s, mark: s.models.find((m) => m.uid_def === 'mark')!.uid };
   }
 
-  it('a rare item of the Marksman\'s list is bought from it at the list price', () => {
+  it("a rare item of the Marksman's list is bought from it at the list price", () => {
     const { s, mark } = trading();
     expect(core.tradeKind(ctx(s), 'Jagdgewehr').kind).toBe('rare');
-    expect(core.isNewRecruit(ctx(s), s.models.find((m) => m.uid === mark)!)).toBe(false);
+    expect(
+      core.isNewRecruit(
+        ctx(s),
+        s.models.find((m) => m.uid === mark)!,
+      ),
+    ).toBe(false);
     expect(core.listProblem(ctx(s), mark, 'Jagdgewehr', 1)).toBe('');
     const t = core.setListQty(ctx(s), mark, 'Jagdgewehr', 1);
     expect(t.models.find((m) => m.uid === mark)!.eq?.Jagdgewehr).toBe(1);
@@ -144,7 +175,12 @@ describe('the planner\'s starting list stays open with the Trading Post (#107)',
     const { s } = trading();
     expect(core.tradeLocked(ctx(s))).toBe(true);
     const capt = s.models.find((m) => m.uid_def === 'capt')!.uid;
-    const rare = data.CATALOG.find((x) => typeof x.cost === 'number' && core.rarityOf(ctx(s), x.de) != null && core.canReceive(ctx(s), capt, { key: x.de, rare: true }).ok)!;
+    const rare = data.CATALOG.find(
+      (x) =>
+        typeof x.cost === 'number' &&
+        core.rarityOf(ctx(s), x.de) != null &&
+        core.canReceive(ctx(s), capt, { key: x.de, rare: true }).ok,
+    )!;
     const t = core.recordSearch(ctx(s), capt, rare.de, { found: true, paid: 77, to: capt });
     expect(t.ok).toBe(true);
     expect(t.state.ledger!.at(-1)!.amount).toBe(-77);
@@ -160,6 +196,8 @@ describe('the planner\'s starting list stays open with the Trading Post (#107)',
     const hired = core.recruitUnit(ctx(running), 'mark');
     const recruit = hired.models.find((m) => !s.models.some((o) => o.uid === m.uid))!;
     expect(core.isNewRecruit(ctx(hired), recruit)).toBe(true);
-    expect(core.listProblem(ctx(hired), recruit.uid, 'Jagdgewehr', 1)).toBe('rare: only through a search at the Trading Post');
+    expect(core.listProblem(ctx(hired), recruit.uid, 'Jagdgewehr', 1)).toBe(
+      'rare: only through a search at the Trading Post',
+    );
   });
 });

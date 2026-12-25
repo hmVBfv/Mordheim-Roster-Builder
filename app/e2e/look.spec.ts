@@ -25,30 +25,42 @@ async function roster(page: Page, theme: string) {
 }
 
 /** Words on the screen in a size that is none of the six: "13.3 px “Leave”". A drawing (svg) has a scale of its own. */
-const oddSizes = (page: Page) => page.evaluate((sizes) => {
-  const out = new Set<string>();
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    const el = n.parentElement!;
-    if (!n.textContent!.trim() || el.closest('svg, script, style') || !el.getClientRects().length) continue;
-    const px = Math.round(parseFloat(getComputedStyle(el).fontSize) * 100) / 100;
-    if (!sizes.includes(px)) out.add(`${px} px “${n.textContent!.trim().slice(0, 30)}”`);
-  }
-  return [...out];
-}, SIZES);
+const oddSizes = (page: Page) =>
+  page.evaluate((sizes) => {
+    const out = new Set<string>();
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const el = n.parentElement!;
+      if (!n.textContent!.trim() || el.closest('svg, script, style') || !el.getClientRects().length) continue;
+      const px = Math.round(parseFloat(getComputedStyle(el).fontSize) * 100) / 100;
+      if (!sizes.includes(px)) out.add(`${px} px “${n.textContent!.trim().slice(0, 30)}”`);
+    }
+    return [...out];
+  }, SIZES);
 
 /** Every choice that is on, on this screen: how it is drawn. */
-const chosen = (page: Page) => page.evaluate(() => {
-  const probe = document.createElement('span');
-  probe.style.color = 'var(--accent)';
-  document.body.append(probe);
-  const accent = getComputedStyle(probe).color;
-  probe.remove();
-  return [...document.querySelectorAll<HTMLElement>('main [aria-pressed="true"], main [role="tab"][aria-selected="true"], main nav[aria-label="Rules views"] a[aria-current="page"]')].filter((e) => e.getClientRects().length).map((e) => {
-    const s = getComputedStyle(e);
-    return { name: e.textContent!.trim().slice(0, 30), filled: s.backgroundColor === accent, edge: s.boxShadow.includes(accent) };
+const chosen = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--accent)';
+    document.body.append(probe);
+    const accent = getComputedStyle(probe).color;
+    probe.remove();
+    return [
+      ...document.querySelectorAll<HTMLElement>(
+        'main [aria-pressed="true"], main [role="tab"][aria-selected="true"], main nav[aria-label="Rules views"] a[aria-current="page"]',
+      ),
+    ]
+      .filter((e) => e.getClientRects().length)
+      .map((e) => {
+        const s = getComputedStyle(e);
+        return {
+          name: e.textContent!.trim().slice(0, 30),
+          filled: s.backgroundColor === accent,
+          edge: s.boxShadow.includes(accent),
+        };
+      });
   });
-});
 
 for (const theme of THEMES) {
   test(`six sizes of type on every screen, in ${theme}`, async ({ page }) => {
@@ -63,13 +75,22 @@ for (const theme of THEMES) {
     await expect(page.locator('dialog[open]')).toBeVisible();
     expect(await oddSizes(page), 'the Recruit sheet').toEqual([]);
     await page.locator('dialog[open]').getByRole('button', { name: 'Close sheet' }).click();
-    for (const [link, title] of [['Hire', 'Hire'], ['Trade', 'Trading Post']] as const) {
+    for (const [link, title] of [
+      ['Hire', 'Hire'],
+      ['Trade', 'Trading Post'],
+    ] as const) {
       await page.getByRole('link', { name: link }).first().click();
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
       expect(await oddSizes(page), title).toEqual([]);
       await page.goBack();
     }
-    for (const path of ['home', 'warbands', 'warbands/new', 'rules', test.info().project.name === 'quickbuild' ? 'settings' : 'account']) {
+    for (const path of [
+      'home',
+      'warbands',
+      'warbands/new',
+      'rules',
+      test.info().project.name === 'quickbuild' ? 'settings' : 'account',
+    ]) {
       await open(page, path);
       await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible();
       expect(await oddSizes(page), path).toEqual([]);
@@ -96,7 +117,8 @@ for (const theme of THEMES) {
     // the Quick Build has the chapters alone, without the choice between them and the index
     expect(rules).toHaveLength(test.info().project.name === 'quickbuild' ? 0 : 1);
     await shot(page, `look-${theme}-rules`);
-    for (const c of [...tabs, ...hire, ...rules]) expect(c, `${theme}: ${c.name}`).toMatchObject({ filled: false, edge: true });
+    for (const c of [...tabs, ...hire, ...rules])
+      expect(c, `${theme}: ${c.name}`).toMatchObject({ filled: false, edge: true });
   });
 
   test(`the roster: a line from the title to its count, a missing save stands back, in ${theme}`, async ({ page }) => {
@@ -129,7 +151,8 @@ test('an opened card says "Leader" once', async ({ page }) => {
   const said = await page.locator('li[data-open="true"]').evaluate((li) => {
     const walk = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
     let n = 0;
-    for (let t = walk.nextNode(); t; t = walk.nextNode()) if (!t.parentElement!.closest('.visually-hidden')) n += (t.textContent!.match(/\bLeader\b/g) ?? []).length;
+    for (let t = walk.nextNode(); t; t = walk.nextNode())
+      if (!t.parentElement!.closest('.visually-hidden')) n += (t.textContent!.match(/\bLeader\b/g) ?? []).length;
     return n;
   });
   expect(said).toBe(1);

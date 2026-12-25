@@ -40,13 +40,18 @@ describe('health', () => {
     c.advance(INTEGRITY_TTL - 1);
     expect((await get(s.url)).body.db.checkedAt).toBe('2026-09-30T12:00:00.000Z');
     c.advance(2);
-    expect((await get(s.url)).body.db.checkedAt).toBe(new Date(new Date('2026-09-30T12:00:00.000Z').getTime() + INTEGRITY_TTL + 1).toISOString());
+    expect((await get(s.url)).body.db.checkedAt).toBe(
+      new Date(new Date('2026-09-30T12:00:00.000Z').getTime() + INTEGRITY_TTL + 1).toISOString(),
+    );
   });
 
   it('a damaged database: 503, not migrated, reason only in the log', async () => {
     const data = dataDir();
     const first = await startServer({ data });
-    first.db.exec('CREATE TABLE filler (x TEXT); ' + Array.from({ length: 200 }, (_, i) => `INSERT INTO filler VALUES ('${'x'.repeat(500)}${i}');`).join(''));
+    first.db.exec(
+      'CREATE TABLE filler (x TEXT); ' +
+        Array.from({ length: 200 }, (_, i) => `INSERT INTO filler VALUES ('${'x'.repeat(500)}${i}');`).join(''),
+    );
     first.db.pragma('wal_checkpoint(TRUNCATE)');
     await first.close();
     // overwrite a page in the middle of the file

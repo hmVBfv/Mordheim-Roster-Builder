@@ -18,7 +18,11 @@ const SAVES = fileURLToPath(new URL('../test/saves/', import.meta.url));
 
 function parse(text: string): unknown {
   const marked = text.match(/MORDHEIM-DATA:\s*(\{[\s\S]*\})\s*$/);
-  try { return JSON.parse(marked ? marked[1]! : text); } catch { return null; }
+  try {
+    return JSON.parse(marked ? marked[1]! : text);
+  } catch {
+    return null;
+  }
 }
 
 const [input, output] = process.argv.slice(2);

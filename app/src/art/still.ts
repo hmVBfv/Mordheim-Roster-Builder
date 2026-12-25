@@ -3,7 +3,10 @@
    busy while a video played elsewhere. In front *and* in focus is when somebody can see them move. */
 
 const root = () => document.documentElement;
-const hold = () => { if (document.visibilityState !== 'visible' || !document.hasFocus()) root().setAttribute('data-still', ''); else root().removeAttribute('data-still'); };
+const hold = () => {
+  if (document.visibilityState !== 'visible' || !document.hasFocus()) root().setAttribute('data-still', '');
+  else root().removeAttribute('data-still');
+};
 
 let stop: (() => void) | null = null;
 

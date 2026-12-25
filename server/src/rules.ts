@@ -2,7 +2,19 @@
    the binding totals and changes when a warband is marked (a tag). The
    data files are bundled in (build.mjs), so the image needs no data
    directory; they are read into game data on first use. */
-import { createGameData, ctxOf, isVanillaWarband as coreIsVanillaWarband, loadSave, postBattleSummary, stageMetrics, stageTotals, warriorMetrics, type GameData, type RawGameData, type StageTotals } from '@mordheim/core';
+import {
+  createGameData,
+  ctxOf,
+  isVanillaWarband as coreIsVanillaWarband,
+  loadSave,
+  postBattleSummary,
+  stageMetrics,
+  stageTotals,
+  warriorMetrics,
+  type GameData,
+  type RawGameData,
+  type StageTotals,
+} from '@mordheim/core';
 import races from '../../data/races.json' with { type: 'json' };
 import equipment from '../../data/equipment.json' with { type: 'json' };
 import skills from '../../data/skills.json' with { type: 'json' };
@@ -22,7 +34,26 @@ import postbattle from '../../data/postbattle.json' with { type: 'json' };
 import bestiary from '../../data/bestiary.json' with { type: 'json' };
 import settings from '../../data/settings.json' with { type: 'json' };
 
-const RAW: RawGameData = { races, equipment, skills, spells, abilities, mutations, injuries, i18n, houserules, marks, sheet, campaign, warbands, hiredswords, dramatis, postbattle, bestiary, settings };
+const RAW: RawGameData = {
+  races,
+  equipment,
+  skills,
+  spells,
+  abilities,
+  mutations,
+  injuries,
+  i18n,
+  houserules,
+  marks,
+  sheet,
+  campaign,
+  warbands,
+  hiredswords,
+  dramatis,
+  postbattle,
+  bestiary,
+  settings,
+};
 
 let data: GameData | null = null;
 

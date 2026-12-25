@@ -3,13 +3,42 @@ import { describe, expect, it } from 'vitest';
 import type { Chapter } from '../timeline/api.ts';
 import { chronicleMarkdown, told } from './download.ts';
 
-const lang = (title: string, text: string, o: Partial<{ label: string; icDate: string; place: string; victor: string }> = {}) => ({ label: '', icDate: '', place: '', victor: '', ...o, title, text });
-const chapter = (id: string, de: ReturnType<typeof lang> | null, en: ReturnType<typeof lang> | null): Chapter =>
-  ({ id, refKey: id, kind: 'chapter', publishedOn: null, createdAt: '', updatedAt: '', de, en });
+const lang = (
+  title: string,
+  text: string,
+  o: Partial<{ label: string; icDate: string; place: string; victor: string }> = {},
+) => ({ label: '', icDate: '', place: '', victor: '', ...o, title, text });
+const chapter = (id: string, de: ReturnType<typeof lang> | null, en: ReturnType<typeof lang> | null): Chapter => ({
+  id,
+  refKey: id,
+  kind: 'chapter',
+  publishedOn: null,
+  createdAt: '',
+  updatedAt: '',
+  de,
+  en,
+});
 
-const prologue = chapter('prolog', lang('Der Weg nach Mordheim', 'Der Regen fiel.', { label: 'Prolog' }), lang('The road to Mordheim', 'The rain fell.', { label: 'Prologue' }));
-const one = chapter('battle-1', lang('Das Rathaus', 'Das Rathaus stand noch.', { label: 'Kapitel 1', icDate: '3. Nachgeheim', place: 'Mordheim', victor: 'Die Silberne Karavane' }), null);
-const two = chapter('battle-2', null, lang('What the rats took', 'In the morning a man was missing.', { label: 'Chapter 2' }));
+const prologue = chapter(
+  'prolog',
+  lang('Der Weg nach Mordheim', 'Der Regen fiel.', { label: 'Prolog' }),
+  lang('The road to Mordheim', 'The rain fell.', { label: 'Prologue' }),
+);
+const one = chapter(
+  'battle-1',
+  lang('Das Rathaus', 'Das Rathaus stand noch.', {
+    label: 'Kapitel 1',
+    icDate: '3. Nachgeheim',
+    place: 'Mordheim',
+    victor: 'Die Silberne Karavane',
+  }),
+  null,
+);
+const two = chapter(
+  'battle-2',
+  null,
+  lang('What the rats took', 'In the morning a man was missing.', { label: 'Chapter 2' }),
+);
 
 describe('told', () => {
   it('gives the language asked for, else the other one, and says so; nothing when there is none', () => {
@@ -20,7 +49,11 @@ describe('told', () => {
 });
 
 describe('chronicleMarkdown', () => {
-  const all = [{ segment: 'Before the campaign', chapter: prologue }, { segment: 'Battle 1 · course', chapter: one }, { segment: 'Battle 2 · course', chapter: two }];
+  const all = [
+    { segment: 'Before the campaign', chapter: prologue },
+    { segment: 'Battle 1 · course', chapter: one },
+    { segment: 'Battle 2 · course', chapter: two },
+  ];
 
   it('puts the chapters in the order given, each under its heading, with its place and its text as written', () => {
     const { md, fallbacks } = chronicleMarkdown('The Hel Fenn Campaign', 'de', all);

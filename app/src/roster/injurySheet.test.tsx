@@ -9,7 +9,10 @@ import { InjurySheet, type InjuryFor } from './InjurySheet.tsx';
 beforeAll(polyfillDialog);
 afterEach(cleanup);
 
-const men = [{ i: 0, name: 'Otto' }, { i: 1, name: 'Warrior 2' }];
+const men = [
+  { i: 0, name: 'Otto' },
+  { i: 1, name: 'Warrior 2' },
+];
 
 function open(who: InjuryFor) {
   const onApply = vi.fn();

@@ -17,9 +17,15 @@ export function usePrinting(): { printing: boolean; print: () => void } {
     const after = () => setPrinting(false);
     window.addEventListener('beforeprint', before);
     window.addEventListener('afterprint', after);
-    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after); };
+    return () => {
+      window.removeEventListener('beforeprint', before);
+      window.removeEventListener('afterprint', after);
+    };
   }, []);
-  const print = useCallback(() => { flushSync(() => setPrinting(true)); window.print(); }, []);
+  const print = useCallback(() => {
+    flushSync(() => setPrinting(true));
+    window.print();
+  }, []);
   return { printing, print };
 }
 
@@ -33,13 +39,18 @@ export function PrintSheet({ v }: { v: RosterView }) {
     <div className={styles.printOnly}>
       <header className={styles.printHead}>
         <Crest wb={v.wb} subtype={v.subtype} size={96} />
-        <div><h1>{v.name}</h1><p>{v.type}</p></div>
+        <div>
+          <h1>{v.name}</h1>
+          <p>{v.type}</p>
+        </div>
       </header>
       {groups.map((g) => (
         <section key={g.title} className={styles.printGroup}>
           <h2>{g.title}</h2>
           <div className={styles.printCards}>
-            {g.units.map((u) => <Detail key={u.key} u={u} headed />)}
+            {g.units.map((u) => (
+              <Detail key={u.key} u={u} headed />
+            ))}
           </div>
         </section>
       ))}
