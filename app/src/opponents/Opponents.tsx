@@ -13,7 +13,7 @@ import { Suspense, useEffect, useId, useMemo, useState } from 'react';
 import { errorText } from '../account/api.ts';
 import { useOnline } from '../app/SyncState.tsx';
 import { cachedCampaign } from '../campaign/api.ts';
-import { putGroup as keepGroup, withoutRefs } from '../library/api.ts';
+import { putGroup as keepGroup, withoutRefs, type LibraryGroup } from '../library/api.ts';
 import { newId } from '../db/ids.ts';
 import { Card } from '../roster/TtsCard.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
@@ -94,6 +94,21 @@ export function OpponentsSection({
 
   const groups = data?.groups ?? [];
   const skills = data?.skills ?? [];
+  const addFromLibrary = async (g: LibraryGroup) => {
+    await putGroup(
+      id,
+      newId(),
+      {
+        name: g.name,
+        note: g.body.note,
+        profiles: withoutRefs(g.body.profiles).map((p) => ({ ...p, id: newId() })),
+      },
+      0,
+    );
+    refresh();
+    notify(`“${g.name}” added from your Library. Only leaders see it.`);
+  };
+
   return (
     <section className={ui.page} aria-labelledby="opp-title">
       <h2 id="opp-title" className={styles.title}>
@@ -259,25 +274,7 @@ export function OpponentsSection({
       </SheetDialog>
       <SheetDialog dialogRef={libRef} labelledBy="opp-library-title">
         {libKey > 0 && (
-          <GroupsFromLibrary
-            key={libKey}
-            close={closeLib}
-            here={groups.map((g) => g.name)}
-            onAdd={async (g) => {
-              await putGroup(
-                id,
-                newId(),
-                {
-                  name: g.name,
-                  note: g.body.note,
-                  profiles: withoutRefs(g.body.profiles).map((p) => ({ ...p, id: newId() })),
-                },
-                0,
-              );
-              refresh();
-              notify(`“${g.name}” added from your Library. Only leaders see it.`);
-            }}
-          />
+          <GroupsFromLibrary key={libKey} close={closeLib} here={groups.map((g) => g.name)} onAdd={addFromLibrary} />
         )}
       </SheetDialog>
       <SheetDialog dialogRef={ttsRef} labelledBy="opp-tts-title">
@@ -400,6 +397,7 @@ function SkillForm({
       setBusy(false);
     }
   };
+
   return (
     <form
       className={ui.page}

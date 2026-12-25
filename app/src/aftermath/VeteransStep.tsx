@@ -25,6 +25,19 @@ export function VeteransStep({ acts, recruitLink }: { acts: VeteransActs; recrui
   const problem = v && valid && n !== v.roll && n < v.spent ? `New men have already used ${v.spent}.` : null;
   const set = (roll: number) =>
     acts.edit((c) => core.setVeteransRoll(c, roll), `Veterans: ${roll} experience for hire.`, { gold: 'keep' });
+  /** A henchmen group as a line of the table: may it take men on this roll? */
+  const rowOf = (m: (typeof groups)[number]) => {
+    const exp = core.veteranExp(m);
+    const free = !core.needsVeterans(acts.ctx, m);
+    return [
+      m.name || core.unitDef(acts.ctx, m.uid_def)?.name || m.uid_def,
+      String(exp),
+      String(core.memberCount(m)),
+      String(core.moreMenMax(acts.ctx, m)),
+      `${core.henchRecruitCost(acts.ctx, m)} gc`,
+      free ? 'no roll needed' : !v ? '–' : exp <= left ? `yes (${exp})` : 'no',
+    ];
+  };
   const roll2d6 = () => 2 + Math.floor(Math.random() * 6) + Math.floor(Math.random() * 6);
 
   return (
@@ -72,18 +85,7 @@ export function VeteransStep({ acts, recruitLink }: { acts: VeteransActs; recrui
           caption="Henchmen groups"
           head={['Group', 'Exp', 'Men', 'May join', 'One more costs', 'Fits the roll']}
           rowHeads={false}
-          rows={groups.map((m) => {
-            const exp = core.veteranExp(m);
-            const free = !core.needsVeterans(acts.ctx, m);
-            return [
-              m.name || core.unitDef(acts.ctx, m.uid_def)?.name || m.uid_def,
-              String(exp),
-              String(core.memberCount(m)),
-              String(core.moreMenMax(acts.ctx, m)),
-              `${core.henchRecruitCost(acts.ctx, m)} gc`,
-              free ? 'no roll needed' : !v ? '–' : exp <= left ? `yes (${exp})` : 'no',
-            ];
-          })}
+          rows={groups.map(rowOf)}
           note="A group without experience takes new men freely; one with experience draws on the roll. Each point of experience adds 2 gc to a new man."
         />
       )}

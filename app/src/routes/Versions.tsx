@@ -82,6 +82,18 @@ function Body({ rec }: { rec: StoredWarband }) {
       notify(`Version ${r.rev} saved.`);
       load();
     });
+  const bringBack = (rev: number) =>
+    void run(async () => {
+      const r = await restoreVersion(data, rec, rev);
+      if (!r.ok) {
+        close(() => setStale(r.headRev));
+        return;
+      }
+      close(() => {
+        notify(`Version ${rev} is the newest again (version ${r.rev}).`);
+        load();
+      });
+    });
 
   if (rec.serverRev === undefined) {
     return (
@@ -235,19 +247,7 @@ function Body({ rec }: { rec: StoredWarband }) {
                   type="button"
                   className={ui.buttonQuiet}
                   disabled={busy || !online || chosen.rev === rec.serverRev || !!rec.conflict}
-                  onClick={() =>
-                    void run(async () => {
-                      const r = await restoreVersion(data, rec, chosen.rev);
-                      if (!r.ok) {
-                        close(() => setStale(r.headRev));
-                        return;
-                      }
-                      close(() => {
-                        notify(`Version ${chosen.rev} is the newest again (version ${r.rev}).`);
-                        load();
-                      });
-                    })
-                  }
+                  onClick={() => bringBack(chosen.rev)}
                 >
                   Bring back
                 </button>

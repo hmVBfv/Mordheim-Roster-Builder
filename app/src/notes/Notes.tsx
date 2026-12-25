@@ -71,6 +71,13 @@ export function noteRights(
   return { edit: own || lead, words: !own && lead, remove: own || lead };
 }
 
+/** What is saved of a note that was edited: its author changes everything, a leader the words alone. */
+export function bodyFor(body: NoteBody, note: FullNote | null, user: Me): NoteBody {
+  if (!note || note.authorId === user.id) return body;
+  const { kind, visibility, mentions, battleId, turn } = note;
+  return { ...body, kind, visibility, mentions, battleId, turn };
+}
+
 export function NotesTab({ id, view, user, lead }: { id: string; view: CampaignView; user: Me; lead: boolean }) {
   const { notes, error, refresh } = useNotes(id, user);
   const [notice, notify] = useNotice();
@@ -128,6 +135,11 @@ export function NotesTab({ id, view, user, lead }: { id: string; view: CampaignV
     });
     return out.filter((g) => g.items.length > 0);
   }, [notes, pics.pictures, battles]);
+
+  const saveNote = (body: NoteBody) => {
+    const nid = editing?.id ?? newId();
+    attempt(save(nid, bodyFor(body, editing, user), editing ? 'Saved.' : 'Note saved.'), 'The note was not saved.');
+  };
 
   return (
     <div className={ui.page}>
@@ -212,26 +224,7 @@ export function NotesTab({ id, view, user, lead }: { id: string; view: CampaignV
         picks={picks}
         note={editing}
         wordsOnly={!!editing && editing.authorId !== user.id}
-        onSave={(body) => {
-          const nid = editing?.id ?? newId();
-          attempt(
-            save(
-              nid,
-              editing && editing.authorId !== user.id
-                ? {
-                    ...body,
-                    kind: editing.kind,
-                    visibility: editing.visibility,
-                    mentions: editing.mentions,
-                    battleId: editing.battleId,
-                    turn: editing.turn,
-                  }
-                : body,
-              editing ? 'Saved.' : 'Note saved.',
-            ),
-            'The note was not saved.',
-          );
-        }}
+        onSave={saveNote}
       />
       <PictureSheet
         dialogRef={pictureSheet.ref}

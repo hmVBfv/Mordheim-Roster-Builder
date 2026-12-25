@@ -27,24 +27,22 @@ export function CopyField({
   onCopied: (what: string) => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const copy = () => {
+    void copyText(value).then((ok) => {
+      if (ok) onCopied(label);
+      else {
+        ref.current?.focus();
+        ref.current?.select();
+        onCopied('');
+      }
+    });
+  };
+
   return (
     <div className={styles.field}>
       <div className={styles.fieldHead}>
         <span className={ui.muted}>{label}</span>
-        <button
-          type="button"
-          className={ui.buttonQuiet}
-          onClick={() => {
-            void copyText(value).then((ok) => {
-              if (ok) onCopied(label);
-              else {
-                ref.current?.focus();
-                ref.current?.select();
-                onCopied('');
-              }
-            });
-          }}
-        >
+        <button type="button" className={ui.buttonQuiet} onClick={copy}>
           Copy {label.toLowerCase()}
         </button>
       </div>

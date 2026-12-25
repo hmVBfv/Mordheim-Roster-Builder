@@ -196,24 +196,23 @@ function NoteForm({
       setMentions([...mentions, { warbandId: m.warbandId, uid: m.uid, name: m.name }]);
   };
   const effective: Visibility = visibility === 'sealed' && !canSeal ? 'public' : visibility;
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    // a quote without a speaker keeps the others named after an empty first place out
+    close(() =>
+      onSave({
+        battleId: battleId || null,
+        turn: fixed && battleId === fixed.battleId ? (note?.turn ?? fixed.turn) : (note?.turn ?? null),
+        kind,
+        text: text.trim(),
+        visibility: effective,
+        mentions,
+      }),
+    );
+  };
+
   return (
-    <form
-      className={ui.page}
-      onSubmit={(e) => {
-        e.preventDefault();
-        // a quote without a speaker keeps the others named after an empty first place out
-        close(() =>
-          onSave({
-            battleId: battleId || null,
-            turn: fixed && battleId === fixed.battleId ? (note?.turn ?? fixed.turn) : (note?.turn ?? null),
-            kind,
-            text: text.trim(),
-            visibility: effective,
-            mentions,
-          }),
-        );
-      }}
-    >
+    <form className={ui.page} onSubmit={submit}>
       <h2 id="note-title">
         {note ? (wordsOnly ? 'Correct the note' : 'Edit the note') : kind === 'quote' ? 'A quote' : 'A note'}
         {fixed ? ` · turn ${note?.turn ?? fixed.turn}` : ''}

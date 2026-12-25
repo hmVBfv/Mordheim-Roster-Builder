@@ -40,9 +40,9 @@ import {
   type Proposal,
 } from './api.ts';
 import { CasualtySheet, EventSheet, ProposalSheet } from './BattleSheets.tsx';
-import type { FullNote, Kind } from '../notes/api.ts';
+import type { FullNote, Kind, NoteBody } from '../notes/api.ts';
 import { NoteCard, NoteSheet } from '../notes/NoteParts.tsx';
-import { noteRights, useNoteActions } from '../notes/Notes.tsx';
+import { bodyFor, noteRights, useNoteActions } from '../notes/Notes.tsx';
 import { useNotes } from '../notes/useNotes.ts';
 import { PictureCard, PictureSheet } from '../pictures/PictureParts.tsx';
 import { usePictureActions, usePictures } from '../pictures/usePictures.ts';
@@ -445,6 +445,57 @@ function GameNight({
       .catch((e: unknown) => notify(errorText(e)));
   };
 
+  /** One entry of the protocol, new or corrected. */
+  const saveEntry = (body: EntryBody) =>
+    attempt(
+      writeEntry(editing?.id ?? newId(), body, editing ? 'Corrected.' : 'In the protocol.'),
+      'The entry was not saved.',
+    );
+  const sendProposal = (text: string) => {
+    const pid = newId();
+    const entryId = about?.id ?? null;
+    setView({
+      ...view,
+      proposals: [
+        ...view.proposals,
+        {
+          id: pid,
+          targetType: entryId ? 'protocol_entry' : 'battle',
+          targetId: entryId ?? bid,
+          authorId: user.id,
+          author: user.displayName,
+          payload: { text },
+          status: 'open',
+          decidedBy: null,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    });
+    attempt(
+      enqueue({
+        key: pid,
+        op: 'proposal.put',
+        userId: user.id,
+        campaignId: cid,
+        battleId: bid,
+        targetId: pid,
+        body: { entryId, text },
+      }).then(() => {
+        notify('Sent to the leader.');
+        void refresh();
+      }),
+      'The correction was not sent.',
+    );
+  };
+  const saveNote = (body: NoteBody) => {
+    const o = noteOf.note;
+    const nid = o?.id ?? newId();
+    attempt(
+      notes.save(nid, bodyFor(body, o, user), o ? 'Saved.' : body.kind === 'quote' ? 'Quote saved.' : 'Note saved.'),
+      'The note was not saved.',
+    );
+  };
+
   return (
     <section className={ui.page}>
       <header className={styles.top}>
@@ -802,16 +853,7 @@ function GameNight({
         picksError={picksError}
         turn={shownTurn}
         entry={editing?.kind === 'casualty' ? (editing as Entry & { kind: 'casualty' }) : null}
-        onSave={(payload, t) =>
-          attempt(
-            writeEntry(
-              editing?.id ?? newId(),
-              { turn: t, kind: 'casualty', payload },
-              editing ? 'Corrected.' : 'In the protocol.',
-            ),
-            'The entry was not saved.',
-          )
-        }
+        onSave={(payload, t) => saveEntry({ turn: t, kind: 'casualty', payload })}
       />
       <EventSheet
         dialogRef={ev.ref}
@@ -819,16 +861,7 @@ function GameNight({
         formKey={formKey}
         turn={shownTurn}
         entry={editing?.kind === 'event' ? (editing as Entry & { kind: 'event' }) : null}
-        onSave={(text, t) =>
-          attempt(
-            writeEntry(
-              editing?.id ?? newId(),
-              { turn: t, kind: 'event', payload: { text } },
-              editing ? 'Corrected.' : 'In the protocol.',
-            ),
-            'The entry was not saved.',
-          )
-        }
+        onSave={(text, t) => saveEntry({ turn: t, kind: 'event', payload: { text } })}
       />
       <ProposalSheet
         dialogRef={prop.ref}
@@ -841,42 +874,7 @@ function GameNight({
               : `“${(about.payload as { text: string }).text}”`
             : null
         }
-        onSave={(text) => {
-          const pid = newId();
-          const entryId = about?.id ?? null;
-          setView({
-            ...view,
-            proposals: [
-              ...view.proposals,
-              {
-                id: pid,
-                targetType: entryId ? 'protocol_entry' : 'battle',
-                targetId: entryId ?? bid,
-                authorId: user.id,
-                author: user.displayName,
-                payload: { text },
-                status: 'open',
-                decidedBy: null,
-                createdAt: new Date().toISOString(),
-              },
-            ],
-          });
-          attempt(
-            enqueue({
-              key: pid,
-              op: 'proposal.put',
-              userId: user.id,
-              campaignId: cid,
-              battleId: bid,
-              targetId: pid,
-              body: { entryId, text },
-            }).then(() => {
-              notify('Sent to the leader.');
-              void refresh();
-            }),
-            'The correction was not sent.',
-          );
-        }}
+        onSave={sendProposal}
       />
       <SheetDialog dialogRef={dropRef} labelledBy="drop-title">
         <div className={ui.page}>
@@ -967,27 +965,7 @@ function GameNight({
         picks={picks}
         note={noteOf.note}
         wordsOnly={!!noteOf.note && noteOf.note.authorId !== user.id}
-        onSave={(body) => {
-          const o = noteOf.note;
-          const nid = o?.id ?? newId();
-          attempt(
-            notes.save(
-              nid,
-              o && o.authorId !== user.id
-                ? {
-                    ...body,
-                    kind: o.kind,
-                    visibility: o.visibility,
-                    mentions: o.mentions,
-                    battleId: o.battleId,
-                    turn: o.turn,
-                  }
-                : body,
-              o ? 'Saved.' : body.kind === 'quote' ? 'Quote saved.' : 'Note saved.',
-            ),
-            'The note was not saved.',
-          );
-        }}
+        onSave={saveNote}
       />
       {(closed || !(lead || canPropose)) && notice}
     </section>

@@ -17,6 +17,8 @@ import { stopSync } from '../sync/runner.ts';
 import { data, sampleSave } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
+import type { FullNote, NoteBody } from './api.ts';
+import { bodyFor } from './Notes.tsx';
 
 const at = (path: string) =>
   render(
@@ -214,5 +216,44 @@ describe('at the game night', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent)[0],
     ).toMatch(/Whatever knocks/);
+  });
+});
+
+describe('what is saved of an edited note', () => {
+  const body: NoteBody = {
+    battleId: null,
+    turn: null,
+    kind: 'general',
+    text: 'New words',
+    visibility: 'public',
+    mentions: [],
+  };
+  const note = (authorId: string): FullNote =>
+    ({
+      ...body,
+      id: 'n1',
+      authorId,
+      text: 'Old words',
+      kind: 'quote',
+      visibility: 'leader',
+      battleId: 'b1',
+      turn: 3,
+      mentions: [{ warbandId: 'w1', uid: 1, name: 'Ulrich' }],
+    }) as Partial<FullNote> as FullNote;
+
+  it('is everything for its author and for a new one', () => {
+    expect(bodyFor(body, null, KAI)).toEqual(body);
+    expect(bodyFor(body, note(KAI.id), KAI)).toEqual(body);
+  });
+
+  it('is the words alone for a leader: who may read it stays as its author chose', () => {
+    expect(bodyFor(body, note('someone else'), KAI)).toEqual({
+      battleId: 'b1',
+      turn: 3,
+      kind: 'quote',
+      text: 'New words',
+      visibility: 'leader',
+      mentions: [{ warbandId: 'w1', uid: 1, name: 'Ulrich' }],
+    });
   });
 });

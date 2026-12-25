@@ -117,25 +117,24 @@ function PictureForm({ close, battles, fixed, canLead, onSave }: FormProps & { c
       })
       .finally(() => setReading(false));
   };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!shrunk) return;
+    const meta: PictureMeta = {
+      battleId: battleId || null,
+      turn: fixed && battleId === fixed.battleId ? fixed.turn : null,
+      mime: shrunk.mime,
+      bytes: shrunk.bytes.byteLength,
+      width: shrunk.width,
+      height: shrunk.height,
+      caption: caption.trim(),
+      visibility,
+    };
+    close(() => onSave(meta, shrunk.bytes));
+  };
+
   return (
-    <form
-      className={ui.page}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!shrunk) return;
-        const meta: PictureMeta = {
-          battleId: battleId || null,
-          turn: fixed && battleId === fixed.battleId ? fixed.turn : null,
-          mime: shrunk.mime,
-          bytes: shrunk.bytes.byteLength,
-          width: shrunk.width,
-          height: shrunk.height,
-          caption: caption.trim(),
-          visibility,
-        };
-        close(() => onSave(meta, shrunk.bytes));
-      }}
-    >
+    <form className={ui.page} onSubmit={submit}>
       <h2 id="picture-title">A picture{fixed ? ` · turn ${fixed.turn}` : ''}</h2>
       <label className={ui.field} htmlFor={ids.file}>
         <span>Screenshot or photo</span>

@@ -78,6 +78,13 @@ export function PlansSection({ id, view, notify }: { id: string; view: CampaignV
     open();
   };
 
+  const planSaved = (p: Plan, round: number) => {
+    setPlans((cur) =>
+      [...(cur ?? []).filter((x) => x.round !== round), ...(p.text ? [p] : [])].sort((a, b) => a.round - b.round),
+    );
+    notify(p.text ? `Plan for battle ${round} saved. Only leaders see it.` : `Plan for battle ${round} taken out.`);
+  };
+
   return (
     <section className={ui.page} aria-labelledby="plans-title">
       <h2 id="plans-title" className={styles.title}>
@@ -129,16 +136,7 @@ export function PlansSection({ id, view, notify }: { id: string; view: CampaignV
             next={next}
             online={online}
             close={close}
-            onSaved={(p, round) => {
-              setPlans((cur) =>
-                [...(cur ?? []).filter((x) => x.round !== round), ...(p.text ? [p] : [])].sort(
-                  (a, b) => a.round - b.round,
-                ),
-              );
-              notify(
-                p.text ? `Plan for battle ${round} saved. Only leaders see it.` : `Plan for battle ${round} taken out.`,
-              );
-            }}
+            onSaved={planSaved}
           />
         )}
       </SheetDialog>

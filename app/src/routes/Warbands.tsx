@@ -64,6 +64,16 @@ export function Warbands() {
             : null;
     if (id) document.getElementById(id)?.scrollIntoView?.({ block: 'start' });
   }, [show, loaded, planners.length, inCampaigns.length]);
+  const keepAll = () => {
+    setBusy(true);
+    attempt(
+      keepInAccount(deviceOnly.map((w) => w.id))
+        .then((n) => notify(`${n === 1 ? 'One warband' : `${n} warbands`} added to your account.`))
+        .finally(() => setBusy(false)),
+      `${deviceOnly.length === 1 ? 'The warband was' : 'The warbands were'} not added to your account.`,
+    );
+  };
+
   return (
     <section className={ui.page}>
       <h1>Warbands</h1>
@@ -88,20 +98,7 @@ export function Warbands() {
             server.
           </p>
           <div className={ui.row}>
-            <button
-              type="button"
-              className={ui.button}
-              disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                attempt(
-                  keepInAccount(deviceOnly.map((w) => w.id))
-                    .then((n) => notify(`${n === 1 ? 'One warband' : `${n} warbands`} added to your account.`))
-                    .finally(() => setBusy(false)),
-                  `${deviceOnly.length === 1 ? 'The warband was' : 'The warbands were'} not added to your account.`,
-                );
-              }}
-            >
+            <button type="button" className={ui.button} disabled={busy} onClick={keepAll}>
               Keep {deviceOnly.length === 1 ? 'it' : 'them'} in my account
             </button>
           </div>

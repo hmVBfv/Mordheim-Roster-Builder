@@ -51,21 +51,20 @@ function AskForm({
   const [text, setText] = useState(edit?.text ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    onSave({ to, text: text.trim(), battleId: battleId || null })
+      .then(
+        () => close(),
+        (err: unknown) => setError(errorText(err)),
+      )
+      .finally(() => setBusy(false));
+  };
+
   return (
-    <form
-      className={ui.page}
-      onSubmit={(e) => {
-        e.preventDefault();
-        setBusy(true);
-        setError(null);
-        onSave({ to, text: text.trim(), battleId: battleId || null })
-          .then(
-            () => close(),
-            (err: unknown) => setError(errorText(err)),
-          )
-          .finally(() => setBusy(false));
-      }}
-    >
+    <form className={ui.page} onSubmit={submit}>
       <h2 id={titleId}>{edit ? 'Change the question' : 'Ask a question'}</h2>
       <p className={ui.muted}>
         Only you and the other leaders see a question – and the player it is asked of. Their answer becomes a note of
@@ -158,21 +157,20 @@ function AnswerForm({
   const [error, setError] = useState<string | null>(null);
   const canSeal = !!battle?.open;
   const effective: Visibility = visibility === 'sealed' && !canSeal ? 'public' : visibility;
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    onSave({ text: text.trim(), visibility: effective })
+      .then(
+        () => close(),
+        (err: unknown) => setError(errorText(err)),
+      )
+      .finally(() => setBusy(false));
+  };
+
   return (
-    <form
-      className={ui.page}
-      onSubmit={(e) => {
-        e.preventDefault();
-        setBusy(true);
-        setError(null);
-        onSave({ text: text.trim(), visibility: effective })
-          .then(
-            () => close(),
-            (err: unknown) => setError(errorText(err)),
-          )
-          .finally(() => setBusy(false));
-      }}
-    >
+    <form className={ui.page} onSubmit={submit}>
       <h2 id={titleId}>Answer</h2>
       <blockquote className={styles.quote}>{q.text}</blockquote>
       <p className={ui.muted}>
