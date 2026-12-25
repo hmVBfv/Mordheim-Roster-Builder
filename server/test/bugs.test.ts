@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MAX_ATTACHMENT, MAX_PER_DAY } from '../src/bugs.ts';
+import { listBugs, MAX_ATTACHMENT, MAX_PER_DAY } from '../src/bugs.ts';
 import { startAccounts } from './accounts-helpers.ts';
 
 type Mine = { id: string; number?: number; headline?: string; kind: string; title: string; text: string; sourceRef: string; status: string; fixedIn: string; createdAt: string; updatedAt: string };
@@ -151,6 +151,16 @@ describe('problem reports', () => {
     // the severity can be taken back
     expect((await rob('PATCH', `/bugs/${id}`, { severity: null })).statusCode).toBe(200);
     expect((await one(id)).severity).toBeNull();
+  });
+
+  it('the list takes the status as a value, never as part of the query', async () => {
+    const { s, anna, send } = await table();
+    await send(anna);
+    // the route and the CLI only pass words from the list; the query must hold without that check too
+    expect(listBugs(s.db, { status: "x' OR '1'='1" as 'new', limit: 10 })).toEqual([]);
+    expect(listBugs(s.db, { status: 'new', limit: 10 })).toHaveLength(1);
+    expect(listBugs(s.db, { status: 'open', limit: 10 })).toHaveLength(1);
+    expect(listBugs(s.db, { status: 'closed', limit: 10 })).toEqual([]);
   });
 
   it('the admin gives a report a short headline: listed with it, read with it, shown to the reporter in their own list (wish #43), held to its limit', async () => {
