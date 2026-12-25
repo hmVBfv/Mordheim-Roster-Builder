@@ -166,3 +166,74 @@ for (const pointer of ['mouse', 'finger'] as const) {
     });
   });
 }
+
+/* Small hurdles on the roster (review of 25.12.2026, findings A4, A7, B3 and B16). */
+const edges = (l: Locator) => l.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
+
+async function recruit(page: Page, unitName: RegExp) {
+  await page.getByRole('button', { name: '+ Recruit' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: unitName }).click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+}
+
+test('a new recruit is in view, with his card open', async ({ page }) => {
+  await planner(page);
+  for (const name of [/^Champion/, /^Youngblood/, /^Warrior/, /^Marksman/, /^Swordsman/]) await recruit(page, name);
+  // from the top of a long list, where the last of them is far below
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await recruit(page, /^Swordsman/);
+  const row = page.locator('li[data-new]');
+  await expect(row).toHaveCount(1);
+  await expect(row.getByRole('button', { name: /^Swordsman,/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(row.getByRole('tablist', { name: 'Sections' })).toBeInViewport();
+  const top = (await box(row)).y;
+  const header = await box(page.getByRole('banner'));
+  expect(top).toBeGreaterThanOrEqual(header.y + header.height);
+  expect(top).toBeLessThan(page.viewportSize()!.height / 2);
+  await shot(page, 'layout-new-recruit');
+});
+
+test('a warrior’s card: one grid for the profile, the counters and the buttons', async ({ page }) => {
+  await planner(page);
+  await page.getByRole('link', { name: 'Hire', exact: true }).click();
+  await page.getByRole('button', { name: /^Halfling Scout/ }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: /^Hire/ }).click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await page.getByRole('link', { name: /The Straight Line/ }).first().click();
+  const strip = (name: RegExp) => page.locator('li[data-kind]').filter({ has: page.getByRole('button', { name }) }).getByRole('img', { name: /^M / }).locator(':scope > *');
+  const hero = await edges(strip(/^Mercenary Captain/));
+  expect(hero).toHaveLength(10);
+  expect(await edges(strip(/^Halfling Scout/))).toEqual(hero);
+
+  const card = await unit(page, 'Mercenary Captain', 'Overview');
+  const advance = await box(card.getByRole('button', { name: 'Advance', exact: true }));
+  const injury = await box(card.getByRole('button', { name: /^Injury for/ }));
+  const grid = [Math.round(advance.x), Math.round(injury.x + injury.width)];
+  const counter = await box(card.getByRole('button', { name: /^One experience less/ }).locator('xpath=..'));
+  expect([Math.round(counter.x), Math.round(counter.x + counter.width)]).toEqual(grid);
+  await shot(page, 'layout-card');
+});
+
+test.describe('on a desktop', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, hasTouch: false, isMobile: false });
+
+  test('New warband: City and Name are no wider than they need', async ({ page }) => {
+    await open(page, 'warbands/new');
+    await page.getByRole('radio', { name: 'Mercenaries', exact: true }).check();
+    for (const field of [page.getByRole('combobox', { name: 'City' }), page.getByLabel('Name')]) {
+      expect((await box(field)).width).toBeLessThanOrEqual(360);
+    }
+    await shot(page, 'layout-new-warband-wide');
+  });
+
+  test('the pane: the buttons stand a row below the counter, on its columns', async ({ page }) => {
+    await planner(page);
+    const card = page.getByRole('article', { name: 'Mercenary Captain' });
+    const counter = await box(card.getByRole('button', { name: /^One experience less/ }).locator('xpath=..'));
+    const advance = await box(card.getByRole('button', { name: 'Advance', exact: true }));
+    const injury = await box(card.getByRole('button', { name: /^Injury for/ }));
+    expect(advance.y - (counter.y + counter.height)).toBeGreaterThanOrEqual(5);
+    expect([Math.round(counter.x), Math.round(counter.x + counter.width)]).toEqual([Math.round(advance.x), Math.round(injury.x + injury.width)]);
+    await shot(page, 'layout-card-pane');
+  });
+});

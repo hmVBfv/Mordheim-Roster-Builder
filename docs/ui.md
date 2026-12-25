@@ -451,6 +451,11 @@ Tabellenzeile: Name und Statline stehen nebeneinander (Container-Query ab
 620 px Breite der Liste, nicht der des Fensters). Eine Zeile ist ein
 Knopf; sein Name sagt „Name, N men, Art“, der Rest steht in der Beschreibung
 (`aria-describedby`) – ein Screenreader hört dieselbe Information.
+Die Statline hat immer zehn Spalten: Wo die App keinen Rüstungswurf zeigt (Hired Swords, Dramatis Personae, Gefallene), bleibt „Sv“ leer,
+damit die Spalten aller Karten untereinander stehen – in der Zeile wie in der Profiltabelle der Karte.
+
+**Nach dem Anwerben** („+ Recruit“) öffnet die Liste den neuen Krieger, scrollt zu ihm und rahmt seine Zeile kurz ein; bei mehreren
+gleichnamigen Karten sieht man so, welche die neue ist.
 
 **Drei Anordnungen**, gemessen an der Breite der Arbeitsfläche selbst
 (Seitenleiste und Rand schon abgezogen; `useLayout`, ResizeObserver, nicht
@@ -490,8 +495,10 @@ aufgezeichnet wurde, die Runde, in der es fiel, und wer es ausgeschaltet hat, un
 Erfahrung (die im Spiel verdiente) steht neben dem Gold, in der Zusammenfassung wie in jeder Zeile; jede Zahl bleibt in einem Stück.
 Wie viele Kämpfe ein Modell mitmachte, zählt seit Wunsch #166 die Warband (Absatz „Zähler der Kämpfe“); die Gefallenen nennen die Zahl, wo sie gezählt wurde.
 
-**Zähler der Kämpfe (#166).** Wo die Kampagne die Kämpfe zählt, steht in „Experience“ eine Zeile „Battles fought“: Wer sie nicht
-ändern kann, sieht die Zahl, der Besitzer hat daneben − und +, um einen Stand nachzutragen, der vor dem Zähler begann. Gezählt wird
+**Zähler der Kämpfe (#166).** Wo die Kampagne die Kämpfe zählt, steht in „Experience“ „Battles fought“: Wer sie nicht
+ändern kann, sieht die Zahl als Zeile, der Besitzer hat einen Zähler „− Battles fought n +“, um einen Stand nachzutragen, der vor dem
+Zähler begann. Er ist gebaut wie der Zähler der Erfahrung („− Exp n +“) darüber; beide sind so breit wie die zwei Spalten der Knöpfe
+darunter. Gezählt wird
 im Schritt „Experience“ der Nachbereitung, mit „Grant and write onto the roster“ (`countBattle`, einmal je Kampf): +1 für jedes Modell, jede Gruppe und jeden
 Gekauften, der nicht aussetzt („Misses games“); wer in diesem Kampf fiel, steht schon bei den Gefallenen und bekommt ihn dort
 („Took part in N battles“). Eine Henchmen-Gruppe zählt als Ganzes, auch Männer, die später dazukamen.

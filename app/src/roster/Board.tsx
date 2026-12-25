@@ -6,7 +6,7 @@
    another player's warband, read-only (without `acts`). */
 import { IconEdit } from '../ui/icons.tsx';
 import ui from '../ui/ui.module.css';
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Detail, TAB_LABEL, tabsFor, type TabId, type UnitActs } from './Detail.tsx';
 import { PrintSheet } from './Print.tsx';
 import { ChipView, Strip, XpBar, XpLabel, xpWords } from './Bits.tsx';
@@ -37,7 +37,10 @@ const readCompact = (): boolean => {
 /** "1 man", "2 men". */
 const men = (n: number) => `${n} ${n === 1 ? 'man' : 'men'}`;
 
-function RowView({ r, layout, current, onPick, rename, children }: { r: UnitRow; layout: Layout; current: boolean; onPick: () => void; rename?: () => void; children?: ReactNode }) {
+/** How long a new recruit's row stays marked. */
+const NEW_MS = 2500;
+
+function RowView({ r, layout, current, fresh, onSeen, onPick, rename, children }: { r: UnitRow; layout: Layout; current: boolean; /** Just recruited: brought into view and marked. */ fresh: boolean; onSeen: () => void; onPick: () => void; rename?: () => void; children?: ReactNode }) {
   const stack = layout === 'stack';
   const li = useRef<HTMLLIElement>(null);
   const words = useId();
@@ -51,8 +54,17 @@ function RowView({ r, layout, current, onPick, rename, children }: { r: UnitRow;
     const moved = li.current.getBoundingClientRect().top - before;
     if (Math.abs(moved) > 1) window.scrollBy(0, moved);
   }, [stack, current]);
+  // a new recruit stands where his unit does, often far down the list: the page goes to him (finding B3)
+  const seen = useEffectEvent(onSeen);
+  const wasStack = useEffectEvent(() => stack);
+  useEffect(() => {
+    if (!fresh) return undefined;
+    li.current?.scrollIntoView?.({ block: wasStack() ? 'start' : 'nearest' });
+    const t = setTimeout(() => seen(), NEW_MS);
+    return () => clearTimeout(t);
+  }, [fresh]);
   return (
-    <li ref={li} className={styles.row} data-kind={r.kind} data-open={stack && current} data-away={r.away || undefined} aria-current={!stack && current ? 'true' : undefined}>
+    <li ref={li} className={styles.row} data-new={fresh || undefined} data-kind={r.kind} data-open={stack && current} data-away={r.away || undefined} aria-current={!stack && current ? 'true' : undefined}>
       <button type="button" className={styles.rowBtn} aria-label={label} aria-describedby={words}
         aria-expanded={stack ? current : undefined} aria-pressed={stack ? undefined : current}
         onClick={() => { tapped.current = li.current?.getBoundingClientRect().top ?? null; onPick(); }}>
@@ -112,14 +124,24 @@ export interface BoardProps {
   panel?: ReactNode;
   /** The browser is printing: the sheet replaces the list. */
   printing?: boolean;
+  /** A warrior just recruited, to be opened and shown; a new `n` for each. */
+  reveal?: { key: string; n: number } | null;
 }
 
-export function Board({ v, acts, after, panel, printing }: BoardProps) {
+export function Board({ v, acts, after, panel, printing, reveal }: BoardProps) {
   const [layout, ref] = useLayout();
   const stack = layout === 'stack';
   const [picked, setPicked] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>('overview');
   const [compact, setCompact] = useState(readCompact);
+  const [revealed, setRevealed] = useState(0);
+  const [fresh, setFresh] = useState<string | null>(null);
+  if (reveal && reveal.n !== revealed) {
+    setRevealed(reveal.n);
+    setPicked(reveal.key);
+    setTab('overview');
+    setFresh(reveal.key);
+  }
   const toggleCompact = () => {
     const next = !compact;
     setCompact(next);
@@ -215,7 +237,7 @@ export function Board({ v, acts, after, panel, printing }: BoardProps) {
               {g.units.map((u) => {
                 const open = current?.key === u.key;
                 return (
-                  <RowView key={u.key} r={unitRow(u)} layout={layout} current={open} onPick={() => pick(u)} rename={acts?.(u).editName}>
+                  <RowView key={u.key} r={unitRow(u)} layout={layout} current={open} fresh={fresh === u.key} onSeen={() => setFresh(null)} onPick={() => pick(u)} rename={acts?.(u).editName}>
                     {stack && open && (
                       <div className={styles.open}>
                         <Tabs ids={tabsFor(u)} tab={shownTab(u)} onTab={setTab} />

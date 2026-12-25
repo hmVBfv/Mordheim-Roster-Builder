@@ -47,16 +47,18 @@ export function XpLabel({ xp, ready }: { xp: XpView; ready: boolean }) {
   return <span>Exp <b>{xp.value}</b>{xp.next != null ? ` / ${xp.next}` : ''}</span>;
 }
 
-/** All nine values of the profile (and the save) in one line. */
 /** The class of a profile value: green where it is better than the start, red where it is worse, bold where it only differs. */
 export function statClass(c: StatCell): string | undefined {
   return c.tone === 'better' ? styles.better : c.tone === 'worse' ? styles.worse : c.changed ? styles.changed : undefined;
 }
 
+/** All nine values of the profile and the save in one line. The Sv column is there for every warrior, so that the columns of one row
+    stand under those of the next; it is left empty, and unsaid, where the app shows no save (a hired one, a fallen one). */
 export function Strip({ cells, save }: { cells: StatCell[]; save: string | null }) {
-  const all = save != null ? [...cells, { key: 'Sv', value: save, changed: false }] : cells;
+  const all = [...cells, { key: 'Sv', value: save ?? '\u00a0', changed: false }];
+  const said = save != null ? all : cells;
   return (
-    <span className={styles.strip} style={{ '--n': all.length } as CSSProperties} role="img" aria-label={all.map((c) => `${c.key} ${c.value}`).join(', ')}>
+    <span className={styles.strip} style={{ '--n': all.length } as CSSProperties} role="img" aria-label={said.map((c) => `${c.key} ${c.value}`).join(', ')}>
       {all.map((c) => (
         <span key={c.key} aria-hidden="true" className={statClass(c)}>{c.value}<small>{c.key}</small></span>
       ))}

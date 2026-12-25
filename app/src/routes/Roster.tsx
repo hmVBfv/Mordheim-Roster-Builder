@@ -128,6 +128,8 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
   const { ref: expRef, open: openExpSheet, close: closeExp } = useSheet('experience');
   const [expSet, setExpSet] = useState<ExpSetting | null>(null);
   const { ref: recruitRef, open: openRecruit, close: closeRecruit } = useSheet('recruit');
+  // the warrior just recruited, for the board to open and show
+  const [recruit, setRecruit] = useState<{ key: string; n: number } | null>(null);
 
   // a new key each time, so the form starts from the value it is given
   const askName = (n: Omit<Naming, 'key'>) => { setNaming((prev) => ({ ...n, key: (prev?.key ?? 0) + 1 })); openNameSheet(); };
@@ -293,7 +295,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
         </ul>
       )}
       <Board
-        v={v} acts={actsOf} printing={printing}
+        v={v} acts={actsOf} printing={printing} reveal={recruit}
         after={<>
           {v.heroes.length + v.henchmen.length + v.hires.length === 0 && (
             <Empty scene="fire" title="No warriors yet.">{v.planner ? 'Recruit your Heroes and Henchmen: a planner has no gold limit.' : `Recruit your Heroes and Henchmen: ${v.gold} gc to spend.`}</Empty>
@@ -357,7 +359,12 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
         mutation: (key, n, name) => ed.edit((c) => core.setMutationCount(c, eqOf!, key, n), undefined, { book: `${eqView?.name ?? ''}: ${name} ×${n}` }),
       }} />
       <RecruitSheet dialogRef={recruitRef} close={closeRecruit} v={v}
-        onRecruit={(u) => ed.edit((c) => core.recruitUnit(c, u.id), `Recruited ${u.name} (${u.cost} gc).`)} />
+        onRecruit={(u) => ed.edit((c) => {
+          const next = core.recruitUnit(c, u.id);
+          const added = next.models.find((m) => !c.s.models.some((o) => o.uid === m.uid));
+          if (added) setRecruit((p) => ({ key: String(added.uid), n: (p?.n ?? 0) + 1 }));
+          return next;
+        }, `Recruited ${u.name} (${u.cost} gc).`)} />
       {ed.notice && <UndoToast key={ed.notice.id} text={ed.notice.text} onUndo={ed.undo} onDone={ed.dismiss} />}
       {!ed.notice && shareNotice}
     </section>
