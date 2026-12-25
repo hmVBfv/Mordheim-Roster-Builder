@@ -48,6 +48,14 @@ describe('/bugs', () => {
     expect(text).toMatch(/Never print, echo, write down\s+or look for the token/);
   });
 
+  it('hands packages to their own threads without the reporters words, and keeps HISTORY.md in one place', () => {
+    expect(text).toContain('## 7. Packages in parallel threads');
+    expect(text).toContain('`message_coordinator`');
+    expect(text).toMatch(/never the reporter's\s+words or names/);
+    expect(text).toMatch(/leave `HISTORY\.md` alone/);
+    expect(text).toMatch(/Do not use\s+subagents instead/);
+  });
+
   it('points at documents that exist', () => {
     for (const p of [...text.matchAll(/`(docs\/[\w./-]+\.md)`/g)].map((m) => m[1]!))
       expect(existsSync(root(p)), p).toBe(true);
