@@ -66,7 +66,7 @@ let wings: Wings | undefined;
 /** the strip at the top of a screen: the motif in the middle, its surroundings to both sides (wings.ts), the night beyond.
     The surroundings load after the first paint (they are a chunk of their own: the first load has a budget); until then
     the motif stands alone in the middle, as it always did. */
-export function Banner({ scene }: { scene: SceneId }): ReactElement {
+export function Banner({ scene, low = false }: { scene: SceneId; /** Half as high on a phone, where the page under it needs the room. */ low?: boolean }): ReactElement {
   const [loaded, setLoaded] = useState<Wings | undefined>(wings);
   useEffect(() => {
     if (wings) return;
@@ -77,7 +77,7 @@ export function Banner({ scene }: { scene: SceneId }): ReactElement {
   const style: CSSProperties = { background: bands() };
   const x0 = Math.floor((W - WB) / 2);
   return (
-    <div className={styles.banner} style={style} data-scene={scene} aria-hidden="true">
+    <div className={low ? `${styles.banner} ${styles.low}` : styles.banner} style={style} data-scene={scene} aria-hidden="true">
       <Picture scene={scene} view={loaded ? `0 0 ${WB} ${H}` : `${x0} 0 ${WB} ${H}`} wide={loaded?.paintWide(scene)} />
     </div>
   );

@@ -126,6 +126,19 @@
   color: var(--accent);
 }
 
+/* six or seven places (signed in, and the admin) on a phone: each as wide as its word, the room left between them */
+@media (max-width: 899px) {
+  .nav > ul.crowded {
+    padding-inline: var(--space-1);
+    gap: 0;
+    justify-content: space-between;
+  }
+
+  .crowded .navLink {
+    font-size: 0.68rem;
+  }
+}
+
 .banner {
   display: flex;
   flex-wrap: wrap;

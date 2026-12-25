@@ -21,7 +21,7 @@ const RULES: ReadonlyArray<readonly [RegExp, SceneId]> = [
   [/^\/campaign\/[^/]+\/(manage|as-player)$/, 'camp'],
   [/^\/campaign\/[^/]+$/, 'gate'],
   [/^\/campaign$/, 'map'],
-  [/^\/library(\/|$)/, 'scribe'],
+  [/^\/(library|rules)(\/|$)/, 'scribe'],
   [/^\/(more|account|settings|admin|sign-in|invite|reset)(\/|$)/, 'lock'],
   [/^\/import$/, 'market']
 ];

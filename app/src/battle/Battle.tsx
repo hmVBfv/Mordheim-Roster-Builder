@@ -19,6 +19,7 @@ import { db, type OutboxItem } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
 import { useNotice } from '../ui/Notice.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
+import { BackIcon } from '../ui/icons.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import {
@@ -241,7 +242,7 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
   return (
     <section className={ui.page}>
       <header className={styles.top}>
-        <Link to={`/campaign/${cid}`} className={styles.back} aria-label="Back to the campaign">←</Link>
+        <Link to={`/campaign/${cid}`} className={styles.back} aria-label="Back to the campaign"><BackIcon /></Link>
         <h1>{battleTitle(view.battle)}</h1>
         {waiting > 0 && <span className={styles.waiting} title="Entered here, not yet on the campaign server">⏳ {waiting} waiting</span>}
       </header>
@@ -372,12 +373,20 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
 
       {!closed && (lead || canPropose) && (
         <div className={styles.actions}>
-          {lead && <button type="button" className={ui.button} onClick={() => { setEditing(null); setFormKey((k) => k + 1); setWantPicks(true); cas.open(); }}>+ Casualty</button>}
-          {lead && <button type="button" className={ui.button} onClick={() => { setEditing(null); setFormKey((k) => k + 1); ev.open(); }}>+ Event</button>}
-          {lead && mine.length > 0 && <button type="button" className={ui.buttonQuiet} onClick={() => void removeEntry(mine.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]!)}>Undo last</button>}
-          <button type="button" className={ui.button} onClick={() => openNote(null, 'general')}>+ Note</button>
-          <button type="button" className={ui.button} onClick={() => openNote(null, 'quote')}>+ Quote</button>
-          <button type="button" className={ui.button} onClick={() => { setFormKey((k) => k + 1); openPicture(); }}>+ Picture</button>
+          {/* the notice stands on top of the buttons, never over them */}
+          {notice}
+          {lead && (
+            <div className={styles.main} role="group" aria-label="Protocol entry">
+              <button type="button" className={ui.button} onClick={() => { setEditing(null); setFormKey((k) => k + 1); setWantPicks(true); cas.open(); }}>+ Casualty</button>
+              <button type="button" className={ui.button} onClick={() => { setEditing(null); setFormKey((k) => k + 1); ev.open(); }}>+ Event</button>
+            </div>
+          )}
+          <div className={styles.more} role="group" aria-label="More for the protocol">
+            <button type="button" className={ui.buttonQuiet} onClick={() => openNote(null, 'general')}>+ Note</button>
+            <button type="button" className={ui.buttonQuiet} onClick={() => openNote(null, 'quote')}>+ Quote</button>
+            <button type="button" className={ui.buttonQuiet} onClick={() => { setFormKey((k) => k + 1); openPicture(); }}>+ Picture</button>
+            {lead && mine.length > 0 && <button type="button" className={ui.buttonQuiet} onClick={() => void removeEntry(mine.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]!)}>Undo last</button>}
+          </div>
           {!lead && <button type="button" className={ui.buttonQuiet} onClick={() => { setAbout(null); setFormKey((k) => k + 1); prop.open(); }}>Suggest a correction</button>}
         </div>
       )}
@@ -442,7 +451,7 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
           const nid = o?.id ?? newId();
           void notes.save(nid, o && o.authorId !== user.id ? { ...body, kind: o.kind, visibility: o.visibility, mentions: o.mentions, battleId: o.battleId, turn: o.turn } : body, o ? 'Saved.' : body.kind === 'quote' ? 'Quote saved.' : 'Note saved.');
         }} />
-      {notice}
+      {(closed || !(lead || canPropose)) && notice}
     </section>
   );
 }

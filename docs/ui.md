@@ -69,15 +69,17 @@ Report a bug       überall erreichbar (Käfer mit dem Wort „Bug“ im Kopf je
                                   (* nur Leiter bzw. Admin)
 ```
 
-- **Handy:** Navigationsleiste unten (Home, Warbands, Campaign, Library, Account; für
-  den Admin dazu Admin); Formulare und Auswahl als Bereich, der von unten aufklappt (native
+- **Handy:** Navigationsleiste unten (Home, Warbands, Campaign, Library, Rules, Account; für
+  den Admin dazu Admin; ohne Anmeldung ohne Library, im Quick Build Home, Warbands, Rules, Settings).
+  Bis fünf Einträge teilen sich die Breite gleich; bei sechs oder sieben ist jeder so breit wie sein Wort und
+  die Schrift kleiner, damit bei 360 px keiner an den nächsten stößt (Rob, 25.12.2026); Formulare und Auswahl als Bereich, der von unten aufklappt (native
   `<dialog>`), statt Pop-up-Fenstern. Die Abschnitte einer Kampagne stehen dort
   als Reiter über der Kampagne. Eine Reiterzeile (Kampagne, Library, Account, Admin) holt
   den Reiter der gezeigten Seite ins Bild, möglichst in die Mitte, und blendet rechts aus, solange weitere folgen
   (`app/src/ui/useTabLine.ts`).
 - **Library (Rob, 21.10.2026, [ADR 0023](decisions/0023-library-per-account.md)):**
   Wer angemeldet ist, hat in der Navigation einen Eintrag **Library** vor Admin
-  und Account (am Handy fünf Einträge unten, mit Admin sechs). Dort liegt, was man ohne
+  und Account (am Handy sechs Einträge unten, mit Admin sieben). Dort liegt, was man ohne
   Kampagne schreibt und aufbewahrt, beim Konto, auf jedem Gerät da und **nur für
   einen selbst** lesbar. Reiter am Handy über der Seite, ab 900 px als
   Unterpunkte der Seitenleiste (`library/tabs.ts`): bisher **Ideas** (Titel, „About“:
@@ -271,12 +273,11 @@ Report a bug       überall erreichbar (Käfer mit dem Wort „Bug“ im Kopf je
   (Titel, Art, Stand in den Worten des Meldenden, gesendet, letzte Änderung) und
   verlängern die Einstellungen nicht mehr. Nie der Schweregrad, nie die
   technischen Angaben.
-- **„What's new“ und „Rules“ (Rob, 08.11.2026, Wunsch #236):** beide waren am Fuß von
-  Account versteckt. **What's new** ist der dritte Reiter von Account (`/account/whats-new`),
-  **Rules** der letzte Reiter der Library (`/library/rules`; die alte Adresse `/rules` führt
-  dorthin und behält das Kapitel). Die Regeln liest auch, wer nicht angemeldet ist: sein
-  Account-Bildschirm behält die beiden Knöpfe. Der Quick Build hat keine Library und keine
-  Reiter; seine Einstellungen behalten beide.
+- **„What's new“ und „Rules“ (Rob, 08.11.2026, Wunsch #236; Rob, 25.12.2026):** beide waren am Fuß von
+  Account versteckt. **What's new** ist der dritte Reiter von Account (`/account/whats-new`); wer nicht
+  angemeldet ist, und der Quick Build, behalten den Knopf in den Einstellungen. **Rules** ist ein eigener
+  Eintrag der Navigation (`/rules`), auch ohne Konto; die Adresse aus der Zeit als Reiter der Library
+  (`/library/rules`) führt dorthin und behält das Kapitel.
 - **Seitenleiste mit Unterpunkten (Rob, 19.10.2026: „aufklappbare
   Unterreiter“):** ab 900 px öffnen sich Warbands und Campaign in ihre
   Einträge – unter Warbands zuerst, wo es sie gibt, die **Überschriften** (klein, gesperrt, keine Seite) **Planners**, **In campaigns** und je eine für die eigenen Gruppen, jede mit ihren Warbands darunter (Wunsch #91, #92, #93, Rob, 26.10.2026; die Überschrift springt zu ihrem Abschnitt der Liste, `/warbands?show=planners|campaigns|group-<id>`, und ist nie als „hier“ markiert; eine neue oder gelöschte Gruppe, auch eine Warband darin, erscheint sofort, ohne Neuladen – jeder Schreibvorgang der Library meldet sich bei den anderen Bildschirmen), darunter unter **Free warbands** die freien Warbands ohne Gruppe (je Überschrift höchstens die sechs zuletzt geänderten; gibt es weder Planner noch Kampagnen-Warbands noch Gruppen, steht statt dessen die schlichte Liste der sechs zuletzt geänderten) und zuletzt „+ New warband“, unter Campaign die eigenen Kampagnen im Spiel (archivierte
@@ -407,7 +408,7 @@ Kampagne) und More (`more.html`). Game night ist ein Vollbild ohne Leiste;
 | `world.html` | Bezirke (Wirkungen aus `data/campaign.json`, wer sie hält, Korrektur durch Leiter), Fraktionen mit Ruf, Personen, Orte |
 | `manage.html` | nur Leiter: Rollen, Einladung, Hausregeln als Schalter, Schlacht schließen (unumkehrbar, daher mit Bestätigung). **Seit 4b4a:** Abschnitt „Style guide ⚑“ (zwischen Hausregeln und „The next round“): ein Textfeld „Instructions for the writer“ (höchstens 10 000 Zeichen), „Save the style“; nur Leiter mit Authenticator. Hat ein anderer Leiter zuerst gespeichert, zeigt das Feld dessen Text mit dem Hinweis, die Änderung neu zu machen. Offline ist der letzte gesehene Text da, speichern geht nur online. **Seit 4b4b:** Abschnitt „Canon for the linter“ direkt darunter: „Download the canon (.txt)“ lädt die Namen der Kampagne in Deutsch und Englisch als Datei für den Chronik-Linter (nur Namen, nichts Verborgenes); die Meldung sagt, wie viele Namen es sind, wie viele sich zwischen den Sprachen unterscheiden und wie viele noch nicht fertig sind; kann eine Warband nicht gelesen werden, wird nichts gespeichert, und die Meldung nennt sie. Offline ist der Knopf gesperrt |
 | `story.html` | Reiter „Story“ der Warband: Prolog, Zwischenspiel je Runde, Namen in beiden Sprachen, Lebenslauf jedes Kriegers (auch über den letzten Reiter des Kriegers im Roster → „Story so far & profile“). **Umgesetzt in 4b2 (12.10.2026)** ohne Sichtbarkeit je Zwischenspiel: die Story liegt im Stand der Warband (ADR 0016) und ist für die Kampagne lesbar, die Seite sagt das oben. Zu jeder Änderung der Nachbereitung gehört „Say what happened“ (nie Pflicht) · **Eröffnung (Wunsch #170, Rob, 31.10.2026):** solange der Prolog leer ist, bietet die Seite die kurze Lore-Eröffnung der Warband an („The opening from the setting“, `data/warbandintro.json`, mit eigenen Worten nach der Seite auf mordheimer.net zusammengefasst, nie kopiert); „Use as the prologue“ übernimmt sie einmal in den Speicherstand, danach gehört der Text dem Spieler. |
-| `rules` (kein Mockup) | Seite „Rules“ (`/rules`, Knopf auf Account bzw. Settings, in beiden Varianten; Wunsch #171, Rob, 31.10.2026): die acht Kapitel der Core-Regeln (Characteristics, The Turn, Movement, Shooting, Close Combat, Wounds and Injuries, Recovery, Leadership and Psychology) **im Wortlaut** aus `data/rulesref.json`, mit Quelle und Link zur Seite auf mordheimer.net. Weggelassen sind die eigenen Anmerkungen, Tooltips und Rechner der Seite sowie die Bilder (Tabellen als Grafik, Skizzen). Die Suche läuft auf dem Gerät über alle Kapitel, ohne Index: Wörter werden auf ihren Stamm gekürzt (`app/src/rules/search.ts`), „hide“ findet „hiding“ und umgekehrt, ein Treffer ist ein Absatz oder eine Tabelle mit allen Suchwörtern. Das Kapitel steht in der Adresse (`?c=movement`). |
+| `rules` (kein Mockup) | Seite „Rules“ (`/rules`, Eintrag der Navigation, in beiden Varianten; Wunsch #171, Rob, 31.10.2026): die acht Kapitel der Core-Regeln (Characteristics, The Turn, Movement, Shooting, Close Combat, Wounds and Injuries, Recovery, Leadership and Psychology) **im Wortlaut** aus `data/rulesref.json`, mit Quelle und Link zur Seite auf mordheimer.net. Weggelassen sind die eigenen Anmerkungen, Tooltips und Rechner der Seite sowie die Bilder (Tabellen als Grafik, Skizzen). Die Suche läuft auf dem Gerät über alle Kapitel, ohne Index: Wörter werden auf ihren Stamm gekürzt (`app/src/rules/search.ts`), „hide“ findet „hiding“ und umgekehrt, ein Treffer ist ein Absatz oder eine Tabelle mit allen Suchwörtern. Das Kapitel steht in der Adresse (`?c=movement`). |
 | `rules`, Ansicht „Index A–Z“ (`?v=index`, nur `campaign`; Rob, 24.12.2026) | Nachschlagewerk nach Schlagwörtern: allgemeine Regeln, Fertigkeiten und Sonderregeln, Waffen und Ausrüstung, Magie, Kampagne, Hired Swords und Dramatis Personae, Szenarien, Schauplatz-Kampagnen und optionale Regeln – im Wortlaut der veröffentlichten Regeln (PDFs von broheim.net; was dort fehlt, von mordheimer.net, in der Quellenzeile gekennzeichnet), darunter markiert die Antworten des Ultimate FAQ und von Tuomas Pirinen. Suchfeld (Wortanfang genügt; Treffer im Namen zuerst, dann „Mentioned in“), Filter nach Art (vorausgewählt „Rules“, damit die allgemeine Regel nicht zwischen den Einheiten-Einträgen untergeht; Rob, 24.12.2026), nach Buchstaben gruppiert, ein Eintrag öffnet an Ort und Stelle (`&e=<id>`). Die Texte kommen vom Server (nur angemeldet) und nicht aus dem Repo, siehe [operations.md](operations.md#regelverzeichnis-rules--index-az). |
 | `more.html` | Geräte, Authenticator, Passwort, Theme, Layout auf diesem Gerät, „Report a problem“ (Käfer-Knopf „Bug“ im Kopf jeder Seite – Rob fand die Fahne nicht, 20.10.2026 –, öffnet das Blatt mit Art, Text, bei Regelfehlern Quelle; „What goes along“ zeigt den Kontext lesbar vor dem Senden; offline, abgemeldet oder im Quick Build bleibt „Copy the report“), „Your reports“ mit Status und „fixed in“, Admin (Nutzer, Einladungen, Reports, Backups; **Umgesetzt in 4c1, 17.10.2026:** Reiter „Reports“ mit Filter Open/Fixed/All, Blatt zum Sortieren – Status, Grad, Bereich, „Fixed in version“ – und „Copy for Claude“, „Download the report“, „Download the warband“; **4c2:** Liste und Blatt zeigen die Nummer `#N`, die Dateien heißen `report-N-…`; **Wunsch #28, 21.10.2026:** eine kurze Überschrift (`headline`) steht über der Meldung in Liste und Blatt, die Worte des Meldenden darunter, auf vier Zeilen gefaltet und mit „Show all“ ganz zu öffnen; Überschrift im Sortierfeld, `/bugs` schreibt sie beim Einordnen; **#141–#143:** ab 860 px brechen Nummer, Art, Status („Fixed in …“), Grad, Daten und der Knopf nie in sich um, Titel und Bereich geben nach; **Wunsch #142:** eine Meldung mit Status „fixed“ ist gesperrt, das Blatt zeigt nur noch den Hinweis und die Wege zum Weitergeben) |
 | `desktop.html` | die Arbeitsfläche aus Panels (Vorschlag, siehe §2), für jedes Ziel der Leiste eine eigene (`#home`, `#warbands`, `#campaign`, `#notes`, `#more`; ohne Anker die Warband): Views, Ziehen an der Titelleiste, Menü ⋯, Dock, verknüpfte Auswahl; Aufstieg als Sheet in der Mitte mit allen Fertigkeiten seiner Listen und ihrem Text; beim Trading Post zeigt ein Tipp auf den Namen, was der Gegenstand tut; bei 1440 px drei Spalten, unter 1024 px gestapelt; Seiten ohne eigenes Panel öffnen sich in einem großen Panel (`?embed=1` blendet Leiste und Mockup-Streifen aus), die Arbeitsfläche wird nie verlassen; Layout unter More |
@@ -440,7 +441,9 @@ Warband: **+ Recruit, Hire, Trade** (mit dem Lager als Zahl) und **Export**.
 Auf dem Handy bleibt die Leiste beim Scrollen oben stehen; am Desktop steht
 sie neben den Kacheln. Nichts davon liegt hinter einem Menü.
 
-**Kompakte Liste (Handy).** Ab vier Kriegern steht über den Gruppen der Knopf **„Compact list“** (nur im gestapelten Layout; am Desktop gibt es ihn nicht). Eine geschlossene Zeile zeigt dann nur Name, Erfahrung und Merkmale (Verletzungen, Leader); Profilleiste und Ausrüstung fehlen, der Pfeil sitzt rechts am Rand. Ein geöffneter Krieger zeigt wieder alles. Die Wahl bleibt auf dem Gerät (`roster-compact` im lokalen Speicher, wie das Theme).
+**Kompakte Liste (Handy).** Ab vier Kriegern steht über den Gruppen der Knopf **„Compact list“** (nur im gestapelten Layout; am Desktop gibt es ihn nicht). Eine geschlossene Zeile zeigt dann nur Name, Erfahrung und Merkmale (Verletzungen, Leader); Profilleiste und Ausrüstung fehlen, der Pfeil sitzt rechts am Rand. Ein geöffneter Krieger zeigt wieder alles. Die Wahl bleibt auf dem Gerät (`roster-compact` im lokalen Speicher, wie das Theme). Der Knopf steht in der Zeile von „Unit choice“.
+
+**Kurzer Kopf (Rob, 25.12.2026).** Auf dem Handy ist das Bild über dem Roster halb so hoch wie auf den anderen Seiten (es zeigt seine untere Hälfte). In der Gründung (noch keine Schlacht) öffnet sich ein Krieger auf dem Reiter **Gear**, denn dann öffnet man ihn zum Ausrüsten.
 
 **Unit choice und Warband rules (#203, #207, #210).** Über den Gruppen der Krieger stehen, in der Breite der Liste und für jede Warband, zwei
 Abschnitte: **„Unit choice“** (die Zeile „Choice:“ der Warband-Seite – wen sie anwerben darf und wie viele –, keine Regel, die ein Krieger hat: eine Zeile je
@@ -762,8 +765,12 @@ wenig.
   war Platz, und die Seite musste erst ganz nach unten gescrollt werden).
 - **Statuswerte** (M WS BS S T W I A Ld Sv) als feste Tabelle mit
   gleichbreiten Ziffern; auf 360 px ohne horizontales Scrollen.
-- **Game night:** große Knöpfe im unteren Drittel (+ Casualty, + Note,
-  + Quote, + Screenshot), Spielzug-Zähler oben, letzter Eintrag rückgängig.
+- **Game night:** unten fest zwei Reihen: **+ Casualty** und **+ Event** groß, darunter klein und ruhig
+  + Note, + Quote, + Picture und Undo last (Rob, 25.12.2026). Die Meldung nach einem Eintrag steht über den
+  Knöpfen, nie auf ihnen. Spielzug-Zähler oben.
+- **Ein Rückweg je Seite** (Rob, 25.12.2026): oben, mit dem Pfeil aus `ui/icons.tsx` (`ui/BackLink.tsx`), nicht
+  noch einmal als Knopf unten. Unter „Warband“ im Roster führen Zeilen mit Pfeil zu anderen Seiten; was sofort
+  etwas tut (Make a copy …), ist ein Knopf ohne Pfeil.
 - **Timeline:** langes Drücken zum Ziehen; zusätzlich ↑/↓ und „Move to …“
   (Auswahl des Segments). Verborgene Bausteine für Leiter gestreift
   hinterlegt und beschriftet.

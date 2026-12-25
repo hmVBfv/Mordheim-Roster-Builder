@@ -23,6 +23,7 @@ import trade from '../roster/Trade.module.css';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { useWarbandRecord } from '../sync/local.ts';
+import { BackLink } from '../ui/BackLink.tsx';
 
 const KEEP = { gold: 'keep' } as const;
 
@@ -84,7 +85,7 @@ function Body({ rec }: { rec: StoredWarband }) {
   return (
     <section className={ui.page}>
       <div>
-        <Link to={`/warbands/${rec.id}`} className={trade.back}>‹ {name}</Link>
+        <BackLink to={`/warbands/${rec.id}`}>{name}</BackLink>
         <h1>House rules</h1>
       </div>
       {!inCampaign && <p>Everything is played as written unless a house rule is switched on here. Every export names the rules that are on.</p>}

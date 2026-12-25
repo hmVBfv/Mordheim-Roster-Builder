@@ -3,14 +3,13 @@
 import * as core from '@mordheim/core';
 import type { GameData } from '@mordheim/core';
 import { useMemo } from 'react';
-import { Link } from 'react-router';
 import { RULES } from '../app/paths.ts';
 import { useGameData } from '../game/useGameData.ts';
-import trade from '../roster/Trade.module.css';
 import { RulesTable } from '../ui/RulesTable.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './PostBattleRules.module.css';
 import { experienceTables, injuryTables, locationGroups, sequenceTable, shardsTable, wyrdPriceTable } from './tables.ts';
+import { BackLink } from '../ui/BackLink.tsx';
 
 function Step({ n, title, link, text, children }: { n: number; title: string; link: string; text: string; children?: React.ReactNode }) {
   return (
@@ -61,7 +60,7 @@ export function PostBattleRules() {
   return (
     <section className={`${ui.page} ${ui.measure} ${styles.page}`}>
       <div>
-        <Link to={RULES} className={trade.back}>‹ Rules</Link>
+        <BackLink to={RULES}>Rules</BackLink>
         <h1>After the battle</h1>
         <p className={ui.muted}>The ten steps and their tables, in the order of the rulebook. {data.PB_SOURCE}</p>
       </div>

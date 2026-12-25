@@ -17,6 +17,7 @@ import { useEditor } from '../roster/useEditor.ts';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { useWarbandRecord } from '../sync/local.ts';
+import { BackLink } from '../ui/BackLink.tsx';
 
 /* a district's prices never move gold already in hand, like a price house rule */
 const KEEP = { gold: 'keep' } as const;
@@ -41,7 +42,7 @@ function Body({ rec }: { rec: StoredWarband }) {
   return (
     <section className={ui.page}>
       <div>
-        <Link to={`/warbands/${rec.id}`} className={trade.back}>‹ {name}</Link>
+        <BackLink to={`/warbands/${rec.id}`}>{name}</BackLink>
         <h1>Districts</h1>
       </div>
       <p>Footholds on the map of Mordheim. Winning a battle at a district gains a foothold there, losing one loses it{FLAVOUR === 'campaign' && rec.campaignId ? ' – after a battle of the campaign the map follows the outcome on its own' : ''}. Control is the only foothold at a district: set it here when no other warband holds one.</p>

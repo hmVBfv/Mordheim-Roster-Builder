@@ -24,6 +24,7 @@ import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { useSheet } from '../ui/useSheet.ts';
 import { useWarbandRecord } from '../sync/local.ts';
+import { BackLink } from '../ui/BackLink.tsx';
 
 const KINDS = [['hs', 'Hired Swords'], ['dp', 'Dramatis Personae']] as const;
 const ORDERS = [['name', 'By name'], ['fee', 'By hire fee'], ['rating', 'By rating']] as const;
@@ -137,7 +138,7 @@ function Body({ rec }: { rec: StoredWarband }) {
   return (
     <section className={ui.page}>
       <div ref={top} className={styles.top}>
-        <Link to={back?.to ?? `/warbands/${rec.id}`} className={trade.back}>{back?.label ?? `‹ ${name}`}</Link>
+        <BackLink to={back?.to ?? `/warbands/${rec.id}`}>{back?.label ?? name}</BackLink>
         <h1>Hire</h1>
       </div>
       <dl className={trade.figures}>

@@ -62,6 +62,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const [opened, setOpened] = useState(readOpen);
   // the game night is full screen on a phone: its own buttons for one hand instead of the navigation
   const bare = !!useMatch('/campaign/:id/battles/:bid');
+  // the roster: its head is long, so the picture over it is half as high on a phone
+  const warband = useMatch('/warbands/:id');
+  const roster = !!warband && warband.params.id !== 'new';
   // the screens the reporter passed, for a problem report (as patterns, never with the ids)
   const { pathname } = useLocation();
   useEffect(() => { note('screen', routePattern(pathname)); }, [pathname]);
@@ -92,7 +95,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <ReportProblem />
       </header>
       <nav className={styles.nav} aria-label="Main">
-        <ul style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+        {/* up to five places share the width; more than that are as wide as their words, smaller, so that none runs into the next */}
+        <ul className={items.length > 5 ? styles.crowded : undefined} style={{ gridTemplateColumns: `repeat(${items.length}, ${items.length > 5 ? 'auto' : 'minmax(0, 1fr)'})` }}>
           {items.map((it) => {
             const sub = it.section === 'warbands' ? groups.warbands : it.section === 'campaign' ? groups.campaign : it.section === 'admin' ? groups.admin : it.section === 'library' ? groups.library : it.section === 'account' ? groups.account : [];
             const open = sub.length > 0 && isOpen(it.section);
@@ -119,7 +123,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <main className={styles.main}>
         <NotSaved />
         <UpdateBanner />
-        {!bare && <Banner scene={sceneFor(pathname)} />}
+        {!bare && <Banner scene={sceneFor(pathname)} low={roster} />}
         {children}
       </main>
     </div>

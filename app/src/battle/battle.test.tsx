@@ -384,3 +384,27 @@ describe('taking an open battle out', () => {
     expect(screen.queryByRole('button', { name: 'Delete the battle…' })).toBeNull();
   });
 });
+
+/* Finding K4 (25.12.2026): the fixed buttons took three rows, all alike, and the notice lay over them. */
+describe('the buttons of the game night', () => {
+  it('Casualty and Event are the big ones, the rest a quiet second row, and the notice stands above them', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}`);
+    await user.click(await screen.findByRole('button', { name: 'New battle' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Battle 1' })).getByRole('button', { name: 'Start the game night' }));
+    const main = await screen.findByRole('group', { name: 'Protocol entry' });
+    expect(within(main).getAllByRole('button').map((b) => b.textContent)).toEqual(['+ Casualty', '+ Event']);
+    const more = screen.getByRole('group', { name: 'More for the protocol' });
+    expect(within(more).getAllByRole('button').map((b) => b.textContent)).toEqual(['+ Note', '+ Quote', '+ Picture']);
+    for (const b of within(more).getAllByRole('button')) expect(b.className).toContain('buttonQuiet');
+    await user.click(within(main).getByRole('button', { name: '+ Event' }));
+    const sheet = screen.getByRole('dialog', { name: /^Event/ });
+    await user.type(within(sheet).getByLabelText('What happened'), 'The ferry drifts.');
+    await user.click(within(sheet).getByRole('button', { name: 'Add to the protocol' }));
+    const notice = await screen.findByText('In the protocol.');
+    expect(notice.closest('[role="status"]')!.parentElement).toBe(main.parentElement);
+    expect(within(more).getByRole('button', { name: 'Undo last' })).toBeTruthy();
+  });
+});

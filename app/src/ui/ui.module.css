@@ -820,3 +820,22 @@ details > .fold ~ p {
     }
   }
 }
+
+/* the one way back of a page (BackLink.tsx) */
+.back {
+  display: inline-flex;
+  justify-self: start;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.back svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--text);
+}

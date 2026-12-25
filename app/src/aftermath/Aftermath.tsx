@@ -22,7 +22,6 @@ import type { StoredWarband } from '../db/db.ts';
 import { useGameData } from '../game/useGameData.ts';
 import { injuryEnv } from '../roster/injury.ts';
 import { InjurySheet, type InjuryFor } from '../roster/InjurySheet.tsx';
-import trade from '../roster/Trade.module.css';
 import { useEditor } from '../roster/useEditor.ts';
 import { rosterView } from '../roster/view.ts';
 import { useNotice } from '../ui/Notice.tsx';
@@ -38,6 +37,7 @@ import styles from './Aftermath.module.css';
 import { takeOverBattle } from './takeover.ts';
 import { aftermathView, type CasualtyView } from './view.ts';
 import { useWarbandRecord } from '../sync/local.ts';
+import { BackLink } from '../ui/BackLink.tsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -141,7 +141,7 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
   return (
     <section className={`${ui.page} ${a?.steps.some((s) => s.active) ? styles.withNext : ''}`}>
       <div>
-        <Link to={`/warbands/${rec.id}`} className={trade.back}>‹ {rec.name}</Link>
+        <BackLink to={`/warbands/${rec.id}`}>{rec.name}</BackLink>
         <h1>{view ? `After battle ${view.battle.round}` : 'After the battle'}</h1>
         {view && <p className={ui.muted}>{battleTitle(view.battle)}{view.battle.status === 'closed' ? ' · closed' : ' · still being fought'}</p>}
       </div>
@@ -162,7 +162,6 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
       {view && (
         <div className={ui.row}>
           <Link to={`/campaign/${cid}/battles/${bid}`} className={ui.buttonQuiet}>The battle’s protocol</Link>
-          <Link to={`/warbands/${rec.id}`} className={ui.buttonQuiet}>The roster</Link>
         </div>
       )}
       <FieldsSheet dialogRef={said.ref} close={said.close} edit={saying} />

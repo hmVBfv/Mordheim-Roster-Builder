@@ -1,10 +1,9 @@
-/* The Rules tab: the rulebook chapters word for word (data/rulesref.json, read from mordheimer.net), and a search over all of
+/* The Rules page: the rulebook chapters word for word (data/rulesref.json, read from mordheimer.net), and a search over all of
    them. Reading works offline; nothing here is computed. */
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useSearchParams } from 'react-router';
 import { FLAVOUR } from '../flavour.ts';
-import { ACCOUNT, POST_BATTLE_RULES } from '../app/paths.ts';
-import trade from '../roster/Trade.module.css';
+import { POST_BATTLE_RULES, RULES } from '../app/paths.ts';
 import ui from '../ui/ui.module.css';
 import { BlockView } from './BlockView.tsx';
 import { loadRules, type Chapter } from './data.ts';
@@ -12,8 +11,7 @@ import { RulesIndex } from './RulesIndex.tsx';
 import styles from './Rules.module.css';
 import { searchBlocks } from './search.ts';
 
-/** `base`: where the chapters are linked; `embedded`: inside the Library, which has the heading and the way back. */
-export function Rules({ base = '/rules', embedded = false }: { base?: string; embedded?: boolean } = {}) {
+export function Rules() {
   const [chapters, setChapters] = useState<Chapter[] | null>(null);
   const [params] = useSearchParams();
   const [query, setQuery] = useState('');
@@ -42,14 +40,13 @@ export function Rules({ base = '/rules', embedded = false }: { base?: string; em
   return (
     <section className={`${ui.page} ${ui.measure}`}>
       <div className={ui.stack}>
-        {!embedded && <Link to={ACCOUNT} className={trade.back}>‹ {ACCOUNT === '/account' ? 'Account' : 'Settings'}</Link>}
-        {embedded ? <h2>Rules</h2> : <h1>Rules</h1>}
+        <h1>Rules</h1>
         <p className={ui.muted}>{index ? 'Rules, skills and equipment by keyword, in the words of the rulebook.' : 'The rulebook, word for word. Charts and diagrams are pictures on the original pages.'}</p>
         <div className={ui.row}><Link to={POST_BATTLE_RULES} className={ui.buttonQuiet}>After the battle: the ten steps and their tables</Link></div>
       </div>
       {FLAVOUR === 'campaign' && <nav aria-label="Rules views" className={styles.chapters}>
-        <Link to={base} className={index ? styles.chapter : `${styles.chapter} ${styles.on}`} aria-current={index ? undefined : 'page'}>Chapters</Link>
-        <Link to={`${base}?v=index`} className={index ? `${styles.chapter} ${styles.on}` : styles.chapter} aria-current={index ? 'page' : undefined}>Index A–Z</Link>
+        <Link to={RULES} className={index ? styles.chapter : `${styles.chapter} ${styles.on}`} aria-current={index ? undefined : 'page'}>Chapters</Link>
+        <Link to={`${RULES}?v=index`} className={index ? `${styles.chapter} ${styles.on}` : styles.chapter} aria-current={index ? 'page' : undefined}>Index A–Z</Link>
       </nav>}
 
       {index ? <RulesIndex /> : (<>
@@ -59,7 +56,7 @@ export function Rules({ base = '/rules', embedded = false }: { base?: string; em
       </label>
       <nav aria-label="Chapters" className={styles.chapters}>
         {(chapters ?? []).map((c) => (
-          <NavLink key={c.id} to={`${base}?c=${c.id}`} end className={() => (!asked && current?.id === c.id ? `${styles.chapter} ${styles.on}` : styles.chapter)} aria-current={!asked && current?.id === c.id ? 'page' : undefined}>{c.title}</NavLink>
+          <NavLink key={c.id} to={`${RULES}?c=${c.id}`} end className={() => (!asked && current?.id === c.id ? `${styles.chapter} ${styles.on}` : styles.chapter)} aria-current={!asked && current?.id === c.id ? 'page' : undefined}>{c.title}</NavLink>
         ))}
       </nav>
 
@@ -70,7 +67,7 @@ export function Rules({ base = '/rules', embedded = false }: { base?: string; em
           <p className={ui.muted}>{total === 0 ? 'Nothing found. Words match by their stem: hide finds hiding.' : `${total} ${total === 1 ? 'place' : 'places'} in ${results.length} ${results.length === 1 ? 'chapter' : 'chapters'}.`}</p>
           {results.map(({ chapter, hits }) => (
             <div key={chapter.id}>
-              <h2><Link to={`${base}?c=${chapter.id}`} onClick={() => setQuery('')}>{chapter.title}</Link></h2>
+              <h2><Link to={`${RULES}?c=${chapter.id}`} onClick={() => setQuery('')}>{chapter.title}</Link></h2>
               <ul className={styles.hits}>
                 {hits.map((h, i) => (
                   <li key={i} className={ui.card}>

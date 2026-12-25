@@ -13,7 +13,7 @@ import { storeErrorText } from '../db/unsaved.ts';
 import { useGameData } from '../game/useGameData.ts';
 import { FallenList } from '../roster/Fallen.tsx';
 import { Board } from '../roster/Board.tsx';
-import { Panel, PanelLink } from '../roster/Panel.tsx';
+import { Panel, PanelAction, PanelLink } from '../roster/Panel.tsx';
 import { usePrinting } from '../roster/Print.tsx';
 import type { UnitActs } from '../roster/Detail.tsx';
 import { AdvanceSheet, TakenSheet, type AdvanceChoice, type Correction } from '../roster/AdvanceSheet.tsx';
@@ -46,6 +46,7 @@ import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { useSheet } from '../ui/useSheet.ts';
 import board from '../roster/Board.module.css';
+import { BackLink } from '../ui/BackLink.tsx';
 
 function RosterBody({ rec }: { rec: StoredWarband }) {
   const data = useGameData();
@@ -250,7 +251,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
   return (
     <section className={board.page}>
       <header className={board.head}>
-        {aftermath && <Link to={aftermath.to} className={ui.buttonQuiet}>{aftermath.label}</Link>}
+        {aftermath && <BackLink to={aftermath.to}>{aftermath.label}</BackLink>}
         <div className={board.titleRow}>
           <Crest wb={rec.wb} subtype={ed.state.subtype as string | null | undefined} size={96} />
           <h1>{v.name}</h1>
@@ -295,7 +296,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
         </ul>
       )}
       <Board
-        v={v} acts={actsOf} printing={printing} reveal={recruit}
+        v={v} acts={actsOf} printing={printing} reveal={recruit} founding={!locked}
         after={<>
           {v.heroes.length + v.henchmen.length + v.hires.length === 0 && (
             <Empty scene="fire" title="No warriors yet.">{v.planner ? 'Recruit your Heroes and Henchmen: a planner has no gold limit.' : `Recruit your Heroes and Henchmen: ${v.gold} gc to spend.`}</Empty>
@@ -304,7 +305,11 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
           <FallenList f={v.fallen} />
         </>}
         panel={
-          <Panel foot={<>
+          <Panel actions={<>
+            {v.planner && <PanelAction title="Trading Post" note={v.plannerTrade ? 'Open – tap to close' : 'Closed – tap to open'} run={() => ed.edit((c) => core.setPlannerTrade(c, !v.plannerTrade), v.plannerTrade ? 'The Trading Post is closed.' : 'The Trading Post is open: rare items can be had.')} />}
+            <PanelAction title="Make a copy" note="Same men, a new warband" run={() => { makeCopy(rec, ed.state).then((id) => navigate(`/warbands/${id}`), (e: unknown) => notify(storeErrorText(e))); }} />
+            {!v.planner && <PanelAction title="Copy to the planner" note="Same men, no gold limit, Trading Post open" run={() => { makePlannerCopy(data, rec, ed.state).then((id) => navigate(`/warbands/${id}`), (e: unknown) => notify(storeErrorText(e))); }} />}
+          </>} foot={<>
             {/* entered in a campaign: it leaves the campaign before it can be removed */}
             {FLAVOUR === 'campaign' && rec.campaignId
               ? <InCampaign rec={rec} onNotice={notify} />
@@ -314,9 +319,6 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
             {(ctx.s.campaign?.on || rec.campaignId) && <PanelLink to={`/warbands/${rec.id}/districts`} title="Districts" note="Footholds on the map" />}
             <PanelLink to={`/warbands/${rec.id}/story`} title="Story" note="Prologue, interludes, profiles" />
             {FLAVOUR === 'campaign' && rec.ownerId && <PanelLink to={`/warbands/${rec.id}/versions`} title="Versions" note={rec.serverRev ? `Every saved state · ${rec.serverRev}` : 'Every saved state'} />}
-            {v.planner && <PanelLink title="Trading Post" note={v.plannerTrade ? 'Open – tap to close' : 'Closed – tap to open'} run={() => ed.edit((c) => core.setPlannerTrade(c, !v.plannerTrade), v.plannerTrade ? 'The Trading Post is closed.' : 'The Trading Post is open: rare items can be had.')} />}
-            <PanelLink title="Make a copy" note="Same men, a new warband" run={() => { makeCopy(rec, ed.state).then((id) => navigate(`/warbands/${id}`), (e: unknown) => notify(storeErrorText(e))); }} />
-            {!v.planner && <PanelLink title="Copy to the planner" note="Same men, no gold limit, Trading Post open" run={() => { makePlannerCopy(data, rec, ed.state).then((id) => navigate(`/warbands/${id}`), (e: unknown) => notify(storeErrorText(e))); }} />}
           </Panel>
         } />
 

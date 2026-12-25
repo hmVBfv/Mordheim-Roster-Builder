@@ -32,7 +32,11 @@ for (const theme of ['chronicle', 'ashes', 'codex']) {
     // a word that does not fit its button would stick out of it
     expect(await buttons.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
     const nav = await edges(page.getByRole('navigation').first().locator('ul').first().locator(':scope > li'));
-    if (test.info().project.name === 'campaign') expect(nav).toEqual(tiles);
+    // the bar has five places over four tiles: equal ones, from the same left edge to the same right edge
+    if (test.info().project.name === 'campaign') {
+      expect([nav[0]!.left, nav.at(-1)!.right]).toEqual([tiles[0]!.left, tiles.at(-1)!.right]);
+      expect(Math.max(...nav.map((n) => n.right - n.left)) - Math.min(...nav.map((n) => n.right - n.left))).toBeLessThanOrEqual(1);
+    }
 
     // what a warrior is stands at the left edge of his name when it goes under it
     const captain = page.getByRole('button', { name: /^Ulrich the Grey/ });

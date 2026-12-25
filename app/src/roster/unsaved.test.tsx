@@ -38,7 +38,10 @@ const storedExp = async () => (await db.warbands.get('w1'))!.state.models[0]!.ex
 
 /** Opens the Captain and gives him one point of experience (20 → 21). */
 async function oneMore(user: ReturnType<typeof userEvent.setup>) {
-  if (!screen.queryByRole('article')) await user.click(await screen.findByRole('button', { name: /^Mercenary Captain/ }));
+  if (!screen.queryByRole('article')) {
+    await user.click(await screen.findByRole('button', { name: /^Mercenary Captain/ }));
+    await user.click(await screen.findByRole('tab', { name: 'Overview' }));
+  }
   await user.click(within(await screen.findByRole('article')).getByRole('button', { name: /One experience more/ }));
 }
 

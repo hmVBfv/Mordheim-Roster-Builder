@@ -631,6 +631,30 @@ describe('opening a row on a phone', () => {
   });
 });
 
+/* Finding B5 (25.12.2026): in the founding, equipment is what one opens a warrior for. */
+describe('while the warband is founded', () => {
+  it('a warrior opens on his gear, a hired one on the overview', async () => {
+    width = 400;
+    const user = userEvent.setup();
+    show({ founding: true });
+    await user.click(screen.getByRole('button', { name: /^Ulrich/ }));
+    expect(screen.getByRole('tab', { name: 'Gear' }).getAttribute('aria-selected')).toBe('true');
+    await user.click(screen.getByRole('tab', { name: 'Overview' }));
+    expect(screen.getByRole('tab', { name: 'Overview' }).getAttribute('aria-selected')).toBe('true');
+    await user.click(screen.getByRole('button', { name: /^Warrior,/ }));
+    expect(screen.getByRole('tab', { name: 'Gear' }).getAttribute('aria-selected')).toBe('true');
+    await user.click(screen.getByRole('button', { name: /^Ogre Bodyguard/ }));
+    expect(screen.getByRole('tab', { name: 'Overview' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('a new recruit opens on his gear too', () => {
+    width = 400;
+    const v = band();
+    show({ founding: true, reveal: { key: v.heroes[0]!.key, n: 1 } });
+    expect(screen.getByRole('tab', { name: 'Gear' }).getAttribute('aria-selected')).toBe('true');
+  });
+});
+
 describe('the compact list of a phone', () => {
   const four = () => {
     const v = band();

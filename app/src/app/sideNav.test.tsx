@@ -142,7 +142,7 @@ describe('the side navigation', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect((await within(nav).findByRole('link', { name: 'Library' })).getAttribute('href')).toBe('/library');
     const list = await waitForList(nav, 'nav-library');
-    expect(within(list).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Ideas', '/library/ideas'], ['Factions', '/library/factions'], ['NPCs', '/library/npcs'], ['Groups', '/library/groups'], ['Scenarios', '/library/scenarios'], ['Locations', '/library/locations'], ['Lore', '/library/lore'], ['Rules', '/library/rules']]);
+    expect(within(list).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Ideas', '/library/ideas'], ['Factions', '/library/factions'], ['NPCs', '/library/npcs'], ['Groups', '/library/groups'], ['Scenarios', '/library/scenarios'], ['Locations', '/library/locations'], ['Lore', '/library/lore']]);
     await user.click(within(nav).getByRole('button', { name: 'Close Library' }));
     expect(nav.querySelector('#nav-library')).toBeNull();
   });
@@ -188,12 +188,12 @@ describe('the side navigation', () => {
     expect(within(nav).queryByRole('link', { name: 'Admin' })).toBeNull();
   });
 
-  it('a phone keeps its four entries, the last one the account', async () => {
+  it('a phone keeps one row of entries without unfolding buttons, the last one the account', async () => {
     wide(false);
     await seed('w1', 'The Silver Caravan');
     at('/warbands/w1');
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Warbands', 'Campaign', 'Account']);
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Warbands', 'Campaign', 'Rules', 'Account']);
     expect(within(nav).queryByRole('button')).toBeNull();
   });
 });

@@ -289,7 +289,8 @@ for (const theme of THEMES) {
     await page.getByRole('button', { name: '+ Recruit' }).click();
     await expect(sheet.getByRole('button', { name: /^Mercenary Captain/ })).toBeDisabled();
     await sheet.getByRole('button', { name: /^Warrior/ }).click();
-    const group = await unit(page, 'Warrior');
+    // the recruit stands open already, on his gear while the warband is founded
+    const group = await unit(page, 'Warrior', 'Overview');
     await group.getByRole('button', { name: /\+ Man/ }).click();
     await sheet.getByRole('button', { name: 'One man more' }).click();
     await noSideScroll(page); await tapTargets(page);
@@ -444,7 +445,7 @@ test('the Trading Post on a wide screen: Give is a grid of small cards, pick an 
   await expect(page.getByRole('region', { name: 'Stash' }).getByText('Sword')).toBeVisible();
   await expect.poll(gold).toBe(start);
   // #63: the stash also stands under the roster, with what each item does, and gives on from there
-  await page.getByRole('link', { name: /^‹ / }).click();
+  await page.getByRole('main').getByRole('link', { name: 'The Silver Caravan', exact: true }).click();
   const stash = page.getByRole('region', { name: 'Stash' });
   await expect(stash.getByText('Sword')).toBeVisible();
   // the roster settles for a moment after the sync; a screenshot of the window needs no stable element (scrollIntoViewIfNeeded did, and failed on a slow runner)
@@ -1236,7 +1237,7 @@ test('the campaign app asks search engines to leave it out; the Quick Build does
 test('the navigation fits the flavour', async ({ page }) => {
   await page.goto('./');
   const labels = await page.getByRole('navigation', { name: 'Main' }).getByRole('link').allTextContents();
-  expect(labels).toEqual(test.info().project.name === 'quickbuild' ? ['Home', 'Warbands', 'Settings'] : ['Home', 'Warbands', 'Campaign', 'Account']);
+  expect(labels).toEqual(test.info().project.name === 'quickbuild' ? ['Home', 'Warbands', 'Rules', 'Settings'] : ['Home', 'Warbands', 'Campaign', 'Rules', 'Account']);
   await expect(page).toHaveTitle(test.info().project.name === 'quickbuild' ? 'Mordheim Quick Build' : 'Mordheim Campaign');
 });
 
@@ -1522,7 +1523,7 @@ for (const theme of THEMES) {
     await expect(list.getByRole('button', { name: /Troll Slayer/ })).toContainText('with the warband');
 
     // and he is on the roster
-    await page.getByRole('link', { name: /‹ The Silver Caravan/ }).click();
+    await page.getByRole('main').getByRole('link', { name: 'The Silver Caravan', exact: true }).click();
     await expect(page.getByRole('button', { name: /Troll Slayer, Hired Sword/ })).toBeVisible();
   });
 }
@@ -1554,7 +1555,7 @@ test('the (+1) of the models tile is level with the count', async ({ page }) => 
   await page.getByRole('searchbox', { name: 'Find by name or race' }).fill('Halfling Scout');
   await page.getByRole('list', { name: 'Hired Swords' }).getByRole('button').first().click();
   await page.locator('dialog[open]').getByRole('button', { name: 'Hire', exact: true }).click();
-  await page.getByRole('link', { name: /‹ The Silver Caravan/ }).click();
+  await page.getByRole('main').getByRole('link', { name: 'The Silver Caravan', exact: true }).click();
   const tile = page.locator('dl > div', { has: page.getByText('Models', { exact: true }) });
   await expect(tile.locator('small')).toHaveText('(+1)');
   const [figure, bonus] = await tile.locator('dd').evaluate((dd) => {
@@ -1601,7 +1602,7 @@ for (const theme of THEMES) {
     await noSideScroll(page); await tapTargets(page);
     await shot(page, `${theme}-house-rules`);
     // the roster shows them, and leads back
-    await page.getByRole('link', { name: /‹ The Silver Caravan/ }).click();
+    await page.getByRole('main').getByRole('link', { name: 'The Silver Caravan', exact: true }).click();
     await page.getByRole('link', { name: '⚖ 2 house rules' }).click();
     // all back, and undone
     await page.getByRole('button', { name: 'All back to the rules as written' }).click();

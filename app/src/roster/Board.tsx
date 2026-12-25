@@ -126,20 +126,24 @@ export interface BoardProps {
   printing?: boolean;
   /** A warrior just recruited, to be opened and shown; a new `n` for each. */
   reveal?: { key: string; n: number } | null;
+  /** No battle fought yet: a warrior is opened to equip him, so on a phone his card starts on the gear. */
+  founding?: boolean;
 }
 
-export function Board({ v, acts, after, panel, printing, reveal }: BoardProps) {
+export function Board({ v, acts, after, panel, printing, reveal, founding }: BoardProps) {
   const [layout, ref] = useLayout();
   const stack = layout === 'stack';
   const [picked, setPicked] = useState<string | null>(null);
-  const [tab, setTab] = useState<TabId>('overview');
+  // the tab the player chose; a card just opened starts with the usual one
+  const [chosen, setTab] = useState<TabId | null>(null);
+  const tab: TabId = chosen ?? (founding ? 'gear' : 'overview');
   const [compact, setCompact] = useState(readCompact);
   const [revealed, setRevealed] = useState(0);
   const [fresh, setFresh] = useState<string | null>(null);
   if (reveal && reveal.n !== revealed) {
     setRevealed(reveal.n);
     setPicked(reveal.key);
-    setTab('overview');
+    setTab(null);
     setFresh(reveal.key);
   }
   const toggleCompact = () => {
@@ -158,7 +162,7 @@ export function Board({ v, acts, after, panel, printing, reveal }: BoardProps) {
   const pick = (u: Unit) => {
     if (stack) {
       setPicked(current?.key === u.key ? null : u.key);
-      setTab('overview');
+      setTab(null);
     } else setPicked(u.key);
   };
   const shownTab = (u: Unit): TabId => (tabsFor(u).includes(tab) ? tab : 'overview');
@@ -167,6 +171,7 @@ export function Board({ v, acts, after, panel, printing, reveal }: BoardProps) {
     <div ref={ref} className={styles.board} data-layout={layout} data-compact={stack && compact ? 'true' : undefined}>
       {printing && <PrintSheet v={v} />}
       <div className={`${styles.list} ${styles.screenOnly}`}>
+        <div className={styles.listTools}>
         {v.unitChoice && (
           <details className={styles.wbSpells} aria-label="Unit choice">
             <summary className={ui.fold}>Unit choice</summary>
@@ -230,6 +235,7 @@ export function Board({ v, acts, after, panel, printing, reveal }: BoardProps) {
             {compact ? 'Show full profiles' : 'Compact list'}
           </button>
         )}
+        </div>
         {groups.map((g) => (
           <section key={g.id} aria-labelledby={`board-${g.id}`}>
             <div className={styles.groupHead}><h2 id={`board-${g.id}`}>{g.title}</h2>{g.note && <span>{g.note}</span>}</div>

@@ -31,7 +31,7 @@ describe('the app', () => {
     expect(screen.getByRole('heading', { name: 'Open for you' })).toBeTruthy();
     expect(await screen.findByRole('link', { name: /The Silver Caravan/ })).toBeTruthy();
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Warbands', 'Campaign', 'Account']);
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Warbands', 'Campaign', 'Rules', 'Account']);
     expect(screen.getByTitle('Saved on this device').textContent).toMatch(/Saved/);
   });
 
@@ -48,6 +48,7 @@ describe('the app', () => {
     const first = screen.getAllByRole('button', { expanded: false }).find((b) => b.hasAttribute('aria-describedby'))!; // the first row, not a rule word above them
     await user.click(first);
     const card = await screen.findByRole('article');
+    await user.click(screen.getByRole('tab', { name: 'Overview' }));
     expect(within(card).getAllByRole('columnheader').map((h) => h.textContent).slice(0, 9)).toEqual(['M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Ld']);
     expect(within(screen.getByRole('tablist', { name: 'Sections' })).getAllByRole('tab').map((x) => x.textContent)).toEqual(['Overview', 'Gear', 'Skills & injuries', 'Story & more']);
     // tapping him again closes him
@@ -101,7 +102,7 @@ describe('the addresses (#70)', () => {
     const nav = () => within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
     at('/home');
     expect(await screen.findByRole('heading', { name: 'Open for you' })).toBeTruthy();
-    expect(nav()).toEqual([['Home', '/home'], ['Warbands', '/warbands'], ['Campaign', '/campaign'], ['Account', '/account']]);
+    expect(nav()).toEqual([['Home', '/home'], ['Warbands', '/warbands'], ['Campaign', '/campaign'], ['Rules', '/rules'], ['Account', '/account']]);
     expect(screen.getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
     cleanup();
     // the bare address and the old ones are redirects, not screens of their own

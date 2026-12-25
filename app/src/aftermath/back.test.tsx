@@ -8,7 +8,7 @@ const at = (search: string) => renderHook(() => useAftermathBack('w1'), { wrappe
 
 describe('the way back to the aftermath', () => {
   it('goes to the aftermath of the battle the page was opened from', () => {
-    expect(at(fromAftermath('b-1'))).toEqual({ to: '/warbands/w1/aftermath/b-1', label: '‹ Back to the aftermath' });
+    expect(at(fromAftermath('b-1'))).toEqual({ to: '/warbands/w1/aftermath/b-1', label: 'Back to the aftermath' });
   });
   it('is not there on a page opened any other way', () => {
     expect(at('')).toBeNull();

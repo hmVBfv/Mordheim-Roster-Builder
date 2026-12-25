@@ -7,7 +7,7 @@
 import * as core from '@mordheim/core';
 import type { WarbandState } from '@mordheim/core';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { errorText } from '../account/api.ts';
 import { useSession } from '../account/session.ts';
 import { useGameData } from '../game/useGameData.ts';
@@ -20,6 +20,7 @@ import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { cachedCampaign, endVanilla, getCampaign, setHouseRules, type CampaignView } from './api.ts';
 import { useSheet } from '../ui/useSheet.ts';
+import { BackLink } from '../ui/BackLink.tsx';
 
 /** The rules as the campaign keeps them: every rule, the notes; the display setting is each player's own. */
 const rulesOf = (s: WarbandState) => {
@@ -88,7 +89,7 @@ function Body({ id, view, setView }: { id: string; view: CampaignView; setView: 
   return (
     <section className={ui.page}>
       <div>
-        <Link to={`/campaign/${id}${lead ? '/manage' : ''}`} className={trade.back}>‹ {view.campaign.name}</Link>
+        <BackLink to={`/campaign/${id}${lead ? '/manage' : ''}`}>{view.campaign.name}</BackLink>
         <h1>House rules</h1>
       </div>
       <p>{lead

@@ -1,4 +1,4 @@
-/* The Rules tab: the rulebook chapters word for word, with a search over all of them. */
+/* The Rules page: the rulebook chapters word for word, with a search over all of them. */
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -11,10 +11,10 @@ beforeAll(loadScreens, SCREENS_MS);
 beforeAll(async () => { await import('./Rules.tsx'); }, SCREENS_MS);
 afterEach(() => cleanup());
 
-describe('the rules tab', () => {
+describe('the rules page', () => {
   it('opens on the first chapter and lists all eight', async () => {
-    at('/library/rules');
-    expect(await screen.findByRole('heading', { level: 2, name: 'Rules' })).toBeTruthy();
+    at('/rules');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rules' })).toBeTruthy();
     expect(await screen.findByRole('heading', { level: 2, name: 'Characteristics' })).toBeTruthy();
     const nav = screen.getByRole('navigation', { name: 'Chapters' });
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([
@@ -25,30 +25,32 @@ describe('the rules tab', () => {
   });
 
   it('another chapter by its address', async () => {
-    at('/library/rules?c=movement');
+    at('/rules?c=movement');
     expect(await screen.findByRole('heading', { level: 2, name: 'Movement' })).toBeTruthy();
   });
 
   it('a search finds hiding by hide, across the chapters', async () => {
     const user = userEvent.setup();
-    at('/library/rules');
+    at('/rules');
     await user.type(await screen.findByRole('searchbox', { name: 'Search the rules' }), 'hide');
     const results = await screen.findByRole('region', { name: 'Search results' });
     expect(within(results).getAllByRole('listitem').length).toBeGreaterThan(0);
     expect(within(results).getAllByText(/hid/i, { selector: 'mark' }).length).toBeGreaterThan(0);
   });
 
-  /* Wish of 8.11.2026: the Rules are a tab of the Library; the old address leads there, and a reader who is not signed in can read them too. */
-  it('are the Library\'s last tab, and the old address /rules leads to it', async () => {
-    at('/rules?c=movement');
+  /* Finding B9 (25.12.2026): a place of their own in the navigation, without an account too; the Library's old address leads there. */
+  it('are a page of their own with its place in the navigation, and the Library\'s old address leads there', async () => {
+    at('/library/rules?c=movement');
     expect(await screen.findByRole('heading', { level: 2, name: 'Movement' })).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 1, name: 'Library' })).toBeTruthy();
-    expect(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('link', { name: 'Rules' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('heading', { level: 1, name: 'Rules' })).toBeTruthy();
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Rules' }).getAttribute('aria-current')).toBe('page');
+    // the navigation is the way: no second way back on the page
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: /Account|Settings/ })).toBeNull();
   });
 
-  it('keep the chapter links inside the Library', async () => {
-    at('/library/rules');
+  it('keep the chapter links on the page', async () => {
+    at('/rules');
     const nav = await screen.findByRole('navigation', { name: 'Chapters' });
-    expect(within(nav).getByRole('link', { name: 'Movement' }).getAttribute('href')).toBe('/library/rules?c=movement');
+    expect(within(nav).getByRole('link', { name: 'Movement' }).getAttribute('href')).toBe('/rules?c=movement');
   });
 });

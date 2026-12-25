@@ -1,11 +1,9 @@
 /* The account (campaign app) and the settings of this device. */
 import { lazy, Suspense, useState } from 'react';
-import { Link } from 'react-router';
 import { WhatsNewButton } from '../changelog/WhatsNew.tsx';
 import { cleanServer, getServer, setServer } from '../share/link.ts';
 import { useSession } from '../account/session.ts';
 import { accountLabel } from '../app/nav.ts';
-import { RULES } from '../app/paths.ts';
 import { APP_NAME, FLAVOUR } from '../flavour.ts';
 import { setChoice, THEME_CHOICES, useThemeChoice } from '../theme/theme.ts';
 import { shownVersion } from '../version.ts';
@@ -65,8 +63,7 @@ export function More() {
         {APP_NAME} · version <span title={__APP_VERSION__}>{shownVersion(__APP_VERSION__)}</span>
         {FLAVOUR === 'quickbuild' && <small className={ui.noteLine}>Warbands stay on this device.</small>}
       </p>
-      {/* signed in, Rules are a tab of the Library and What's new one of Account; the others keep them here */}
-      {!inAccount && <div className={ui.row}><Link to={RULES} className={ui.buttonQuiet}>Rules</Link></div>}
+      {/* signed in, What's new is a tab of Account; the others keep it here */}
       {!inAccount && <WhatsNewButton />}
     </section>
   );

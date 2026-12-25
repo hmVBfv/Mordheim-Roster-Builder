@@ -6,7 +6,7 @@ import { LoadingLate } from '../ui/Loading.tsx';
 import { ErrorBoundary } from '../ui/ErrorBoundary.tsx';
 import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { FLAVOUR } from '../flavour.ts';
-import { ACCOUNT, HOME, MY_REPORTS, POST_BATTLE_RULES, WHATS_NEW } from './paths.ts';
+import { ACCOUNT, HOME, MY_REPORTS, POST_BATTLE_RULES, RULES, WHATS_NEW } from './paths.ts';
 import { Home } from '../routes/Home.tsx';
 import { More } from '../routes/More.tsx';
 import { Placeholder } from '../routes/Placeholder.tsx';
@@ -76,9 +76,11 @@ export function AppRoutes() {
           {FLAVOUR === 'campaign' && <Route path="/warbands/:id/versions" element={<Versions />} />}
           {FLAVOUR === 'campaign' && <Route path="/warbands/:id/aftermath/:bid" element={<Aftermath />} />}
           {FLAVOUR === 'campaign' && <Route path="/import" element={<ImportLink />} />}
-          {/* the rulebook is a tab of the Library in the campaign app; the old address leads there */}
+          <Route path={RULES} element={<Rules />} />
           <Route path={POST_BATTLE_RULES} element={<PostBattleRules />} />
-          {FLAVOUR === 'campaign' ? <Route path="/rules" element={<RulesRedirect />} /> : <Route path="/rules" element={<Rules />} />}
+          {/* the rulebook was a tab of the Library for a while: those addresses lead to its own place */}
+          <Route path="/library/rules" element={<RulesMoved to={RULES} />} />
+          <Route path="/library/rules/post-battle" element={<RulesMoved to={POST_BATTLE_RULES} />} />
           <Route path={ACCOUNT} element={<More />} />
           <Route path="/more" element={<Navigate to={ACCOUNT} replace />} />
           {FLAVOUR === 'campaign' && <Route path="/library" element={<Navigate to="/library/ideas" replace />} />}
@@ -94,10 +96,10 @@ export function AppRoutes() {
   );
 }
 
-/** /rules?c=… to the Library tab, keeping the chapter. */
-function RulesRedirect() {
+/** An old address of the rules to where they are now, keeping the chapter. */
+function RulesMoved({ to }: { to: string }) {
   const { search } = useLocation();
-  return <Navigate to={`/library/rules${search}`} replace />;
+  return <Navigate to={`${to}${search}`} replace />;
 }
 
 export function App() {
