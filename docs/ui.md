@@ -782,3 +782,9 @@ nachher. Der Underdog-Bonus wird aus den beim Bestätigen eingefrorenen Ratings 
 änderbar; fehlt ein Rating, steht eine Warnung und der Spieler trägt ihn ein. Ein Knopf, „Grant and write onto the roster“, vergibt und
 schreibt (`awardBattleXp` mit `underdog` und `scenario`, danach `applyBattleResults`); der Bonus und die Szenario-Punkte stehen danach
 in `campaign.postbattle[round].xp`.
+
+**Übersprungene Schritte der Nachbereitung (25.12.2026, [ADR 0034](decisions/0034-skipped-steps-are-derived.md)).** Die Kreise behalten ihre
+Nummer; die Farbe sagt, wie der Schritt steht: gefüllt und grün umrandet = erledigt, gestrichelt = übersprungen oder nicht fertig. Ein
+solcher Schritt nennt, was fehlt („Skipped: not rolled.“), und lässt sich mit „Open“ nachtragen, ohne die Schritte danach zurückzunehmen.
+Der Knopf heißt „Skip – next step“, solange etwas offen ist, sonst „Done – next step“; am Handy bleibt er über der Navigation stehen, solange
+der Schritt im Bild ist, und der nächste Schritt rückt unter die Kopfzeile. Vor dem Markieren steht die Liste „Still open“; sie sperrt nichts.

@@ -428,7 +428,8 @@
   position: fixed;
   left: var(--space-4);
   right: var(--space-4);
-  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-3));
+  /* --toast-lift: a page with a button fixed above the navigation keeps the notice off it */
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-3) + var(--toast-lift, 0px));
   z-index: 4;
   display: flex;
   align-items: center;

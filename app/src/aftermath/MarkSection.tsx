@@ -13,6 +13,7 @@ import { saveVersion, versionState } from '../sync/versions.ts';
 import ui from '../ui/ui.module.css';
 import { groupChanges, previewChanges, type AnyChange, type ChangeGroup, type ChangeLine } from './changes.ts';
 import styles from './Aftermath.module.css';
+import type { StepView } from './view.ts';
 
 export function ChangeList({ groups, label, onExplain }: { groups: ChangeGroup[]; label: string; onExplain?: (l: ChangeLine, who: string) => void }) {
   return (
@@ -45,8 +46,8 @@ export function ChangeList({ groups, label, onExplain }: { groups: ChangeGroup[]
 }
 
 /** What changed since the last mark, and marking. */
-export function MarkSection({ data, rec, state, view, cid, round, toRoll, onMarked, notify, onExplain }: {
-  data: GameData; rec: StoredWarband; state: WarbandState; view: BattleView; cid: string; round: number; toRoll: number;
+export function MarkSection({ data, rec, state, view, cid, round, steps, onOpen, onMarked, notify, onExplain }: {
+  data: GameData; rec: StoredWarband; state: WarbandState; view: BattleView; cid: string; round: number; steps: StepView[]; onOpen: (key: string) => void;
   onMarked: () => void; notify: (t: string) => void; onExplain: (l: ChangeLine, who: string) => void;
 }) {
   const [before, setBefore] = useState<{ state: WarbandState; label: string } | null>(null);
@@ -72,6 +73,9 @@ export function MarkSection({ data, rec, state, view, cid, round, toRoll, onMark
   const unexplained = changes.filter((c) => c.unexplained && !(core.storyOf(state).explain[c.changeKey] ?? '').trim()).length;
   const unsaid = core.missingExplanations(changes as never, core.storyOf(state).explain).length;
   const mark = view.marks?.[rec.id];
+
+  // what the sequence still waits for, whether its step was gone past or not reached yet (K2)
+  const open = steps.filter((s) => s.open);
 
   const doMark = async () => {
     setBusy(true);
@@ -106,7 +110,20 @@ export function MarkSection({ data, rec, state, view, cid, round, toRoll, onMark
       {unsaid > 0 && <p className={ui.muted}>“Say what happened” on a change adds a line to that warrior’s story. It is never required: the mark does not wait for it.</p>}
       <div className={`${ui.card} ${styles.mark}`}>
         {mark && <p>✓ Marked after battle {view.battle.round} – version {mark.rev}, {mark.changes} change{mark.changes === 1 ? '' : 's'}{mark.unexplained ? `, ${mark.unexplained} without a cause` : ''}. Changed something since? Mark again: the newer mark corrects this one.</p>}
-        {!mark && toRoll > 0 && <p className={styles.warn}>{toRoll} injur{toRoll === 1 ? 'y is' : 'ies are'} not rolled yet.</p>}
+        {!mark && open.length > 0 && (
+          <>
+            <p className={styles.warn} id="am-open"><strong>Still open</strong></p>
+            <ul className={styles.openList} aria-labelledby="am-open">
+              {open.map((s) => (
+                <li key={s.key} className={styles.allowance}>
+                  <span>{s.title}: {s.open!.text}</span>
+                  <button type="button" className={ui.buttonQuiet} aria-label={`Go to ${s.title}`} onClick={() => onOpen(s.key)}>Go to step</button>
+                </li>
+              ))}
+            </ul>
+            <p className={ui.muted}>You can mark without it, for example when it was settled at the table.</p>
+          </>
+        )}
         <button type="button" className={ui.button} disabled={busy || !online} onClick={() => void doMark()}>
           {mark ? `Mark after battle ${view.battle.round} again` : `Looks right – mark after battle ${view.battle.round}`}
         </button>

@@ -132,10 +132,10 @@ describe('the aftermath of one’s warband', () => {
 
     // a step that sends you elsewhere carries the way back: veterans lead to Hire and return to this aftermath (N2)
     for (const step of ['experience', 'exploration', 'wyrdstone']) {
-      await user.click(within(document.getElementById(`am-step-${step}`)!).getByRole('button', { name: 'Done – next step' }));
+      await user.click(within(document.getElementById(`am-step-${step}`)!).getByRole('button', { name: step === 'exploration' ? 'Skip – next step' : 'Done – next step' }));
     }
     // a warband with Hired Swords has the upkeep phase between the sale and the veterans
-    if (screen.queryByText(/Step \d+ of 11: Upkeep/)) await user.click(within(document.getElementById('am-step-duties')!).getByRole('button', { name: 'Done – next step' }));
+    if (screen.queryByText(/Step \d+ of 11: Upkeep/)) await user.click(within(document.getElementById('am-step-duties')!).getByRole('button', { name: 'Skip – next step' }));
     expect(screen.getByText(/Step \d+ of \d+: Available veterans/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Add men on the roster' }).getAttribute('href')).toBe(`/warbands/${mine}?from=${b.id}`);
 
@@ -157,16 +157,50 @@ describe('the aftermath of one’s warband', () => {
     expect(screen.getByRole('button', { name: 'Mark after battle 1 again' })).toBeTruthy();
   });
 
-  it('counts the steps it shows when all are done (K3)', async () => {
+  it('calls a step gone past without an entry skipped, lists what is open before the mark, and lets it be entered later (K2, K3, K11)', async () => {
     const { b, mine } = await world();
     b.status = 'closed';
     const user = userEvent.setup();
     at(`/warbands/${mine}/aftermath/${b.id}`);
     await user.click(await screen.findByRole('button', { name: 'Take it over' }));
     await screen.findByRole('table', { name: 'Your casualties' });
-    const steps = within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('button').length;
-    for (let i = 0; i < steps; i++) await user.click(await screen.findByRole('button', { name: 'Done – next step' }));
+    const dots = () => within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('button');
+    const steps = dots().length;
+    for (let i = 0; i < steps; i++) await user.click(await screen.findByRole('button', { name: /^(Done|Skip) – next step$/ }));
+    // at the end nothing claims to be done that is not; selling, searching, hiring and buying nothing is a choice
+    expect(await screen.findByText(`At the end of ${steps} steps, 4 still open`)).toBeTruthy();
+    expect(screen.queryByText(/The sequence is done/)).toBeNull();
+    expect(dots().filter((d) => d.getAttribute('aria-label')!.endsWith(', skipped')).map((d) => d.getAttribute('aria-label'))).toEqual(['1. Injuries, skipped', '2. Experience, skipped', '3. Exploration, skipped', '5. Upkeep, skipped']);
+    expect(dots()[3]!.getAttribute('aria-label')).toBe('4. Sell wyrdstone, done');
+    // the numbers stay in the circles
+    expect(dots().map((d) => d.textContent)).toEqual(Array.from({ length: steps }, (_, i) => String(i + 1)));
+    const open = () => screen.getByRole('list', { name: 'Still open' });
+    expect(within(open()).getAllByRole('listitem').map((x) => x.querySelector('span')!.textContent)).toEqual(['Injuries: 1 injury to roll', 'Experience: not granted', 'Exploration: not rolled', 'Upkeep: 1 not paid']);
+    // it blocks nothing
+    expect(screen.getByRole('button', { name: 'Looks right – mark after battle 1' })).toHaveProperty('disabled', false);
+
+    // each is entered from the list, without undoing the steps after it
+    await user.click(within(open()).getByRole('button', { name: 'Go to Injuries' }));
+    await user.click(screen.getByRole('button', { name: 'Roll for Champion' }));
+    const roll = screen.getByRole('dialog', { name: 'Serious injury · Champion' });
+    await user.type(within(roll).getByLabelText('D66 as rolled'), '45');
+    await user.click(within(roll).getByRole('button', { name: 'Apply' }));
+    expect(await screen.findByRole('button', { name: '1. Injuries, done' })).toBeTruthy();
+    await user.click(within(open()).getByRole('button', { name: 'Go to Experience' }));
+    await user.click(screen.getByRole('button', { name: 'Grant and write onto the roster' }));
+    // what the step shows afterwards stays until it is closed
+    expect(await screen.findByText('✓ Battle experience granted.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '2. Experience, done' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Close Experience' }));
+    expect(screen.queryByText('✓ Battle experience granted.')).toBeNull();
+    await user.click(within(open()).getByRole('button', { name: 'Go to Exploration' }));
+    for (const [i, die] of screen.getAllByRole('textbox', { name: /^Die \d+$/ }).entries()) await user.type(die, String((i % 6) + 1));
+    await user.click(screen.getByRole('button', { name: /^Record: \d+ shards? into the stash$/ }));
+    await user.click(within(open()).getByRole('button', { name: 'Go to Upkeep' }));
+    await user.click(screen.getByRole('button', { name: /^Pay / }));
     expect(await screen.findByText(`All ${steps} steps done`)).toBeTruthy();
+    expect(screen.getByText(/The sequence is done/)).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Still open' })).toBeNull();
   });
 
   it('says what happened behind a change; it joins the warband’s story and the line stops being a mystery', async () => {
