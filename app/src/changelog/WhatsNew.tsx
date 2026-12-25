@@ -37,7 +37,7 @@ export function WhatsNewHeaderButton() {
   );
 }
 
-/** A card on Home: the newest changes, and the way to all of them. */
+/** The last card on Home: one line that folds out the newest changes, and the way to all of them. */
 export function WhatsNewCard() {
   const entries = useEntries();
   const changes = newestChanges(entries ?? []);
@@ -45,12 +45,16 @@ export function WhatsNewCard() {
   return (
     <WithSheet>
       {(open) => (
-        <section className={ui.card} aria-labelledby="whats-new-card">
-          <h2 id="whats-new-card">What's new</h2>
-          <ul className={styles.cardList}>
-            {changes.map((c, i) => <li key={i}><b className={styles[c.kind.toLowerCase()]}>{c.kind}:</b> {c.text}</li>)}
-          </ul>
-          <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={open}>All changes</button></div>
+        <section className={`${ui.card} ${styles.news}`} aria-labelledby="whats-new-card">
+          <details>
+            <summary className={`${ui.fold} ${styles.newsTitle}`}><h2 id="whats-new-card">What's new</h2></summary>
+            <div className={ui.stack}>
+              <ul className={styles.cardList}>
+                {changes.map((c, i) => <li key={i}><b className={styles[c.kind.toLowerCase()]}>{c.kind}:</b> {c.text}</li>)}
+              </ul>
+              <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={open}>All changes</button></div>
+            </div>
+          </details>
         </section>
       )}
     </WithSheet>

@@ -32,12 +32,13 @@ describe('"What\'s new" is easy to find', () => {
     expect(sheet.textContent).toContain(newest);
   });
 
-  it('is a card on Home with the newest change in it, and "All changes" opens the list', async () => {
+  it('is a card on Home that folds out the newest changes, and "All changes" opens the list', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ user: null, pending: false }))));
     const user = userEvent.setup();
     at('/');
     const card = (await screen.findByRole('region', { name: "What's new" })) as HTMLElement;
     expect(card.textContent).toContain(newest);
+    await user.click(within(card).getByText("What's new"));
     await user.click(within(card).getByRole('button', { name: 'All changes' }));
     const sheet = await screen.findByRole('dialog', { name: "What's new", hidden: true });
     expect(sheet.textContent).toContain(ENTRIES[ENTRIES.length - 1]!.changes[0]!.text);

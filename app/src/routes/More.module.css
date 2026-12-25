@@ -1,24 +1,10 @@
 .themes {
+  margin: 0;
+}
+
+.options {
   display: grid;
   gap: var(--space-1);
-  margin: 0;
-}
-
-/* the grid's gap spaces the parts; their own margins would double it */
-.storage {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-}
-
-.storage p {
-  margin: 0;
-}
-
-.themes legend,
-.storage legend {
-  font-family: var(--font-title);
-  padding: 0 var(--space-1);
 }
 
 .option {
@@ -32,6 +18,8 @@
 .option input {
   width: 22px;
   height: 22px;
+  /* the browser's margin would set the circle beside the edge of the title */
+  margin: 0;
   /* a label on two lines does not squeeze it out of line */
   flex: none;
 }

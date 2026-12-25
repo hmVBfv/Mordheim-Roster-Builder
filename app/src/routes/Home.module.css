@@ -1,8 +1,13 @@
 /* Home: one column on a phone; from tablet width what waits and the warbands
-   on the left, the campaigns on the right. Without campaigns (the Quick
+   on the left, the campaigns and what is new on the right. Without campaigns (the Quick
    Build) the warbands have the whole width. */
 .home {
   align-items: start;
+}
+
+/* no Favourite button here: the crest's column is as narrow as in a group, the names get the room */
+.warbands {
+  --card-lead: 6rem;
 }
 
 @media (min-width: 900px) {

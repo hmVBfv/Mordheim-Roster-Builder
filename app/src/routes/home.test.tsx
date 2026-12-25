@@ -83,6 +83,18 @@ describe('Home: campaigns', () => {
   });
 });
 
+describe('Home: what comes first', () => {
+  it('what waits, then the warbands, the campaigns, and what is new last, in one line that folds out (B10)', async () => {
+    wide(false);
+    server();
+    at('/');
+    await screen.findByRole('region', { name: "What's new" });
+    expect(main().getAllByRole('region').map((r) => within(r).getAllByRole('heading')[0]!.textContent)).toEqual(['Open for you', 'Your latest warbands', 'Campaigns', "What's new"]);
+    const news = main().getByRole('region', { name: "What's new" }).querySelector('details')!;
+    expect(news.open).toBe(false);
+  });
+});
+
 describe('Home: open for you', () => {
   it('a member whose server is out of reach is not told they are in no campaign (K8)', async () => {
     wide(false);

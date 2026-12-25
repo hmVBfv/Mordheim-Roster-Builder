@@ -1012,7 +1012,7 @@ for (const theme of THEMES) {
     await useTheme(page, theme);
     const quick = test.info().project.name === 'quickbuild';
     await page.goto(quick ? '#/settings' : 'account');
-    const storage = page.getByRole('group', { name: 'Storage on this device' });
+    const storage = page.getByRole('region', { name: 'Storage on this device' });
     await expect(storage.getByText(/protected|does not say/i)).toBeVisible();
     await noSideScroll(page);
     await tapTargets(page);

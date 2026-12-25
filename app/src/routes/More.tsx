@@ -22,7 +22,7 @@ function CampaignServer() {
   const [saved, setSaved] = useState(getServer);
   const clean = cleanServer(value);
   return (
-    <form className={`${ui.card} ${styles.themes}`} onSubmit={(e) => { e.preventDefault(); setServer(clean); setSaved(clean); setValue(clean); }}>
+    <form className={`${ui.card} ${ui.stack}`} onSubmit={(e) => { e.preventDefault(); setServer(clean); setSaved(clean); setValue(clean); }}>
       <label className={ui.field}>
         <span>Campaign server</span>
         <input className={ui.input} inputMode="url" autoCapitalize="none" spellCheck={false} placeholder="https://mordheim.example.org" value={value} onChange={(e) => setValue(e.target.value)} />
@@ -41,14 +41,16 @@ export function More() {
   const session = useSession();
   const inAccount = FLAVOUR === 'campaign' && session.status === 'in';
   const theme = (
-    <fieldset className={`${ui.card} ${styles.themes}`}>
-      <legend>Theme</legend>
-      {THEME_CHOICES.map((t) => (
-        <label key={t.value} className={styles.option}>
-          <input type="radio" name="theme" value={t.value} checked={choice === t.value} onChange={() => setChoice(t.value)} />
-          {t.label}
-        </label>
-      ))}
+    <fieldset className={`${ui.card} ${ui.stack} ${styles.themes}`} aria-labelledby="theme-h">
+      <h2 id="theme-h">Theme</h2>
+      <div className={styles.options}>
+        {THEME_CHOICES.map((t) => (
+          <label key={t.value} className={styles.option}>
+            <input type="radio" name="theme" value={t.value} checked={choice === t.value} onChange={() => setChoice(t.value)} />
+            {t.label}
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
   return (

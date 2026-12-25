@@ -1,4 +1,5 @@
-/* The start: what waits for the player, their warbands and – in the campaign app – their campaigns (docs/ui.md §1.5, §2). */
+/* The start: what waits for the player, their warbands and – in the campaign app – their campaigns, then what is new in the app
+   (docs/ui.md §1.5, §2). Every section is a card with its title inside. */
 import { Link, useNavigate } from 'react-router';
 import { FLAVOUR } from '../flavour.ts';
 import { useWarbands } from '../sync/local.ts';
@@ -32,24 +33,26 @@ export function Home() {
   return (
     <section className={`${ui.page} ${styles.home} ${campaigns ? '' : styles.solo}`}>
       <div className={ui.page}>
-        <WhatsNewCard />
         {campaigns && (
-          <div className={ui.card}>
-            <h2>Open for you</h2>
+          <section className={`${ui.card} ${ui.stack}`} aria-labelledby="home-open">
+            <h2 id="home-open">Open for you</h2>
             {me ? <HomeOpen me={me} /> : <p className={ui.muted}>{NOTHING_YET}</p>}
-          </div>
+          </section>
         )}
-        <div>
-          <h2>Your latest warbands</h2>
+        <section className={`${ui.card} ${ui.stack} ${styles.warbands}`} aria-labelledby="home-warbands">
+          <h2 id="home-warbands">Your latest warbands</h2>
           {recent && recent.length > 0 ? <WarbandList warbands={recent} grid favourites={session.status === 'in' ? { has: fav.has } : undefined} /> : recent && <Empty scene="camp" title="No warband yet.">Start one below, or bring one in from the Roster Builder.</Empty>}
-        </div>
-        <div className={ui.row}>
-          <Link to="/warbands/new" className={ui.button}>New warband</Link>
-          <ImportSheet quiet onImported={(id) => { void navigate(`/warbands/${id}`); }} />
-          {recent && recent.length > 0 && <Link to="/warbands" className={ui.buttonQuiet}>All warbands</Link>}
-        </div>
+          <div className={ui.row}>
+            <Link to="/warbands/new" className={ui.button}>New warband</Link>
+            <ImportSheet quiet onImported={(id) => { void navigate(`/warbands/${id}`); }} />
+            {recent && recent.length > 0 && <Link to="/warbands" className={ui.buttonQuiet}>All warbands</Link>}
+          </div>
+        </section>
       </div>
-      {campaigns && <HomeCampaigns />}
+      <div className={ui.page}>
+        {campaigns && <HomeCampaigns />}
+        <WhatsNewCard />
+      </div>
     </section>
   );
 }
