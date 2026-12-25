@@ -445,15 +445,17 @@ test('the Trading Post to look at has a titled group and tidy rows on a phone', 
   const row = look.getByRole('list', { name: 'Rare items' }).getByRole('listitem').first().locator(':scope > div');
   const cells = await row.evaluate((li) =>
     [...li.children].map((c) => {
-      const r = c.getBoundingClientRect();
+      // the price and its spread have no box of their own on a phone: measure the price
+      const r = (getComputedStyle(c).display === 'contents' ? c.firstElementChild! : c).getBoundingClientRect();
       return { x: r.x, y: r.y, w: r.width, h: r.height };
     }),
   );
   const li = (await boxOf(row))!;
   const [name, rarity, chance, price] = cells as { x: number; y: number; w: number; h: number }[];
   expect(rarity!.y, 'the rarity under the name').toBeGreaterThanOrEqual(name!.y + name!.h - 1);
-  expect(chance!.y, 'chance on the line of the rarity').toBeLessThanOrEqual(rarity!.y + rarity!.h);
-  expect(price!.y, 'price on the same line').toBeLessThanOrEqual(rarity!.y + rarity!.h);
+  expect(chance!.y, 'chance under the rarity (#273)').toBeGreaterThanOrEqual(rarity!.y + rarity!.h - 1);
+  expect(price!.y, 'price on the line of the rarity').toBeLessThanOrEqual(rarity!.y + rarity!.h);
+  expect(price!.x, 'price beside the rarity').toBeGreaterThanOrEqual(rarity!.x + rarity!.w - 1);
   expect(rarity!.x, 'starts at the left of the row').toBeLessThan(li.x + 40);
   expect(name!.x + name!.w, 'the name inside the row').toBeLessThanOrEqual(li.x + li.width + 1);
 });
