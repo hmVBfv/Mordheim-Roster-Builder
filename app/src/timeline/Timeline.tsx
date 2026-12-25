@@ -159,6 +159,7 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
           <button type="button" className={ui.buttonQuiet} onClick={() => { setImportKey((k) => k + 1); openImport(); }}>Import chapters…</button>
         </div>
       )}
+      {lead && <p className={ui.muted}>AI pack: one prompt with a battle’s material, to give to an AI that writes the chapter.</p>}
       {tl.error && <p className={ui.message} role="status">{tl.error}{tl.data ? ' Shown as last seen.' : ''}</p>}
       {!tl.data && !tl.error && <p className={ui.muted}>Loading the timeline…</p>}
       <ol className={styles.timeline} aria-label="Timeline">

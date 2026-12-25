@@ -100,11 +100,11 @@ export function ExpSheet({ dialogRef, close, setting }: SheetProps & { setting: 
 }
 
 function UnitButton({ u, onPick }: { u: RecruitUnit; onPick: () => void }) {
-  const facts = [u.limit === 'any' ? 'any number' : u.limit.startsWith('=') ? `exactly ${u.limit.slice(1)}` : u.limit, `${u.cost} gc`, u.exp ? `${u.exp} exp` : ''].filter(Boolean).join(' · ');
+  const facts = [u.limit === 'any' ? 'any number' : u.limit.startsWith('=') ? `exactly ${u.limit.slice(1)}` : u.limit, u.exp ? `${u.exp} exp` : ''].filter(Boolean).join(' · ');
   return (
     <li>
       <button type="button" className={styles.unit} disabled={!!u.why} onClick={onPick}>
-        <span className={styles.unitName}>{u.name}{u.count > 0 && <span className={styles.count}> ×{u.count}</span>}</span>
+        <span className={styles.unitName}>{u.name}{u.count > 0 && <span className={styles.count}> · {u.count} in the warband</span>}</span>
         <small>{facts}</small>
         {u.stats.length > 0 && (
           <span className={styles.unitStats} role="group" aria-label="Characteristics">
@@ -112,6 +112,8 @@ function UnitButton({ u, onPick }: { u: RecruitUnit; onPick: () => void }) {
           </span>
         )}
         {u.why ? <small className={styles.why}>Not now: {u.why}.</small> : u.note && <small className={styles.note}>{u.note}</small>}
+        {/* the whole card is the button; this says so, and what it costs */}
+        <span className={`${ui.button} ${styles.unitAction}`} aria-disabled={u.why ? true : undefined}>Recruit · {u.cost} gc</span>
       </button>
     </li>
   );

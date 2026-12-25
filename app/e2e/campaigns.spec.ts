@@ -1261,7 +1261,7 @@ async function battleFought(page: Parameters<typeof playServer>[0]) {
   return { srv, c, b, mine };
 }
 
-test('after the battle: the leader closes it, the player takes it over, goes through the steps and marks it', async ({ page }) => {
+test('after the battle: the leader closes it, the player starts the aftermath, goes through the steps and marks it', async ({ page }) => {
   const { srv, c, b, mine } = await battleFought(page);
   await page.goto(`campaign/${c.id}/battles/${b.id}`);
   await page.getByRole('button', { name: 'Close the battle…' }).click();
@@ -1280,7 +1280,7 @@ test('after the battle: the leader closes it, the player takes it over, goes thr
   await noSideScroll(page);
   await tapTargets(page);
   await shot(page, 'aftermath-take');
-  await page.getByRole('button', { name: 'Take it over' }).click();
+  await page.getByRole('button', { name: 'Start the aftermath' }).click();
 
   // injuries
   const casualties = page.getByRole('table', { name: 'Your casualties' });
@@ -1347,7 +1347,7 @@ test('the aftermath in codex', async ({ page }) => {
   await page.goto(`campaign/${c.id}`);
   await expect(page.getByRole('region', { name: 'Open for you' })).toBeVisible();
   await page.goto(`warbands/${mine}/aftermath/${b.id}`);
-  await page.getByRole('button', { name: 'Take it over' }).click();
+  await page.getByRole('button', { name: 'Start the aftermath' }).click();
   await expect(page.getByRole('table', { name: 'Your casualties' })).toContainText('Magda');
   await noSideScroll(page);
   await shot(page, 'codex-aftermath');
@@ -1827,6 +1827,8 @@ for (const theme of ['ashes', 'codex'] as const) {
     const c = packScene(srv);
     await page.goto(`campaign/${c.id}/timeline`);
     const open = page.getByRole('button', { name: 'AI pack…' });
+    await expect(page.getByText('AI pack: one prompt with a battle’s material')).toBeVisible();
+    await shot(page, `${theme}-timeline-leader`);
     await expect(open).toBeEnabled();
     await open.click();
     const sheet = page.getByRole('dialog', { name: 'AI pack' });

@@ -132,6 +132,21 @@ describe('the roster', () => {
     expect(stats.textContent).toBe('M4WS4BS4S3T3W1I4A1Ld8');
   });
 
+  /* B4: the whole card was the button with nothing to say so, and "×1" did not say what it counted. */
+  it('says on each Recruit card what a tap does and costs, and how many the warband has', async () => {
+    await seed(band());
+    at('/warbands/w1');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: '+ Recruit' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Recruit' });
+    const warrior = within(sheet).getByRole('button', { name: /^Warrior/ });
+    expect(within(warrior).getByText('Recruit · 25 gc')).toBeTruthy();
+    expect(warrior.textContent).toContain('2 in the warband');
+    expect(warrior.textContent).not.toContain('×');
+    // the price stands on the button only
+    expect(warrior.textContent!.match(/25 gc/g)).toHaveLength(1);
+  });
+
   it('shows what a warband without warriors may do', async () => {
     await seed(createWarband(data, 'merc', null, ''));
     at('/warbands/w1');

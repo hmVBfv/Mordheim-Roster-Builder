@@ -55,7 +55,7 @@ export function OpponentsSection({ id, warbands, notify, compact = false }: { id
     <section className={ui.page} aria-labelledby="opp-title">
       <h2 id="opp-title" className={styles.title}>Opponents{compact ? ' ⚑' : ''}</h2>
       <p className={ui.muted}>{compact
-        ? '⚑ Only leaders see this. Set an opponent against the warbands while the battle runs: copy a profile from any model of the game or write your own; every profile is a Tabletop Simulator card.'
+        ? 'Only leaders see this. Set an opponent against the warbands while the battle runs: copy a profile from any model of the game or write your own; every profile is a Tabletop Simulator card.'
         : 'The men and beasts you set against the warbands, in groups. Copy a profile from any model of the game or write your own; every profile is a Tabletop Simulator card. Only leaders see them.'}</p>
       {error && <p className={ui.message} role="status">{error}{data ? ' Shown as last seen.' : ''}</p>}
       {!data && !error && <p className={ui.muted}>Loading the opponents…</p>}

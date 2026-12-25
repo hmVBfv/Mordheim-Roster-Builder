@@ -137,6 +137,11 @@
   font-weight: 600;
 }
 
+.unitAction {
+  justify-self: end;
+  margin-top: var(--space-1);
+}
+
 /* a unit's special rules: two lines, the rest on the warrior */
 .note {
   display: -webkit-box;

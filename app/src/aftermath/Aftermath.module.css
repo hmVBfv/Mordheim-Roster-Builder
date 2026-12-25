@@ -145,6 +145,7 @@
 
 .summary div {
   display: grid;
+  align-content: start; /* the numbers stand on one line, whether a column explains its count or not */
 }
 
 .summary dt {
@@ -156,6 +157,13 @@
   margin: 0;
   font-size: 1.4rem;
   font-weight: 600;
+}
+
+/* what a count counts, under its number */
+.summary dd.hint {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
 }
 
 .changes {

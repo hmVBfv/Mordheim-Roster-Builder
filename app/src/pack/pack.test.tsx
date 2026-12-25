@@ -283,6 +283,13 @@ describe('the AI pack', () => {
     expect(await screen.findByRole('button', { name: 'AI pack…' })).toBeTruthy();
   });
 
+  it('says beside the button what an AI pack is (K12)', async () => {
+    const { c } = scene('leader');
+    at(`/campaign/${c.id}/timeline`);
+    await screen.findByRole('button', { name: 'AI pack…' });
+    expect(screen.getByText(/AI pack: one prompt with a battle’s material/)).toBeTruthy();
+  });
+
   it('with no battle yet the button waits', async () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }] });
