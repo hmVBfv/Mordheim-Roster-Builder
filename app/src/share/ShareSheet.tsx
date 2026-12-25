@@ -84,7 +84,7 @@ export function ShareSheet({
           {!online && <p className={ui.message}>Sharing needs the connection.</p>}
 
           <form
-            className={styles.section}
+            className={ui.section}
             onSubmit={(e) => {
               e.preventDefault();
               void run(async () => {
@@ -122,7 +122,7 @@ export function ShareSheet({
             </div>
           </form>
 
-          <section className={styles.section} aria-labelledby="share-code-h">
+          <section className={ui.section} aria-labelledby="share-code-h">
             <h3 id="share-code-h">Or a share code</h3>
             {code ? (
               <>
@@ -168,7 +168,7 @@ export function ShareSheet({
           </section>
 
           {sent.length > 0 && (
-            <section className={styles.section} aria-labelledby="share-sent-h">
+            <section className={ui.section} aria-labelledby="share-sent-h">
               <h3 id="share-sent-h">Shared and still open</h3>
               <ul className={styles.list}>
                 {sent.map((s) => (

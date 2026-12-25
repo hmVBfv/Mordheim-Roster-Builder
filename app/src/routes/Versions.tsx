@@ -10,7 +10,6 @@ import { stamp } from '../account/time.ts';
 import { useOnline } from '../app/SyncState.tsx';
 import { type StoredWarband } from '../db/db.ts';
 import { useGameData } from '../game/useGameData.ts';
-import styles from '../account/Account.module.css';
 import { syncNow } from '../sync/runner.ts';
 import { isWaiting } from '../sync/pending.ts';
 import {
@@ -107,7 +106,7 @@ function Body({ rec }: { rec: StoredWarband }) {
   return (
     <>
       <form
-        className={`${ui.card} ${styles.form}`}
+        className={`${ui.card} ${ui.form}`}
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -181,10 +180,10 @@ function Body({ rec }: { rec: StoredWarband }) {
           {error}
         </p>
       )}
-      <section className={styles.section} aria-labelledby="ver-h">
+      <section className={ui.parts} aria-labelledby="ver-h">
         <h2 id="ver-h">Versions</h2>
         {versions && (
-          <ul className={styles.rows} aria-label="Versions">
+          <ul className={ui.lines} aria-label="Versions">
             {versions.map((v) => (
               <li key={v.rev}>
                 <span>
@@ -226,7 +225,7 @@ function Body({ rec }: { rec: StoredWarband }) {
               {chosen.createdBy ? ` by ${chosen.createdBy}` : ''}
               {chosen.note ? ` · “${chosen.note}”` : ''}
             </p>
-            <ul className={styles.rows}>
+            <ul className={ui.lines}>
               <li>
                 <span>
                   Make it the newest

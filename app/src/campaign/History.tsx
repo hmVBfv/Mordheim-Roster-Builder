@@ -127,7 +127,7 @@ export function HistorySection({
   if (!h.open && h.battles.length === 0) return null;
 
   return (
-    <section className={styles.section} aria-labelledby="m-history">
+    <section className={ui.section} aria-labelledby="m-history">
       <h2 id="m-history">Before the app</h2>
       <p className={ui.muted}>
         {h.open

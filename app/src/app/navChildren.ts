@@ -18,6 +18,7 @@ import { useWarbandGroups } from '../routes/useWarbandGroups.ts';
 import type { StoredWarband } from '../db/db.ts';
 import type { LibraryWarbandGroup } from '../library/api.ts';
 import { useWarbands } from '../sync/local.ts';
+import { DESKTOP } from '../ui/widths.ts';
 
 export interface NavChild {
   to: string;
@@ -35,9 +36,8 @@ export interface NavChild {
 /** How many warbands stand under Warbands; the rest are a click on Warbands away. */
 export const WARBANDS_IN_NAV = 6;
 
-const SIDE_NAV = '(min-width: 900px)';
 const sideQuery = () =>
-  typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(SIDE_NAV) : null;
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(DESKTOP) : null;
 
 /** Whether the screen is wide enough for the side navigation (the same width as Shell.module.css). */
 export function useSideNav(): boolean {

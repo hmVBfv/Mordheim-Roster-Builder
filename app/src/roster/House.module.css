@@ -131,7 +131,3 @@
   gap: var(--space-2);
   border-color: var(--gold);
 }
-
-.flag > p {
-  margin: 0;
-}

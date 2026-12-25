@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Detail } from './Detail.tsx';
 import type { RosterView } from './view.ts';
-import styles from './Board.module.css';
+import boardCss from './Board.module.css';
 
 /** Whether the page is being printed, and a way to start printing it. */
 export function usePrinting(): { printing: boolean; print: () => void } {
@@ -36,8 +36,8 @@ export function PrintSheet({ v }: { v: RosterView }) {
     { title: 'Hired Swords & Dramatis Personae', units: v.hires },
   ].filter((g) => g.units.length);
   return (
-    <div className={styles.printOnly}>
-      <header className={styles.printHead}>
+    <div className={boardCss.printOnly}>
+      <header className={boardCss.printHead}>
         <Crest wb={v.wb} subtype={v.subtype} size={96} />
         <div>
           <h1>{v.name}</h1>
@@ -45,9 +45,9 @@ export function PrintSheet({ v }: { v: RosterView }) {
         </div>
       </header>
       {groups.map((g) => (
-        <section key={g.title} className={styles.printGroup}>
+        <section key={g.title} className={boardCss.printGroup}>
           <h2>{g.title}</h2>
-          <div className={styles.printCards}>
+          <div className={boardCss.printCards}>
             {g.units.map((u) => (
               <Detail key={u.key} u={u} headed />
             ))}

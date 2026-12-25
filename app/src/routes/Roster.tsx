@@ -45,7 +45,8 @@ import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { useSheet } from '../ui/useSheet.ts';
-import board from '../roster/Board.module.css';
+import headCss from '../roster/Head.module.css';
+import controlsCss from '../roster/Controls.module.css';
 import { BackLink } from '../ui/BackLink.tsx';
 
 function RosterBody({ rec }: { rec: StoredWarband }) {
@@ -399,10 +400,10 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
   const aftermath = useAftermathBack(rec.id);
 
   return (
-    <section className={board.page}>
-      <header className={board.head}>
+    <section className={headCss.page}>
+      <header className={headCss.head}>
         {aftermath && <BackLink to={aftermath.to}>{aftermath.label}</BackLink>}
-        <div className={board.titleRow}>
+        <div className={headCss.titleRow}>
           <Crest wb={rec.wb} subtype={ed.state.subtype as string | null | undefined} size={96} />
           <h1>{v.name}</h1>
           <button
@@ -422,7 +423,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
             <IconEdit />
           </button>
         </div>
-        <p className={board.sub}>
+        <p className={headCss.sub}>
           {v.type}
           {v.planner ? ' · Planner' : ''}
           {v.campaign ? ` · ${v.campaign}` : ''}
@@ -430,57 +431,57 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
             <>
               {' '}
               ·{' '}
-              <Link to={`/warbands/${rec.id}/house`} className={board.houseLink}>
+              <Link to={`/warbands/${rec.id}/house`} className={headCss.houseLink}>
                 ⚖ {houseOn} house rule{houseOn > 1 ? 's' : ''}
               </Link>
             </>
           )}
           {FLAVOUR === 'campaign' && rec.campaignId && <CampaignName id={rec.campaignId} onNotice={notify} />}
         </p>
-        <dl className={board.tiles}>
+        <dl className={headCss.tiles}>
           {v.planner ? (
-            <div className={`${board.tile} ${board.tileGold}`}>
+            <div className={`${headCss.tile} ${headCss.tileGold}`}>
               <dt>Value</dt>
               <dd>{v.value} gc</dd>
             </div>
           ) : (
-            <div className={`${board.tile} ${board.tileGold}`}>
+            <div className={`${headCss.tile} ${headCss.tileGold}`}>
               <dt>Gold</dt>
               <dd>{v.gold} gc</dd>
             </div>
           )}
-          <div className={board.tile}>
+          <div className={headCss.tile}>
             <dt>Rating</dt>
             <dd>{v.rating}</dd>
           </div>
           <ModelsTile models={v.models} max={v.maxModels} bonus={v.maxBonus} />
           {v.planner ? (
-            <div className={board.tile}>
+            <div className={headCss.tile}>
               <dt>Exp needed</dt>
               <dd>{v.plannerExp}</dd>
             </div>
           ) : (
-            <div className={board.tile}>
+            <div className={headCss.tile}>
               <dt>Worth</dt>
               <dd>{v.worth}</dd>
             </div>
           )}
         </dl>
         <div
-          className={`${board.toolbar} ${shareOn ? board.toolbarShare : ''}`}
+          className={`${controlsCss.toolbar} ${shareOn ? controlsCss.toolbarShare : ''}`}
           role="group"
           aria-label="Warband actions"
         >
-          <button type="button" className={`${board.btn} ${board.primary}`} onClick={openRecruit}>
+          <button type="button" className={`${controlsCss.btn} ${controlsCss.primary}`} onClick={openRecruit}>
             + Recruit
           </button>
-          <Link to={`/warbands/${rec.id}/hire`} className={board.btn}>
+          <Link to={`/warbands/${rec.id}/hire`} className={controlsCss.btn}>
             Hire
           </Link>
-          <Link to={trade} className={board.btn} aria-label={stash ? `Trade, stash ${stash}` : 'Trade'}>
+          <Link to={trade} className={controlsCss.btn} aria-label={stash ? `Trade, stash ${stash}` : 'Trade'}>
             Trade
             {stash > 0 && (
-              <span className={board.badge} aria-hidden="true">
+              <span className={headCss.badge} aria-hidden="true">
                 {stash}
               </span>
             )}
@@ -491,10 +492,13 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
               rec={rec}
               state={ed.state}
               onNotice={notify}
-              buttonClass={`${board.btn} ${board.half}`}
+              buttonClass={`${controlsCss.btn} ${controlsCss.half}`}
             />
           )}
-          <Link to={`/warbands/${rec.id}/export`} className={shareOn ? `${board.btn} ${board.half}` : board.btn}>
+          <Link
+            to={`/warbands/${rec.id}/export`}
+            className={shareOn ? `${controlsCss.btn} ${controlsCss.half}` : controlsCss.btn}
+          >
             Export
           </Link>
         </div>
@@ -517,7 +521,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
         </p>
       )}
       {v.warnings.length > 0 && (
-        <ul className={`${ui.card} ${board.warnings}`} aria-label="Warnings">
+        <ul className={`${ui.card} ${headCss.warnings}`} aria-label="Warnings">
           {v.warnings.map((w) => (
             <li key={w}>{w}</li>
           ))}

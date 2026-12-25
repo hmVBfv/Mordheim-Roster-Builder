@@ -1,9 +1,4 @@
 /* Signing in, links, the account in More, the admin (phase 3g). */
-.form {
-  display: grid;
-  gap: var(--space-3);
-  max-width: 480px;
-}
 
 /* the six digits, readable at a glance */
 .code {
@@ -16,45 +11,6 @@
   justify-self: start;
 }
 
-/* a row of the account: what it is on the left, its state or action on the right */
-.rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.rows > li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  min-height: 52px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.rows > li > span {
-  display: grid;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.rows small {
-  color: var(--text-muted);
-}
-
-/* "Sign out" stays one word-pair, the text beside it wraps instead */
-.rows > li > button,
-.rows > li > a,
-.entryHead button {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
 .head {
   display: flex;
   flex-wrap: wrap;
@@ -64,17 +20,6 @@
 }
 
 .head h2 {
-  margin: 0;
-}
-
-.section {
-  display: grid;
-  gap: var(--space-3);
-}
-
-/* the grid's gap spaces the parts; their own margins would double it */
-.section p,
-.section h2 {
   margin: 0;
 }
 
@@ -150,101 +95,16 @@
   user-select: all;
 }
 
-/* tabs of a section (the campaign, the admin): a line of words, the
-   current one underlined; on a narrow screen the line scrolls sideways */
-.tabs {
-  display: flex;
-  gap: var(--space-1);
-  overflow-x: auto;
-  scrollbar-width: none;
-  border-bottom: 1px solid var(--border);
-}
-
-.tabs::-webkit-scrollbar {
-  display: none;
-}
-
-/* more tabs past the right edge (ui/useTabLine.ts): the line fades out there */
-.tabs[data-more] {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-}
-
-.tabs a {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  min-height: var(--tap);
-  min-width: var(--tap);
-  margin-bottom: -1px;
-  padding: 0 var(--space-3);
-  border-bottom: 2px solid transparent;
-  color: var(--text-muted);
-  font-size: var(--type-m);
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    color 0.12s,
-    border-color 0.12s;
-}
-
-.tabs a:hover {
-  color: var(--text);
-}
-
-.tabs a[aria-current='page'] {
-  border-bottom-color: var(--accent);
-  color: var(--text);
-  font-weight: 600;
-}
-
-/* lists of the admin: cards side by side on a wide screen */
-.grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-
-@media (min-width: 900px) {
-  .grid {
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  }
-}
-
-.entry {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  overflow-wrap: anywhere;
-}
-
-.entry small {
-  color: var(--text-muted);
-}
-
-.entryHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.flags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
 .flag {
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--surface-2);
   font-size: var(--type-xs);
+}
+
+/* in a table: beside the name it belongs to */
+td .flag {
+  margin-left: var(--space-1);
 }
 
 .nowrap {
@@ -255,47 +115,6 @@
   color: var(--danger);
 }
 
-/* a log: one line per entry, time first */
-.log {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-}
-
-.log li {
-  display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr);
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--border);
-  overflow-wrap: anywhere;
-}
-
-.log time {
-  color: var(--text-muted);
-  font-size: var(--type-s);
-  font-variant-numeric: tabular-nums;
-}
-
-.log small {
-  color: var(--text-muted);
-}
-
-@media (min-width: 900px) {
-  .log li {
-    grid-template-columns: 9rem minmax(0, 1fr);
-  }
-}
-
-/* the admin's tabs: on a phone only; from tablet width on the side navigation carries them (app/Shell.tsx) –
-   `nav.sideTabs` is more specific than `.tabs`, so the rule wins whichever stylesheet comes first */
-@media (min-width: 900px) {
-  nav.sideTabs {
-    display: none;
-  }
-}
-
 /* the filter of the sign-in log: a row of fields that wraps, one under the other on a phone */
 .filters {
   display: grid;
@@ -303,89 +122,4 @@
   gap: var(--space-2);
   align-items: end;
   margin-block: var(--space-2);
-}
-
-/* the admin's lists as tables: columns from tablet width on, a card per row on a phone (the cells carry
-   their column's name in data-label, so nothing scrolls sideways at 360 px) */
-.tableWrap {
-  margin-block: var(--space-2);
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.table th {
-  text-align: left;
-  font-weight: normal;
-  color: var(--text-muted);
-  font-size: var(--type-s);
-  padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--border);
-}
-
-.table td {
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--border);
-  vertical-align: top;
-  overflow-wrap: anywhere;
-}
-
-.table td .flag {
-  margin-left: var(--space-1);
-}
-
-@media (max-width: 699px) {
-  .table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .table,
-  .table tbody,
-  .table tr,
-  .table td {
-    display: block;
-  }
-
-  .table tr {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    padding: var(--space-2);
-    margin-bottom: var(--space-2);
-  }
-
-  .table td {
-    display: flex;
-    /* the space between the parts of a value ("Player disabled"): the label takes the room that is left, so they stay together */
-    gap: 0.25em;
-    border-bottom: 0;
-    padding: var(--space-1) 0;
-  }
-
-  /* the name (or the title of a report) needs no label: it is the card's heading */
-  /* and runs as text, so that "name · account" keeps the space before its dot */
-  .table td[data-label='User'],
-  .table td[data-label='Report'] {
-    display: block;
-  }
-
-  .table td[data-label='User']::before,
-  .table td[data-label='Report']::before {
-    display: none;
-  }
-
-  .table td[data-label]:not([data-label=''])::before {
-    content: attr(data-label);
-    color: var(--text-muted);
-    font-size: var(--type-s);
-    flex: none;
-    margin-right: auto;
-    padding-right: var(--space-2);
-  }
 }

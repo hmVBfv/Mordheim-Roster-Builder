@@ -23,7 +23,6 @@ import {
 } from '../roster/house.ts';
 import { RuleGroups, type RuleActs } from '../roster/HouseParts.tsx';
 import styles from '../roster/House.module.css';
-import trade from '../roster/Trade.module.css';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
@@ -167,7 +166,7 @@ function Body({ id, view, setView }: { id: string; view: CampaignView; setView: 
           : `${view.campaign.name}’s leaders set these for every warband of the campaign. Everything else is played as written.`}
       </p>
       {view.campaign.vanilla && <VanillaCard id={id} view={view} setView={setView} lead={lead} />}
-      <dl className={trade.figures}>
+      <dl className={ui.figures}>
         <div>
           <dt>House rules on</dt>
           <dd>{v.count}</dd>

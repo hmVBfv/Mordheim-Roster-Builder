@@ -1,0 +1,424 @@
+/* The buttons and counters of the roster: the toolbar under its head, the buttons of a warrior, − n +. */
+@value desktop from '../ui/widths.module.css';
+
+.toolbar {
+  position: sticky;
+  top: var(--bars);
+  z-index: 1;
+  display: grid;
+  /* the four buttons stand under the four tiles: same columns, same gap */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-2) var(--space-4);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--border);
+}
+
+/* on a phone a button is as wide as its tile, so its word gets the room */
+.toolbar > .btn {
+  padding-inline: 2px;
+  font-size: var(--type-m);
+}
+
+/* with Share…: Recruit, Hire and Trade above, Share… and Export side by side */
+.toolbarShare {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.toolbarShare > .btn {
+  grid-column: span 2;
+}
+
+.toolbarShare > .half {
+  grid-column: span 3;
+}
+
+@media desktop {
+  .toolbar {
+    margin-inline: calc(-1 * var(--space-5));
+    padding-inline: var(--space-5);
+  }
+}
+
+/* title and tiles on the left, the toolbar on the right */
+@container page (min-width: 760px) {
+  .toolbar {
+    position: static;
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: end;
+    grid-template-columns: repeat(4, auto);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+
+  .toolbar > .btn {
+    padding-inline: calc(var(--space-3) + 2px);
+    font-size: var(--type-m);
+  }
+
+  .toolbarShare {
+    grid-template-columns: repeat(5, auto);
+  }
+
+  .toolbarShare > .btn,
+  .toolbarShare > .half {
+    grid-column: auto;
+  }
+}
+
+/* Beside a pane (SPLIT_AT and TRIPLE_AT in useLayout.ts) the head stands in the columns of the board under it: title and tiles over
+   the list, the buttons over the warrior, each group from edge to edge. The buttons keep the columns of the phone: four, or with
+   Share… three over two. */
+@container page (min-width: 860px) {
+  .toolbar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .toolbar > .btn {
+    padding-inline: 2px;
+  }
+
+  .toolbarShare {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .toolbarShare > .btn {
+    grid-column: span 2;
+  }
+
+  .toolbarShare > .half {
+    grid-column: span 3;
+  }
+}
+
+/* ---------- buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 calc(var(--space-3) + 2px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--type-m);
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+
+.btn:hover {
+  background: var(--surface-2);
+  border-color: color-mix(in srgb, var(--border) 60%, var(--text));
+}
+
+.btn:disabled {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.primary:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+  border-color: color-mix(in srgb, var(--accent) 88%, var(--text));
+}
+
+.btn.gold {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.btn.danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+}
+
+/* the pane has no room between its parts: the buttons stand one row below the counters, as the rows of one grid */
+aside article > .acts {
+  margin-top: 6px;
+}
+
+/* − Exp n + : the experience, one point at a time */
+.stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.stepper button {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--type-xl);
+  cursor: pointer;
+}
+
+.stepper > b {
+  align-self: center;
+  flex: 1;
+  min-width: 2.2ch;
+  color: var(--text);
+  text-align: center;
+}
+
+.stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* what a counter counts, between its − and + */
+.stepper .stepValue {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  background: var(--surface);
+  color: var(--text);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  font-size: var(--type-m);
+  white-space: nowrap;
+}
+
+/* buttons in columns of one width, so those of a second line stand under those of the first */
+.acts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 6px;
+}
+
+.acts > .btn {
+  white-space: normal;
+}
+
+.acts > :only-child {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.acts > .actWith {
+  grid-column: 1 / -1;
+}
+
+.rowLink {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.rowLink > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+}
+
+.rowLink small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--type-s);
+}
+
+@media print {
+  .toolbar {
+    display: none !important;
+  }
+}
+
+/* a button of the card with what it asks for beside it (an upgrade that waits for experience) */
+.actWith {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.actWith button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.actWhy {
+  color: var(--text-muted);
+}
+
+/* whether he takes part: three buttons that wrap on a phone, and a count beside them while he misses battles */
+/* "Next battles" (#257): one small row of choices, joined like a switch – not three buttons that do something. The type is smaller and
+   the choices share the width; the height stays a finger's (docs/ui.md §5). */
+.partRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.partRow .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  border-radius: 0;
+  font-size: var(--type-s);
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.partRow .btn + .btn {
+  margin-left: -1px;
+}
+
+.partRow .btn:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.partRow .btn:nth-child(3) {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.partRow .btn[aria-pressed='true'] {
+  position: relative;
+  background: var(--surface-2);
+  border-color: var(--accent);
+  box-shadow: var(--chosen);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.partRow .stepper {
+  flex: 0 0 100%;
+  justify-content: center;
+}
+
+/* ---------- the shapes of the two themes of Mordheim (docs/ui.md §4; the same as in ui.module.css) ---------- */
+@media screen {
+  /* Ashes: blocks of stone and arched windows */
+  :where(:root[data-theme='ashes']) .btn {
+    --ledge: color-mix(in srgb, var(--border), var(--text) 25%);
+    padding-bottom: 3px;
+    box-shadow: inset 0 -3px var(--ledge);
+  }
+
+  :where(:root[data-theme='ashes']) .primary {
+    --ledge: color-mix(in srgb, var(--accent), #000 45%);
+  }
+
+  :where(:root[data-theme='ashes']) .btn.gold {
+    --ledge: color-mix(in srgb, var(--gold), #000 45%);
+  }
+
+  :where(:root[data-theme='ashes']) .btn.danger {
+    --ledge: color-mix(in srgb, var(--danger), #000 45%);
+  }
+
+  :where(:root[data-theme='ashes']) .btn:disabled {
+    --ledge: var(--border);
+  }
+
+  :where(:root[data-theme='ashes']) .btn:active:not(:disabled) {
+    padding-top: 3px;
+    padding-bottom: 0;
+    box-shadow: inset 0 3px color-mix(in srgb, var(--bg), #000 40%);
+  }
+
+  :where(:root[data-theme='codex']) .btn {
+    border: 2px solid var(--text);
+    box-shadow:
+      inset 0 0 0 2px var(--surface),
+      inset 0 0 0 3px var(--text);
+  }
+
+  :where(:root[data-theme='codex']) .primary {
+    border-color: var(--accent);
+    box-shadow:
+      inset 0 0 0 1px var(--accent),
+      inset 0 0 0 2px var(--accent-ink);
+  }
+
+  :where(:root[data-theme='codex']) .btn.gold {
+    border-color: var(--gold);
+    box-shadow:
+      inset 0 0 0 1px var(--gold),
+      inset 0 0 0 2px var(--bg);
+  }
+
+  :where(:root[data-theme='codex']) .btn.danger {
+    background: var(--surface);
+    border-color: var(--danger);
+    box-shadow:
+      inset 0 0 0 2px var(--surface),
+      inset 0 0 0 3px var(--danger);
+  }
+
+  :where(:root[data-theme='codex']) .btn:disabled {
+    border-color: var(--text-muted);
+    box-shadow: none;
+  }
+
+  :where(:root[data-theme='codex']) .btn:active:not(:disabled) {
+    transform: translateY(2px);
+  }
+
+  :where(:root[data-theme='codex']) .partRow .btn {
+    box-shadow: none;
+  }
+
+  :where(:root[data-theme='codex']) .stepper,
+  :where(:root[data-theme='codex']) .rowLink {
+    border: 2px solid var(--text);
+  }
+}
+
+@media (hover: hover) {
+  :where(:root[data-theme='codex']) .btn:not(.primary, .gold, .danger, :disabled):hover {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--surface);
+    box-shadow: none;
+  }
+}

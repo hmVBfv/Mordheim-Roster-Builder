@@ -18,7 +18,6 @@ import { newOwnership, useWarbands } from '../sync/local.ts';
 import { requestSync } from '../sync/runner.ts';
 import { importAsVersion } from '../sync/versions.ts';
 import ui from '../ui/ui.module.css';
-import styles from '../account/Account.module.css';
 import { attempt } from '../ui/attempt.tsx';
 
 let taken = '';
@@ -118,7 +117,7 @@ function Preview({ state }: { state: WarbandState }) {
       </div>
       {same.length > 0 && (
         <form
-          className={`${ui.card} ${styles.form}`}
+          className={`${ui.card} ${ui.form}`}
           onSubmit={(e) => {
             e.preventDefault();
             void asVersion();

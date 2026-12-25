@@ -240,7 +240,7 @@ export function Campaigns() {
         <p className={ui.muted}>Every campaign of yours is in the archive.</p>
       )}
       {filed.length > 0 && (
-        <section className={styles.section} aria-labelledby="c-archived">
+        <section className={ui.section} aria-labelledby="c-archived">
           <h2 id="c-archived">Archived</h2>
           <p className={ui.muted}>
             Filed away for you alone: the others still see them in their lists, and nothing in them changes.

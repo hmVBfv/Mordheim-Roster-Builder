@@ -1,4 +1,6 @@
 /* The Timeline tab (phase 4a3, part 2; docs/mockups/timeline.html). */
+@value phone from '../ui/widths.module.css';
+
 .timeline,
 .blocks {
   list-style: none;
@@ -61,11 +63,6 @@
   overflow-wrap: anywhere;
 }
 
-.block p,
-.fixedBlock p {
-  margin: 0;
-}
-
 .meta {
   font-size: var(--type-s);
   color: var(--text-muted);
@@ -123,7 +120,7 @@
 }
 
 /* on a phone the tools go below the text, which keeps the full width */
-@media (max-width: 520px) {
+@media phone {
   .block {
     flex-direction: column;
     align-items: stretch;
@@ -163,40 +160,6 @@
 .chapterTitle {
   font-family: var(--font-title);
   font-size: var(--type-l);
-}
-
-.read {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-}
-
-.victor {
-  margin: 0;
-  font-style: italic;
-  color: var(--text-muted);
-}
-
-/* the text read in its sheet: a page of prose */
-.chapterText {
-  max-width: 38rem;
-  line-height: 1.6;
-}
-
-.chapterText p {
-  margin: 0 0 var(--space-3);
-}
-
-.chapterText h3 {
-  margin: var(--space-3) 0 var(--space-2);
-  font-size: var(--type-l);
-}
-
-.chapterText hr {
-  border: 0;
-  border-top: 1px solid var(--border);
-  margin: var(--space-3) 0;
 }
 
 .importList {

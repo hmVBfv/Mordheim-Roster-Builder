@@ -20,7 +20,7 @@ import { battleTitle } from '../battle/api.ts';
 import type { CampaignView } from '../campaign/api.ts';
 import { newId } from '../db/ids.ts';
 import { putFaction as keepFaction, putNpc as keepNpc } from '../library/api.ts';
-import notes from '../notes/Notes.module.css';
+import choiceCss from '../ui/Choice.module.css';
 import { Scenarios } from '../scenarios/Scenarios.tsx';
 import { useNotice } from '../ui/Notice.tsx';
 import { EquipmentTips } from '../ui/EquipmentTips.tsx';
@@ -324,13 +324,13 @@ function ReputationForm({
           ))}
         </select>
       </label>
-      <fieldset className={notes.who}>
+      <fieldset className={choiceCss.who}>
         <legend>What happened to its standing?</legend>
-        <label className={`${notes.choice} ${gain ? notes.chosen : ''}`}>
+        <label className={`${choiceCss.choice} ${gain ? choiceCss.chosen : ''}`}>
           <input type="radio" name="rep-direction" checked={gain} onChange={() => setGain(true)} />
           <span>Gains reputation</span>
         </label>
-        <label className={`${notes.choice} ${!gain ? notes.chosen : ''}`}>
+        <label className={`${choiceCss.choice} ${!gain ? choiceCss.chosen : ''}`}>
           <input type="radio" name="rep-direction" checked={!gain} onChange={() => setGain(false)} />
           <span>Loses reputation</span>
         </label>
@@ -634,7 +634,7 @@ export function WorldTab({
   return (
     <div className={ui.page}>
       <OpeningScene id={id} view={view} lead={lead} onView={onView} />
-      <section className={styles.section} aria-labelledby="w-title">
+      <section className={ui.section} aria-labelledby="w-title">
         <h2 id="w-title">The world</h2>
         <p className={ui.muted}>
           {lead
@@ -680,7 +680,7 @@ export function WorldTab({
       </section>
 
       {world.factions.length > 0 && (
-        <section className={styles.section} aria-labelledby="w-factions">
+        <section className={ui.section} aria-labelledby="w-factions">
           <h2 id="w-factions">Factions</h2>
           <div className={styles.cards}>
             {world.factions.map((f) => {
@@ -783,7 +783,7 @@ export function WorldTab({
       )}
 
       {loose.length > 0 && (
-        <section className={styles.section} aria-labelledby="w-loose">
+        <section className={ui.section} aria-labelledby="w-loose">
           <h2 id="w-loose">People without a faction</h2>
           <ul className={`${styles.list} ${styles.columns}`} aria-label="People without a faction">
             {loose.map((n) => (
@@ -811,7 +811,7 @@ export function WorldTab({
       />
 
       {world.reputation.length > 0 && (
-        <section className={styles.section} aria-labelledby="w-log">
+        <section className={ui.section} aria-labelledby="w-log">
           <h2 id="w-log">Reputation log</h2>
           <ul className={`${styles.list} ${styles.columns}`} aria-label="Reputation log">
             {log.map((e: ReputationEvent) => (

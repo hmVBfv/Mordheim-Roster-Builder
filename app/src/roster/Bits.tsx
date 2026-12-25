@@ -2,7 +2,7 @@
    segment per step of the track), the profile strip and the chips. */
 import type { CSSProperties } from 'react';
 import type { Chip, StatCell, XpView } from './view.ts';
-import styles from './Board.module.css';
+import bitsCss from './Bits.module.css';
 
 /** How far he is on the way from the step he last reached to the next one, in percent. */
 export function progress(xp: XpView): number {
@@ -31,7 +31,7 @@ export function XpBar({ xp }: { xp: XpView }) {
   const p = progress(xp);
   return (
     <span
-      className={styles.xpBar}
+      className={bitsCss.xpBar}
       style={{ '--steps': xp.steps.length } as CSSProperties}
       role="img"
       aria-label={xpWords(xp)}
@@ -41,11 +41,11 @@ export function XpBar({ xp }: { xp: XpView }) {
         const due = s.state === 'on' && seen > reached - xp.owed;
         const cls =
           s.state === 'next'
-            ? styles.next
+            ? bitsCss.next
             : due
-              ? styles.due
+              ? bitsCss.due
               : s.state === 'on' || s.state === 'base'
-                ? styles.on
+                ? bitsCss.on
                 : undefined;
         return (
           <i
@@ -61,7 +61,7 @@ export function XpBar({ xp }: { xp: XpView }) {
 
 /** Experience in words beside the bar: "Exp 26 / 28", or that an advance waits. */
 export function XpLabel({ xp, ready }: { xp: XpView; ready: boolean }) {
-  if (ready) return <span className={styles.ready}>◆ Advance ready</span>;
+  if (ready) return <span className={bitsCss.ready}>◆ Advance ready</span>;
   return (
     <span>
       Exp <b>{xp.value}</b>
@@ -74,13 +74,13 @@ export function XpLabel({ xp, ready }: { xp: XpView; ready: boolean }) {
     where there is none, stands back. */
 export function statClass(c: Pick<StatCell, 'value' | 'tone'> & { changed?: boolean }): string | undefined {
   return c.value === '—'
-    ? styles.none
+    ? bitsCss.none
     : c.tone === 'better'
-      ? styles.better
+      ? bitsCss.better
       : c.tone === 'worse'
-        ? styles.worse
+        ? bitsCss.worse
         : c.changed
-          ? styles.changed
+          ? bitsCss.changed
           : undefined;
 }
 
@@ -91,7 +91,7 @@ export function Strip({ cells, save }: { cells: StatCell[]; save: string | null 
   const said = save != null ? all : cells;
   return (
     <span
-      className={styles.strip}
+      className={bitsCss.strip}
       style={{ '--n': all.length } as CSSProperties}
       role="img"
       aria-label={said.map((c) => `${c.key} ${c.value}`).join(', ')}
@@ -109,7 +109,7 @@ export function Strip({ cells, save }: { cells: StatCell[]; save: string | null 
 export function ChipView({ chip }: { chip: Chip }) {
   return (
     <span
-      className={`${styles.chip} ${chip.tone === 'gold' ? styles.gold : chip.tone === 'danger' ? styles.danger : ''}`}
+      className={`${bitsCss.chip} ${chip.tone === 'gold' ? bitsCss.gold : chip.tone === 'danger' ? bitsCss.danger : ''}`}
     >
       {chip.label}
     </span>

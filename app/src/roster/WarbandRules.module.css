@@ -1,0 +1,131 @@
+/* The fold-outs over the list: the warband's own rules, its choice of units, its spells (Board.tsx). */
+
+.wbChoice {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--type-s);
+}
+
+/* one rule after the other, its name over what it says (#210) */
+.wbRuleList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.wbRuleList div {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.wbRuleList dt {
+  font-weight: 700;
+}
+
+.wbRuleList dd {
+  /* a part of a rule under its own heading starts a line (#268) */
+  white-space: pre-line;
+  margin: 2px 0 0;
+  font-size: var(--type-s);
+  color: var(--text-muted);
+}
+
+/* the unit choice as one line a unit, its limit at the end (#214) */
+.wbChoiceList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.wbChoiceList li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px 10px;
+  font-size: var(--type-s);
+}
+
+.wbChoiceList li + li {
+  border-top: 1px solid var(--border);
+}
+
+.wbChoiceList small {
+  color: var(--text-muted);
+}
+
+.wbChoiceList b {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wbChoiceHead {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* the box of spells and prayers: a fold-out, one list a school, the lore line of each spell in italics (#233) */
+.wbSpells {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.wbSpellSource,
+.wbSpellList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wbSchool {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--type-m);
+}
+
+.wbSpellNote {
+  margin: 0 0 var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--type-s);
+}
+
+.wbSpellList li {
+  display: grid;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--type-s);
+}
+
+.wbSpellList small,
+.wbSpellList span {
+  color: var(--text-muted);
+}
+
+.wbSpellLore {
+  font-style: italic;
+}
+
+.wbSpellList .wbSpellHeading {
+  border: 0;
+  background: transparent;
+  padding: var(--space-1) 0 0;
+  font-weight: 600;
+}

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync('src/roster/Board.module.css', 'utf8');
+const css = readFileSync('src/roster/Row.module.css', 'utf8');
 const rule = (sel: string) => new RegExp(`(?:^|\\n)${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
 
 describe('the equipment and rules line of a folded row', () => {

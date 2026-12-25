@@ -102,7 +102,7 @@ export function WarbandsTab({
   const top = Math.max(0, ...playing.map((e) => e.tag?.totals.rating ?? 0));
   return (
     <div className={ui.page}>
-      <section className={styles.section} aria-labelledby="w-playing">
+      <section className={ui.section} aria-labelledby="w-playing">
         <h2 id="w-playing">Warbands in the campaign</h2>
         {playing.length === 0 && <Empty scene="camp" title="No warband takes part yet." compact />}
         {playing.length > 0 && (
@@ -129,7 +129,7 @@ export function WarbandsTab({
       </section>
       {view.role === 'leader' && <NpcWarbands id={id} />}
       {waiting.length > 0 && (
-        <section className={styles.section} aria-labelledby="w-waiting">
+        <section className={ui.section} aria-labelledby="w-waiting">
           <h2 id="w-waiting">Waiting for a leader</h2>
           <ul className={styles.cards} aria-label="Waiting warbands">
             {waiting.map((e) => (

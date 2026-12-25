@@ -1,5 +1,7 @@
 /* The game night (phase 4a2; docs/mockups/game-night.html): full screen on
    the phone, the protocol in the middle, big buttons for one hand below. */
+@value desktop from '../ui/widths.module.css';
+
 .top {
   display: flex;
   align-items: center;
@@ -109,14 +111,6 @@
   border-left-color: var(--border);
 }
 
-.entry p {
-  margin: 0;
-}
-
-.muted {
-  color: var(--text-muted);
-}
-
 .pending {
   color: var(--gold);
 }
@@ -170,7 +164,7 @@
   bottom: calc(100% + var(--space-2));
 }
 
-@media (min-width: 900px) {
+@media desktop {
   .actions > [role='status'] {
     left: auto;
     width: min(420px, 100%);
@@ -190,7 +184,7 @@
   padding: 0 var(--space-1);
 }
 
-@media (min-width: 900px) {
+@media desktop {
   .columns {
     display: grid;
     grid-template-columns: 2fr 1fr;

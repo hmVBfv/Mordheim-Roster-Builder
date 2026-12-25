@@ -1,4 +1,6 @@
 /* Campaigns (phase 4a1; docs/mockups/campaign.html, manage.html). */
+@value desktop from '../ui/widths.module.css';
+
 .list {
   list-style: none;
   margin: 0;
@@ -8,7 +10,7 @@
 }
 
 /* the list of all campaigns: side by side from tablet width */
-@media (min-width: 900px) {
+@media desktop {
   .listWide {
     grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
   }
@@ -58,22 +60,6 @@
   color: var(--gold);
 }
 
-.section {
-  display: grid;
-  gap: var(--space-2);
-  align-content: start;
-}
-
-.section > h2,
-.section > h3 {
-  margin: 0;
-}
-
-/* the text under a heading is at the section's gap, not at the browser's margin on top of it (it sat further from its heading than the block above did) */
-.section > p {
-  margin: 0;
-}
-
 /* a member: name and role on one line, the role's select beside */
 .member {
   display: flex;
@@ -120,7 +106,7 @@
   gap: var(--space-1) var(--space-2);
 }
 
-@media (min-width: 900px) {
+@media desktop {
   .crew {
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   }
@@ -177,7 +163,7 @@
   gap: var(--space-4);
 }
 
-@media (min-width: 900px) {
+@media desktop {
   .columns {
     grid-template-columns: 1fr 1fr;
     gap: calc(var(--space-4) * 2);
@@ -304,7 +290,7 @@
 /* the campaign's own tabs: on a phone only; from tablet width on the side navigation carries them (app/Shell.tsx).
    The tabs also carry Account.module.css's `.tabs` (display: flex): `nav.pageTabs` is more specific, so the rule wins
    whichever stylesheet the bundler puts first – Home now loads this file before the account's. */
-@media (min-width: 900px) {
+@media desktop {
   nav.pageTabs {
     display: none;
   }
@@ -318,6 +304,7 @@
   display: grid;
   gap: var(--space-2);
 }
+
 .grant {
   display: flex;
   flex-wrap: wrap;
@@ -328,9 +315,11 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+
 .grant small {
   color: var(--text-muted);
 }
+
 .grantStep {
   display: inline-flex;
   align-items: center;
@@ -382,10 +371,12 @@
   align-items: center;
   gap: var(--space-2);
 }
+
 .entry > span:first-of-type,
 .member > span:first-of-type {
   flex: 1;
 }
+
 .heldBy {
   display: grid;
   min-width: 0;

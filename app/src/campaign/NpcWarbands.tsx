@@ -199,7 +199,7 @@ export function NpcWarbands({ id }: { id: string }) {
   // not a leader: the server has nothing to say, and nor has this page
   if (list === null) return null;
   return (
-    <section className={styles.section} aria-labelledby="w-npc">
+    <section className={ui.section} aria-labelledby="w-npc">
       <h2 id="w-npc">NPC warbands</h2>
       <p className={ui.muted}>Only leaders see these.</p>
       <p className={ui.muted}>

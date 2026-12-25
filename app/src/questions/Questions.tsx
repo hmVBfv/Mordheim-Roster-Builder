@@ -13,7 +13,7 @@ import { useOnline } from '../app/SyncState.tsx';
 import { battleTitle } from '../battle/api.ts';
 import type { CampaignView } from '../campaign/api.ts';
 import { newId } from '../db/ids.ts';
-import notes from '../notes/Notes.module.css';
+import choiceCss from '../ui/Choice.module.css';
 import { useNotice } from '../ui/Notice.tsx';
 import { Empty } from '../art/Pixels.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
@@ -190,9 +190,9 @@ function AnswerForm({
           onChange={(e) => setText(e.target.value)}
         />
       </div>
-      <fieldset className={notes.who}>
+      <fieldset className={choiceCss.who}>
         <legend>Who can read this?</legend>
-        <label className={`${notes.choice} ${effective === 'public' ? notes.chosen : ''}`}>
+        <label className={`${choiceCss.choice} ${effective === 'public' ? choiceCss.chosen : ''}`}>
           <input
             type="radio"
             name="answer-visibility"
@@ -204,7 +204,7 @@ function AnswerForm({
           </span>
         </label>
         {canSeal && (
-          <label className={`${notes.choice} ${effective === 'sealed' ? notes.chosen : ''}`}>
+          <label className={`${choiceCss.choice} ${effective === 'sealed' ? choiceCss.chosen : ''}`}>
             <input
               type="radio"
               name="answer-visibility"
@@ -218,7 +218,7 @@ function AnswerForm({
           </label>
         )}
         {lead && (
-          <label className={`${notes.choice} ${effective === 'leader' ? notes.chosen : ''}`}>
+          <label className={`${choiceCss.choice} ${effective === 'leader' ? choiceCss.chosen : ''}`}>
             <input
               type="radio"
               name="answer-visibility"
@@ -424,7 +424,7 @@ export function QuestionsTab({
 
   return (
     <div className={ui.page}>
-      <section className={styles.section} aria-labelledby="q-title">
+      <section className={ui.section} aria-labelledby="q-title">
         <h2 id="q-title">{lead ? 'Questions to players' : 'Questions for you'}</h2>
         <p className={ui.muted}>
           {lead

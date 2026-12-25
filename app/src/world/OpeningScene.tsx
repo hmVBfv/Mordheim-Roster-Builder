@@ -78,7 +78,7 @@ export function OpeningScene({
       .catch((e: unknown) => setError(errorText(e)));
   };
   return (
-    <section className={styles.section} aria-labelledby="w-opening">
+    <section className={ui.section} aria-labelledby="w-opening">
       <h2 id="w-opening">Opening scene</h2>
       {shown ? (
         <>

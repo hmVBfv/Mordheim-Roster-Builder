@@ -13,7 +13,7 @@ export function RatingLines({ id }: { id: string }) {
   const lines = useRatings(id).filter((w) => w.active && w.points.length >= 2);
   if (!lines.length) return null;
   return (
-    <section className={styles.section} aria-labelledby="c-ratings">
+    <section className={ui.section} aria-labelledby="c-ratings">
       <h2 id="c-ratings">Rating over the battles</h2>
       <div className={styles.lines}>
         {lines.map((w) => (

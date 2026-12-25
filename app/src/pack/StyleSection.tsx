@@ -6,7 +6,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { errorText } from '../account/api.ts';
 import { useOnline } from '../app/SyncState.tsx';
-import campaign from '../campaign/Campaign.module.css';
 import ui from '../ui/ui.module.css';
 import styles from './StyleChips.module.css';
 import { CHIP_GROUPS, isOn, toggleChip } from './styleChips.ts';
@@ -84,7 +83,7 @@ export function StyleSection({ id }: { id: string }) {
   };
 
   return (
-    <section className={campaign.section} aria-labelledby="m-style">
+    <section className={ui.section} aria-labelledby="m-style">
       <h2 id="m-style">Style guide ⚑</h2>
       <p className={ui.muted}>
         Only leaders read this. The AI pack on the Timeline hands it to whoever writes the chapter: the language, the

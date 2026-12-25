@@ -21,6 +21,7 @@ import {
 } from './chapters.ts';
 import { between } from './order.ts';
 import styles from './Timeline.module.css';
+import chapterCss from '../ui/Chapter.module.css';
 
 const LANG_NAMES: Record<Lang, string> = { de: 'Deutsch', en: 'English' };
 const langsOf = (c: { de: unknown; en: unknown }) => (['de', 'en'] as const).filter((l) => c[l]);
@@ -46,7 +47,7 @@ export function ChapterCard({ c, onRead }: { c: ChapterSummary; onRead: (lang: L
           {c.en.title}
         </p>
       )}
-      <div className={styles.read}>
+      <div className={chapterCss.read}>
         {langsOf(c).map((l) => (
           <button
             key={l}
@@ -156,7 +157,7 @@ function ChapterReader({
           ))}
         </div>
       )}
-      {shown?.victor && <p className={styles.victor}>{shown.victor}</p>}
+      {shown?.victor && <p className={chapterCss.victor}>{shown.victor}</p>}
       {error && !full && (
         <p className={ui.message} role="alert">
           {error}
@@ -164,7 +165,7 @@ function ChapterReader({
       )}
       {!full && !error && <p className={ui.muted}>Loading the chapter…</p>}
       {text !== undefined && (
-        <div className={styles.chapterText}>
+        <div className={chapterCss.text}>
           {readText(text).map((p, i) =>
             p.kind === 'heading' ? (
               <h3 key={i}>{p.text}</h3>

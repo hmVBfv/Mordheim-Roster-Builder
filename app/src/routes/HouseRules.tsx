@@ -29,7 +29,6 @@ import {
 import { RuleGroups, type RuleActs } from '../roster/HouseParts.tsx';
 import { useEditor, type Editor } from '../roster/useEditor.ts';
 import styles from '../roster/House.module.css';
-import trade from '../roster/Trade.module.css';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { useWarbandRecord } from '../sync/local.ts';
@@ -134,7 +133,7 @@ function Body({ rec }: { rec: StoredWarband }) {
           on.
         </p>
       )}
-      <dl className={trade.figures}>
+      <dl className={ui.figures}>
         <div>
           <dt>House rules on</dt>
           <dd>{count}</dd>

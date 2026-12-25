@@ -15,6 +15,8 @@ import { AdminBugs } from '../bugs/AdminBugs.tsx';
 import { TABS } from './adminTabs.ts';
 import { api, errorText } from './api.ts';
 import styles from './Account.module.css';
+import tableCss from '../ui/Table.module.css';
+import tabsCss from '../ui/Tabs.module.css';
 import { useSession } from './session.ts';
 import { ago, stamp } from './time.ts';
 import { attemptLine, auditLine, type Attempt, type AuditEntry } from './words.ts';
@@ -47,7 +49,7 @@ const PAGE = 50;
 function LinkBox({ link, what, onNotice }: { link: string; what: string; onNotice: (t: string) => void }) {
   const share = typeof navigator.share === 'function';
   return (
-    <div className={`${ui.message} ${styles.section}`}>
+    <div className={`${ui.message} ${ui.parts}`}>
       <p className={styles.link}>{link}</p>
       <div className={ui.row}>
         <button
@@ -130,8 +132,8 @@ function Users({ meId, onNotice }: { meId: string; onNotice: (t: string) => void
         </p>
       )}
       {users && (
-        <div className={styles.tableWrap}>
-          <table className={styles.table} aria-label="Users">
+        <div className={tableCss.wrap}>
+          <table className={tableCss.table} aria-label="Users">
             <thead>
               <tr>
                 <th scope="col">User</th>
@@ -197,7 +199,7 @@ function Users({ meId, onNotice }: { meId: string; onNotice: (t: string) => void
                 onNotice={onNotice}
               />
             ) : (
-              <ul className={styles.rows}>
+              <ul className={ui.lines}>
                 <li>
                   <span>
                     Forgot the password<small>A link to set a new one, 24 hours; signs out every device</small>
@@ -330,8 +332,8 @@ function SignIns({ userId }: { userId: string }) {
           There is no database of places on the Pi (see operations.md, GEOIP_DB): the place stays empty.
         </p>
       )}
-      <div className={styles.tableWrap}>
-        <table className={styles.table} aria-label="Recent sign-ins">
+      <div className={tableCss.wrap}>
+        <table className={tableCss.table} aria-label="Recent sign-ins">
           <thead>
             <tr>
               <th scope="col">When</th>
@@ -415,7 +417,7 @@ function Invites({ onNotice }: { onNotice: (t: string) => void }) {
   return (
     <>
       <form
-        className={`${ui.card} ${styles.form}`}
+        className={`${ui.card} ${ui.form}`}
         onSubmit={(e) => {
           e.preventDefault();
           void make();
@@ -443,12 +445,12 @@ function Invites({ onNotice }: { onNotice: (t: string) => void }) {
           {error}
         </p>
       )}
-      <section className={styles.section} aria-labelledby="open-h">
+      <section className={ui.parts} aria-labelledby="open-h">
         <h2 id="open-h">Open links</h2>
         {invites && invites.length === 0 && <p className={ui.muted}>None open.</p>}
         {invites && invites.length > 0 && (
-          <div className={styles.tableWrap}>
-            <table className={styles.table} aria-label="Open links">
+          <div className={tableCss.wrap}>
+            <table className={tableCss.table} aria-label="Open links">
               <thead>
                 <tr>
                   <th scope="col">For</th>
@@ -661,8 +663,8 @@ function Logins() {
           {log.error}
         </p>
       )}
-      <div className={styles.tableWrap}>
-        <table className={styles.table} aria-label="Sign-ins">
+      <div className={tableCss.wrap}>
+        <table className={tableCss.table} aria-label="Sign-ins">
           <thead>
             <tr>
               <th scope="col">When</th>
@@ -806,8 +808,8 @@ function Audit() {
           {log.error}
         </p>
       )}
-      <div className={styles.tableWrap}>
-        <table className={styles.table} aria-label="Audit log">
+      <div className={tableCss.wrap}>
+        <table className={tableCss.table} aria-label="Audit log">
           <thead>
             <tr>
               <th scope="col">When</th>
@@ -884,7 +886,7 @@ export function Admin() {
   return (
     <section className={ui.page}>
       {head}
-      <nav ref={tabLine} className={`${styles.tabs} ${styles.sideTabs}`} aria-label="Admin">
+      <nav ref={tabLine} className={`${tabsCss.tabs} ${tabsCss.sideTabs}`} aria-label="Admin">
         {TABS.map((t) => (
           <NavLink key={t.key} to={`/admin/${t.key}`}>
             {t.label}

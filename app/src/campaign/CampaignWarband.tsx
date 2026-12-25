@@ -14,13 +14,12 @@ import { FallenList } from '../roster/Fallen.tsx';
 import { Board } from '../roster/Board.tsx';
 import { Sparkline } from '../ui/Sparkline.tsx';
 import { ratingSeries } from './ratingSeries.ts';
-import board from '../roster/Board.module.css';
+import headCss from '../roster/Head.module.css';
 import { usePrinting } from '../roster/Print.tsx';
 import { rosterView } from '../roster/view.ts';
 import { readSave } from '../sync/engine.ts';
 import ui from '../ui/ui.module.css';
 import { readWarband, type CampaignWarband as Read } from './api.ts';
-import styles from './Campaign.module.css';
 
 function Body({ id, read }: { id: string; read: Read }) {
   const data = useGameData();
@@ -42,26 +41,26 @@ function Body({ id, read }: { id: string; read: Read }) {
       }
     | undefined;
   return (
-    <section className={board.page}>
-      <header className={board.head}>
-        <div className={board.titleRow}>
+    <section className={headCss.page}>
+      <header className={headCss.head}>
+        <div className={headCss.titleRow}>
           <Crest wb={state?.wb as string | undefined} subtype={state?.subtype as string | null | undefined} size={96} />
           <h1>{v.name}</h1>
         </div>
-        <p className={board.sub}>
+        <p className={headCss.sub}>
           {read.player.displayName} · {v.type}
         </p>
-        <dl className={board.tiles}>
-          <div className={`${board.tile} ${board.tileGold}`}>
+        <dl className={headCss.tiles}>
+          <div className={`${headCss.tile} ${headCss.tileGold}`}>
             <dt>Gold</dt>
             <dd>{v.gold} gc</dd>
           </div>
-          <div className={board.tile}>
+          <div className={headCss.tile}>
             <dt>Rating</dt>
             <dd>{v.rating}</dd>
           </div>
           <ModelsTile models={v.models} max={v.maxModels} bonus={v.maxBonus} />
-          <div className={board.tile}>
+          <div className={headCss.tile}>
             <dt>Worth</dt>
             <dd>{v.worth}</dd>
           </div>
@@ -149,7 +148,7 @@ export function CampaignWarband() {
       </section>
     );
   }
-  if (!read) return <p className={`${ui.muted} ${styles.section}`}>Loading…</p>;
+  if (!read) return <p className={`${ui.muted} ${ui.section}`}>Loading…</p>;
   return (
     <Suspense fallback={<p className={ui.muted}>Loading the rules…</p>}>
       <Body id={id} read={read} />

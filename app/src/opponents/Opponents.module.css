@@ -1,12 +1,16 @@
 /* Opponents in the Background tab: groups, profiles, the editor and the pickers. */
+@value desktop, notPhone from '../ui/widths.module.css';
+
 .title {
   margin: 0;
   font-size: var(--type-l);
 }
+
 .sub {
   margin: var(--space-3) 0 0;
   font-size: var(--type-m);
 }
+
 .groups {
   list-style: none;
   margin: 0;
@@ -14,6 +18,7 @@
   display: grid;
   gap: var(--space-3);
 }
+
 .group {
   display: grid;
   gap: var(--space-2);
@@ -25,14 +30,17 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
 .group h3 {
   margin: 0;
   font-size: var(--type-l);
 }
+
 .note {
   margin: 0;
   color: var(--text-muted);
 }
+
 .profiles,
 .skills,
 .found {
@@ -42,12 +50,14 @@
   display: grid;
   gap: var(--space-2);
 }
+
 .profiles li,
 .found li {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
+
 .found li {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -57,23 +67,28 @@
   border-radius: var(--radius);
   background: var(--bg);
 }
+
 .found li > :not(button) {
   grid-column: 1;
 }
+
 .found li > button {
   grid-column: 2;
   grid-row: 1 / span 3;
 }
+
 .skills li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
+
 .meta {
   font-size: var(--type-s);
   color: var(--text-muted);
 }
+
 .line {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--type-xs);
@@ -81,10 +96,12 @@
   overflow-wrap: anywhere;
   color: var(--text-muted);
 }
+
 .cards {
   display: grid;
   gap: var(--space-2);
 }
+
 .picker {
   display: grid;
   gap: var(--space-2);
@@ -94,11 +111,13 @@
   background: var(--surface);
   min-width: 0;
 }
+
 .kinds {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
 .kinds button {
   min-height: var(--tap);
   padding: 0 var(--space-3);
@@ -109,15 +128,18 @@
   font: inherit;
   cursor: pointer;
 }
+
 .kinds button[aria-pressed='true'] {
   border-color: var(--accent);
   background: var(--surface-2);
   box-shadow: var(--chosen);
 }
+
 .editors {
   display: grid;
   gap: var(--space-2);
 }
+
 .editor {
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
@@ -125,11 +147,13 @@
   background: var(--surface);
   min-width: 0;
 }
+
 .editor[open] {
   padding-bottom: var(--space-3);
   display: grid;
   gap: var(--space-2);
 }
+
 .editor summary {
   min-height: var(--tap);
   display: flex;
@@ -139,22 +163,27 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
+
 .bare {
   display: grid;
   gap: var(--space-3);
   min-width: 0;
 }
+
 .bare .head {
   grid-template-columns: minmax(0, 22rem);
 }
+
 .editors:empty {
   display: none;
 }
+
 .head {
   display: grid;
   gap: var(--space-2);
   grid-template-columns: minmax(0, 1fr);
 }
+
 .stats {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -164,10 +193,12 @@
   padding: 0;
   min-width: 0;
 }
+
 .stats legend {
   padding: 0;
   margin-bottom: var(--space-1);
 }
+
 .stat {
   display: grid;
   gap: 2px;
@@ -175,12 +206,14 @@
   font-size: var(--type-s);
   min-width: 0;
 }
+
 .stat input {
   text-align: center;
   padding-left: 0;
   padding-right: 0;
   min-width: 0;
 }
+
 .chips {
   list-style: none;
   margin: 0;
@@ -189,6 +222,7 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
 .chips li {
   display: inline-flex;
   align-items: center;
@@ -198,9 +232,11 @@
   border-radius: var(--radius-pill);
   background: var(--bg);
 }
+
 .chips .none {
   padding-right: var(--space-3);
 }
+
 .chips button {
   min-width: var(--tap);
   min-height: var(--tap);
@@ -211,6 +247,7 @@
   font-size: var(--type-l);
   cursor: pointer;
 }
+
 .write {
   display: grid;
   gap: var(--space-2);
@@ -220,18 +257,21 @@
   margin: 0;
   min-width: 0;
 }
+
 .check {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-height: var(--tap);
 }
+
 .check input {
   width: 1.5rem;
   height: 1.5rem;
   flex: none;
 }
-@media (min-width: 560px) {
+
+@media notPhone {
   .head {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 7rem);
   }
@@ -239,7 +279,8 @@
     grid-template-columns: repeat(10, minmax(0, 1fr));
   }
 }
-@media (min-width: 900px) {
+
+@media desktop {
   .groups {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

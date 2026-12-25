@@ -1,0 +1,352 @@
+/* The opened warrior: in place under his row, with tabs, or in the pane beside the list (Detail.tsx). */
+
+/* ---------- the opened warrior: in place (tabs) or in the pane ---------- */
+
+.open {
+  padding: 0 10px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  margin: 8px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.tabs button {
+  min-height: var(--tap);
+  padding: 0 4px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--type-s);
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.tabs button:first-child {
+  border-left: 0;
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--surface);
+  box-shadow: var(--chosen);
+  font-weight: 600;
+}
+
+.detail {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+aside .detail {
+  gap: 0;
+}
+
+aside .sec {
+  margin-top: 14px;
+}
+
+.unitHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.unitHead h2 {
+  margin: 0;
+  font-size: var(--type-xl);
+}
+
+.unitHead span {
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+/* the count of battles, a line under the experience (#166) */
+.battlesLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--type-s);
+}
+
+.battlesLine b {
+  min-width: 2ch;
+  color: var(--text);
+  text-align: center;
+}
+
+.sec {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sec > h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-m);
+}
+
+.sec > h3 span {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: var(--type-s);
+  color: var(--text-muted);
+}
+
+/* the steps of the track, framed with their numbers */
+.steps {
+  /* the same columns in every line, the last one at the edge of the card */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.2em, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  padding: 0 2px;
+  text-align: center;
+  font-size: var(--type-s);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-muted);
+}
+
+.steps .stepBase {
+  border-style: dashed;
+}
+
+.steps .stepOn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.steps .stepDue {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--bg);
+}
+
+.steps .stepNext {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* − Exp n + and − Battles fought n + : one under the other, as wide as the buttons under them */
+.counters {
+  display: grid;
+  gap: 6px;
+}
+
+.why,
+.plain {
+  margin: 0;
+  font-size: var(--type-s);
+  color: var(--text-muted);
+}
+
+.plain b {
+  color: var(--text);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chipList,
+.men {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chipList li,
+.plainChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
+/* a list of lines: skills, equipment, injuries */
+.lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.lines li {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 4px 10px;
+  font-size: var(--type-s);
+  border-top: 1px solid var(--border);
+}
+
+.lines li:first-child {
+  border-top: 0;
+}
+
+.men button {
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.men .unnamed {
+  background: transparent;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.men span.unnamed {
+  font-style: italic;
+}
+
+.empty {
+  margin: 0;
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: var(--type-s);
+}
+
+/* The spell list of a caster's school (#68): one spell a row with its casting value, what it does under it */
+.lore {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lore li {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.lore small {
+  color: var(--text-muted);
+  font-size: var(--type-s);
+}
+
+/* a learned spell (#149): a soft tint of the accent and a bar on the left, its casting value in a chip */
+.loreKnown {
+  border-color: var(--accent);
+  border-left-width: 4px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+/* the head of a row is a line: name, casting value, and "known" – spaced by the gap, not run on with dots (#255) */
+.loreHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.loreDiff[data-known] {
+  padding: 1px var(--space-2);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.loreDiff,
+.loreMark {
+  color: var(--text-muted);
+  font-weight: normal;
+}
+
+.loreMark {
+  color: var(--accent);
+}
+
+/* the lines of a unit's equipment, by kind (#113) */
+.gearGroup + .gearGroup {
+  margin-top: 8px;
+}
+
+.gearGroup h4 {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---------- the shapes of the two themes of Mordheim (docs/ui.md §4; the same as in ui.module.css) ---------- */
+@media screen {
+  :where(:root[data-theme='ashes']) .steps li {
+    border-radius: 9px 9px 2px 2px;
+  }
+
+  :where(:root[data-theme='codex']) .tabs {
+    border: 2px solid var(--text);
+  }
+
+  /* a step taken is struck through, as on the paper roster */
+  :where(:root[data-theme='codex']) .steps li {
+    border-color: var(--text);
+    border-radius: 0;
+  }
+
+  :where(:root[data-theme='codex']) .steps .stepOn {
+    background:
+      linear-gradient(
+        to top right,
+        transparent calc(50% - 1px),
+        color-mix(in srgb, var(--text) 45%, transparent) calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      ),
+      linear-gradient(
+        to bottom right,
+        transparent calc(50% - 1px),
+        color-mix(in srgb, var(--text) 45%, transparent) calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      );
+    color: var(--text);
+  }
+}

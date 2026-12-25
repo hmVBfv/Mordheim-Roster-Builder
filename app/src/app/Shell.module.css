@@ -1,3 +1,5 @@
+@value desktop, mobile, narrow, notPhone from '../ui/widths.module.css';
+
 .shell {
   min-height: 100dvh;
   display: grid;
@@ -9,7 +11,7 @@
 }
 
 /* the game night on a phone: no navigation below, its own buttons instead */
-@media (max-width: 899px) {
+@media mobile {
   .bare {
     padding-bottom: 0;
   }
@@ -81,14 +83,14 @@
   font-weight: 600;
 }
 
-@media (min-width: 480px) {
+@media notPhone {
   .title {
     font-size: var(--type-l);
   }
 }
 
 /* "Saved", and where there is room "Saved on this device" */
-@media (max-width: 419px) {
+@media narrow {
   .header {
     gap: 6px;
   }
@@ -152,7 +154,7 @@
 }
 
 /* six or seven places (signed in, and the admin) on a phone: each as wide as its word, the room left between them */
-@media (max-width: 899px) {
+@media mobile {
   .nav > ul.crowded {
     padding-inline: var(--space-1);
     gap: 0;
@@ -219,7 +221,7 @@ a.bannerAction {
 }
 
 /* tablets and desktops: navigation on the left */
-@media (min-width: 900px) {
+@media desktop {
   /* the title stands over the icons of the side bar: the list's padding and the link's */
   .header {
     padding-left: calc(var(--space-2) + var(--space-3));

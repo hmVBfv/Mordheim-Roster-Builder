@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { data } from '../test/data.ts';
 import { Strip, XpBar } from './Bits.tsx';
 import { ModelsTile } from './ModelsTile.tsx';
-import styles from './Board.module.css';
+import bitsCss from './Bits.module.css';
 import { createWarband, rosterView } from './view.ts';
 
 afterEach(() => cleanup());
@@ -25,7 +25,13 @@ function captainAt(exp: number, advances = 0) {
 const segments = (xp: ReturnType<typeof captainAt>) => {
   const { container } = render(<XpBar xp={xp} />);
   return [...container.querySelectorAll('i')].map((i) =>
-    i.className === styles.on ? 'on' : i.className === styles.due ? 'due' : i.className === styles.next ? 'next' : '·',
+    i.className === bitsCss.on
+      ? 'on'
+      : i.className === bitsCss.due
+        ? 'due'
+        : i.className === bitsCss.next
+          ? 'next'
+          : '·',
   );
 };
 
@@ -66,7 +72,7 @@ describe('the profile strip marks a value better or worse than the start', () =>
     const { container } = render(<Strip cells={cells} save={null} />);
     const spans = [...container.querySelectorAll('[aria-hidden="true"]')];
     // the last is the Sv column, there and empty where no save is shown
-    expect(spans.map((e) => e.className)).toEqual([styles.worse, '', styles.better, styles.changed, '']);
+    expect(spans.map((e) => e.className)).toEqual([bitsCss.worse, '', bitsCss.better, bitsCss.changed, '']);
   });
 
   it('lets a dash stand back, not a save that holds only at times', () => {
@@ -74,7 +80,7 @@ describe('the profile strip marks a value better or worse than the start', () =>
       cleanup();
       return render(<Strip cells={[]} save={save} />).container.querySelector('[aria-hidden="true"]')!.className;
     };
-    expect(styles.none).toBeTruthy();
-    expect([sv('—'), sv('—*'), sv('5+')]).toEqual([styles.none, '', '']);
+    expect(bitsCss.none).toBeTruthy();
+    expect([sv('—'), sv('—*'), sv('5+')]).toEqual([bitsCss.none, '', '']);
   });
 });

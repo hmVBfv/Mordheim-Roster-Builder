@@ -1,0 +1,82 @@
+/* A list as a table: columns from tablet width on, a card per row on a phone (the cells carry
+   their column's name in data-label, so nothing scrolls sideways at 360 px) */
+@value compact from './widths.module.css';
+
+.wrap {
+  margin-block: var(--space-2);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  text-align: left;
+  font-weight: normal;
+  color: var(--text-muted);
+  font-size: var(--type-s);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+@media compact {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+  }
+
+  .table tr {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+
+  .table td {
+    display: flex;
+    /* the space between the parts of a value ("Player disabled"): the label takes the room that is left, so they stay together */
+    gap: 0.25em;
+    border-bottom: 0;
+    padding: var(--space-1) 0;
+  }
+
+  /* the name (or the title of a report) needs no label: it is the card's heading */
+  /* and runs as text, so that "name · account" keeps the space before its dot */
+  .table td[data-label='User'],
+  .table td[data-label='Report'] {
+    display: block;
+  }
+
+  .table td[data-label='User']::before,
+  .table td[data-label='Report']::before {
+    display: none;
+  }
+
+  .table td[data-label]:not([data-label=''])::before {
+    content: attr(data-label);
+    color: var(--text-muted);
+    font-size: var(--type-s);
+    flex: none;
+    margin-right: auto;
+    padding-right: var(--space-2);
+  }
+}

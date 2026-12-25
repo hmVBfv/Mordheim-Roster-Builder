@@ -62,7 +62,7 @@ function Seg<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className={styles.seg} role="group" aria-label={label}>
+    <div className={ui.seg} role="group" aria-label={label}>
       {options.map(([v, l]) => (
         <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}>
           {l}
@@ -291,7 +291,7 @@ function Locked({ ed, ctx }: { ed: ReturnType<typeof useEditor>; ctx: core.Ctx }
   const lines = ledgerLines(ctx.s);
   return (
     <>
-      <dl className={styles.figures}>
+      <dl className={ui.figures}>
         <div>
           <dt>{planner ? 'Value' : 'Gold in hand'}</dt>
           <dd>{planner ? gc(core.plannerValue(ctx)) : gc(gold)}</dd>

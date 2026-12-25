@@ -1,8 +1,11 @@
 /* The leaders' plans in the Background tab, and a battle's own plan. */
+@value desktop from '../ui/widths.module.css';
+
 .title {
   margin: 0;
   font-size: var(--type-l);
 }
+
 .list {
   list-style: none;
   margin: 0;
@@ -10,6 +13,7 @@
   display: grid;
   gap: var(--space-3);
 }
+
 .plan {
   display: grid;
   gap: var(--space-2);
@@ -21,25 +25,30 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
 .text {
   display: grid;
   gap: var(--space-2);
 }
+
 .text p,
 .text h4 {
   margin: 0;
 }
+
 .meta {
   font-size: var(--type-s);
   color: var(--text-muted);
 }
+
 .own summary {
   min-height: 44px;
   display: flex;
   align-items: center;
   cursor: pointer;
 }
-@media (min-width: 900px) {
+
+@media desktop {
   .list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

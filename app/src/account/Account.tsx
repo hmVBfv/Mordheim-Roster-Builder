@@ -167,7 +167,7 @@ function Devices({ onNotice }: { onNotice: (t: string) => void }) {
   };
   const others = devices?.filter((d) => !d.current).length ?? 0;
   return (
-    <section className={`${ui.card} ${styles.section}`} aria-labelledby="dev-h">
+    <section className={`${ui.card} ${ui.parts}`} aria-labelledby="dev-h">
       <h2 id="dev-h">Devices</h2>
       {error && (
         <p className={`${ui.message} ${ui.error}`} role="alert">
@@ -175,7 +175,7 @@ function Devices({ onNotice }: { onNotice: (t: string) => void }) {
         </p>
       )}
       {devices && (
-        <ul className={styles.rows}>
+        <ul className={ui.lines}>
           {devices.map((d) => (
             <li key={d.id}>
               <span>
@@ -286,7 +286,7 @@ export function AccountSection({ theme }: { theme?: ReactNode }) {
               Admins sign in with a code from an authenticator app. Set it up to open the admin tools.
             </p>
           )}
-          <ul className={styles.rows}>
+          <ul className={ui.lines}>
             <AuthenticatorRow user={u} onNotice={notify} />
             <PasswordRow onNotice={notify} />
           </ul>
@@ -304,7 +304,7 @@ export function AccountSection({ theme }: { theme?: ReactNode }) {
   return (
     <>
       {session.status === 'in' && <AccountTabs />}
-      <section className={`${ui.card} ${styles.section}`} aria-labelledby="acc-h">
+      <section className={`${ui.card} ${ui.parts}`} aria-labelledby="acc-h">
         <h2 id="acc-h">Sign-in and security</h2>
         {body}
         {error && (

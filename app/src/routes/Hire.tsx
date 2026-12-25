@@ -191,7 +191,7 @@ function HireForm({
         )}
       </dl>
       {d.choices && (
-        <div className={trade.seg} role="group" aria-label={d.choices.label}>
+        <div className={ui.seg} role="group" aria-label={d.choices.label}>
           <span className={styles.label}>{d.choices.label}</span>
           {d.choices.choices.map((c) => (
             <button key={c} type="button" aria-pressed={c === opt} onClick={() => setOpt(c)}>
@@ -273,7 +273,7 @@ function Body({ rec }: { rec: StoredWarband }) {
         <BackLink to={back?.to ?? `/warbands/${rec.id}`}>{back?.label ?? name}</BackLink>
         <h1>Hire</h1>
       </div>
-      <dl className={trade.figures}>
+      <dl className={ui.figures}>
         {fig.planner ? (
           <div>
             <dt>Value</dt>
@@ -294,7 +294,7 @@ function Body({ rec }: { rec: StoredWarband }) {
           <dd>{fig.hired}</dd>
         </div>
       </dl>
-      <div className={trade.seg} role="group" aria-label="Who">
+      <div className={ui.seg} role="group" aria-label="Who">
         {KINDS.map(([k, l]) => (
           <button key={k} type="button" aria-pressed={k === kind} onClick={() => setKind(k)}>
             {l}
@@ -312,7 +312,7 @@ function Body({ rec }: { rec: StoredWarband }) {
           aria-label="Find by name or race"
           autoComplete="off"
         />
-        <div className={trade.seg} role="group" aria-label="Grade">
+        <div className={ui.seg} role="group" aria-label="Grade">
           {grades.map((g) => (
             <button
               key={g}

@@ -17,6 +17,7 @@ import {
   type Visibility,
 } from './api.ts';
 import styles from './Notes.module.css';
+import choiceCss from '../ui/Choice.module.css';
 
 export const VISIBILITY_WORDS: Record<Visibility, { mark: string; word: string }> = {
   public: { mark: '👁', word: 'Everyone' },
@@ -304,9 +305,9 @@ function NoteForm({
         </div>
       )}
       {!wordsOnly && (
-        <fieldset className={styles.who}>
+        <fieldset className={choiceCss.who}>
           <legend>Who can read this?</legend>
-          <label className={`${styles.choice} ${effective === 'public' ? styles.chosen : ''}`}>
+          <label className={`${choiceCss.choice} ${effective === 'public' ? choiceCss.chosen : ''}`}>
             <input
               type="radio"
               name="note-visibility"
@@ -318,7 +319,7 @@ function NoteForm({
             </span>
           </label>
           {canSeal && (
-            <label className={`${styles.choice} ${effective === 'sealed' ? styles.chosen : ''}`}>
+            <label className={`${choiceCss.choice} ${effective === 'sealed' ? choiceCss.chosen : ''}`}>
               <input
                 type="radio"
                 name="note-visibility"
@@ -332,7 +333,7 @@ function NoteForm({
             </label>
           )}
           {canLead && (
-            <label className={`${styles.choice} ${effective === 'leader' ? styles.chosen : ''}`}>
+            <label className={`${choiceCss.choice} ${effective === 'leader' ? choiceCss.chosen : ''}`}>
               <input
                 type="radio"
                 name="note-visibility"

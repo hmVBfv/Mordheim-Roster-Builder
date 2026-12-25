@@ -395,7 +395,7 @@ export function Scenarios({
     notify(what ? `${what} copied.` : 'Copying is not possible here: the text is selected, copy it yourself.');
 
   return (
-    <section className={styles.section} aria-labelledby="sc-title">
+    <section className={ui.section} aria-labelledby="sc-title">
       <h2 id="sc-title">Scenarios</h2>
       <p className={ui.muted}>
         {lead

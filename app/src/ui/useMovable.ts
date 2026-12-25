@@ -3,8 +3,7 @@
    offsets the dialog; the pointer stays inside the window so the heading never leaves the screen. A phone keeps its
    bottom sheet, and the offset is gone when the sheet closes. */
 import { useEffect, type RefObject } from 'react';
-
-const DESKTOP = '(min-width: 900px)';
+import { DESKTOP } from './widths.ts';
 
 /** Where the pointer may be: inside the viewport. */
 export function clampTo(v: number, size: number): number {

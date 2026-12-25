@@ -10,7 +10,7 @@ import { errorText } from '../account/api.ts';
 import { battleTitle, type BattleSummary } from '../battle/api.ts';
 import type { CampaignView } from '../campaign/api.ts';
 import { useGameData } from '../game/useGameData.ts';
-import notes from '../notes/Notes.module.css';
+import choiceCss from '../ui/Choice.module.css';
 import type { Segment } from '../timeline/build.ts';
 import { copyText, fileSlug, saveFile } from '../ui/files.ts';
 import ui from '../ui/ui.module.css';
@@ -175,7 +175,7 @@ export function PackForm({
           </label>
           <fieldset className={styles.parts}>
             <legend>What goes in</legend>
-            <label className={`${notes.choice} ${notes.chosen}`}>
+            <label className={`${choiceCss.choice} ${choiceCss.chosen}`}>
               <input type="checkbox" checked disabled readOnly />
               <span>
                 The battle in story order
@@ -185,7 +185,7 @@ export function PackForm({
               </span>
             </label>
             {PACK_PARTS.map((p) => (
-              <label key={p} className={`${notes.choice} ${parts.has(p) ? notes.chosen : ''}`}>
+              <label key={p} className={`${choiceCss.choice} ${parts.has(p) ? choiceCss.chosen : ''}`}>
                 <input type="checkbox" checked={parts.has(p)} onChange={() => toggle(p)} />
                 <span>
                   {PARTS[p][0]}
@@ -195,10 +195,10 @@ export function PackForm({
               </label>
             ))}
           </fieldset>
-          <fieldset className={notes.who}>
+          <fieldset className={choiceCss.who}>
             <legend>Language of the chapter</legend>
             {LANGS.map(([v, name]) => (
-              <label key={v} className={`${notes.choice} ${lang === v ? notes.chosen : ''}`}>
+              <label key={v} className={`${choiceCss.choice} ${lang === v ? choiceCss.chosen : ''}`}>
                 <input
                   type="radio"
                   name="pack-lang"

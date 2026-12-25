@@ -12,7 +12,6 @@ import { FLAVOUR } from '../flavour.ts';
 import { useGameData } from '../game/useGameData.ts';
 import { districtsView, type Hold } from '../roster/districts.ts';
 import styles from '../roster/House.module.css';
-import trade from '../roster/Trade.module.css';
 import { useEditor } from '../roster/useEditor.ts';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
@@ -71,7 +70,7 @@ function Body({ rec }: { rec: StoredWarband }) {
           </button>
         </div>
       )}
-      <dl className={trade.figures}>
+      <dl className={ui.figures}>
         <div>
           <dt>Districts held</dt>
           <dd>{v.held}</dd>
@@ -122,7 +121,7 @@ function Body({ rec }: { rec: StoredWarband }) {
                   </span>
                 ))}
                 {d.others.length > 0 && <span className={styles.std}>Also a foothold here: {d.others.join(', ')}</span>}
-                <div className={trade.seg} role="group" aria-label={d.name}>
+                <div className={ui.seg} role="group" aria-label={d.name}>
                   {HOLDS.map(([h, label]) => (
                     <button
                       key={h}

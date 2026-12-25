@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync('src/roster/Board.module.css', 'utf8');
+const css = readFileSync('src/roster/Detail.module.css', 'utf8');
 const rule = (sel: string) =>
   new RegExp(`(?:^|\\n)${sel.replace(/[.\s]/g, (c) => (c === '.' ? '\\.' : '\\s+'))}\\s*\\{([^}]*)\\}`).exec(
     css,

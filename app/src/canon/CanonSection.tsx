@@ -12,7 +12,6 @@ import { useId, useState } from 'react';
 import { errorText } from '../account/api.ts';
 import { useOnline } from '../app/SyncState.tsx';
 import { readWarband, type CampaignView } from '../campaign/api.ts';
-import campaign from '../campaign/Campaign.module.css';
 import { fileSlug, saveFile } from '../ui/files.ts';
 import ui from '../ui/ui.module.css';
 import { getWorld } from '../world/api.ts';
@@ -86,7 +85,7 @@ export function CanonSection({ id, view }: { id: string; view: CampaignView }) {
   };
 
   return (
-    <section className={campaign.section} aria-labelledby={`${ids}-h`}>
+    <section className={ui.section} aria-labelledby={`${ids}-h`}>
       <h2 id={`${ids}-h`}>Canon for the linter</h2>
       <p className={ui.muted}>
         The canon is the agreed spelling of the campaign’s names, in German and English; the linter is the program that

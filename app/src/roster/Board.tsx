@@ -21,7 +21,11 @@ import { PrintSheet } from './Print.tsx';
 import { ChipView, Strip, XpBar, XpLabel, xpWords } from './Bits.tsx';
 import { useLayout, type Layout } from './useLayout.ts';
 import { unitRow, type HireView, type RosterView, type UnitRow, type WarriorView } from './view.ts';
-import styles from './Board.module.css';
+import boardCss from './Board.module.css';
+import bitsCss from './Bits.module.css';
+import rowCss from './Row.module.css';
+import detailCss from './Detail.module.css';
+import rulesCss from './WarbandRules.module.css';
 
 type Unit = WarriorView | HireView;
 
@@ -99,7 +103,7 @@ function RowView({
   return (
     <li
       ref={li}
-      className={styles.row}
+      className={rowCss.row}
       data-new={fresh || undefined}
       data-kind={r.kind}
       data-open={stack && current}
@@ -108,7 +112,7 @@ function RowView({
     >
       <button
         type="button"
-        className={styles.rowBtn}
+        className={rowCss.rowBtn}
         aria-label={label}
         aria-describedby={words}
         aria-expanded={stack ? current : undefined}
@@ -118,33 +122,33 @@ function RowView({
           onPick();
         }}
       >
-        <span className={styles.r1}>
-          <span className={styles.who}>
-            <span className={styles.nm}>
+        <span className={rowCss.r1}>
+          <span className={rowCss.who}>
+            <span className={rowCss.nm}>
               {r.name}
-              {r.count != null && <span className={styles.count}> ×{r.count}</span>}
+              {r.count != null && <span className={rowCss.count}> ×{r.count}</span>}
             </span>
-            {r.sub && <span className={styles.ty}>{r.sub}</span>}
+            {r.sub && <span className={rowCss.ty}>{r.sub}</span>}
           </span>
           {r.xp && (
-            <span className={`${styles.xpc} ${r.ready ? styles.ready : ''}`}>
+            <span className={`${bitsCss.xpc} ${r.ready ? bitsCss.ready : ''}`}>
               <XpLabel xp={r.xp} ready={r.ready} />
               <XpBar xp={r.xp} />
             </span>
           )}
         </span>
         <Strip cells={r.stats} save={r.save} />
-        <span className={styles.r3}>
+        <span className={rowCss.r3}>
           {r.chips.map((c, i) => (
             <ChipView key={i} chip={c} />
           ))}
           {r.chipsMore > 0 && (
-            <span className={styles.chip} title="More on the card">
+            <span className={bitsCss.chip} title="More on the card">
               +{r.chipsMore}
             </span>
           )}
-          <span className={styles.gear}>{r.carries || 'No equipment'}</span>
-          <ArrowIcon to="down" className={styles.chev} />
+          <span className={rowCss.gear}>{r.carries || 'No equipment'}</span>
+          <ArrowIcon to="down" className={rowCss.chev} />
         </span>
       </button>
       <span id={words} className="visually-hidden">
@@ -153,7 +157,7 @@ function RowView({
       {stack && current && rename && (
         <button
           type="button"
-          className={`${ui.iconButton} ${styles.rowPencil}`}
+          className={`${ui.iconButton} ${rowCss.rowPencil}`}
           aria-label={`Rename ${r.name}`}
           onClick={rename}
         >
@@ -176,7 +180,7 @@ function Tabs({ ids, tab, onTab }: { ids: TabId[]; tab: TabId; onTab: (t: TabId)
     e.currentTarget.querySelector<HTMLElement>(`[data-tab="${next}"]`)?.focus();
   };
   return (
-    <div role="tablist" aria-label="Sections" className={styles.tabs} onKeyDown={key}>
+    <div role="tablist" aria-label="Sections" className={detailCss.tabs} onKeyDown={key}>
       {ids.map((id) => (
         <button
           key={id}
@@ -257,12 +261,12 @@ export function Board({ v, acts, after, panel, printing, reveal, founding }: Boa
   const shownTab = (u: Unit): TabId => (tabsFor(u).includes(tab) ? tab : 'overview');
 
   return (
-    <div ref={ref} className={styles.board} data-layout={layout} data-compact={stack && compact ? 'true' : undefined}>
+    <div ref={ref} className={boardCss.board} data-layout={layout} data-compact={stack && compact ? 'true' : undefined}>
       {printing && <PrintSheet v={v} />}
-      <div className={`${styles.list} ${styles.screenOnly}`}>
-        <div className={styles.listTools}>
+      <div className={`${boardCss.list} ${boardCss.screenOnly}`}>
+        <div className={boardCss.listTools}>
           {v.unitChoice && (
-            <details className={styles.wbSpells} aria-label="Unit choice">
+            <details className={rulesCss.wbSpells} aria-label="Unit choice">
               <summary className={ui.fold}>Unit choice</summary>
               {v.unitChoice.rows ? (
                 <>
@@ -276,8 +280,8 @@ export function Board({ v, acts, after, panel, printing, reveal, founding }: Boa
                     return (
                       rows.length > 0 && (
                         <div key={kind}>
-                          <h3 className={styles.wbChoiceHead}>{title}</h3>
-                          <ul className={styles.wbChoiceList}>
+                          <h3 className={rulesCss.wbChoiceHead}>{title}</h3>
+                          <ul className={rulesCss.wbChoiceList}>
                             {rows.map((r) => (
                               <li key={r.name}>
                                 <span>
@@ -294,15 +298,15 @@ export function Board({ v, acts, after, panel, printing, reveal, founding }: Boa
                   })}
                 </>
               ) : (
-                <p className={styles.wbChoice}>{v.unitChoice.text}</p>
+                <p className={rulesCss.wbChoice}>{v.unitChoice.text}</p>
               )}
             </details>
           )}
           {v.warbandRules.length > 0 && (
-            <details className={styles.wbSpells} aria-label="Warband rules">
+            <details className={rulesCss.wbSpells} aria-label="Warband rules">
               <summary className={ui.fold}>Warband rules</summary>
-              <p className={styles.wbSpellNote}>For the whole warband.</p>
-              <dl className={styles.wbRuleList}>
+              <p className={rulesCss.wbSpellNote}>For the whole warband.</p>
+              <dl className={rulesCss.wbRuleList}>
                 {v.warbandRules.map((r) => (
                   <div key={r.name}>
                     <dt>{r.name}</dt>
@@ -313,26 +317,26 @@ export function Board({ v, acts, after, panel, printing, reveal, founding }: Boa
             </details>
           )}
           {v.spells.length > 0 && (
-            <details className={styles.wbSpells} aria-label="Spells and prayers">
+            <details className={rulesCss.wbSpells} aria-label="Spells and prayers">
               <summary className={ui.fold}>Spells and prayers</summary>
               {v.spells.map((src) => (
-                <div key={src.label ?? 'warband'} className={styles.wbSpellSource}>
-                  {src.label && <h3 className={styles.wbChoiceHead}>{src.label}</h3>}
+                <div key={src.label ?? 'warband'} className={rulesCss.wbSpellSource}>
+                  {src.label && <h3 className={rulesCss.wbChoiceHead}>{src.label}</h3>}
                   {src.schools.map((sch) => (
                     <section key={sch.key} aria-label={sch.name}>
-                      <h4 className={styles.wbSchool}>{sch.name}</h4>
-                      {sch.note && <p className={styles.wbSpellNote}>{sch.note}</p>}
-                      <ul className={styles.wbSpellList}>
+                      <h4 className={rulesCss.wbSchool}>{sch.name}</h4>
+                      {sch.note && <p className={rulesCss.wbSpellNote}>{sch.note}</p>}
+                      <ul className={rulesCss.wbSpellList}>
                         {sch.spells.map((sp) =>
                           sp.heading ? (
-                            <li key={sp.name} className={styles.wbSpellHeading}>
+                            <li key={sp.name} className={rulesCss.wbSpellHeading}>
                               {sp.name}
                             </li>
                           ) : (
                             <li key={sp.name}>
                               <b>{sp.name}</b>
                               {sp.difficulty && <small>Difficulty {sp.difficulty}</small>}
-                              {sp.lore && <em className={styles.wbSpellLore}>{sp.lore}</em>}
+                              {sp.lore && <em className={rulesCss.wbSpellLore}>{sp.lore}</em>}
                               <span>{sp.text}</span>
                             </li>
                           ),
@@ -345,18 +349,18 @@ export function Board({ v, acts, after, panel, printing, reveal, founding }: Boa
             </details>
           )}
           {stack && all.length > 3 && (
-            <button type="button" className={`${ui.buttonQuiet} ${styles.compactToggle}`} onClick={toggleCompact}>
+            <button type="button" className={`${ui.buttonQuiet} ${boardCss.compactToggle}`} onClick={toggleCompact}>
               {compact ? 'Show full profiles' : 'Compact list'}
             </button>
           )}
         </div>
         {groups.map((g) => (
           <section key={g.id} aria-labelledby={`board-${g.id}`}>
-            <div className={styles.groupHead}>
+            <div className={boardCss.groupHead}>
               <h2 id={`board-${g.id}`}>{g.title}</h2>
               {g.note && <span>{g.note}</span>}
             </div>
-            <ul className={styles.rows}>
+            <ul className={boardCss.rows}>
               {g.units.map((u) => {
                 const open = current?.key === u.key;
                 return (
@@ -371,7 +375,7 @@ export function Board({ v, acts, after, panel, printing, reveal, founding }: Boa
                     rename={acts?.(u).editName}
                   >
                     {stack && open && (
-                      <div className={styles.open}>
+                      <div className={detailCss.open}>
                         <Tabs ids={tabsFor(u)} tab={shownTab(u)} onTab={setTab} />
                         <div role="tabpanel" aria-label={TAB_LABEL[shownTab(u)]}>
                           <Detail u={u} acts={acts?.(u)} tab={shownTab(u)} />
@@ -387,11 +391,11 @@ export function Board({ v, acts, after, panel, printing, reveal, founding }: Boa
         {after}
       </div>
       {!stack && current && (
-        <aside className={`${styles.pane} ${styles.screenOnly}`} aria-label="Selected warrior">
+        <aside className={`${boardCss.pane} ${boardCss.screenOnly}`} aria-label="Selected warrior">
           <Detail u={current} acts={acts?.(current)} headed />
         </aside>
       )}
-      {panel && <div className={`${styles.side} ${styles.screenOnly}`}>{panel}</div>}
+      {panel && <div className={`${boardCss.side} ${boardCss.screenOnly}`}>{panel}</div>}
     </div>
   );
 }

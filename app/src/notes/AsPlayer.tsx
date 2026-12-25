@@ -70,7 +70,7 @@ export function AsPlayerTab({ id, view }: { id: string; view: CampaignView }) {
       {groups
         .filter((g) => g.items.length > 0)
         .map((g) => (
-          <section key={g.key} className={styles.section} aria-label={g.title}>
+          <section key={g.key} className={ui.section} aria-label={g.title}>
             <h2>{g.title}</h2>
             <ul className={styles.list}>
               {g.items.map(({ note: n, picture: p }) =>

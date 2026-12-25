@@ -8,7 +8,6 @@ import { Link, useNavigate } from 'react-router';
 import { useOnline } from '../app/SyncState.tsx';
 import ui from '../ui/ui.module.css';
 import { api, errorText, type Me } from './api.ts';
-import styles from './Account.module.css';
 import { deviceLabel } from './device.ts';
 import { signedIn } from './session.ts';
 import { ACCOUNT } from '../app/paths.ts';
@@ -120,7 +119,7 @@ export function LinkAccept() {
     <section className={ui.page}>
       <h1>{register ? 'Join the campaign' : 'A new password'}</h1>
       <form
-        className={`${ui.card} ${styles.form}`}
+        className={`${ui.card} ${ui.form}`}
         onSubmit={(e) => {
           e.preventDefault();
           void submit();

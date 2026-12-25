@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useOnCampaign } from '../live/live.ts';
 import { Link, NavLink, useNavigate, useParams } from 'react-router';
 import { ApiError, errorText } from '../account/api.ts';
-import styles0 from '../account/Account.module.css';
+import tabsCss from '../ui/Tabs.module.css';
 import { useSession } from '../account/session.ts';
 import { listPeople, type Person } from '../share/shares.ts';
 import { useNotice } from '../ui/Notice.tsx';
@@ -154,13 +154,13 @@ function Overview({
   return (
     <div className={styles.columns}>
       {open.length > 0 && (
-        <section className={`${styles.section} ${styles.wide}`} aria-labelledby="c-open">
+        <section className={`${ui.section} ${styles.wide}`} aria-labelledby="c-open">
           <h2 id="c-open">Open for you</h2>
           <OpenList items={open} />
         </section>
       )}
       <div className={ui.page}>
-        <section className={styles.section} aria-labelledby="c-warbands">
+        <section className={ui.section} aria-labelledby="c-warbands">
           <h2 id="c-warbands">Warbands</h2>
           <WarbandRows id={id} view={view} me={me} />
           <div className={ui.row}>
@@ -173,7 +173,7 @@ function Overview({
           </div>
         </section>
         <RatingLines id={id} />
-        <section className={styles.section} aria-labelledby="c-members">
+        <section className={ui.section} aria-labelledby="c-members">
           <h2 id="c-members">Members</h2>
           <ul className={styles.crew} aria-label="Members">
             {view.members.map((m) => (
@@ -186,7 +186,7 @@ function Overview({
         </section>
       </div>
       <div className={ui.page}>
-        <section className={styles.section} aria-labelledby="c-battles">
+        <section className={ui.section} aria-labelledby="c-battles">
           <h2 id="c-battles">Battles</h2>
           {(view.battles ?? []).length === 0 && <Empty scene="battle" title="No battles yet." compact />}
           {(view.battles ?? []).length > 0 && (
@@ -220,7 +220,7 @@ function Overview({
             </div>
           )}
         </section>
-        <section className={styles.section} aria-labelledby="c-map">
+        <section className={ui.section} aria-labelledby="c-map">
           <h2 id="c-map">The map</h2>
           {campaignMap(view).length === 0 && <Empty scene="map" title="No warband holds a district yet." compact />}
           {campaignMap(view).length > 0 && (
@@ -306,7 +306,7 @@ function Manage({
   return (
     <div className={styles.columns}>
       <div className={ui.page}>
-        <section className={styles.section} aria-labelledby="m-waiting">
+        <section className={ui.section} aria-labelledby="m-waiting">
           <h2 id="m-waiting">Waiting for a leader</h2>
           {waiting.length === 0 && <p className={ui.muted}>No warband waiting.</p>}
           <ul className={styles.list}>
@@ -354,7 +354,7 @@ function Manage({
           </ul>
         </section>
         <HistorySection id={id} view={view} onView={onView} onNotice={onNotice} />
-        <section className={styles.section} aria-labelledby="m-rules">
+        <section className={ui.section} aria-labelledby="m-rules">
           <h2 id="m-rules">House rules</h2>
           <p className={ui.muted}>
             The same for every warband of the campaign; each player takes a change over into the warband’s file.
@@ -373,7 +373,7 @@ function Manage({
         </section>
         <StyleSection id={id} />
         <CanonSection id={id} view={view} />
-        <section className={styles.section} aria-labelledby="m-round">
+        <section className={ui.section} aria-labelledby="m-round">
           <h2 id="m-round">The next round</h2>
           <p className={ui.muted}>
             Now: {roundName(view.campaign.round)}.{' '}
@@ -398,7 +398,7 @@ function Manage({
           </div>
         </section>
         <form
-          className={styles.section}
+          className={ui.section}
           onSubmit={(e) => {
             e.preventDefault();
             void run(() => renameCampaign(id, name), 'Name saved.');
@@ -427,7 +427,7 @@ function Manage({
         </form>
       </div>
       <div className={ui.page}>
-        <section className={styles.section} aria-labelledby="m-members">
+        <section className={ui.section} aria-labelledby="m-members">
           <h2 id="m-members">Members</h2>
           <ul className={styles.list}>
             {view.members.map((m) => (
@@ -473,7 +473,7 @@ function Manage({
           </ul>
         </section>
         <form
-          className={styles.section}
+          className={ui.section}
           onSubmit={(e) => {
             e.preventDefault();
             const who = outside.find((p) => p.id === adding);
@@ -565,7 +565,7 @@ function DeleteSection({ id, name, warbands }: { id: string; name: string; warba
     }
   };
   return (
-    <section className={`${styles.section} ${styles.dangerZone}`} aria-labelledby="m-delete">
+    <section className={`${ui.section} ${styles.dangerZone}`} aria-labelledby="m-delete">
       <h2 id="m-delete">Delete the campaign</h2>
       <p className={ui.muted}>
         For every member at once. The warbands in it stay with their players as free warbands, with all their versions.
@@ -718,7 +718,7 @@ export function Campaign() {
         </p>
       )}
       {/* on a phone the sections are tabs here; from tablet width on they stand in the side navigation */}
-      <nav ref={tabLine} className={`${styles0.tabs} ${styles.pageTabs}`} aria-label="Campaign">
+      <nav ref={tabLine} className={`${tabsCss.tabs} ${styles.pageTabs}`} aria-label="Campaign">
         {campaignTabs(id, view.role).map((t) => (
           <NavLink key={t.to} to={t.to} end={t.end}>
             {t.label}

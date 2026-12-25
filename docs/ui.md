@@ -294,6 +294,9 @@ Report a bug       überall erreichbar (Käfer mit dem Wort „Bug“ im Kopf je
   entfallen dann, weil die Seitenleiste sie trägt; eine archivierte oder noch
   nicht geladene Kampagne, die offen ist, steht trotzdem mit ihren
   Abschnitten da (aus dem Speicher des Geräts).
+- **Umbruchbreiten** haben Namen (`app/src/ui/widths.module.css`, seit 25.12.2026): `narrow` bis 419 px, `phone` bis 599 px,
+  `compact` bis 699 px (Tabellen als Karten), `mobile` bis 899 px, `desktop` ab 900 px. Eine Zahl in `@media` lässt ein Test nicht zu.
+  Was vom Platz des Elements abhängt, fragt seinen Behälter (`@container`).
 - **Desktop:** Seitenleiste links, Inhalt mit Liste und Detail
   nebeneinander (z. B. Roster links, gewählter Krieger rechts). Karten
   stehen nebeneinander, so viele die Breite fasst (Roster: ab 1440 px drei

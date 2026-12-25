@@ -1,4 +1,6 @@
 /* After the battle (phase 4a4; docs/mockups/changes.html). */
+@value desktop, mobile from '../ui/widths.module.css';
+
 .columns {
   display: grid;
   gap: var(--space-4);
@@ -6,7 +8,7 @@
 }
 
 /* the desktop width: the sequence on the left, what changed and the mark beside it */
-@media (min-width: 900px) {
+@media desktop {
   .columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -17,8 +19,7 @@
   gap: var(--space-2);
 }
 
-.take > h2,
-.take > p {
+.take > h2 {
   margin: 0;
 }
 
@@ -119,16 +120,12 @@
   gap: var(--space-2);
 }
 
-.stepBody p {
-  margin: 0;
-}
-
 /* on a phone a step can be several screens long: "next step" stays above the navigation while the step is in view (K11) */
 .next {
   display: flex;
 }
 
-@media (max-width: 899px) {
+@media mobile {
   .next {
     position: sticky;
     bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
@@ -155,18 +152,6 @@
   padding: 0;
   display: grid;
   gap: var(--space-2);
-}
-
-.casualty {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.casualty > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .done {
@@ -281,10 +266,6 @@
 .mark {
   display: grid;
   gap: var(--space-2);
-}
-
-.mark > p {
-  margin: 0;
 }
 
 .said {
@@ -415,10 +396,6 @@
   border-radius: var(--radius);
 }
 
-.recorded p {
-  margin: 0;
-}
-
 .dice {
   display: flex;
   flex-wrap: wrap;
@@ -455,10 +432,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-}
-
-.allowance > p {
-  margin: 0;
 }
 
 .adjust {

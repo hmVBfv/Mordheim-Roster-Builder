@@ -1,5 +1,7 @@
 /* Pictures (docs/ui.md §4): a strip at the top of a screen and a framed
    scene on an empty one. The pixels stay sharp at every size. */
+@value mobile from '../ui/widths.module.css';
+
 .banner {
   position: relative;
   overflow: hidden;
@@ -26,7 +28,7 @@
 }
 
 /* the roster on a phone: the picture keeps its size and shows its lower half, so the first warrior comes into view (finding B11) */
-@media (max-width: 899px) {
+@media mobile {
   .banner.low {
     height: 32px;
   }

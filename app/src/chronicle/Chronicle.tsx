@@ -18,7 +18,7 @@ import {
 } from '../timeline/api.ts';
 import { buildTimeline } from '../timeline/build.ts';
 import { readText, type Lang } from '../timeline/chapters.ts';
-import timeline from '../timeline/Timeline.module.css';
+import chapterCss from '../ui/Chapter.module.css';
 import { fileSlug, saveFile } from '../ui/files.ts';
 import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
@@ -61,7 +61,7 @@ function ChapterText({ cid, c, lang }: { cid: string; c: ChapterSummary; lang: L
     );
   if (!t) return <p className={ui.muted}>Loading the chapter…</p>;
   return (
-    <div className={timeline.chapterText} lang={t.lang}>
+    <div className={chapterCss.text} lang={t.lang}>
       {readText(t.fields.text).map((p, i) =>
         p.kind === 'heading' ? (
           <h3 key={i}>{p.text}</h3>
@@ -221,12 +221,12 @@ export function ChronicleTab({ id, view, lead }: { id: string; view: CampaignVie
                 {t.fallback ? ` – shown in ${LANG_NAMES[t.lang]}` : ''}
               </small>
               {f.victor && (
-                <p className={timeline.victor} lang={t.lang}>
+                <p className={chapterCss.victor} lang={t.lang}>
                   {f.victor}
                 </p>
               )}
               {open.has(c.id) && <ChapterText cid={id} c={c} lang={lang} />}
-              <div className={timeline.read}>
+              <div className={chapterCss.read}>
                 <button
                   type="button"
                   className={ui.buttonQuiet}

@@ -14,7 +14,7 @@ import { useSheet } from '../ui/useSheet.ts';
 import { campaignKey, getCampaign, roundName, withdrawEnrolment, type CampaignView } from './api.ts';
 import { useCampaignName } from './name.ts';
 import { differingRules } from '../roster/house.ts';
-import board from '../roster/Board.module.css';
+import headCss from '../roster/Head.module.css';
 import type { Entered } from './entered.ts';
 import { useCampaignRules } from './rules.ts';
 import { stageBehind } from './stage.ts';
@@ -65,9 +65,9 @@ export function CampaignName({ id, onNotice }: { id: string; onNotice: (t: strin
   if (!name) return null;
   // a line of its own inside the subtitle: a row more in the head would lift the toolbar off the tiles on a desktop
   return (
-    <span className={board.campaignLine}>
+    <span className={headCss.campaignLine}>
       In{' '}
-      <Link to={`/campaign/${id}`} className={board.houseLink}>
+      <Link to={`/campaign/${id}`} className={headCss.houseLink}>
         {name}
       </Link>
     </span>

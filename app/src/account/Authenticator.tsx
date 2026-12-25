@@ -147,7 +147,7 @@ export function AuthenticatorRow({ user, onNotice }: { user: Me; onNotice: (t: s
                 </p>
               ) : (
                 <form
-                  className={styles.form}
+                  className={ui.form}
                   onSubmit={(e) => {
                     e.preventDefault();
                     void disable();

@@ -90,7 +90,7 @@ export function SignIn() {
       <section className={ui.page}>
         <h1>Sign in</h1>
         <form
-          className={`${ui.card} ${styles.form}`}
+          className={`${ui.card} ${ui.form}`}
           onSubmit={(e) => {
             e.preventDefault();
             void sendCode(code);
@@ -183,7 +183,7 @@ export function SignIn() {
     <section className={ui.page}>
       <h1>Sign in</h1>
       <form
-        className={`${ui.card} ${styles.form}`}
+        className={`${ui.card} ${ui.form}`}
         onSubmit={(e) => {
           e.preventDefault();
           void run(() =>

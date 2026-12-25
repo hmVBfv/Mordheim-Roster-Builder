@@ -40,7 +40,7 @@ function Rule({ r, act }: { r: RuleView; act: RuleActs | null }) {
         {r.on && r.effect ? `${r.effect} · ` : ''}As written: {r.std}
       </span>
       {r.kind === 'grades' && (act || r.on) && (
-        <div className={trade.seg} role="group" aria-label={r.label}>
+        <div className={ui.seg} role="group" aria-label={r.label}>
           {r.grades.map((g) => (
             <button
               key={g.grade}

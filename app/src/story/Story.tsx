@@ -202,7 +202,7 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
         </p>
       </div>
 
-      <section className={styles.section} aria-labelledby="story-prologue">
+      <section className={ui.section} aria-labelledby="story-prologue">
         <div className={styles.head}>
           <h2 id="story-prologue">Prologue</h2>
           <button
@@ -255,7 +255,7 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
         </details>
       </section>
 
-      <section className={styles.section} aria-labelledby="story-interludes">
+      <section className={ui.section} aria-labelledby="story-interludes">
         <h2 id="story-interludes">Interludes</h2>
         {rounds.length === 0 && (
           <p className={ui.muted}>
@@ -292,7 +292,7 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
         })}
       </section>
 
-      <section className={styles.section} aria-labelledby="story-names">
+      <section className={ui.section} aria-labelledby="story-names">
         <div className={styles.head}>
           <h2 id="story-names">The warband’s names</h2>
           <button
@@ -320,7 +320,7 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
         </p>
       </section>
 
-      <section className={styles.section} aria-labelledby="story-lives">
+      <section className={ui.section} aria-labelledby="story-lives">
         <h2 id="story-lives">Their lives</h2>
         <p className={ui.muted}>Battles, wounds, advances and what was written about each of them, in order.</p>
         {people.length === 0 && <Empty scene="camp" title="No warriors yet." />}

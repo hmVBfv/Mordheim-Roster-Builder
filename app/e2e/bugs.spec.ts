@@ -211,6 +211,11 @@ for (const theme of ['ashes', 'codex'] as const) {
         expect(lines, `column "${col}" stays on one line`).toBeLessThanOrEqual(1);
       }
     }
-    await noSideScroll(page);
+    // from 900 px on the menu stands at the side and leaves the table less room than a tablet does: cards until the columns fit again
+    for (const width of [860, 900, 960, 1040, 1120, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await noSideScroll(page);
+    }
+    await expect(table.getByRole('columnheader', { name: 'Status' })).toBeInViewport();
   });
 }

@@ -6,15 +6,16 @@ import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowIcon } from '../ui/icons.tsx';
 import ui from '../ui/ui.module.css';
-import styles from './Board.module.css';
+import boardCss from './Board.module.css';
+import controlsCss from './Controls.module.css';
 
 export function Panel({ children, actions, foot }: { children: ReactNode; actions?: ReactNode; foot?: ReactNode }) {
   return (
-    <section className={styles.panel} aria-labelledby="warband-panel">
+    <section className={boardCss.panel} aria-labelledby="warband-panel">
       <h2 id="warband-panel">Warband</h2>
-      <div className={styles.panelCols}>{children}</div>
-      {actions && <div className={styles.panelActions}>{actions}</div>}
-      {foot && <div className={styles.panelFoot}>{foot}</div>}
+      <div className={boardCss.panelCols}>{children}</div>
+      {actions && <div className={boardCss.panelActions}>{actions}</div>}
+      {foot && <div className={boardCss.panelFoot}>{foot}</div>}
     </section>
   );
 }
@@ -35,7 +36,7 @@ function useNamed(title: string, note?: string) {
 export function PanelLink({ title, note, to }: { title: string; note?: string; to: string }) {
   const { body, named } = useNamed(title, note);
   return (
-    <Link to={to} {...named} className={styles.rowLink}>
+    <Link to={to} {...named} className={controlsCss.rowLink}>
       {body}
       <ArrowIcon />
     </Link>
@@ -46,7 +47,7 @@ export function PanelLink({ title, note, to }: { title: string; note?: string; t
 export function PanelAction({ title, note, run }: { title: string; note?: string; run: () => void }) {
   const { body, named } = useNamed(title, note);
   return (
-    <button type="button" onClick={run} {...named} className={`${ui.buttonQuiet} ${styles.panelAction}`}>
+    <button type="button" onClick={run} {...named} className={`${ui.buttonQuiet} ${boardCss.panelAction}`}>
       {body}
     </button>
   );

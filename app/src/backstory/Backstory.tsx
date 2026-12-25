@@ -14,7 +14,7 @@ import { Findings } from '../drafts/Drafts.tsx';
 import { checkText, loadMaterial, type Checked, type Material } from '../drafts/check.ts';
 import { textOf, UNREADABLE } from '../timeline/ChapterParts.tsx';
 import { readText } from '../timeline/chapters.ts';
-import timeline from '../timeline/Timeline.module.css';
+import chapterCss from '../ui/Chapter.module.css';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
@@ -27,7 +27,7 @@ const where = (s: BackstorySection) => (s.battleNo === null ? 'before the first 
 
 function SectionText({ text }: { text: string }) {
   return (
-    <div className={`${styles.text} ${timeline.chapterText}`}>
+    <div className={`${styles.text} ${chapterCss.text}`}>
       {readText(text).map((p, i) =>
         p.kind === 'heading' ? (
           <h3 key={i}>{p.text}</h3>

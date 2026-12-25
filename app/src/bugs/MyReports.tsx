@@ -6,7 +6,7 @@ import { errorText } from '../account/api.ts';
 import { AccountTabs } from '../account/AccountTabs.tsx';
 import { useSession } from '../account/session.ts';
 import { Link } from 'react-router';
-import accountStyles from '../account/Account.module.css';
+import tableCss from '../ui/Table.module.css';
 import { accountLabel } from '../app/nav.ts';
 import { stamp } from '../account/time.ts';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
@@ -154,8 +154,8 @@ export function MyReports() {
         </p>
       )}
       {me && bugs && bugs.length > 0 && (
-        <div className={accountStyles.tableWrap}>
-          <table className={accountStyles.table} aria-label="Your reports">
+        <div className={tableCss.wrap}>
+          <table className={tableCss.table} aria-label="Your reports">
             <thead>
               <tr>
                 <th scope="col">#</th>

@@ -1,4 +1,6 @@
 /* Problem reports: the button in the header, the form, the lists. */
+@value desktop, narrow from '../ui/widths.module.css';
+
 .reportButton {
   flex-shrink: 0;
   display: inline-flex;
@@ -116,41 +118,6 @@
   overflow-wrap: anywhere;
 }
 
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.item {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  min-width: 0;
-}
-
-.itemHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.itemHead strong {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.itemHead button {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
 .flags {
   display: flex;
   flex-wrap: wrap;
@@ -182,19 +149,13 @@
   overflow-wrap: anywhere;
 }
 
-.filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .sorting {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
 
-@media (max-width: 419px) {
+@media narrow {
   .sorting {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -211,9 +172,11 @@
   flex: 1 1 140px;
 }
 
-/* the reports as a table: columns from 860 px on, a card per row below (phone and tablet) (the cells carry
-   their column's name in data-label, so nothing scrolls sideways at 360 px) */
+/* the reports as a table: columns where they fit, a card per row where they do not (the cells carry their column's name in
+   data-label, so nothing scrolls sideways at 360 px). It asks for its own room, not the screen's: from 900 px on the menu at the
+   side takes some of it */
 .tableWrap {
+  container: reports / inline-size;
   margin-block: var(--space-2);
 }
 
@@ -241,7 +204,7 @@
 
 /* the short columns never break inside a cell – not the number, not "Fixed in …", not the button (#141, #143);
    the report's words and the area give way instead */
-@media (min-width: 860px) {
+@container reports (min-width: 800px) {
   .table td[data-label='#'],
   .table td[data-label='Kind'],
   .table td[data-label='Status'],
@@ -258,7 +221,7 @@
   margin-left: var(--space-1);
 }
 
-@media (max-width: 859px) {
+@container reports (max-width: 799.98px) {
   .table thead {
     position: absolute;
     width: 1px;
@@ -349,7 +312,7 @@
 }
 
 /* the heading of the report window is its handle on a desktop (wish #129): drag it to look at what is behind */
-@media (min-width: 900px) {
+@media desktop {
   .handle {
     cursor: grab;
     touch-action: none;

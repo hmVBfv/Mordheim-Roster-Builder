@@ -1,0 +1,221 @@
+/* What a row, the opened warrior and the fallen draw alike: the profile, the steps of experience, chips (Bits.tsx). */
+
+/* "Exp 26 / 28" above the bar of steps */
+.xpc {
+  display: grid;
+  gap: 3px;
+  justify-items: end;
+  font-size: var(--type-s);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.xpc b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ready,
+.xpc.ready {
+  color: var(--gold);
+}
+
+.xpc .xpBar {
+  width: 96px;
+}
+
+.xpBar {
+  display: grid;
+  grid-template-columns: repeat(var(--steps), 1fr);
+  gap: 2px;
+  width: 100%;
+  min-width: 64px;
+}
+
+.xpBar i {
+  position: relative;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+[data-kind][data-open='true'] .xpBar i:not(.on, .due) {
+  background: var(--border);
+}
+
+.xpBar i.on {
+  background: var(--accent);
+}
+
+.xpBar i.due {
+  background: var(--gold);
+}
+
+.xpBar i.next::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--p, 0%);
+  background: var(--accent);
+}
+
+/* the whole profile in one line, every value over its letter */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 10), minmax(0, 1fr));
+  gap: 2px;
+  font-size: var(--type-s);
+  text-align: center;
+}
+
+.strip > span {
+  padding: 1px 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+
+[data-kind][data-open='true'] .strip > span {
+  background: var(--surface);
+}
+
+.strip small {
+  display: block;
+  padding-top: 2px;
+  font-size: var(--type-xs);
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.strip .changed {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* no value (no save, no movement): it stands back, so that the figures come forward */
+.strip .none,
+.prof .none {
+  color: var(--text-muted);
+}
+
+/* better than the start: green; worse: red (a value that only differs keeps the accent) */
+.strip .better,
+.prof .better {
+  color: var(--good);
+  font-weight: 600;
+}
+
+.strip .worse,
+.prof .worse {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--type-xs);
+  white-space: nowrap;
+}
+
+.chip.danger {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+}
+
+.chip.gold {
+  color: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--border));
+}
+
+/* roomy: a row becomes a table line – name, whole profile, experience */
+@container list (min-width: 620px) {
+  .xpc {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    justify-items: stretch;
+  }
+
+  .xpc .xpBar {
+    width: 100%;
+  }
+
+  .strip {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+.prof {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  table-layout: fixed;
+}
+
+.prof th {
+  padding: 0 0 2px;
+  font-size: var(--type-xs);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.prof td {
+  padding: 4px 0;
+  font-size: var(--type-xl);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.prof .profMax td {
+  padding: 2px 0 0;
+  font-size: var(--type-xs);
+  color: var(--text-muted);
+  border: 0;
+}
+
+.profMaxNote {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--type-xs);
+  color: var(--text-muted);
+}
+
+.prof .changed {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+[data-compact='true'] [data-kind]:not([data-open='true']) .strip {
+  display: none;
+}
+
+/* ---------- the shapes of the two themes of Mordheim (docs/ui.md §4; the same as in ui.module.css) ---------- */
+@media screen {
+  :where(:root[data-theme='ashes']) .chip {
+    border-bottom-width: 3px;
+  }
+
+  :where(:root[data-theme='codex']) .chip {
+    border-color: var(--text);
+  }
+
+  :where(:root[data-theme='codex']) .chip.danger {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: var(--accent-ink);
+  }
+
+  :where(:root[data-theme='codex']) .chip.gold {
+    border-color: var(--text);
+    background: var(--text);
+    color: var(--surface);
+  }
+}

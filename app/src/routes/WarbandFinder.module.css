@@ -1,4 +1,6 @@
-/* the filter over the list of warbands to start (#116) */
+/* The filter over the list of warbands to start (#116). */
+@value compact, narrow from '../ui/widths.module.css';
+
 .finder {
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -29,7 +31,7 @@
 }
 
 /* a phone: two columns of equal width for every field. With room for one column only, a pair would open a second one of its own width. */
-@media (max-width: 419px) {
+@media narrow {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -184,7 +186,7 @@
   padding: var(--space-2) var(--space-3);
 }
 
-@media (max-width: 699px) {
+@media compact {
   .table thead {
     position: absolute;
     width: 1px;

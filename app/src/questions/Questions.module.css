@@ -1,11 +1,4 @@
 /* Questions to players (phase 4b3a). */
-.section {
-  display: grid;
-  gap: var(--space-2);
-}
-.section > :is(h2, h3) {
-  margin: 0;
-}
 .list {
   list-style: none;
   margin: 0;
@@ -13,6 +6,7 @@
   display: grid;
   gap: var(--space-2);
 }
+
 .item {
   display: grid;
   gap: var(--space-1);
@@ -22,16 +16,20 @@
   background: var(--surface);
   overflow-wrap: anywhere;
 }
+
 .item p {
   margin: 0;
   white-space: pre-wrap;
 }
+
 .item small {
   color: var(--text-muted);
 }
+
 .open {
   border-left: 4px solid var(--gold);
 }
+
 .line {
   display: flex;
   justify-content: space-between;
@@ -39,13 +37,16 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
 .status {
   font-size: var(--type-s);
   color: var(--text-muted);
 }
+
 .statusOpen {
   color: var(--gold);
 }
+
 .quote {
   margin: 0;
   padding: var(--space-2) var(--space-3);
@@ -54,10 +55,8 @@
   overflow-wrap: anywhere;
   font-style: italic;
 }
+
 .count {
   color: var(--text-muted);
   text-align: right;
-}
-.lead {
-  margin: 0;
 }

@@ -1,8 +1,11 @@
 /* The Library: the list of ideas as cards, side by side from tablet width. */
+@value desktop from '../ui/widths.module.css';
+
 .title {
   margin: 0;
   font-size: var(--type-l);
 }
+
 .list {
   list-style: none;
   margin: 0;
@@ -10,6 +13,7 @@
   display: grid;
   gap: var(--space-3);
 }
+
 .idea {
   display: grid;
   gap: var(--space-2);
@@ -21,12 +25,14 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
 .head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
 }
+
 .chip {
   font-size: var(--type-xs);
   color: var(--text-muted);
@@ -35,15 +41,18 @@
   padding: 0 var(--space-2);
   white-space: nowrap;
 }
+
 .excerpt {
   margin: 0;
   white-space: pre-line;
 }
+
 .meta {
   font-size: var(--type-s);
   color: var(--text-muted);
 }
-@media (min-width: 900px) {
+
+@media desktop {
   .list {
     grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
     align-items: start;
@@ -56,6 +65,7 @@
   color: var(--text-muted);
   font-size: var(--type-s);
 }
+
 .source {
   display: inline-flex;
   align-items: center;
@@ -78,6 +88,7 @@
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
 }
+
 .links > li {
   display: inline-flex;
   align-items: center;
@@ -89,6 +100,7 @@
   display: grid;
   gap: var(--space-2);
 }
+
 .folderTitle {
   margin: var(--space-2) 0 0;
   font-size: var(--type-m);
@@ -102,6 +114,7 @@
   flex-wrap: wrap;
   gap: var(--space-1);
 }
+
 .tag {
   display: inline-flex;
   align-items: center;
@@ -116,6 +129,7 @@
   border-radius: var(--radius-pill);
   cursor: pointer;
 }
+
 .tag:hover {
   color: var(--text);
 }
@@ -127,12 +141,15 @@
   flex-direction: column;
   gap: var(--space-4);
 }
+
 .loreList > * {
   min-width: 0;
 }
+
 .loreList > .list {
   gap: var(--space-2);
 }
+
 .loreSearch {
   position: sticky;
   top: var(--header-height);
@@ -143,12 +160,14 @@
   backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--border);
 }
-@media (min-width: 900px) {
+
+@media desktop {
   .loreSearch {
     margin-inline: calc(-1 * var(--space-5));
     padding-inline: var(--space-5);
   }
 }
+
 .lore {
   background: var(--surface);
   border: 1px dashed var(--border);
@@ -157,6 +176,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
 /* the entry is the box, its line has none of its own */
 .lore .loreLine {
   border: 0;
@@ -164,11 +184,13 @@
   padding-block: var(--space-1);
   line-height: 1.35;
 }
+
 .loreWords {
   flex: 1;
   min-width: 0;
   display: grid;
 }
+
 /* one line while closed, whole once open */
 .loreStatus {
   color: var(--text-muted);
@@ -178,14 +200,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .lore details[open] .loreStatus {
   white-space: normal;
 }
+
 .loreBody {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-3) var(--space-3);
 }
+
 .loreWhere {
   display: flex;
   flex-wrap: wrap;

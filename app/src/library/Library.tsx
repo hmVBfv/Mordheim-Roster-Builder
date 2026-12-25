@@ -4,7 +4,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link, Navigate, NavLink, useParams } from 'react-router';
 import { errorText } from '../account/api.ts';
-import accountStyles from '../account/Account.module.css';
+import tabsCss from '../ui/Tabs.module.css';
 import { useSession } from '../account/session.ts';
 import { stamp } from '../account/time.ts';
 import { useOnline } from '../app/SyncState.tsx';
@@ -542,7 +542,7 @@ export function Library() {
   return (
     <section className={ui.page}>
       <h1>Library</h1>
-      <nav ref={tabLine} className={`${accountStyles.tabs} ${accountStyles.sideTabs}`} aria-label="Library">
+      <nav ref={tabLine} className={`${tabsCss.tabs} ${tabsCss.sideTabs}`} aria-label="Library">
         {LIBRARY_TABS.map((t) => (
           <NavLink key={t.key} to={`/library/${t.key}`}>
             {t.label}
