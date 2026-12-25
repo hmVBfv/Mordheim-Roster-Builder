@@ -33,7 +33,7 @@ import { FieldsSheet, type FieldsEdit } from '../story/FieldsSheet.tsx';
 import type { ChangeLine } from './changes.ts';
 import { MarkSection } from './MarkSection.tsx';
 import { underdogOf } from './underdog.ts';
-import { Steps } from './Steps.tsx';
+import { goToStep, Steps } from './Steps.tsx';
 import styles from './Aftermath.module.css';
 import { takeOverBattle } from './takeover.ts';
 import { aftermathView, type CasualtyView } from './view.ts';
@@ -105,6 +105,9 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
   const [injFor, setInjFor] = useState<(InjuryFor & { key: number }) | null>(null);
   const said = useSheet();
   const [saying, setSaying] = useState<FieldsEdit | null>(null);
+  // a step gone past, opened again to enter what is missing
+  const [opened, setOpened] = useState<string | null>(null);
+  const lookInto = (key: string) => { setOpened(key); requestAnimationFrame(() => goToStep(key)); };
   // what happened behind a change: one text, kept in the save under the change's key (4b2)
   const explain = (l: ChangeLine, who: string) => {
     setSaying((p) => ({
@@ -136,7 +139,7 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
     inj.open();
   };
   return (
-    <section className={ui.page}>
+    <section className={`${ui.page} ${a?.steps.some((s) => s.active) ? styles.withNext : ''}`}>
       <div>
         <Link to={`/warbands/${rec.id}`} className={trade.back}>‹ {rec.name}</Link>
         <h1>{view ? `After battle ${view.battle.round}` : 'After the battle'}</h1>
@@ -152,8 +155,8 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
       )}
       {view && fought && view.battle.status === 'closed' && !view.battle.takenOver && a && (
         <div className={styles.columns}>
-          <Steps a={a} data={data} wid={rec.id} acts={{ ctx, underdog: underdogOf(data, view, rec.id), edit: ed.edit, roll }} />
-          <MarkSection data={data} rec={rec} state={ed.state} view={view} cid={cid!} round={a.round} toRoll={a.toRoll} onMarked={b.reload} notify={notify} onExplain={explain} />
+          <Steps a={a} data={data} wid={rec.id} acts={{ ctx, underdog: underdogOf(data, view, rec.id), edit: ed.edit, roll }} opened={opened} onOpen={setOpened} />
+          <MarkSection data={data} rec={rec} state={ed.state} view={view} cid={cid!} round={a.round} steps={a.steps} onOpen={lookInto} onMarked={b.reload} notify={notify} onExplain={explain} />
         </div>
       )}
       {view && (

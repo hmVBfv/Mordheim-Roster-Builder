@@ -122,6 +122,9 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   hat, mit Herkunft (`source`: `explore`, `location:<Ort>`, `scenario`,
   `wyrdstone`, `upkeep` …); `id` je Runde eindeutig und nie wiederverwendet.
   `ledger[]` und `stash.items[]` tragen dieselbe optionale `source`.
+  `done[step]` heißt nur, dass der Spieler weitergegangen ist. Ob ein Schritt **erledigt oder übersprungen** ist, steht nicht im
+  Spielstand: `openSteps` (`app/src/aftermath/open.ts`) leitet es aus den Verlusten, `battles[].xpAwarded`, `explore`, `location`, `upkeep`
+  und `duties` ab ([ADR 0034](decisions/0034-skipped-steps-are-derived.md)).
   **Erkundung (N5):** `recordExploration(ctx, round, { rolled, kept?, by })` schreibt `explore` (die Würfel, die gewählten – höchstens
   sechs, vorgeschlagen die besten –, die Summe, `shards`, `location`), legt die Splitter in den Stash und einen `Find` mit
   `source: 'explore'` an; ein zweiter Wurf ersetzt den ersten. `clearExploration` nimmt beides zurück. `exploreShards`, `exploreMultiple`

@@ -1,6 +1,7 @@
 /* The steps of the post-battle sequence (phase 4a4; N2 of docs/plan-postbattle.md): each step's body, the list of steps with its progress. */
 import * as core from '@mordheim/core';
 import type { GameData, WarbandState } from '@mordheim/core';
+import { useEffect, useRef, useState } from 'react';
 import { RulesTable } from '../ui/RulesTable.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './Aftermath.module.css';
@@ -15,7 +16,7 @@ import { UpkeepSection } from './UpkeepSection.tsx';
 import { VeteransStep } from './VeteransStep.tsx';
 import { WyrdStep } from './WyrdStep.tsx';
 import type { UnderdogView } from './underdog.ts';
-import type { AftermathView, CasualtyView } from './view.ts';
+import { stepStateOf, type AftermathView, type CasualtyView } from './view.ts';
 import { WyrdPrices } from './WyrdPrices.tsx';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -93,19 +94,29 @@ function StepTables({ k, a, data }: { k: string; a: AftermathView; data: GameDat
   return <details className={styles.tables}><summary className={ui.fold}>Tables</summary>{body}</details>;
 }
 
+/** How the circle of a step looks: its number stays, the colour says how it stands (K11). */
+const LOOK = { '': '', done: styles.isDone, skipped: styles.isOpen, 'not finished': styles.isOpen } as const;
+
+/** Brings a step into view, its title under the header. */
+export function goToStep(key: string, behavior: ScrollBehavior = 'smooth') {
+  const li = document.getElementById(`am-step-${key}`);
+  li?.scrollIntoView?.({ behavior, block: 'start' });
+  return li;
+}
+
 /** Where we are: "Step 3 of 10" and a mark per step (one more with upkeep or duties), each of which takes you to its step. */
 function Progress({ a }: { a: AftermathView }) {
   const doneAll = a.steps.every((s) => s.done);
   const at = a.steps.findIndex((s) => s.active);
-  const go = (key: string) => document.getElementById(`am-step-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const open = a.steps.filter((s) => s.open).length;
   return (
     <div className={styles.progress}>
-      <p aria-live="polite">{doneAll ? `All ${a.steps.length} steps done` : `Step ${at + 1} of ${a.steps.length}: ${a.steps[at]?.title}`}</p>
+      <p aria-live="polite">{doneAll ? (open ? `At the end of ${a.steps.length} steps, ${open} still open` : `All ${a.steps.length} steps done`) : `Step ${at + 1} of ${a.steps.length}: ${a.steps[at]?.title}`}</p>
       <ol className={styles.dots} aria-label="Steps">
         {a.steps.map((s, i) => (
           <li key={s.key}>
-            <button type="button" className={`${styles.dot} ${s.done ? styles.dotDone : ''} ${s.active ? styles.dotActive : ''}`} aria-label={`${i + 1}. ${s.title}${s.done ? ', done' : ''}`}
-              aria-current={s.active ? 'step' : undefined} onClick={() => go(s.key)}>{s.done ? '✓' : i + 1}</button>
+            <button type="button" className={`${styles.dot} ${LOOK[stepStateOf(s)]} ${s.active ? styles.dotActive : ''}`} aria-label={[`${i + 1}. ${s.title}`, stepStateOf(s)].filter(Boolean).join(', ')}
+              aria-current={s.active ? 'step' : undefined} onClick={() => goToStep(s.key)}>{i + 1}</button>
           </li>
         ))}
       </ol>
@@ -113,40 +124,57 @@ function Progress({ a }: { a: AftermathView }) {
   );
 }
 
-export function Steps({ a, data, wid, acts }: { a: AftermathView; data: GameData; wid: string; acts: StepActs }) {
+/** `opened`: a step gone past that the player looks into again to enter what is missing; the order of the ticks stays as it is. */
+export function Steps({ a, data, wid, acts, opened, onOpen }: { a: AftermathView; data: GameData; wid: string; acts: StepActs; opened: string | null; onOpen: (key: string | null) => void }) {
   const lastDone = a.steps.filter((s) => s.done).at(-1)?.key;
+  const list = useRef<HTMLOListElement>(null);
+  // after "next step" the one that opens is brought into view: the long one above it has just folded away
+  const [moved, setMoved] = useState(0);
+  useEffect(() => {
+    if (!moved) return;
+    const key = list.current?.querySelector('[aria-current="step"]')?.id.replace('am-step-', '');
+    if (key) goToStep(key, 'auto')?.querySelector('h3')?.focus({ preventScroll: true });
+  }, [moved]);
+  const tick = (key: string, on: boolean) => acts.edit((c) => (key === 'duties' ? core.setDutiesDone(c, a.round, on) : core.setPostBattleStep(c, key, on, a.round)));
   return (
     <section aria-labelledby="am-steps" className={ui.page}>
       <h2 id="am-steps">After the battle</h2>
       <Progress a={a} />
-      <ol className={styles.steps}>
-        {a.steps.map((s, i) => (
-          <li key={s.key} id={`am-step-${s.key}`} className={`${styles.step} ${s.active ? styles.active : ''} ${s.locked ? styles.locked : ''}`} aria-current={s.active ? 'step' : undefined}>
-            <div className={styles.stepHead}>
-              <span className={styles.num}>{s.done ? '✓' : i + 1}</span>
-              <h3>{s.title}</h3>
-              <a href={s.link} {...ext} className={styles.chart} aria-label={`${s.title} on mordheimer.net`}>Rules ↗</a>
-            </div>
-            {s.summary && (s.done || s.active) && <p className={styles.result} aria-label={`${s.title}: result`}>{s.summary}</p>}
-            {s.active && (
-              <div className={styles.stepBody}>
-                <StepBody k={s.key} a={a} data={data} wid={wid} acts={acts} />
-                <StepTables k={s.key} a={a} data={data} />
-                <div className={ui.row}>
-                  <button type="button" className={ui.buttonQuiet} onClick={() => acts.edit((c) => (s.key === 'duties' ? core.setDutiesDone(c, a.round, true) : core.setPostBattleStep(c, s.key, true, a.round)))}>Done – next step</button>
+      <ol className={styles.steps} ref={list}>
+        {a.steps.map((s, i) => {
+          const state = stepStateOf(s);
+          const again = s.done && opened === s.key;
+          return (
+            <li key={s.key} id={`am-step-${s.key}`} className={`${styles.step} ${s.active ? styles.active : ''} ${s.locked ? styles.locked : ''}`} aria-current={s.active ? 'step' : undefined}>
+              <div className={styles.stepHead}>
+                <span className={`${styles.num} ${LOOK[state]}`} role="img" aria-label={[`Step ${i + 1}`, state].filter(Boolean).join(', ')}>{i + 1}</span>
+                <h3 tabIndex={-1}>{s.title}</h3>
+                <a href={s.link} {...ext} className={styles.chart} aria-label={`${s.title} on mordheimer.net`}>Rules ↗</a>
+              </div>
+              {s.summary && (s.done || s.active) && <p className={styles.result} aria-label={`${s.title}: result`}>{s.summary}</p>}
+              {(again || (s.done && s.open)) && (
+                <div className={styles.allowance}>
+                  {s.open ? <p className={styles.warn}><strong>{s.open.begun ? 'Not finished' : 'Skipped'}:</strong> {s.open.text}.</p> : <p className={ui.muted}>Nothing left to enter.</p>}
+                  <button type="button" className={ui.buttonQuiet} aria-expanded={again} aria-label={`${again ? 'Close' : 'Open'} ${s.title}`} onClick={() => onOpen(again ? null : s.key)}>{again ? 'Close' : 'Open'}</button>
                 </div>
-              </div>
-            )}
-            {s.done && <StepTables k={s.key} a={a} data={data} />}
-            {s.done && s.key === lastDone && (
-              <div className={ui.row}>
-                <button type="button" className={ui.buttonQuiet} onClick={() => acts.edit((c) => (s.key === 'duties' ? core.setDutiesDone(c, a.round, false) : core.setPostBattleStep(c, s.key, false, a.round)))}>Back to this step</button>
-              </div>
-            )}
-          </li>
-        ))}
+              )}
+              {(s.active || again) && <div className={styles.stepBody}><StepBody k={s.key} a={a} data={data} wid={wid} acts={acts} /></div>}
+              {(s.active || s.done) && <StepTables k={s.key} a={a} data={data} />}
+              {s.active && (
+                <div className={styles.next}>
+                  <button type="button" className={ui.buttonQuiet} onClick={() => { tick(s.key, true); setMoved((n) => n + 1); }}>{s.open ? 'Skip – next step' : 'Done – next step'}</button>
+                </div>
+              )}
+              {s.done && s.key === lastDone && (
+                <div className={ui.row}>
+                  <button type="button" className={ui.buttonQuiet} onClick={() => tick(s.key, false)}>Back to this step</button>
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ol>
-      {a.steps.every((s) => s.done) && <p className={ui.message}>The sequence is done. Look over what changed, then mark it.</p>}
+      {a.steps.every((s) => s.done) && <p className={ui.message}>{a.steps.some((s) => s.open) ? 'You are at the end, but not every step has its entry. What is still open is listed above the mark.' : 'The sequence is done. Look over what changed, then mark it.'}</p>}
     </section>
   );
 }

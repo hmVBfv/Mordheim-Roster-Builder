@@ -38,12 +38,15 @@
 }
 
 .step {
-  display: grid;
+  /* a flex column, not a grid: "next step" sticks within the whole step, not in its own cell */
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+  scroll-margin-top: calc(var(--header-height) + var(--space-2));
 }
 
 .active {
@@ -79,6 +82,20 @@
   font-size: 0.85rem;
 }
 
+/* the number stays, the colour says how the step stands: done, or skipped with something still open (a broken line, not the colour alone) */
+.num.isDone,
+.dot.isDone {
+  border: 2px solid var(--good);
+  color: var(--text);
+  background: color-mix(in srgb, var(--good) 22%, transparent);
+}
+
+.num.isOpen,
+.dot.isOpen {
+  border: 2px dashed var(--gold);
+  color: var(--text);
+}
+
 .active .num {
   background: var(--accent);
   border-color: var(--accent);
@@ -102,6 +119,40 @@
 
 .stepBody p {
   margin: 0;
+}
+
+/* on a phone a step can be several screens long: "next step" stays above the navigation while the step is in view (K11) */
+.next {
+  display: flex;
+}
+
+@media (max-width: 899px) {
+  .next {
+    position: sticky;
+    bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+    z-index: 1;
+    margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+
+  .next > button {
+    flex: 1;
+  }
+
+  .withNext {
+    --toast-lift: calc(var(--tap) + 2 * var(--space-2));
+  }
+}
+
+.openList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
 }
 
 .casualty {
@@ -270,10 +321,6 @@
   cursor: pointer;
 }
 
-.dotDone {
-  color: var(--text-muted);
-}
-
 .dotActive {
   background: var(--accent);
   border-color: var(--accent);
@@ -397,6 +444,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+}
+
+.allowance > p {
+  margin: 0;
 }
 
 .adjust {
