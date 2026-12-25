@@ -7,8 +7,11 @@ import ui from '../ui/ui.module.css';
 import styles from './Share.module.css';
 import { declineShare, listShares, type Share } from './shares.ts';
 
-/** `nothing`: no other line waits either, so an empty list says so. */
-export function Incoming({ nothing = true }: { nothing?: boolean }) {
+/** What "Open for you" says to somebody in no campaign, signed out too. */
+export const NOTHING_YET = 'Nothing waiting. Questions, sealed notes and battles to write up will appear here once you are part of a campaign.';
+
+/** `nothing`: no other line waits either, so an empty list says so. `newcomer`: the player is in no campaign, so it also says what will wait here. */
+export function Incoming({ nothing = true, newcomer = false }: { nothing?: boolean; newcomer?: boolean }) {
   const navigate = useNavigate();
   const [shares, setShares] = useState<Share[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -17,7 +20,7 @@ export function Incoming({ nothing = true }: { nothing?: boolean }) {
     listShares().then((r) => setShares(r.incoming)).catch(() => setShares([]));
   }, []);
   useEffect(load, [load]);
-  if (!shares || shares.length === 0) return !nothing ? null : <p className={ui.muted}>Nothing waiting. Questions, sealed notes and battles to write up will appear here once you are part of a campaign.</p>;
+  if (!shares || shares.length === 0) return !nothing ? null : <p className={ui.muted}>{newcomer ? NOTHING_YET : 'Nothing waiting.'}</p>;
   const run = async (f: () => Promise<void>) => {
     setBusy(true);
     setError(null);

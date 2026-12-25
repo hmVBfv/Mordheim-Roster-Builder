@@ -53,7 +53,11 @@ export const getSession = () => state;
 
 /** The account this tab acts for: signed in, out of reach, or still being asked (the last one known) – null for nobody. */
 export function accountId(): string | null {
-  const s = state;
+  return accountOf(state);
+}
+
+/** The same for a session held by a screen: pass it in, so that the screen follows when it changes (the React compiler keeps a call without arguments). */
+export function accountOf(s: Session): string | null {
   const u = s.status === 'in' || s.status === 'unreachable' ? s.user : s.status === 'loading' ? cached() : null;
   return u?.id ?? null;
 }

@@ -2,10 +2,11 @@
 import { Link, useNavigate } from 'react-router';
 import { FLAVOUR } from '../flavour.ts';
 import { useWarbands } from '../sync/local.ts';
-import { useSession } from '../account/session.ts';
+import { accountOf, useSession } from '../account/session.ts';
 import { useSideNav } from '../app/navChildren.ts';
 import { HomeCampaigns } from '../campaign/HomeCampaigns.tsx';
 import { HomeOpen } from '../open/HomeOpen.tsx';
+import { NOTHING_YET } from '../share/Incoming.tsx';
 import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
 import { ImportSheet } from './ImportSheet.tsx';
@@ -22,6 +23,8 @@ export function Home() {
   const wide = useSideNav();
   const recent = useWarbands(wide ? ON_DESKTOP : ON_PHONE);
   const session = useSession();
+  // signed in, or last signed in here while the server is out of reach or still being asked
+  const me = accountOf(session);
   const navigate = useNavigate();
   const campaigns = FLAVOUR === 'campaign';
   // the ribbon of a favourite shows here too; changing it is done on the Warbands screen
@@ -33,7 +36,7 @@ export function Home() {
         {campaigns && (
           <div className={ui.card}>
             <h2>Open for you</h2>
-            {session.status === 'in' ? <HomeOpen me={session.user.id} /> : <p className={ui.muted}>Nothing waiting. Questions, sealed notes and battles to write up will appear here once you are part of a campaign.</p>}
+            {me ? <HomeOpen me={me} /> : <p className={ui.muted}>{NOTHING_YET}</p>}
           </div>
         )}
         <div>
