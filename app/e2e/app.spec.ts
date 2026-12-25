@@ -2,6 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { noSideScroll, boxOf, shot, tapTargets, unfoldGrades, unit, useTheme } from './helpers.ts';
+// @ts-expect-error – a plain Node script without types
+import { afterStart, firstLoad } from '../scripts/size.mjs';
 
 const SAVE = readFileSync(new URL('./fixtures/silver-caravan.json', import.meta.url), 'utf8');
 /* the same warband after its first battle: trading has begun (V4–V7) */
@@ -1636,6 +1638,21 @@ test.describe('start-up budgets', () => {
   }
   const ready = (page: Page) => expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
   const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+
+  test('the size budget counts every script Home loads by itself', async ({ page }) => {
+    const loaded = new Set<string>();
+    page.on('request', (r) => {
+      const path = new URL(r.url()).pathname;
+      if (/^\/assets\/.*\.js$/.test(path) && !r.serviceWorker()) loaded.add(path);
+    });
+    const html = await (await page.goto('./'))!.text();
+    // the list under "What's new" and the wide head are the last to come
+    await expect(page.locator('[data-scene] svg').first()).toBeVisible();
+    await expect.poll(() => [...loaded].filter((f) => /\/(wings|entries)-/.test(f)).length).toBe(2);
+    await page.waitForLoadState('networkidle');
+    const counted = new Set([...firstLoad(html), ...afterStart([...loaded].map((f) => f.replace('/assets/', '')))]);
+    expect([...loaded].sort()).toEqual([...counted].sort());
+  });
 
   test('first start online in under 3 s', async ({ browser, baseURL }) => {
     const times: number[] = [];

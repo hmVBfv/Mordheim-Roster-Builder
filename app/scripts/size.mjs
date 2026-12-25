@@ -5,8 +5,8 @@
    over file names (as size-limit had it) misses a chunk the bundler splits
    off and the entry imports – that happened when the sync shared the store
    with the entry, and the first load looked 16 KB smaller than it was.
-   Workbox's window part counts too: the update banner fetches it right
-   after the start. */
+   What Home fetches right after the start counts too (`AFTER_START`);
+   e2e/app.spec.ts watches Home load and fails when a chunk is missing here. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -14,6 +14,19 @@ import { gzipSync } from 'node:zlib';
 /** Per flavour (ADR 0021, ADR 0025): one limit each, so that one can move
     without the other. Both 250 kB since 23.10.2026 (the Quick Build had 200). */
 export const LIMITS = { campaign: 250 * 1024, quickbuild: 250 * 1024 };
+
+/** The chunks every start fetches without a tap: Workbox's window part (the update banner), the wide pictures of the
+    head (art/wings.ts) and the changelog ("What's new" on Home; it grows with every change the players see). */
+export const AFTER_START = ['workbox-window', 'wings', 'entries'];
+
+/** Their files among the built ones. A name that finds nothing is an error: the budget would shrink without anyone noticing. */
+export function afterStart(built) {
+  return AFTER_START.flatMap((name) => {
+    const found = built.filter((f) => f.endsWith('.js') && (f.startsWith(`${name}-`) || f.startsWith(`${name}.`)));
+    if (!found.length) throw new Error(`no chunk "${name}" in the build: correct AFTER_START in scripts/size.mjs`);
+    return found.map((f) => `/assets/${f}`);
+  });
+}
 
 /** The line printed for one flavour, and whether it is over its own limit. */
 export function verdict(flavour, total) {
@@ -36,13 +49,9 @@ export function firstLoad(html) {
 function measure(flavour) {
   const dir = new URL(`../dist/${flavour}/`, import.meta.url).pathname;
   const html = readFileSync(join(dir, 'index.html'), 'utf8');
-  const files = [
-    ...firstLoad(html),
-    ...readdirSync(join(dir, 'assets'))
-      .filter((f) => f.startsWith('workbox-window'))
-      .map((f) => `/assets/${f}`),
-  ];
-  if (!files.length) throw new Error(`${flavour}: index.html loads no module script`);
+  const start = firstLoad(html);
+  if (!start.length) throw new Error(`${flavour}: index.html loads no module script`);
+  const files = [...new Set([...start, ...afterStart(readdirSync(join(dir, 'assets')))])];
   const sizes = files.map((f) => ({ f, gz: gzipSync(readFileSync(join(dir, f.replace(/^\//, '')))).length }));
   return { flavour, total: sizes.reduce((n, s) => n + s.gz, 0), sizes };
 }
