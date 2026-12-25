@@ -1,7 +1,7 @@
 # Shared by roster-deploy, roster-backup, roster-restore-test, roster-alive and
 # roster-restore. Sourced, not run. Configuration comes from roster.conf,
 # written by ops/install.sh from ~/server/roster/site.env:
-#   ROSTER_USER ROSTER_DIR ROSTER_DATA ROSTER_IMAGE ROSTER_HOST ROSTER_LAN_IP
+#   ROSTER_USER ROSTER_DIR ROSTER_DATA ROSTER_IMAGE ROSTER_HOST
 # shellcheck shell=bash
 
 ROSTER_CONF=${ROSTER_CONF:-/etc/roster/roster.conf}
@@ -25,9 +25,6 @@ HC_ENV="$ROSTER_DATA/secrets/healthchecks.env"
 RESTIC_REPO="$ROSTER_DATA/backups/restic"
 RESTIC_PASS="$ROSTER_DATA/secrets/restic.pass"
 MARKER="$ROSTER_DATA/data/.roster-volume"
-STAGING_PASS="$ROSTER_DATA/secrets/staging.pass"
-# outside what the test instance's container can reach (only staging/data and staging/uploads are mounted)
-STAGING_SWAPPED="$ROSTER_DATA/staging/.credentials-swapped"
 
 log() {
   local line
@@ -50,7 +47,7 @@ compose() {
   docker compose --project-directory "$ROSTER_DIR" -f "$ROSTER_DIR/compose.yaml" --env-file "$ROSTER_ENV" "$@"
 }
 
-# .env holds ROSTER_TAG, PREVIOUS_TAG, STAGING_TAG and ROSTER_IMAGE.
+# .env holds ROSTER_TAG, PREVIOUS_TAG and ROSTER_IMAGE.
 env_get() {
   [ -f "$ROSTER_ENV" ] || return 0
   sed -n "s/^$1=//p" "$ROSTER_ENV" | tail -n 1
@@ -91,24 +88,6 @@ copy_db() {
   if [ ! -f "$1" ] || [ -L "$1" ]; then die "$1 is not a plain file; not copying it"; fi
   rm -f "$2"
   install -m 640 "$1" "$2"
-}
-
-# The test instance's copy of production gets the test password for every
-# account, no authenticators, no sessions (roster-cli test-accounts, with the
-# test instance's image, security review OPS-3) – before it ever serves.
-# Marks it done where the container cannot. 1 (and why, in the log) if not.
-swap_staging() {
-  local out
-  if [ ! -f "$STAGING_PASS" ] || [ -L "$STAGING_PASS" ]; then
-    log "$STAGING_PASS is missing (sudo ops/install.sh makes it)"
-    return 1
-  fi
-  if ! out=$(compose run --rm --no-deps -T staging roster-cli test-accounts <"$STAGING_PASS" 2>&1); then
-    log "roster-cli test-accounts failed: $out"
-    return 1
-  fi
-  log "test instance: $out"
-  touch "$STAGING_SWAPPED"
 }
 
 running() {

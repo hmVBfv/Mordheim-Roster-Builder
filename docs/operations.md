@@ -32,7 +32,7 @@ Konten gibt.
 Alle Befehle laufen per SSH als `<user>`; `sudo` nur, wo es dasteht. Schritte
 an der Fritzbox sind mit **Fritzbox** markiert. `install.sh` lässt sich nach
 jedem `git pull` erneut ausführen: Es überschreibt nie `site.env`,
-`app.env`, `staging.env`, `healthchecks.env` oder `.env`.
+`app.env`, `healthchecks.env` oder `.env`.
 
 **Wo der Klon liegt:** `install.sh` läuft als root. Deshalb kommt es aus einem
 eigenen Klon im Home-Verzeichnis (`~/src/Mordheim-Roster-Builder`), nie aus
@@ -51,12 +51,11 @@ können. Schreibrecht für die eigene private Gruppe (Raspberry Pi OS: umask
    `sudo sed -i '1 s/$/ cgroup_enable=memory cgroup_memory=1/' /boot/firmware/cmdline.txt`,
    `sudo reboot`; danach zeigt `docker info 2>&1 | grep -i 'memory limit'`
    nichts mehr.
-2. **Prüfen:** `sudo ss -tlnp | grep -E ':(443|3000|8081) '` liefert nichts;
+2. **Prüfen:** `sudo ss -tlnp | grep -E ':(443|3000) '` liefert nichts;
    `id -nG` enthält `docker`.
 3. **Fritzbox – feste Adresse für den Pi:** Heimnetz → Netzwerk → beim Pi
    „Bearbeiten“ → „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse
-   zuweisen“. Die Testinstanz lauscht auf dieser Adresse, und die
-   Portfreigabe hängt am Gerät.
+   zuweisen“. Die Portfreigabe hängt am Gerät.
 4. **restic:** `sudo apt update && sudo apt install -y restic`.
 5. **Eigener Klon:**
    `mkdir -p ~/src && git clone https://github.com/hmVBfv/Mordheim-Roster-Builder.git ~/src/Mordheim-Roster-Builder`.
@@ -67,15 +66,13 @@ können. Schreibrecht für die eigene private Gruppe (Raspberry Pi OS: umask
    `cp ~/src/Mordheim-Roster-Builder/ops/site.env.example ~/server/roster/site.env`,
    `chmod 600 ~/server/roster/site.env`, `nano ~/server/roster/site.env`:
    `ROSTER_HOST` (der öffentliche Hostname, z. B. `mordheim.<domain>`; sein
-   A-Record muss auf die Heim-IP zeigen, Abschnitt 11) und `ROSTER_LAN_IP` (die feste Adresse aus Schritt 3,
-   `hostname -I`). `install.sh` liest die Datei Zeile für Zeile als
-   `KEY=value`; ausgeführt wird darin nichts.
+   A-Record muss auf die Heim-IP zeigen, Abschnitt 11). `install.sh` liest die
+   Datei Zeile für Zeile als `KEY=value`; ausgeführt wird darin nichts.
 7. **Einspielen:** `cd ~/src/Mordheim-Roster-Builder && git log -1 --oneline`
    (der zuletzt gemergte Pull Request), dann `sudo ops/install.sh`. Legt an:
    das Drop-in, mit dem Docker auf die SSD wartet; die Verzeichnisse unter
    `/mnt/ssd/roster/` samt Markerdatei (nur, wenn `/mnt/ssd` eingebunden ist);
-   `app.env`, `staging.env`, `secrets/healthchecks.env`,
-   `secrets/staging.pass` (600);
+   `app.env`, `secrets/healthchecks.env` (600);
    `~/server/roster/compose.yaml`, `Caddyfile`, `.env`;
    `/etc/roster/roster.conf`, `roster-deploy`, `roster-restore`, `roster-caddy`, die Skripte
    unter `/usr/local/lib/roster/`, `cosign` (feste Version, Prüfsumme im
@@ -189,24 +186,6 @@ Einladungslinks aus der App:
    Passwortmanager.
 4. Mitspieler bekommen ihren Link aus der App (Admin → Einladungen).
 
-**Anmelden auf der Testinstanz** (seit der Sicherheitsprüfung, OPS-3): Sie
-bekommt jede Nacht eine Kopie der Produktion, mit allen Konten – aber kein
-Geheimnis der Produktion wirkt dort. Nach jeder Wiederherstellung setzt
-`roster-cli test-accounts` für **jedes** Konto dasselbe Testpasswort, entfernt
-alle Authenticatoren und beendet alle Sitzungen; offene Einladungen und
-Reset-Links verfallen. Die Testinstanz hat einen eigenen `TOTP_KEY`.
-
-- Das Testpasswort: `cat /mnt/ssd/roster/secrets/staging.pass` (legt
-  `install.sh` einmal an). Anmelden mit deinem Nutzernamen und diesem
-  Passwort.
-- Als Admin richtest du dort den Authenticator neu ein, bevor die
-  Admin-Werkzeuge aufgehen – als eigener Eintrag in der App, z. B.
-  „Mordheim Test“. Nach der nächsten Nacht ist er wieder weg.
-- Ein Konto, das du dort anlegst, gilt nur dort und ist nach der nächsten
-  Nacht wieder weg.
-- Die Testinstanz läuft über schlichtes http im Heimnetz: Das Passwort der
-  Produktion gehört dort nie hinein.
-
 `roster-cli` für Konten (immer `docker exec roster-app roster-cli …`; jeder
 Aufruf steht im Audit-Log mit `"via":"roster-cli"`):
 
@@ -217,7 +196,6 @@ Aufruf steht im Audit-Log mit `"via":"roster-cli"`):
 | `totp-reset <name>` | entfernt den Authenticator und meldet das Konto überall ab – der Weg zurück, wenn ein Admin Handy und Codes verloren hat |
 | `sign-out <name>` | beendet alle Sitzungen des Kontos |
 | `users` | Konten mit Admin, Faktor, gesperrt, Geräten, zuletzt gesehen |
-| `test-accounts` | nur auf der Testinstanz (`ROSTER_STAGING=1` in `staging.env`, sonst verweigert): Testpasswort von stdin für jedes Konto, keine Authenticatoren, keine Sitzungen, offene Links verfallen, keine Bug-Tokens. Ruft der nächtliche Wiederherstellungstest selbst auf |
 | `bug-token create [--days <n>] [--label <text>]` | Token für eine Cloud-Sitzung (`GET`/`PATCH /bugs`, sonst nichts); einmal gezeigt, standardmäßig 60 Tage, höchstens 180, höchstens fünf gültige – [Abschnitt unten](#bug-token-für-eine-cloud-sitzung-ab-phase-4c2) |
 | `bug-token list` · `bug-token revoke <Kennung>` | die Tokens (gültig, abgelaufen, widerrufen, zuletzt benutzt) · eines sofort beenden |
 | `bugs [--status <status>]` · `bugs show <Nummer>` | die Problemmeldungen mit Nummer · eine als JSON, die angehängte Warband nur als Größe |
@@ -226,9 +204,9 @@ Aufruf steht im Audit-Log mit `"via":"roster-cli"`):
 ### Die laufende Kampagne übernehmen (einmalig, Phase 4a5)
 
 Die Kampagne der Gruppe läuft seit mehreren Schlachten im Roster Builder.
-So kommt sie in die App – erst als **Probelauf auf der Testinstanz**
-(`roster-deploy --staging`; was dort entsteht, ist nach dem nächsten
-nächtlichen Wiederherstellungstest wieder weg), dann genauso produktiv:
+So kommt sie in die App. Vorher einen Snapshot anlegen
+(`docker exec roster-app roster-cli backup --label vor-uebernahme`), damit sich
+alles mit `roster-restore --file <name>` zurücknehmen lässt:
 
 1. Der Leiter legt die Kampagne an, nimmt die
    Mitspieler auf und setzt ihre Hausregeln (Manage → „Set the house
@@ -333,8 +311,6 @@ Token – das ist der schwächere Weg; dann das Token kürzer wählen
 - Beim Verdacht, dass jemand das Token hat: widerrufen, dann im Audit-Log
   nachsehen, was `bug-token:<Kennung>` getan hat (`PATCH` auf Meldungen mit
   `via: bug-token`; mehr kann das Token nicht).
-- Die Testinstanz widerruft nach jeder nächtlichen Wiederherstellung alle
-  Tokens: ein Token der Produktion gilt dort nicht.
 
 `roster-cli` für die Meldungen (auf dem Pi; ohne Token, nur zum Nachsehen):
 `bugs [--status <status>]` listet sie mit Nummer, `bugs show <Nummer>` zeigt
@@ -353,7 +329,7 @@ install -m 640 rulebook.json /mnt/ssd/roster/data/rulebook.json
 ```
 
 Ein Neustart ist nicht nötig; dasselbe gilt für eine neue Fassung der Datei.
-Die Testinstanz liest aus `/mnt/ssd/roster/staging/data/`. Die App merkt sich
+Die App merkt sich
 die zuletzt gelesene Fassung auf dem Gerät (für den Tisch ohne Netz, in der
 Cache Storage des Browsers, nicht in `localStorage`).
 
@@ -390,12 +366,42 @@ git pull --ff-only && sudo ops/install.sh               # nur wenn ops/ sich ge�
 roster-deploy <tag>
 ```
 
+### Einmalig: die Reste der Testinstanz entfernen
+
+Seit [ADR 0033](decisions/0033-no-test-instance.md). Die Reihenfolge zählt:
+erst `install.sh` (sonst legt der nächtliche Wiederherstellungstest die
+Testinstanz wieder an), dann nachsehen, dann löschen. `data/`, `uploads/` und
+`backups/` der Produktion bleiben unberührt.
+
+```bash
+# 1. die neuen Betriebsdateien (nach dem Merge)
+cd ~/src/Mordheim-Roster-Builder && git pull --ff-only && sudo ops/install.sh
+
+# 2. nachsehen, was noch da ist
+docker ps -a --filter name=roster-staging
+du -sh /mnt/ssd/roster/staging
+ls -l /mnt/ssd/roster/staging.env /mnt/ssd/roster/secrets/staging.pass
+grep STAGING ~/server/roster/.env
+sudo ufw status | grep 8081          # zeigt das eine Regel: sudo ufw delete allow 8081/tcp
+
+# 3. löschen (die Kopie der Produktion samt Testpasswort)
+docker rm -f roster-staging
+rm -rf /mnt/ssd/roster/staging /mnt/ssd/roster/staging.env /mnt/ssd/roster/secrets/staging.pass
+sed -i '/^STAGING_TAG=/d' ~/server/roster/.env
+sed -i '/^ROSTER_LAN_IP=/d' ~/server/roster/site.env
+
+# 4. der Wiederherstellungstest in seiner neuen Form
+sudo systemctl start roster-restore-test.service; tail -n 3 ~/server/roster/ops.log
+```
+
+Schritt 4 endet mit „restore test ok“. Ein eigenes Lesezeichen oder ein
+Authenticator-Eintrag für die Testinstanz auf dem Handy kann auch weg.
+
 ### Nebeneinander mit den bestehenden Diensten
 
 | Dienst | Port | Von außen | Weg |
 | --- | --- | --- | --- |
 | **Mordheim** | **443/TCP** | **ja (neu)** | Fritzbox → Caddy (Host-Netz) → App auf `127.0.0.1:3000` |
-| Mordheim-Testinstanz | 8081/TCP | nein | Heimnetz und VPN |
 | bestehende Dienste | wie bisher | unverändert | die bestehenden Freigaben bleiben, wie sie sind |
 | weitere Websites (z. B. Matrix) | 443/TCP | ja | derselbe Caddy, eigene Datei in `/mnt/ssd/caddy-sites/` (siehe unten) |
 
@@ -453,9 +459,9 @@ echte Hostnamen.
 ~/src/Mordheim-Roster-Builder/ops/  Quelle der Betriebsdateien (eigener Klon, nicht unter /mnt/ssd/agent)
 ~/server/roster/
   site.env            Hostname, LAN-IP (nur auf dem Pi, nie im Repo)
-  compose.yaml        Produktion, Testinstanz, Caddy (von install.sh erzeugt)
+  compose.yaml        Produktion, Wiederherstellungstest, Caddy (von install.sh erzeugt)
   Caddyfile           (von install.sh erzeugt)
-  .env                ROSTER_TAG, PREVIOUS_TAG, STAGING_TAG, ROSTER_IMAGE (pflegt roster-deploy)
+  .env                ROSTER_TAG, PREVIOUS_TAG, ROSTER_IMAGE (pflegt roster-deploy)
   ops.log             was roster-deploy, Backup, Test und Wiederherstellung getan haben
 /etc/roster/roster.conf            Werte für die Skripte (von install.sh erzeugt)
 /usr/local/bin/roster-deploy, roster-restore, roster-caddy
@@ -465,10 +471,9 @@ echte Hostnamen.
   data/               roster.sqlite (+ -wal, -shm), .roster-volume, snapshots/
   uploads/            Bilder
   backups/restic/     verschlüsseltes Backup-Repo
-  secrets/            restic.pass, healthchecks.env, staging.pass (Verzeichnis 700)
+  secrets/            restic.pass, healthchecks.env (Verzeichnis 700)
   app.env             Laufzeit-Konfiguration der App (600)
-  staging.env         dasselbe für die Testinstanz, mit eigenem TOTP_KEY (600)
-  staging/            Daten der Testinstanz (data/, uploads/)
+  restore-test/       die Kopie des Wiederherstellungstests, nur während er läuft
   caddy/              Zertifikate und Konfiguration von Caddy (gehört root, 700)
 /mnt/ssd/caddy-sites/              Site-Dateien weiterer Dienste am selben Caddy (nicht im Repo, schreibgeschützt eingebunden)
 /mnt/ssd/agent/eingang/chronik/   Sache der Chronik-Pipeline; die Roster-App legt dort nichts ab (ADR 0018)
@@ -478,9 +483,9 @@ echte Hostnamen.
 
 | Datei in `ops/` | Wird zu | Was |
 | --- | --- | --- |
-| [`compose.yaml`](../ops/compose.yaml) | `~/server/roster/compose.yaml` | Caddy, App, Testinstanz |
+| [`compose.yaml`](../ops/compose.yaml) | `~/server/roster/compose.yaml` | Caddy, App, Wiederherstellungstest |
 | [`Caddyfile`](../ops/Caddyfile) | `~/server/roster/Caddyfile` | TLS, Header, Weiterleitung an die App |
-| [`env/*.example`](../ops/env/) | `app.env`, `staging.env`, `secrets/healthchecks.env` | nur angelegt, nie überschrieben |
+| [`env/*.example`](../ops/env/) | `app.env`, `secrets/healthchecks.env` | nur angelegt, nie überschrieben |
 | [`bin/roster-deploy`](../ops/bin/roster-deploy), [`bin/roster-restore`](../ops/bin/roster-restore), [`bin/roster-caddy`](../ops/bin/roster-caddy) | `/usr/local/bin/` | Deploy mit Rollback; Wiederherstellung; Caddy prüfen und neu starten |
 | [`lib/`](../ops/lib/) | `/usr/local/lib/roster/` | Backup, Wiederherstellungstest, Totmannschalter, Herkunftsprüfung (`roster-verify`) |
 | [`systemd/`](../ops/systemd/) | `/etc/systemd/system/` | Timer und Dienste; Docker wartet auf die SSD |
@@ -490,7 +495,7 @@ echte Hostnamen.
 | [`install.sh`](../ops/install.sh) | – | spielt alles ein; `--render <dir>` erzeugt nur die Dateien |
 | [`test/`](../ops/test/) | – | Rauch- und Ende-zu-Ende-Test der CI (läuft nur auf einem frischen CI-Runner, nie auf dem Pi), DynDNS-Updater gegen einen API-Ersatz, `roster-verify` gegen Ersatz für docker und cosign, Caddy mit seiner Härtung |
 
-Platzhalter in den Vorlagen (`{{ROSTER_HOST}}`, `{{ROSTER_LAN_IP}}`,
+Platzhalter in den Vorlagen (`{{ROSTER_HOST}}`,
 `{{ROSTER_DATA}}`, `{{ROSTER_MOUNT}}`, `{{ROSTER_UID}}` …) füllt `install.sh`
 aus `site.env`. `ROSTER_MOUNT` (Standard `/mnt/ssd`) ist der Mount, auf dem
 die Daten liegen: Docker und die Timer warten auf ihn, und `install.sh`
@@ -509,10 +514,9 @@ bricht ab, solange er nicht eingebunden ist.
   ausgeschlossen. Gehärtet: Dateisystem nur lesbar außer `/data`,
   `/uploads` und `/tmp`, keine Capabilities, `no-new-privileges`, höchstens
   128 Prozesse, `init`.
-- **Testinstanz** (`roster-staging`) auf `<pi-lan-ip>:8081`, 192 MB, eigene
-  Daten unter `staging/`, eigener `TOTP_KEY`, ein Testpasswort für alle
-  Konten (siehe Konten), sonst wie die App. Sie schreibt nichts nach
-  `eingang/`.
+- **Wiederherstellungstest** (`roster-restore-test`, Profil `restore-test`,
+  192 MB): läuft nur nachts für den Test (Abschnitt 6), gehärtet wie die App,
+  ohne Netz und ohne veröffentlichten Port.
 - Den Chronik-Eingang bindet die App nicht ein (ADR 0018): was sie nicht
   braucht, sieht sie nicht.
 
@@ -544,7 +548,7 @@ bricht ab, solange er nicht eingebunden ist.
 | --- | --- | --- |
 | `PUBLIC_ORIGIN` | `https://<ROSTER_HOST>` (für die `Origin`-Prüfung); `install.sh` warnt, wenn es nicht zu `site.env` passt | Phase 2 |
 | `LOG_LEVEL` | `info` | Phase 2 |
-| `TOTP_KEY` | Schlüssel zum Verschlüsseln der TOTP-Geheimnisse (32 Byte, base64). `install.sh` hängt ihn an, wenn er fehlt (`openssl rand -base64 32`), und ersetzt ihn nie. Die Testinstanz hat einen **eigenen** (seit der Sicherheitsprüfung, OPS-3; `install.sh` ersetzt in `staging.env` einen fehlenden oder den der Produktion): Mit dem der Produktion ließen sich dort die Authenticatoren der nächtlichen Kopie lesen. **Kopie in den Passwortmanager** – er liegt nicht im Backup. Ein falscher Wert hält den Server an (`ConfigError`); fehlt er, startet der Server, aber niemand kann einen Faktor einrichten | Phase 3g |
+| `TOTP_KEY` | Schlüssel zum Verschlüsseln der TOTP-Geheimnisse (32 Byte, base64). `install.sh` hängt ihn an, wenn er fehlt (`openssl rand -base64 32`), und ersetzt ihn nie. **Kopie in den Passwortmanager** – er liegt nicht im Backup. Ein falscher Wert hält den Server an (`ConfigError`); fehlt er, startet der Server, aber niemand kann einen Faktor einrichten | Phase 3g |
 | `GEOIP_DB` | Pfad einer **Orts-Datenbank im MaxMind-Format** (`.mmdb`, z. B. die freie „IP to City Lite“ von DB-IP), Standard `$DATA_DIR/geoip/city.mmdb`. Die Datei legt Rob selbst auf die SSD (`/mnt/ssd/roster/geoip/city.mmdb`, nicht ins Repository, nicht ins Netz abfragen): Aus ihr kommt der grobe Ort (Stadt, Region, Land), den der Admin unter Admin → Users → „Sign-ins“ je Anmeldung sieht (Wunsch #69). Fehlt sie, bleibt der Ort leer und alles andere geht. **Größe:** der Leser hält die ganze Datei im Speicher, der Container hat 256 MB (`compose.yaml`): eine Datei über 64 MB (`GEOIP_MAX_MB`) wird nicht gelesen (Warnung `geoip_too_large` im Log, kein Ort). Die „City Lite“ ist größer; nimm eine kleinere (etwa die Länderliste) oder erhöhe `GEOIP_MAX_MB` zusammen mit dem Speicherlimit des Containers und miss den Verbrauch. Eine Adresse wird nur in dieser Datei nachgeschlagen, nie an einen Dienst geschickt. Monatlich ersetzen genügt (neue Datei an dieselbe Stelle, Server neu starten) | Wunsch #69 |
 | `NTFY_URL` | **Eine Nachricht aufs Handy, wenn eine Meldung eingeht** (Rob, 31.10.2026): die Adresse eines ntfy-Kanals, `https://ntfy.sh/<Kanalname>`. Der **Kanalname ist das Geheimnis** (wer ihn kennt, liest mit und kann Nachrichten senden): lang und zufällig wählen (`openssl rand -hex 16`), nur in `app.env`, nie ins Repo. Einrichten: auf dem Handy die App „ntfy“ installieren, den Kanal mit diesem Namen abonnieren, die Adresse in `app.env` eintragen, `roster-deploy`. Die Nachricht sagt nur „A new bug/wish/rules report is in.“ – nie den Text der Meldung, und nicht für eigene Meldungen des Admins. Ein Fehler beim Senden (ntfy nicht erreichbar) wird gezählt und geloggt, nie die Adresse, und hält keine Meldung auf. Leer: es wird nichts gesendet. Ein falscher Wert (nicht https, kein Kanal) lässt den Start mit einer Meldung scheitern, die den Wert nicht wiederholt. | Phase 4c |
 | `BUGS_TOKEN_HASH` | Hash des Tokens für die Bug-Arbeit des Agenten | Phase 4c |
@@ -561,15 +565,15 @@ das:
 
 ```
 failregex = "event":"login_failed","ip":"<HOST>"
-journalmatch = CONTAINER_NAME=roster-app + CONTAINER_NAME=roster-staging
+journalmatch = CONTAINER_NAME=roster-app
 ```
 
 Jail `roster-auth`: 10 Fehlversuche in einer Stunde sperren die Adresse für
-einen Tag, auf den Ports 443 und 8081 (Testinstanz). `usedns = no`: Fail2Ban
+einen Tag, auf Port 443. `usedns = no`: Fail2Ban
 löst nie einen Namen auf, und der Server schreibt nur gültige IP-Adressen in
 die Zeile, sonst `invalid`. Ein Test prüft, dass ein Kontoname keine fremde
 Adresse in die Zeile schmuggeln kann; die CI sperrt eine Adresse mit
-echten Journal-Zeilen, aus beiden Containern.
+echten Journal-Zeilen.
 
 ## 5. Deploy und Rollback
 
@@ -589,7 +593,7 @@ Probelauf, der nur auflistet). Auf den Pi kommt ein Image nur bewusst, als
 `<user>` per SSH in `tmux`:
 
 ```bash
-roster-deploy <commit>             # produktiv (die Testinstanz ist nicht mehr nötig, ADR 0028)
+roster-deploy <commit>             # produktiv
 roster-deploy --status             # was läuft wo
 ```
 
@@ -673,14 +677,13 @@ danach `docker exec roster-app roster-cli epoch renew`.
 ### Automatischer Wiederherstellungstest
 
 Jede Nacht um 03:00, nach dem Backup und vor dem Neustart um 03:30
-(`roster-restore-test.timer`): letzten Stand aus restic in
-`/mnt/ssd/roster/staging/` zurückspielen, mit dem Image der Testinstanz
-`roster-cli test-accounts` laufen lassen (ein Testpasswort für alle Konten,
-keine Authenticatoren, keine Sitzungen – Abschnitt 4, Konten), erst dann die
-Testinstanz neu starten, Health über die LAN-Adresse prüfen, Ping an
-`roster-restore-test`. Schlägt das fehl, ist das Backup nicht brauchbar oder
-die Testinstanz trüge noch Zugangsdaten der Produktion – sie startet dann
-nicht, und die Meldung kommt über healthchecks.io.
+(`roster-restore-test.timer`, [ADR 0033](decisions/0033-no-test-instance.md)):
+letzten Stand aus restic nach `/mnt/ssd/roster/restore-test/` zurückspielen,
+darauf den Stand der Produktion einmal als `roster-restore-test` starten (ohne
+Netz, ohne Port), auf Health warten, Ping an `roster-restore-test`, Container
+und Kopie wieder löschen. Schlägt das fehl, ist das Backup nicht brauchbar; die
+Meldung kommt über healthchecks.io, der Grund steht in
+`~/server/roster/ops.log`. Die Produktion berührt der Test nicht.
 
 ## 7. Überwachung
 
@@ -702,7 +705,7 @@ nicht, und die Meldung kommt über healthchecks.io.
 | Dienst | Grenze |
 | --- | --- |
 | `roster-app` | 256 MB, 1,5 Kerne (gemessen im Rauchtest der CI: rund 30 MB; über 160 MB schlägt er fehl) |
-| `roster-staging` | 192 MB, 1 Kern |
+| `roster-restore-test` | 192 MB, 1 Kern, nur während des nächtlichen Tests |
 | `roster-caddy` | 128 MB (typisch < 50 MB) |
 | Live-Ströme | ein offener Strom je Gerät; höchstens 6 je Konto, 150 insgesamt (`server/src/live.ts`), im Speicher von `roster-app` (wenige KB je Strom) |
 | Agenten-Läufe | 2 GB, 2 Kerne je Rolle, nie parallel |

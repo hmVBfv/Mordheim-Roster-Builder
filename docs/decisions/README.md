@@ -51,3 +51,4 @@ Status: angenommen · Datum: JJJJ-MM-TT
 | [0030](0030-authenticator-for-admins-only.md) | Der Authenticator nur für Admins; jeder kann eine Kampagne leiten, auch mit den versteckten Inhalten (angenommen, ersetzt Teile von 0008, 0022, 0027) |
 | [0031](0031-one-file-per-warband.md) | Die Daten einer Warband in einer Datei, nach Grade geordnet (`data/warbands/<grade>/<key>.json`); die Dateien, die das Spiel liest, werden daraus gemacht (`npm run data`) (angenommen) |
 | [0032](0032-post-battle-as-record.md) | Das Nachspiel hält fest, was es gebracht hat: Würfe und Funde mit Herkunft in `campaign.postbattle[round]`, eintragen oder würfeln (angenommen) |
+| [0033](0033-no-test-instance.md) | Keine Testinstanz mehr; der nächtliche Wiederherstellungstest läuft in einem Wegwerf-Container ohne Netz (vorgeschlagen, ersetzt Teile von 0007, 0009, 0028) |

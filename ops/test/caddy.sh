@@ -35,7 +35,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-printf 'ROSTER_HOST=roster.test\nROSTER_LAN_IP=127.0.0.1\nROSTER_MOUNT=%s\nROSTER_DATA=%s\n' "$work" "$data" >"$work/site.env"
+printf 'ROSTER_HOST=roster.test\nROSTER_MOUNT=%s\nROSTER_DATA=%s\n' "$work" "$data" >"$work/site.env"
 "$src/install.sh" --render "$work/r" --site "$work/site.env" >/dev/null
 
 # the same Caddyfile, but a local certificate and the stand-in behind it
@@ -93,7 +93,7 @@ sse_pid=$!
 # as install.sh leaves them: Caddy's directories root's, 700
 install -d -m 750 "$data"
 for d in "$data/caddy" "$data/caddy/data" "$data/caddy/config"; do install -d -o root -g root -m 700 "$d"; done
-touch "$data/app.env" "$data/staging.env"
+touch "$data/app.env"
 # a site of another service, as a file in caddy-sites (owned by someone else, readable by all)
 install -d -m 755 "$work/caddy-sites"
 printf 'http://:18082 {\n\trespond "another service"\n}\n' >"$work/caddy-sites/other.caddy"

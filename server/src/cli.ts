@@ -16,11 +16,6 @@
                           everywhere – the way back for an admin who lost it
      sign-out <username>  ends every session of the account (taken over?)
      users                the accounts, one per line
-     test-accounts        the test instance only (ROSTER_STAGING=1): one
-                          test password from stdin for every account, no
-                          authenticators, no sessions, no open links, no
-                          bug tokens – the nightly restore test runs it on
-                          its copy of production (security review OPS-3)
      bug-token create [--days N] [--label L]
                           a token for a cloud session to read and sort the
                           problem reports (GET/PATCH /bugs, nothing else;
@@ -44,7 +39,6 @@ import { audit, createInvite, listUsers, revokeUserSessions, userByName } from '
 import { bugByRef, listBugs, oneBug, STATUSES } from './bugs.ts';
 import { createBugToken, DEFAULT_DAYS, listBugTokens, revokeBugToken } from './bug-tokens.ts';
 import { deletedCampaigns, restoreCampaign } from './campaigns.ts';
-import { hashPasswordSync, passwordProblem } from './passwords.ts';
 import { listSnapshots, snapshot } from './backup.ts';
 import { readConfig } from './config.ts';
 import { dbPath, getMeta, openDb, renewEpoch, type DB } from './db.ts';
@@ -62,8 +56,6 @@ export const USAGE = `usage: roster-cli <command>
   totp-reset <username>      remove the authenticator, sign the account out everywhere
   sign-out <username>        end every session of the account
   users                      list the accounts
-  test-accounts              test instance only: one password (stdin) for every account,
-                             no authenticators, no sessions, no open links, no bug tokens
   bug-token create [--days <n>] [--label <text>]
                              print a token for a cloud session (GET/PATCH /bugs only; once)
   bug-token list             the tokens: good, expired or revoked
@@ -84,8 +76,6 @@ const CAMPAIGN_DELETE_SCHEMA = 24;
 export interface CliIO {
   out(line: string): void;
   err(line: string): void;
-  /** Standard input, read whole (test-accounts reads its password there, never from the command line). */
-  input?(): string;
 }
 
 export function runCli(argv: string[], env: NodeJS.ProcessEnv, io: CliIO, now: () => Date = () => new Date()): number {
@@ -94,14 +84,9 @@ export function runCli(argv: string[], env: NodeJS.ProcessEnv, io: CliIO, now: (
     io.out(USAGE);
     return cmd ? 0 : 2;
   }
-  const known = ['backup', 'schema-version', 'info', 'epoch', 'invite', 'reset', 'totp-reset', 'sign-out', 'users', 'test-accounts', 'bug-token', 'bugs', 'campaign'];
+  const known = ['backup', 'schema-version', 'info', 'epoch', 'invite', 'reset', 'totp-reset', 'sign-out', 'users', 'bug-token', 'bugs', 'campaign'];
   if (!known.includes(cmd)) {
     io.err(`roster-cli: unknown command "${cmd}"\n${USAGE}`);
-    return 2;
-  }
-  // a copy of production gets one test password for every account: never anywhere but the test instance
-  if (cmd === 'test-accounts' && env.ROSTER_STAGING !== '1') {
-    io.err('roster-cli test-accounts: only on the test instance (ROSTER_STAGING=1 in staging.env) – it gives every account the same password');
     return 2;
   }
   try {
@@ -190,7 +175,6 @@ export function runCli(argv: string[], env: NodeJS.ProcessEnv, io: CliIO, now: (
       case 'totp-reset':
       case 'sign-out':
       case 'users':
-      case 'test-accounts':
       case 'bug-token':
       case 'bugs':
       case 'campaign': {
@@ -204,7 +188,6 @@ export function runCli(argv: string[], env: NodeJS.ProcessEnv, io: CliIO, now: (
             io.err(`roster-cli ${cmd}: the database has no accounts yet – start the new version of the server first`);
             return 3;
           }
-          if (cmd === 'test-accounts') return testAccounts(rest, db, io, now());
           if (cmd === 'campaign') {
             if (currentVersion(db) < CAMPAIGN_DELETE_SCHEMA) {
               io.err(`roster-cli campaign: the database is not at schema ${CAMPAIGN_DELETE_SCHEMA} yet – start the new version of the server first`);
@@ -231,39 +214,6 @@ export function runCli(argv: string[], env: NodeJS.ProcessEnv, io: CliIO, now: (
     io.err(`roster-cli ${cmd}: ${(err as Error).message}`);
     return 1;
   }
-}
-
-/** The test instance after the nightly restore (security review OPS-3, Rob
-    09.10.2026): it holds a copy of production, served over plain http in
-    the home network, so nothing of production's that signs in may work
-    there. Every account gets the one test password, every authenticator
-    goes (its secret is under production's key anyway), every session ends
-    and every open invite or reset link is revoked. */
-function testAccounts(rest: string[], db: DB, io: CliIO, now: Date): number {
-  if (rest.length) {
-    io.err('usage: roster-cli test-accounts < <file with the password>');
-    return 2;
-  }
-  const pw = (io.input?.() ?? '').split(/\r?\n/)[0] ?? '';
-  const problem = passwordProblem(pw);
-  if (problem) {
-    io.err(`roster-cli test-accounts: the test password (stdin): ${problem}`);
-    return 2;
-  }
-  const hash = hashPasswordSync(pw);
-  const t = now.toISOString();
-  const n = db.transaction(() => {
-    const accounts = db.prepare('UPDATE users SET pw_hash = ?, totp_secret_enc = NULL, totp_pending_enc = NULL, totp_enabled_at = NULL, totp_recovery = NULL, totp_last_step = 0').run(hash).changes;
-    const sessions = db.prepare('UPDATE sessions SET revoked_at = ? WHERE revoked_at IS NULL').run(t).changes;
-    const links = db.prepare('UPDATE invites SET revoked_at = ? WHERE used_at IS NULL AND revoked_at IS NULL').run(t).changes;
-    // a copy made before the bug tokens existed has no such table
-    const hasTokens = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bug_tokens'").get() !== undefined;
-    const tokens = hasTokens ? db.prepare('UPDATE bug_tokens SET revoked_at = ? WHERE revoked_at IS NULL').run(t).changes : 0;
-    audit(db, { actorId: null, action: 'user.test_accounts', payload: { via: 'roster-cli', accounts, sessions, links, tokens } }, now);
-    return { accounts, sessions, links, tokens };
-  })();
-  io.out(`${n.accounts} accounts: one test password, no authenticators; ${n.sessions} sessions ended, ${n.links} open links revoked, ${n.tokens} bug tokens revoked`);
-  return 0;
 }
 
 function accounts(cmd: 'invite' | 'reset' | 'totp-reset' | 'sign-out' | 'users', rest: string[], db: DB, origin: string | null, io: CliIO, now: Date): number {

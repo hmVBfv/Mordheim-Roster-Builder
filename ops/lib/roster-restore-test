@@ -1,71 +1,66 @@
 #!/usr/bin/env bash
 # Nightly restore test (roster-restore-test.timer, 03:00, after the backup;
-# docs/operations.md section 6): the latest backup from restic goes into the
-# test instance, which is started and must be healthy. If this fails, the
-# backup is not usable – healthchecks.io says so.
-# Before it starts, every account of the copy gets the one test password
-# (secrets/staging.pass), loses its authenticator and its sessions
-# (roster-cli test-accounts; security review OPS-3): the test instance is
-# plain http in the home network, and nothing of production's that signs in
-# may work there. Without the password file it does not start at all.
+# docs/operations.md section 6, ADR 0033): the latest backup from restic is
+# restored into a directory of its own, and the version production runs is
+# started on it once and must be healthy. If this fails, the backup is not
+# usable – healthchecks.io says so.
+# The copy holds production's accounts, so nothing may reach it: the container
+# has no network and no published port (compose.yaml), and container and copy
+# are removed again, whether the test passes or not.
 set -euo pipefail
 # shellcheck source=common.sh
 . "${ROSTER_LIB:-/usr/local/lib/roster}/common.sh"
 
 WAIT=${ROSTER_RESTORE_WAIT:-90}
-tmp="$ROSTER_DATA/staging/restore-tmp"
-data="$ROSTER_DATA/staging/data"
-uploads="$ROSTER_DATA/staging/uploads"
+work="$ROSTER_DATA/restore-test"
+restored="$work/restic$ROSTER_DATA"
+
+restore_compose() {
+  compose --profile restore-test "$@"
+}
+
+cleanup() {
+  restore_compose rm -sf restore-test >/dev/null 2>&1 || true
+  rm -rf "$work"
+}
 
 fail() {
   hc_ping RESTORE_TEST fail "$*"
   die "$*"
 }
-trap 'rm -rf "$tmp"' EXIT
 
 require_marker
 hc_ping RESTORE_TEST start
-# not while roster-deploy works on the test instance: it could start it between the copy and the swap
+# not while roster-deploy changes which version runs
 exec 9>"$ROSTER_DIR/.deploy.lock"
 flock -w 900 9 || fail "a roster-deploy has been running for 15 minutes; no restore test tonight"
-if [ ! -f "$STAGING_PASS" ] || [ -L "$STAGING_PASS" ]; then
-  fail "$STAGING_PASS is missing (sudo ops/install.sh makes it); the test instance stays off"
-fi
-rm -rf "$tmp"
-mkdir -p "$tmp" "$data" "$uploads"
-restic_cmd restore latest --host roster --target "$tmp" >/dev/null || fail "restic restore failed"
-snapdir="$tmp$ROSTER_DATA/data/snapshots"
-latest=$(find "$snapdir" -maxdepth 1 -name '*.sqlite' 2>/dev/null | sort | tail -n 1)
-[ -n "$latest" ] || fail "no database snapshot in the latest backup"
-log "restoring $(basename "$latest") into the test instance"
+# only now: before the lock, the directory could be another run's
+trap cleanup EXIT
+cleanup # whatever a run that was cut off left behind
 
-compose stop staging >/dev/null 2>&1 || true
-rm -f "$STAGING_SWAPPED"
-# the test instance could have made any of these a symlink: replaced, not written through
-rm -f "$data/.roster-volume"
-install -m 644 /dev/null "$data/.roster-volume"
-rm -f "$data/roster.sqlite" "$data/roster.sqlite-wal" "$data/roster.sqlite-shm"
-copy_db "$latest" "$data/roster.sqlite"
-find "$uploads" -mindepth 1 -delete
-if [ -d "$tmp$ROSTER_DATA/uploads" ]; then
-  cp -a "$tmp$ROSTER_DATA/uploads/." "$uploads/"
-fi
-# with the test instance's image, before it serves anything: its accounts
-# sign in with the test password only. If that fails, the copy goes – it
-# would sign in with production's passwords (independent review)
-if ! swap_staging; then
-  rm -f "$data/roster.sqlite" "$data/roster.sqlite-wal" "$data/roster.sqlite-shm"
-  fail "roster-cli test-accounts failed: the restored copy is deleted, the test instance stays off (see ops.log; an old image on the test instance? roster-deploy --staging <tag>)"
-fi
-compose up -d --no-deps staging >/dev/null 2>&1 || fail "the test instance did not start"
+tag=$(env_get ROSTER_TAG)
+[ -n "$tag" ] || fail "nothing is deployed yet (no ROSTER_TAG in $ROSTER_ENV)"
+id=$(image_id "$ROSTER_IMAGE:$tag") || fail "the image of $tag is not on this machine"
 
-url="http://${ROSTER_LAN_IP:-127.0.0.1}:8081/api/v1/health"
-for ((i = 0; i < WAIT; i += 3)); do
-  if body=$(curl -fsS -m 5 "$url" 2>/dev/null) && grep -q '"status":"ok"' <<<"$body"; then
-    log "restore test ok: $(basename "$latest")"
-    hc_ping RESTORE_TEST "" "restored $(basename "$latest")"
-    exit 0
-  fi
-  sleep 3
-done
-fail "the test instance is not healthy on the restored backup ($url)"
+mkdir -p "$work/restic" "$work/data" "$work/uploads"
+restic_cmd restore latest --host roster --target "$work/restic" >/dev/null || fail "restic restore failed"
+latest=$(find "$restored/data/snapshots" -maxdepth 1 -name '*.sqlite' 2>/dev/null | sort | tail -n 1)
+# an empty file would pass: the server takes it for a new database
+[ -n "$latest" ] && [ -s "$latest" ] || fail "no database snapshot in the latest backup"
+log "restore test: starting $tag on $(basename "$latest")"
+
+install -m 644 /dev/null "$work/data/.roster-volume"
+copy_db "$latest" "$work/data/roster.sqlite"
+if [ -d "$restored/uploads" ]; then
+  cp -a "$restored/uploads/." "$work/uploads/"
+fi
+out=$(restore_compose up -d --no-deps restore-test 2>&1) || fail "the restore test container did not start: $out"
+
+if wait_healthy roster-restore-test "$id" "$WAIT"; then
+  log "restore test ok: $(basename "$latest")"
+  hc_ping RESTORE_TEST "" "restored $(basename "$latest")"
+  exit 0
+fi
+# why, before the container goes: the server's errors, or what it printed instead of its log
+log "restore test, from the server: $(docker logs roster-restore-test 2>&1 | grep -E '"level":"(error|fatal)"|^[^{]' | tail -n 5 || true)"
+fail "$tag is not healthy on the restored backup $(basename "$latest")"

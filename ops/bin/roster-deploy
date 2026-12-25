@@ -5,7 +5,6 @@
 #
 #   roster-deploy <tag>             production: backup, pull, switch, health,
 #                                   rollback if the new version is not healthy
-#   roster-deploy --staging <tag>   only the test instance (<pi-lan-ip>:8081)
 #   roster-deploy --status          what runs where
 #
 # <tag> is a commit (the first 7 characters are enough), as CI tags the images.
@@ -13,8 +12,7 @@
 #   1. the marker file on the SSD, else stop
 #   2. pull the image and check where it comes from (roster-verify, ADR 0017):
 #      signed by master's CI for the commit asked for, else stop – nothing
-#      has changed if either fails. The test instance takes any image (branch
-#      builds included) and only says whether it is master's.
+#      has changed if either fails.
 #   3. snapshot the database (roster-cli backup --label pre-deploy-<tag>)
 #   4. .env: PREVIOUS_TAG <- the running tag, ROSTER_TAG <- <tag>; start it
 #   5. wait up to 60 s: the container runs the new image and health is ok
@@ -31,47 +29,18 @@ WAIT=${ROSTER_DEPLOY_WAIT:-60}
 VERIFY=${ROSTER_LIB:-/usr/local/lib/roster}/roster-verify
 
 usage() {
-  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 64
 }
 
 status() {
   local c
-  echo "ROSTER_TAG=$(env_get ROSTER_TAG)  PREVIOUS_TAG=$(env_get PREVIOUS_TAG)  STAGING_TAG=$(env_get STAGING_TAG)"
-  for c in roster-app roster-staging roster-caddy; do
+  echo "ROSTER_TAG=$(env_get ROSTER_TAG)  PREVIOUS_TAG=$(env_get PREVIOUS_TAG)"
+  for c in roster-app roster-caddy; do
     local st
     st=$(docker inspect -f '{{.State.Status}} {{.Config.Image}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}}' "$c" 2>/dev/null) || st="not created"
     printf '%-15s %s\n' "$c" "$st"
   done
-}
-
-deploy_staging() {
-  local tag=$1 image id
-  image="$ROSTER_IMAGE:$tag"
-  log "staging: deploying $tag"
-  pull_image "$image" || die "staging: cannot pull $image"
-  if [ "${ROSTER_NO_PULL:-}" != 1 ]; then
-    if "$VERIFY" "$image" "$tag" >/dev/null 2>&1; then
-      log "staging: $tag is a signed build of master"
-    else
-      log "staging: $tag is not a signed build of master (a branch?) - fine here, never for production"
-    fi
-  fi
-  id=$(image_id "$image")
-  env_set STAGING_TAG "$tag"
-  # a copy of production that has not had the test password yet never serves (OPS-3; the restore test failed, or an install before it)
-  if [ -f "$ROSTER_DATA/staging/data/roster.sqlite" ] && [ ! -f "$STAGING_SWAPPED" ]; then
-    log "staging: its copy of production has not had the test password yet - giving it first, with $tag"
-    compose stop staging >/dev/null 2>&1 || true
-    swap_staging || die "staging: not started - its database would still sign in with production's passwords"
-  fi
-  compose up -d --no-deps staging
-  if wait_healthy roster-staging "$id" "$WAIT"; then
-    log "staging: $tag is healthy"
-  else
-    log "staging: $tag is NOT healthy (see: journalctl CONTAINER_NAME=roster-staging -n 50)"
-    exit 1
-  fi
 }
 
 # the database's schema version, read with the image of the given tag
@@ -167,9 +136,6 @@ exec 9>"$ROSTER_DIR/.deploy.lock"
 flock -n 9 || die "another roster-deploy is running"
 case "$1" in
   --status) status ;;
-  --staging)
-    if [ $# -ne 2 ] || ! valid_tag "$2"; then usage; fi
-    deploy_staging "$2" ;;
   -*) usage ;;
   *)
     if [ $# -ne 1 ] || ! valid_tag "$1"; then usage; fi

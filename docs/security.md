@@ -28,32 +28,23 @@ Gelegenheitsangriffe sicher abzuwehren.
 - **App nur auf `127.0.0.1:3000`**; Fastify vertraut `X-Forwarded-For` nur von
   Loopback und vom Gateway des Docker-Netzes – über den Docker-Port kommt
   Caddys Verbindung von dort an, und von außen erreicht niemand diesen Port
-  (siehe [architecture.md](architecture.md#5-server)). Die Testinstanz ist
-  ein Sonderfall: Ihr Port liegt auf der LAN-Adresse, also kann dort jedes
-  Gerät im Heimnetz eine Adresse vorgeben.
+  (siehe [architecture.md](architecture.md#5-server)).
 - **Container gehärtet:** Dateisystem nur lesbar (außer `/data`, `/uploads`,
   `/tmp`), keine Capabilities, `no-new-privileges`, Prozessgrenze, eigener
   Nutzer 1000:1000 ([`ops/compose.yaml`](../ops/compose.yaml)). Caddy, das
   dem Internet zugewandt ist, ebenso – als root, aber nur mit
   `NET_BIND_SERVICE`; seine Verzeichnisse gehören root (OPS-4).
-- **Testinstanz nur im Heimnetz** (`<pi-lan-ip>:8081`), ohne Weiterleitung an
-  der Fritzbox, über schlichtes http. Sie bekommt jede Nacht eine Kopie der
-  Produktion – Konten, Erzählung, alles. Damit dort nichts wirkt, womit man
-  sich in der Produktion anmeldet (OPS-3, Rob 09.10.2026): eigener
-  `TOTP_KEY`; nach jeder Wiederherstellung und vor dem Start ein Testpasswort
-  für alle Konten, keine Authenticatoren, keine Sitzungen, keine offenen
-  Links (`roster-cli test-accounts`, verweigert ohne `ROSTER_STAGING=1`).
-  Misslingt das, wird die Kopie gelöscht; eine Kopie ohne diesen Schritt
-  startet auch `roster-deploy --staging` nicht, ohne ihn nachzuholen.
-  Fehlversuche dort zählen für Fail2Ban mit (Sperre auf 443). Die verborgene Erzählung der
-  Kopie liegt dort weiterhin – geschützt durch dieselben Regeln der App, aber
-  ohne TLS im Heimnetz.
+- **Wiederherstellungstest ohne Netz** (ADR 0033): Jede Nacht startet der
+  Server einmal auf einer Kopie der Produktion – Konten, Erzählung, alles. Der
+  Container hat kein Netz und keinen veröffentlichten Port, niemand kann sich
+  daran anmelden; Container und Kopie werden danach gelöscht. Eine
+  Testinstanz gibt es nicht mehr (OPS-3 ist damit erledigt).
 - **Was in die Produktion darf** (OPS-1, ADR 0017): nur Images, die die CI
   auf `master` gebaut und mit Sigstore signiert hat; `roster-deploy` prüft
   Signatur, Branch und Commit mit `cosign`, bevor sich etwas ändert – nur
   für Commits, nie für verschiebbare Namen wie `master`; Compose zieht nie
   selbst.
-  Branch-Builds nur auf die Testinstanz. Die Actions der Workflows sind auf
+  Die Actions der Workflows sind auf
   Commits festgelegt (OPS-7).
 - Caddy bedient nur den konfigurierten Hostnamen.
 - **Header** (Caddy):
@@ -647,7 +638,7 @@ GitHub Pages im kostenlosen Plan). Daraus folgt:
   Rückfall (Umgebungsvariable `ROSTER_BUG_TOKEN`) ist für alle lesbar, die die
   Umgebung benutzen; dann ein kürzeres Token wählen. `npm run bugs` zeigt
   Meldungen eingezäunt und als Daten gekennzeichnet; `/bugs` läuft nur auf
-  Zuruf. Die Testinstanz widerruft nach jeder Wiederherstellung alle Tokens.
+  Zuruf.
   Das Schreib-Material für die Chronik (KI-Paket) erreicht die Pipeline nur
   von Hand, durch den Leiter (ADR 0018).
 - `master` ist per GitHub-Regelwerk geschützt: Änderungen nur per Pull

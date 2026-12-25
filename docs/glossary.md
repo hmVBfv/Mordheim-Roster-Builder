@@ -284,8 +284,7 @@ heißt deshalb **Hintergrund / Background**, nicht „Roter Faden“.
 | Synchronisation | Sync | `GET /api/v1/sync` |
 | Live-Strom, Signal | Live updates (no label) | `GET /api/v1/events`, `server/src/live.ts`, `app/src/live/live.ts`, ADR 0020 |
 | Epoche | Epoch | `meta.epoch`; neu bei jedem Start auf einer Snapshot-Kopie (`server/src/db.ts`) |
-| Testinstanz | Staging | Container `roster-staging`, `roster-deploy --staging` |
-| Testpasswort (der Testinstanz) | – | `secrets/staging.pass`, `roster-cli test-accounts`, `ROSTER_STAGING=1` |
+| Wiederherstellungstest | – | `ops/lib/roster-restore-test`, Container `roster-restore-test`, ADR 0033 |
 | Herkunftsprüfung (eines Images) | – | `ops/lib/roster-verify`, `cosign verify`, ADR 0017 |
 | Signiertes Image (von master) | – | `cosign sign` in `ci.yml` (Job `publish`) |
 | Platz eines Kontos (seine Warbands) | “Your warbands hold 16 MB already” | `ACCOUNT_VOLUME`, `fitsAccount`, `account_full` |

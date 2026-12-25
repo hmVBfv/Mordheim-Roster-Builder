@@ -4,7 +4,6 @@
 #   {{ROSTER_DATA}}    /mnt/ssd/roster
 #   {{ROSTER_MOUNT}}   /mnt/ssd
 #   {{ROSTER_UID}}, {{ROSTER_GID}}  your user and group on the Pi
-#   {{ROSTER_LAN_IP}}  the Pi in the home network (test instance only)
 # The image tags come from ~/server/roster/.env, which roster-deploy keeps.
 name: roster
 
@@ -63,15 +62,19 @@ services:
     mem_limit: 256m
     cpus: 1.5
 
-  staging:
+  # the nightly restore test (ops/lib/roster-restore-test, ADR 0033): the
+  # running version, once, on the restored backup. No network and no published
+  # port, so nothing can reach that copy of production; the script removes the
+  # container and the copy again. Its profile keeps `up -d` from starting it.
+  restore-test:
     <<: *app
-    image: ${ROSTER_IMAGE:-ghcr.io/hmvbfv/mordheim-roster}:${STAGING_TAG:-${ROSTER_TAG:-not-deployed-yet}}
-    container_name: roster-staging
-    # home network and WireGuard only; the Fritzbox forwards nothing to 8081
-    ports: ["{{ROSTER_LAN_IP}}:8081:3000"]
-    env_file: {{ROSTER_DATA}}/staging.env
+    profiles: [restore-test]
+    image: ${ROSTER_IMAGE:-ghcr.io/hmvbfv/mordheim-roster}:${ROSTER_TAG:-not-deployed-yet}
+    container_name: roster-restore-test
+    network_mode: none
+    restart: "no"
     volumes:
-      - {{ROSTER_DATA}}/staging/data:/data
-      - {{ROSTER_DATA}}/staging/uploads:/uploads
+      - {{ROSTER_DATA}}/restore-test/data:/data
+      - {{ROSTER_DATA}}/restore-test/uploads:/uploads
     mem_limit: 192m
     cpus: 1

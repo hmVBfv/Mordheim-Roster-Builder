@@ -1,5 +1,5 @@
 # 0009 – Bewusste Deploys
-Status: angenommen · Datum: 2026-09-27
+Status: angenommen · Datum: 2026-09-27 · Teile ersetzt durch [0033](0033-no-test-instance.md): es gibt keine Testinstanz mehr
 
 ## Kontext
 Watchtower aktualisiert auf dem Pi dienstags um 04:00 und fasst lokal gebaute
