@@ -3,6 +3,7 @@
    once it has closed, so a following sheet or an undo notice is not hidden
    behind it, and Back never lands on a closed sheet (useSheet). */
 import { useId, useState } from 'react';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { useSheet } from '../ui/useSheet.ts';
 import styles from './Roster.module.css';
@@ -47,9 +48,9 @@ function NameForm({ close, naming, titleId }: { close: Sheet['close']; naming: N
 export function NameSheet({ dialogRef, close, naming }: SheetProps & { naming: Naming | null }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {naming && <NameForm key={naming.key} close={close} naming={naming} titleId={id} />}
-    </dialog>
+    </SheetDialog>
   );
 }
 
@@ -93,18 +94,18 @@ function ExpForm({ close, e, titleId }: { close: Sheet['close']; e: ExpSetting; 
 export function ExpSheet({ dialogRef, close, setting }: SheetProps & { setting: ExpSetting | null }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {setting && <ExpForm key={setting.key} close={close} e={setting} titleId={id} />}
-    </dialog>
+    </SheetDialog>
   );
 }
 
 function UnitButton({ u, onPick }: { u: RecruitUnit; onPick: () => void }) {
-  const facts = [u.limit === 'any' ? 'any number' : u.limit.startsWith('=') ? `exactly ${u.limit.slice(1)}` : u.limit, `${u.cost} gc`, u.exp ? `${u.exp} exp` : ''].filter(Boolean).join(' · ');
+  const facts = [u.limit === 'any' ? 'any number' : u.limit.startsWith('=') ? `exactly ${u.limit.slice(1)}` : u.limit, u.exp ? `${u.exp} exp` : ''].filter(Boolean).join(' · ');
   return (
     <li>
       <button type="button" className={styles.unit} disabled={!!u.why} onClick={onPick}>
-        <span className={styles.unitName}>{u.name}{u.count > 0 && <span className={styles.count}> ×{u.count}</span>}</span>
+        <span className={styles.unitName}>{u.name}{u.count > 0 && <span className={styles.count}> · {u.count} in the warband</span>}</span>
         <small>{facts}</small>
         {u.stats.length > 0 && (
           <span className={styles.unitStats} role="group" aria-label="Characteristics">
@@ -112,6 +113,8 @@ function UnitButton({ u, onPick }: { u: RecruitUnit; onPick: () => void }) {
           </span>
         )}
         {u.why ? <small className={styles.why}>Not now: {u.why}.</small> : u.note && <small className={styles.note}>{u.note}</small>}
+        {/* the whole card is the button; this says so, and what it costs */}
+        <span className={`${ui.button} ${styles.unitAction}`} aria-disabled={u.why ? true : undefined}>Recruit · {u.cost} gc</span>
       </button>
     </li>
   );
@@ -120,7 +123,7 @@ function UnitButton({ u, onPick }: { u: RecruitUnit; onPick: () => void }) {
 export function RecruitSheet({ dialogRef, close, v, onRecruit }: SheetProps & { v: RosterView; onRecruit: (u: RecruitUnit) => void }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       <div className={ui.page}>
         <div>
           <h2 id={id}>Recruit</h2>
@@ -134,7 +137,7 @@ export function RecruitSheet({ dialogRef, close, v, onRecruit }: SheetProps & { 
         ))}
         <div className={ui.actions}><button type="button" className={ui.buttonQuiet} onClick={() => close()}>Close</button></div>
       </div>
-    </dialog>
+    </SheetDialog>
   );
 }
 
@@ -146,9 +149,9 @@ export function MoreMenSheet({ dialogRef, close, view, onAdd }: SheetProps & {
 }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {view && <MoreMenBody key={view.key} v={view} close={close} onAdd={onAdd} titleId={id} />}
-    </dialog>
+    </SheetDialog>
   );
 }
 

@@ -122,6 +122,9 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   hat, mit Herkunft (`source`: `explore`, `location:<Ort>`, `scenario`,
   `wyrdstone`, `upkeep` …); `id` je Runde eindeutig und nie wiederverwendet.
   `ledger[]` und `stash.items[]` tragen dieselbe optionale `source`.
+  `done[step]` heißt nur, dass der Spieler weitergegangen ist. Ob ein Schritt **erledigt oder übersprungen** ist, steht nicht im
+  Spielstand: `openSteps` (`app/src/aftermath/open.ts`) leitet es aus den Verlusten, `battles[].xpAwarded`, `explore`, `location`, `upkeep`
+  und `duties` ab ([ADR 0034](decisions/0034-skipped-steps-are-derived.md)).
   **Erkundung (N5):** `recordExploration(ctx, round, { rolled, kept?, by })` schreibt `explore` (die Würfel, die gewählten – höchstens
   sechs, vorgeschlagen die besten –, die Summe, `shards`, `location`), legt die Splitter in den Stash und einen `Find` mit
   `source: 'explore'` an; ein zweiter Wurf ersetzt den ersten. `clearExploration` nimmt beides zurück. `exploreShards`, `exploreMultiple`
@@ -423,3 +426,9 @@ Anwenden im Warband-Tab und bei der Erstellung folgen mit einem späteren Wunsch
 
 Nicht geprüft und nicht geändert: Fertigkeiten und Gegenstände, die nur eine Warband hat (Sonderfertigkeiten, eigene Listen).
 Das Riding/Draft Horse der Kerntabelle (40 gc, Rare 8, nur Menschen) steht seit dem 30.10.2026 als Eintrag des Regelbuchs im Katalog, neben den Varianten je Setting.
+
+## 8. Regeldaten: bedingter Rüstungswurf (`svAlways`)
+
+Einheiten (`data/warbands/…`), Hired Swords und Dramatis Personae können `svAlways` tragen: ihr Text nennt einen Wurf, der nur unter einer
+Bedingung gilt (beritten, Nahkampf, Beschuss, Magie). Der Wert ist der Wurf, der immer gilt (`4`), oder `null` für keinen; er ersetzt die
+aus dem Text gelesenen Würfe, getragene Rüstung einer Einheit zählt daneben. Angezeigt wird er mit Stern. Kein Teil eines Spielstands.

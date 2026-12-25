@@ -5,6 +5,7 @@
    Post. Changes are made at once; a step back is the − beside it. */
 import { useId, useState } from 'react';
 import { TipWord } from '../ui/Tip.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { useSheet } from '../ui/useSheet.ts';
 import { Strip } from './Bits.tsx';
@@ -220,7 +221,7 @@ function Body({ v, act, close, titleId }: { v: EquipmentView; act: EquipmentActi
           </div>
         ) : <p className={ui.muted}>Rare items are searched for at the Trading Post, after his first battle.</p>}
       </section>
-      <div className={`${ui.row} ${ui.sheetActions}`}><button type="button" className={ui.button} onClick={() => close()}>Done</button></div>
+      <div className={ui.actions}><button type="button" className={ui.button} onClick={() => close()}>Done</button></div>
     </div>
   );
 }
@@ -228,8 +229,8 @@ function Body({ v, act, close, titleId }: { v: EquipmentView; act: EquipmentActi
 export function EquipmentSheet({ dialogRef, close, view, act }: { dialogRef: Sheet['ref']; close: Sheet['close']; view: EquipmentView | null; act: EquipmentActions }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={`${ui.sheet} ${ui.sheetWide}`} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} wide labelledBy={id}>
       {view && <Body key={view.uid} v={view} act={act} close={close} titleId={id} />}
-    </dialog>
+    </SheetDialog>
   );
 }

@@ -61,7 +61,7 @@ export interface UnitActs {
   leave: { label: string; run: () => void };
 }
 
-function Stats({ cells, save, max }: { cells: StatCell[]; save?: string; max?: MaxLine | null }) {
+function Stats({ cells, save, max }: { cells: StatCell[]; save: string; max?: MaxLine | null }) {
   return (
     <>
       <table className={styles.prof}>
@@ -71,7 +71,6 @@ function Stats({ cells, save, max }: { cells: StatCell[]; save?: string; max?: M
         <tbody>
           <tr>
             {cells.map((c) => <td key={c.key} className={statClass(c)}>{c.value}</td>)}
-            {/* there for a hired one too, who has no save shown: every card has the same columns */}
             <td>{save}</td>
           </tr>
           {max && (
@@ -179,7 +178,7 @@ function Overview({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
     <>
       {chips.length > 0 && <div className={styles.chips} aria-label="Status">{chips.map((c, i) => <ChipView key={i} chip={c} />)}</div>}
       <Section title="Profile" side={group ? 'same for the whole group' : undefined}>
-        <Stats cells={u.stats} save={w?.save} max={u.max} />
+        <Stats cells={u.stats} save={u.save} max={u.max} />
       </Section>
       {u.xp ? (
         <Section title="Experience" side={`${xpNote(u.xp)}${togo}`}>

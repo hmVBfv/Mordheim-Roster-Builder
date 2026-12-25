@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { errorText } from '../account/api.ts';
 import { useOnline } from '../app/SyncState.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import styles from './Share.module.css';
@@ -31,7 +32,7 @@ export function CodeSheet() {
   return (
     <>
       <button type="button" className={ui.buttonQuiet} onClick={() => { setCode(''); setLook(null); setError(null); open(); }}>Enter a share code</button>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="code-title">
+      <SheetDialog dialogRef={ref} labelledBy="code-title">
         <form className={ui.page} onSubmit={(e) => { e.preventDefault(); void (look ? take() : peek()); }}>
           <h2 id="code-title">Enter a share code</h2>
           <label className={ui.field}>
@@ -52,7 +53,7 @@ export function CodeSheet() {
             <button type="submit" className={ui.button} disabled={busy || !online || code.replace(/[^0-9a-z]/gi, '').length < 8}>{look ? 'Add the copy' : 'Look it up'}</button>
           </div>
         </form>
-      </dialog>
+      </SheetDialog>
     </>
   );
 }

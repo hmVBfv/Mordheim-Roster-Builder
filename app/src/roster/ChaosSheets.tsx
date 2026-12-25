@@ -3,6 +3,7 @@
    equipment list does; a new Mark is applied on purpose, because the Seer
    and the Chieftain forget their spells with it. */
 import { useId, useState } from 'react';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { useSheet } from '../ui/useSheet.ts';
 import type { MarkView, MutationView } from './chaos.ts';
@@ -34,7 +35,7 @@ export function MutationSheet({ dialogRef, close, view, onSet }: {
 }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {view && (
         <div className={ui.page}>
           <div className={ui.stack}>
@@ -52,7 +53,7 @@ export function MutationSheet({ dialogRef, close, view, onSet }: {
           <div className={ui.actions}><button type="button" className={ui.buttonQuiet} onClick={() => close()}>Close</button></div>
         </div>
       )}
-    </dialog>
+    </SheetDialog>
   );
 }
 
@@ -62,9 +63,9 @@ export function MarkSheet({ dialogRef, close, view, onApply }: {
 }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {view && <MarkBody key={view.key} v={view} close={close} onApply={onApply} titleId={id} />}
-    </dialog>
+    </SheetDialog>
   );
 }
 

@@ -263,7 +263,9 @@ describe('opponents in a running battle', () => {
     srv.opponentGroupFrom(c.id, { name: 'The ferrymen' });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/battles/${b.id}`);
-    expect(await screen.findByRole('heading', { name: 'Opponents ⚑' }, { timeout: 15_000 })).toBeTruthy();
+    const heading = await screen.findByRole('heading', { name: 'Opponents ⚑' }, { timeout: 15_000 });
+    // K12: the flag once per section, not again before "Only leaders see this"
+    expect(heading.closest('section')!.textContent!.match(/⚑/g)).toHaveLength(1);
     expect(await within(await screen.findByRole('list', { name: 'Opponent groups' })).findByText('The ferrymen')).toBeTruthy();
     // no campaign skills here: they stay with the Background tab
     expect(screen.queryByRole('list', { name: 'Our own skills' })).toBeNull();

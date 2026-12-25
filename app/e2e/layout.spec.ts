@@ -201,6 +201,9 @@ test('a warrior’s card: one grid for the profile, the counters and the buttons
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await page.getByRole('link', { name: /The Straight Line/ }).first().click();
   const strip = (name: RegExp) => page.locator('li[data-kind]').filter({ has: page.getByRole('button', { name }) }).getByRole('img', { name: /^M / }).locator(':scope > *');
+  // measuring does not wait: the roster must be on the screen first
+  await expect(strip(/^Mercenary Captain/)).toHaveCount(10);
+  await expect(strip(/^Halfling Scout/)).toHaveCount(10);
   const hero = await edges(strip(/^Mercenary Captain/));
   expect(hero).toHaveLength(10);
   expect(await edges(strip(/^Halfling Scout/))).toEqual(hero);

@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useNotice } from '../ui/Notice.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { api, errorText } from './api.ts';
@@ -43,7 +44,7 @@ function PasswordRow({ onNotice }: { onNotice: (t: string) => void }) {
     <li>
       <span>Password<small>At least {MIN_PASSWORD} characters</small></span>
       <button type="button" className={ui.buttonQuiet} onClick={() => { setError(null); open(); }}>Change</button>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="pass-title">
+      <SheetDialog dialogRef={ref} labelledBy="pass-title">
         <form className={ui.page} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <h2 id="pass-title">Password</h2>
           <label className={ui.field}>
@@ -65,7 +66,7 @@ function PasswordRow({ onNotice }: { onNotice: (t: string) => void }) {
             <button type="submit" className={ui.button} disabled={busy || !current || !next || !repeat}>Change the password</button>
           </div>
         </form>
-      </dialog>
+      </SheetDialog>
     </li>
   );
 }

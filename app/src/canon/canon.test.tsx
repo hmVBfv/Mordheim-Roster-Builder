@@ -88,6 +88,14 @@ describe('the canon export', () => {
     expect(text).not.toMatch(/SECRET/);
   });
 
+  it('says what the canon and the linter are (K12)', async () => {
+    const { c } = scene();
+    at(`/campaign/${c.id}/manage`);
+    const section = (await screen.findByRole('heading', { name: 'Canon for the linter' })).closest('section')!;
+    expect(section.textContent).toContain('The canon is');
+    expect(section.textContent).toContain('the linter is the program that checks');
+  });
+
   it('saves nothing when a warband cannot be read, and names it', async () => {
     const { c, handle } = scene();
     const got = catchDownload();

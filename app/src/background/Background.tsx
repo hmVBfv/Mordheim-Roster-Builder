@@ -13,6 +13,7 @@ import { newId } from '../db/ids.ts';
 import { buildTimeline } from '../timeline/build.ts';
 import { useNotice } from '../ui/Notice.tsx';
 import { Empty } from '../art/Pixels.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import {
@@ -156,18 +157,19 @@ function EntryForm({ close, battles, world, entry, kind, onSave, onRemove, probl
       )}
       <div className={ui.span2}><RefPicker refs={b.refs} battles={battles} world={world} onChange={(refs) => set('refs', refs)} /></div>
       {problem && <p className={`${ui.message} ${ui.error}`} role="alert">{problem}</p>}
-      <div className={ui.actions}>
-        {onRemove && !sure && <button type="button" className={ui.buttonQuiet} onClick={() => setSure(true)}>Take out…</button>}
-        <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Cancel</button>
-        <button type="submit" className={ui.button} disabled={!b.title.trim()}>Save</button>
-      </div>
-      {onRemove && sure && (
-        <div className={`${ui.card} ${ui.stack}`} role="group" aria-label="Take it out">
+      {onRemove && sure ? (
+        <div className={ui.ask} role="group" aria-label="Take it out">
           <p>Take “{entry?.title}” out? Its earlier wordings stay on the server.</p>
           <div className={ui.actions}>
             <button type="button" className={ui.buttonQuiet} onClick={() => setSure(false)}>Keep it</button>
             <button type="button" className={ui.button} onClick={onRemove}>Take it out</button>
           </div>
+        </div>
+      ) : (
+        <div className={ui.actions}>
+          {onRemove && <button type="button" className={ui.buttonQuiet} onClick={() => setSure(true)}>Take out…</button>}
+          <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Cancel</button>
+          <button type="submit" className={ui.button} disabled={!b.title.trim()}>Save</button>
         </div>
       )}
     </form>
@@ -323,15 +325,15 @@ export function BackgroundTab({ id, view }: { id: string; view: CampaignView }) 
         {shown.map((e) => <EntryCard key={e.id} e={e} battles={view.battles} world={world} onReveal={() => { setRevealing(e); setProblem(null); setFormKey((k) => k + 1); openReveal(); }} onEdit={() => openEdit(e)} onHistory={() => openHistory(e)} />)}
       </ul>
       </>)}
-      <dialog ref={editRef} className={ui.sheet} aria-labelledby="background-title">
+      <SheetDialog dialogRef={editRef} labelledBy="background-title">
         <EntryForm key={`e${formKey}`} close={closeEdit} battles={battles} world={world} entry={editing} kind={kind === 'plans' || kind === 'opponents' ? 'thread' : kind} onSave={save} onRemove={editing ? remove : null} problem={problem} />
-      </dialog>
-      <dialog ref={revealRef} className={ui.sheet} aria-labelledby="reveal-title">
+      </SheetDialog>
+      <SheetDialog dialogRef={revealRef} labelledBy="reveal-title">
         {revealing && <RevealForm key={`r${formKey}`} close={closeReveal} entry={revealing} places={places} onReveal={doReveal} problem={problem} />}
-      </dialog>
-      <dialog ref={historyRef} className={ui.sheet} aria-labelledby="history-title">
+      </SheetDialog>
+      <SheetDialog dialogRef={historyRef} labelledBy="history-title">
         <History close={() => closeHistory()} detail={detail} error={detailError} />
-      </dialog>
+      </SheetDialog>
       {notice}
     </div>
   );

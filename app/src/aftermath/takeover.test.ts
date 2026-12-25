@@ -232,6 +232,10 @@ describe('what changed', () => {
     expect(groups[0]!.lines[0]).toMatchObject({ story: false });
     const told = groupChanges(changes, core.setExplanation(ctx(s), key, 'Years in the cellar.'), data);
     expect(told[1]!.lines[0]).toMatchObject({ story: true, said: 'Years in the cellar.', unexplained: false });
+    // K12: a death in words that say where the warrior went, not "Death fell"
+    const died = (memberName: string | null) => lineOf({ kind: 'died', uid: 1, name: 'Gorbag', changeKey: 'k', payload: { memberName }, eventRef: null, unexplained: false });
+    expect(died(null)).toEqual({ what: 'Died', from: null, to: 'now among the Fallen' });
+    expect(died('Kaspar')).toEqual({ what: 'Kaspar', from: null, to: 'died, now among the Fallen' });
     expect(lineOf({ kind: 'gold', uid: null, name: '', changeKey: 'k', payload: { before: 35, after: 55 }, eventRef: null, unexplained: false })).toEqual({ what: 'Gold', from: '35 gc', to: '55 gc' });
   });
 });

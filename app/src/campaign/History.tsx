@@ -10,6 +10,7 @@ import { Suspense, useState } from 'react';
 import { ApiError, errorText } from '../account/api.ts';
 import { battleTitle, getBattle, OUTCOME_NAMES, type BattleSummary, type Outcome } from '../battle/api.ts';
 import { newId } from '../db/ids.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { dayName, historyOf, putPastBattle, removePastBattle, type CampaignView } from './api.ts';
@@ -100,7 +101,7 @@ export function HistorySection({ id, view, onView, onNotice }: { id: string; vie
       )}
       {h.open && active.length === 0 && <p className={ui.muted}>Confirm the warbands first: a battle names who fought it.</p>}
       {h.open && <div className={ui.row}><button type="button" className={ui.buttonQuiet} disabled={active.length === 0} onClick={fresh}>+ A battle before the app</button></div>}
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="past-title">
+      <SheetDialog dialogRef={ref} labelledBy="past-title">
         {form && (
           <form className={ui.page} onSubmit={(e) => { e.preventDefault(); void save(); }}>
             <h2 id="past-title">{form.known ? 'A battle before the app' : 'New battle before the app'}</h2>
@@ -144,7 +145,7 @@ export function HistorySection({ id, view, onView, onNotice }: { id: string; vie
             </div>
           </form>
         )}
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }

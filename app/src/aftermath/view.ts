@@ -6,9 +6,19 @@
 import * as core from '@mordheim/core';
 import type { Casualty, GameData, WarbandState } from '@mordheim/core';
 import { rosterView } from '../roster/view.ts';
+import { openSteps, type StepOpen } from './open.ts';
 import { localBattle, type LocalBattle } from './takeover.ts';
 
-export interface StepView { key: string; title: string; link: string; done: boolean; active: boolean; locked: boolean; /** What the step has brought so far, in a few words; null while there is nothing to say. */ summary: string | null }
+export interface StepView {
+  key: string; title: string; link: string; done: boolean; active: boolean; locked: boolean;
+  /** What the step has brought so far, in a few words; null while there is nothing to say. */
+  summary: string | null;
+  /** What it still waits for, null when nothing: a done step with something open was skipped, or left unfinished (ADR 0034). */
+  open: StepOpen | null;
+}
+
+/** How a step stands, in one word for the eye and the screen reader. */
+export const stepStateOf = (s: StepView): '' | 'done' | 'skipped' | 'not finished' => (!s.done ? '' : !s.open ? 'done' : s.open.begun ? 'not finished' : 'skipped');
 export interface CasualtyView {
   id: number; text: string; result: string; ours: boolean; uid: number | null; hero: boolean; open: boolean;
   /** The victim's name, the roll as it was made ('' while pending) and what it means (core's wording of the result). */
@@ -83,7 +93,9 @@ export function aftermathView(data: GameData, s: WarbandState, battleId: string)
   const size = core.warbandSize(ctx);
   const ex = core.pbExploreDice(ctx, round);
   const rating = core.totalRating(ctx);
-  const summaries = stepSummaries(ctx, round, { casualties, xpAwarded: !!local.xpAwarded, pendingXp: core.pendingXp(ctx).length ? core.pendingXp(ctx).reduce((n, x) => n + x.amount, 0) : 0, shards: Number(s.stash?.wyrd) || 0, sold: pb.wyrd?.done ? pb.wyrd : null, rating });
+  const pendingPoints = core.pendingXpTotal(ctx);
+  const deathsToApply = core.outstandingCasualties(ctx, round).length;
+  const summaries = stepSummaries(ctx, round, { casualties, xpAwarded: !!local.xpAwarded, pendingXp: pendingPoints, shards: Number(s.stash?.wyrd) || 0, sold: pb.wyrd?.done ? pb.wyrd : null, rating });
   // the duties of the warband (Always Hungry …) and the upkeep of its Hired Swords and Dramatis Personae are one phase after the wyrdstone sale:
   // what the warband owes after the battle, and what it chooses about it – only for a warband that has either
   const duties = [...core.dutiesDue(ctx, round), ...core.rollDutiesDue(ctx, round)];
@@ -97,13 +109,15 @@ export function aftermathView(data: GameData, s: WarbandState, battleId: string)
   const doneOf = (k: string) => (k === 'duties' ? !!pb.duties?.done : !!pb.done[k]);
   const firstOpen = order.findIndex((x) => !doneOf(x.key));
   const at = firstOpen < 0 ? order.length : firstOpen;
-  const steps = order.map(({ key, title, link }, i) => ({ key, title, link, done: doneOf(key), active: i === at, locked: i > at, summary: summaries[key] ?? null }));
+  const toRoll = casualties.filter((c) => c.open).length;
+  const open = openSteps(ctx, round, { rolled: casualties.filter((c) => c.ours && c.result !== 'pending').length, toRoll, xpAwarded: !!local.xpAwarded, pendingXp: pendingPoints, deaths: deathsToApply, heroes: ex.survivors });
+  const steps = order.map(({ key, title, link }, i) => ({ key, title, link, done: doneOf(key), active: i === at, locked: i > at, summary: summaries[key] ?? null, open: open[key] ?? null }));
   return {
     local, round, steps, casualties,
-    toRoll: casualties.filter((c) => c.open).length,
+    toRoll,
     xpAwarded: !!local.xpAwarded,
     pendingXp: core.pendingXp(ctx).map((x) => ({ id: x.id, name: x.name, amount: x.amount, reason: x.reason })),
-    deathsToApply: core.outstandingCasualties(ctx, round).length,
+    deathsToApply,
     advancesDue: [...v.heroes, ...v.henchmen, ...v.hires].filter((w) => w.advanceDue).map((w) => w.name),
     advanceList: [...v.heroes, ...v.henchmen, ...v.hires].filter((w) => w.advanceDue).map((w) => ({ id: w.uid, name: w.name })),
     explore: { capped: ex.capped, base: ex.base, survivors: ex.survivors, winDie: ex.winDie, searching: core.pbSearchingHeroes(ctx, round) },

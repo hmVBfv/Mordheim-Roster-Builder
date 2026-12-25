@@ -32,7 +32,7 @@ function WithSheet({ children }: { children: (open: () => void) => ReactNode }) 
 export function WhatsNewHeaderButton() {
   return (
     <WithSheet>
-      {(open) => <button type="button" className={styles.headerButton} onClick={open} aria-label="What's new" title="What's new"><SparkIcon /><span aria-hidden="true">New</span></button>}
+      {(open) => <button type="button" className={styles.headerButton} onClick={open} ><SparkIcon /><span>What's new</span></button>}
     </WithSheet>
   );
 }

@@ -8,7 +8,7 @@ import { isHeroModel } from '../rules/costs.ts';
 import { hsChosenEq, hsEqParts, hsEquipOn, hsPersona } from '../rules/hire.ts';
 import { spellLabel, unitDef } from '../rules/lookup.ts';
 import { aDisp, casterLore, effProfile, hsEffProfile, spellEffDiff, spellEffect } from '../rules/profile.ts';
-import { svOfEntry, svOfModel } from '../rules/saves.ts';
+import { svMark, svOfEntry, svOfModel } from '../rules/saves.ts';
 import { attachedBlocks, enRules, eqDisplayParts, markRulesFor, rareDisplayParts, skillTextFor } from './rulesText.ts';
 
 const STATS = ['M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Ld'] as const;
@@ -52,7 +52,7 @@ export function ttsText(ctx: Ctx, m: Model): string {
   const p = effProfile(ctx, m) || {};
   const hasProf = p && Object.keys(p).length > 0 && !def?.vehicle;
   const statline = hasProf ? (STATS.map((x) => x + ' ' + (x === 'A' ? String(aDisp(ctx, m, p)) : String(p[x] !== undefined ? p[x] : '-'))).join('   ')
-    + '   Sv ' + ttsSv(svOfModel(ctx, m))) : '';
+    + '   Sv ' + ttsSv(svOfModel(ctx, m)) + svMark(def)) : '';
   const rules = enRules(ctx.data, def?.sp);
   markRulesFor(ctx, m).forEach((x) => rules.push(x[0] + ': ' + x[1]));
   (m.skills || []).forEach((sk) => { const t = skillTextFor(ctx, m, sk); rules.push(t ? `${sk}: ${t}` : sk); });
@@ -87,7 +87,7 @@ export function ttsTextHS(ctx: Ctx, hs: HireEntry, disp: string | null | undefin
   const spl = (rec && (rec.spells || []).length) ? `\nSpells: ${(rec.spells ?? []).map((x) => spellLabel(x.name)).join(', ')}` : '';
   const psp = (pers && pers.sp) ? `\n${pers.sp}` : '';
   const extraEq = ex.length ? (', ' + ex.join(', ')) : '';
-  const statline = STATS.map((x) => x + ' ' + String((p as Record<string, unknown>)[x] !== undefined ? (p as Record<string, unknown>)[x] : '-')).join('   ') + '   Sv ' + ttsSv(sv);
+  const statline = STATS.map((x) => x + ' ' + String((p as Record<string, unknown>)[x] !== undefined ? (p as Record<string, unknown>)[x] : '-')).join('   ') + '   Sv ' + ttsSv(sv) + svMark(hs);
   const rules = String(hs.sp || '').replace(/<\/?b>/g, '').replace(/<br\s*\/?>/gi, ' ').split(/(?<=\.)\s+/).map((x) => x.trim()).filter(Boolean);
   const rulesTxt = rules.length ? rules.map((r) => '• ' + r).join('\n') : '• None';
   const title = (disp && disp !== hs.name) ? `${disp} — ${hs.name}` : hs.name;

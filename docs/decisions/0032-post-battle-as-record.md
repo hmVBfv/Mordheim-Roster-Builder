@@ -1,5 +1,5 @@
 # 0032 – Das Nachspiel hält fest, was es gebracht hat
-Status: angenommen (Rob, 14.11.2026) · Datum: 2026-11-14
+Status: angenommen (Rob, 14.11.2026) · Datum: 2026-11-14 · ergänzt durch [0034](0034-skipped-steps-are-derived.md): „Done“ allein heißt nicht mehr erledigt
 
 ## Kontext
 Die Post-Battle-Sequenz (`core/src/campaign/postbattle.ts`) war „a guided checklist, not a dice roller“: sie hielt nur fest,

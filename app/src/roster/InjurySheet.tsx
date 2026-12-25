@@ -7,6 +7,7 @@
 import * as core from '@mordheim/core';
 import type { HeroCode, HeroRoll, InjuryRoll } from '@mordheim/core';
 import { useId, useState } from 'react';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { useSheet } from '../ui/useSheet.ts';
 import { CHART, emptyDraft, hatesDefault, MULTIPLE, questionOf, randomD66, rollFromDraft, saveQuestionOf, type InjuryEnv, type Option, type RollDraft } from './injury.ts';
@@ -154,11 +155,11 @@ function D6Body({ w, close, onApply, titleId }: { w: Exclude<InjuryFor, { kind: 
 export function InjurySheet({ dialogRef, close, who, onApply }: { dialogRef: Sheet['ref']; close: Sheet['close']; who: (InjuryFor & { key: number }) | null; onApply: (r: InjuryRoll, text: string) => void }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {who && (who.kind === 'hero'
         ? <HeroBody key={who.key} w={who} close={close} onApply={onApply} titleId={id} />
         : <D6Body key={who.key} w={who} close={close} onApply={onApply} titleId={id} />)}
-    </dialog>
+    </SheetDialog>
   );
 }
 
@@ -169,7 +170,7 @@ export function InjuriesSheet({ dialogRef, close, name, injuries, miss, onRemove
 }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       <div className={ui.page}>
         <h2 id={id}>Injuries · {name}</h2>
         <p className={ui.muted}>To take back an injury entered by mistake. Battles he misses count down as he sits them out.</p>
@@ -192,7 +193,7 @@ export function InjuriesSheet({ dialogRef, close, name, injuries, miss, onRemove
         </div>
         <div className={ui.actions}><button type="button" className={ui.buttonQuiet} onClick={() => close()}>Close</button></div>
       </div>
-    </dialog>
+    </SheetDialog>
   );
 }
 
@@ -203,9 +204,9 @@ export function CaptiveSheet({ dialogRef, close, who, onEnd }: {
 }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {who && <CaptiveBody key={who.key} who={who} close={close} onEnd={onEnd} titleId={id} />}
-    </dialog>
+    </SheetDialog>
   );
 }
 

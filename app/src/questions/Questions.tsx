@@ -16,6 +16,7 @@ import { newId } from '../db/ids.ts';
 import notes from '../notes/Notes.module.css';
 import { useNotice } from '../ui/Notice.tsx';
 import { Empty } from '../art/Pixels.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { answerQuestion, MAX_QUESTION, putQuestion, STATUS_NAMES, type Question } from './api.ts';
@@ -134,9 +135,9 @@ function AskSheet({ dialogRef, close, asking, battles, people, onSave }: {
 }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {asking && <AskForm key={asking.key} titleId={id} battles={battles} people={people} edit={asking.edit} close={() => close()} onSave={(b) => onSave(asking.edit, b)} />}
-    </dialog>
+    </SheetDialog>
   );
 }
 
@@ -146,9 +147,9 @@ function AnswerSheet({ dialogRef, close, answering, battles, lead, onSave }: {
 }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {answering && <AnswerForm key={answering.key} titleId={id} q={answering.q} battle={battles.find((b) => b.id === answering.q.battleId)} lead={lead} close={() => close()} onSave={(b) => onSave(answering.q, b)} />}
-    </dialog>
+    </SheetDialog>
   );
 }
 

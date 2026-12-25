@@ -18,6 +18,7 @@ import { isSealed, KIND_NAMES } from '../notes/api.ts';
 import { useNotes } from '../notes/useNotes.ts';
 import { pictureUrl } from '../pictures/api.ts';
 import { usePictures } from '../pictures/usePictures.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { useNotice } from '../ui/Notice.tsx';
@@ -159,6 +160,7 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
           <button type="button" className={ui.buttonQuiet} onClick={() => { setImportKey((k) => k + 1); openImport(); }}>Import chapters…</button>
         </div>
       )}
+      {lead && <p className={ui.muted}>AI pack: one prompt with a battle’s material, to give to an AI that writes the chapter.</p>}
       {tl.error && <p className={ui.message} role="status">{tl.error}{tl.data ? ' Shown as last seen.' : ''}</p>}
       {!tl.data && !tl.error && <p className={ui.muted}>Loading the timeline…</p>}
       <ol className={styles.timeline} aria-label="Timeline">
@@ -198,7 +200,7 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
           </li>
         ))}
       </ol>
-      <dialog ref={moveRef} className={ui.sheet} aria-labelledby="move-title">
+      <SheetDialog dialogRef={moveRef} labelledBy="move-title">
         <div className={ui.page}>
           <h2 id="move-title">Move to…</h2>
           <div className={styles.moveTo}>
@@ -209,19 +211,19 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
           </div>
           <div className={ui.actions}><button type="button" className={ui.buttonQuiet} onClick={() => closeMove()}>Cancel</button></div>
         </div>
-      </dialog>
+      </SheetDialog>
       <ChapterSheet dialogRef={readRef} close={closeRead} cid={id} chapter={reading?.c ?? null} lang={reading?.lang ?? 'de'} canRemove={lead}
         onRemove={(c) => { removeChapter(id, c.id).then(() => { void tl.refresh(); notify(`${chapterTitle(c)} is out of the timeline.`); }).catch((e: unknown) => notify(errorText(e))); }} />
       <ImportChaptersSheet dialogRef={importRef} close={closeImport} formKey={importKey} cid={id} segs={segs} battles={view.battles ?? []} chapters={tl.data?.chapters ?? []}
         onDone={(n) => { void tl.refresh(); notify(`${n} chapter${n === 1 ? '' : 's'} imported.`); }} />
       {lead && (
-        <dialog ref={packRef} className={ui.sheet} aria-labelledby="pack-title">
+        <SheetDialog dialogRef={packRef} labelledBy="pack-title">
           {packKey !== null && (
             <Suspense fallback={<p className={ui.muted}>Loading…</p>}>
               <PackForm key={packKey} titleId="pack-title" cid={id} campaign={view.campaign.name} view={view} segs={segs} close={() => closePack()} />
             </Suspense>
           )}
-        </dialog>
+        </SheetDialog>
       )}
       {undo && <UndoToast key={undo.n} text={undo.text} onUndo={() => { undo.back(); setUndo(null); }} onDone={() => setUndo(null)} />}
       {!undo && notice}

@@ -3,6 +3,7 @@
    A few labelled fields, each with the limit the save is held to; Save
    hands the words back and the screen applies them as an action of core. */
 import { useId, useState } from 'react';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { useSheet } from '../ui/useSheet.ts';
 import styles from './Story.module.css';
@@ -72,8 +73,8 @@ function Form({ close, edit, titleId }: { close: Sheet['close']; edit: FieldsEdi
 export function FieldsSheet({ dialogRef, close, edit }: { dialogRef: Sheet['ref']; close: Sheet['close']; edit: FieldsEdit | null }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {edit && <Form key={edit.key} close={close} edit={edit} titleId={id} />}
-    </dialog>
+    </SheetDialog>
   );
 }

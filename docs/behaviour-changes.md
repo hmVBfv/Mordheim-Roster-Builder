@@ -540,6 +540,26 @@ alles beim Gründungspreis.
 | Nächste Schlachten aussetzen (Wunsch #246, Rob, 09.11.2026) | ein Krieger „verpasst N Spiele“ nur durch Verletzungen (`miss`), von Hand nur über das Verletzungsblatt; Einheiten, die an einer anderen hängen, gab es nicht | `participation` (`core/src/rules/participation.ts`): ein Krieger verpasst die nächste(n) N Schlacht(en) (`miss`, zählt wie bisher herunter) oder bleibt bis zum Zurückschalten draußen (`models[].sitsOut`, zählt nicht); `setParticipation` setzt beides. Einheiten mit `needs` (Cold One Beasthounds → Beastmaster, Scarecrow → Liche oder Necromancer, Sabretusk → Mountain Guide, Wolf → Wulfen) bleiben zurück, wo kein Herr auf dem Roster steht oder alle die Schlacht verpassen – abgeleitet, nie gespeichert. Wer draußen bleibt, zählt weiter im Rating und im Wert; `advanceRound` protokolliert auch, wer „bis zum Zurückschalten“ draußen blieb | mordheimer.net: Dark Elves (Beastmaster: „If the Beastmaster is unable to participate in a battle, then neither will the beasts“), Restless Dead (Animated Construct: dasselbe für den Scarecrow), Ogres (Sabretusk, Trained: ohne Mountain Guide nicht einsetzbar), Norse (Wolf, Pack Leader: ohne Wulfen nicht einsetzbar); Rob: „sie zählen explizit noch zum Warbandrating“. Keine Ausnahme in den Paritätstests nötig: der Walk setzt `sitsOut` nie, `needs` ändert keine Aktion; Tests `core/test/participation.test.ts`, `app/src/roster/board.test.tsx` |
 | Wer nie Leader sein darf (Meldung #267, Rob, 23.12.2026) | die alte App las nur vier Wortlaute von „darf nie Leader werden“; Rememberer (Slayer Cult), Wulfen (Norse), Shinobi (Nippon) und Companion (Sorcerous) schrieben es anders und wurden als Leader markiert, wenn sie der einzige Held waren | `canBeLeader` liest jeden Wortlaut („never/may not/cannot/can't be/become (the) (warband) leader“, auch „leader of (a/the) warband“); die Einheit ist kein Leader-Kandidat. Paritätsausnahme: der Lauf liest die alte App mit genau diesem einen Test ersetzt (`legacyLeaderWording` in `core/vitest.config.ts`, verankert, bricht ab, wenn die Stelle nicht genau einmal vorkommt). Test: `core/test/never-leader.test.ts` |
 
+## Rüstung, die eine Regel nur nennt (Befund beim Sv der Hired Swords, 25.12.2026)
+
+Die alte App liest jeden Namen eines Rüstungsstücks in den Sonderregeln als getragene Rüstung. So hatten der Taal Priest der Ostlander
+(„May not wear heavy armour“) und der Horned Hunters 5+, der Black-Dwarf-Sorcerer 4+, der Ogre Hunter 5+, der Cathayan Merchant 4+
+(Gromril unter seinen Waren) und der Weaponsmith 5+ (aus seiner Wartungstabelle; er trägt Light armour, 6+). In `core/` zählt in den
+Sonderregeln von Einheiten und Angeworbenen nur ein ausdrücklich genannter Wurf („5+ save“, „Scaly 4+“; `svFromRule`); was eine Einheit
+von Anfang an trägt (die Helden der Reavers), zählt aus ihrem `gear`, und verkaufte Stücke zählen nicht mehr. **Der Vergleich der Parität
+liest die alte App an genau diesen zwei Stellen mit derselben Regel** (`legacyNamedArmour` in `core/vitest.config.ts`, verankert). Test:
+`core/test/named-armour.test.ts`.
+
+## Bedingte Rüstungswürfe (Rob, 25.12.2026)
+
+Die alte App nimmt den besten Wurf, den ein Text nennt, auch wenn er nur unter einer Bedingung gilt. In `core/` zeigen Karte, PDF, TTS und
+die Gegner-Vorlagen, was immer gilt, mit Stern dahinter: Freelancer 4+* (3+ nur beritten), Roadwarden 5+* (4+ nur beritten), Highwayman —*
+(6+ nur beritten), Cursed Hillman 6+* (5+ nur gegen Beschuss), Drenok 6+* (5+ nur gegen Fernkampf), Dark Jester —* (4+ nur im Nahkampf),
+Domnu (nur gegen Magie) und Snotling Mob (nur gegen Beschuss) ohne Rüstung —*. Die Angabe steht in den Daten (`svAlways`: was immer gilt,
+`null` für nichts). Würfe, die nur eine geweihte oder magische Waffe des Angreifers aufhebt (Chaos Fury, Kharmel, Akshoakhash, die Tiere
+der Order of the Mare), gelten als normaler Wurf und bleiben ohne Stern. **Der Vergleich der Parität läuft ohne `svAlways`**
+(`core/test/support/parityData.ts`). Test: `core/test/conditional-saves.test.ts`.
+
 ## Erfahrung der Nachbereitung: Underdog und Szenario (N4, Rob, 14.11.2026)
 
 `awardBattleXp` nimmt zwei neue, **optionale** Angaben: `underdog` (Bonus je Kämpfer) und `scenario` (Punkte für bestimmte Krieger,

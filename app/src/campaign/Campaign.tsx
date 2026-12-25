@@ -14,6 +14,7 @@ import { listPeople, type Person } from '../share/shares.ts';
 import { useNotice } from '../ui/Notice.tsx';
 import { Crest } from '../art/Crest.tsx';
 import { Empty } from '../art/Pixels.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useTabLine } from '../ui/useTabLine.ts';
 import { useSheet } from '../ui/useSheet.ts';
@@ -322,7 +323,7 @@ function DeleteSection({ id, name, warbands }: { id: string; name: string; warba
       <div className={ui.row}>
         <button type="button" className={`${ui.buttonQuiet} ${styles.dangerButton}`} onClick={() => { setTyped(''); setError(null); open(); }}>Delete the campaign…</button>
       </div>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="del-title">
+      <SheetDialog dialogRef={ref} labelledBy="del-title">
         <form className={ui.page} onSubmit={(e) => { e.preventDefault(); if (same) void submit(); }}>
           <h2 id="del-title">Delete “{name}”?</h2>
           <ul className={ui.muted}>
@@ -340,7 +341,7 @@ function DeleteSection({ id, name, warbands }: { id: string; name: string; warba
             <button type="submit" className={`${ui.button} ${styles.dangerFill}`} disabled={busy || !same}>Delete it for everyone</button>
           </div>
         </form>
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }

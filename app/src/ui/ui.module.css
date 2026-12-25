@@ -357,6 +357,8 @@
   overflow-y: auto;
   /* the end of the sheet is the end of the scrolling – the page behind does not move on */
   overscroll-behavior: contain;
+  /* a field that gets the focus comes to stand between the title and the bar, not under one of them */
+  scroll-padding-block: calc(var(--tap) + 2 * var(--space-2)) calc(var(--tap) + 2 * var(--space-3));
 }
 
 @media (min-width: 900px) {
@@ -452,7 +454,8 @@
   position: fixed;
   left: var(--space-4);
   right: var(--space-4);
-  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-3));
+  /* --toast-lift: a page with a button fixed above the navigation keeps the notice off it */
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-3) + var(--toast-lift, 0px));
   z-index: 4;
   display: flex;
   align-items: center;
@@ -564,17 +567,94 @@
   margin-bottom: 0;
 }
 
-/* The buttons of a sheet stay at its bottom edge while its content scrolls
-   (Rob, 02.10.2026: "Hire" lay under a long profile). The bar reaches the
-   sheet's edges, over the padding. */
-.sheetActions {
+/* ---------- the frame of a sheet (SheetDialog.tsx; Rob, 25.12.2026) ----------
+   One frame for all of them: the title and a cross at the upper edge, one bar of buttons at the lower edge, both in view while what is
+   between them scrolls. The bar is the last thing a sheet holds. */
+
+/* the cross: no height of its own, so the title stands beside it */
+.sheetCross {
   position: sticky;
-  bottom: calc(-1 * var(--sheet-pad, var(--space-4)));
-  z-index: 1;
-  margin: 0 calc(-1 * var(--sheet-pad, var(--space-4))) calc(-1 * var(--sheet-pad, var(--space-4)));
-  padding: var(--space-3) var(--sheet-pad, var(--space-4)) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  top: calc(-1 * var(--sheet-pad));
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  height: 0;
+  margin: calc(-1 * var(--sheet-pad)) calc(-1 * var(--sheet-pad)) var(--sheet-pad);
+}
+
+.sheetCross > .iconButton {
+  flex: none;
+  height: var(--tap);
+  margin: var(--space-2) var(--space-2) 0 0;
+  background: var(--surface);
+}
+
+.sheetCross > .iconButton:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* a title with its lines in a <div>, and a page in the page that ends it: only a grouping, so that title and bar hold on to the whole sheet */
+.sheet > .page > div:first-child:has(> h2),
+.sheet > .page > .page:last-child {
+  display: contents;
+}
+
+.sheet > .page > div:first-child:has(> h2) > *,
+.sheet > .page > .page:last-child > * {
+  grid-column: 1 / -1;
+}
+
+.sheet > .page > h2:first-of-type,
+.sheet > .page > div:first-child > h2:first-child {
+  position: sticky;
+  top: calc(-1 * var(--sheet-pad));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--tap) + 2 * var(--space-2));
+  margin: calc(-1 * var(--sheet-pad)) calc(-1 * var(--sheet-pad)) 0;
+  padding: var(--space-2) calc(var(--tap) + var(--space-3)) var(--space-2) var(--sheet-pad);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+/* the line under the title begins at the gap, like everything else that can stand there */
+.sheet > .page > h2:first-of-type + p,
+.sheet > .page > div:first-child > h2:first-child + p {
+  margin-top: 0;
+}
+
+/* the bar; a question that takes its place (`.ask`: "Remove it for good?") stands where it stood */
+.sheet > .page > :is(.actions, .ask):last-child,
+.sheet > .page > .page:last-child > :is(.actions, .ask):last-child {
+  position: sticky;
+  bottom: calc(-1 * var(--sheet-pad));
+  z-index: 2;
+  margin: 0 calc(-1 * var(--sheet-pad)) calc(-1 * var(--sheet-pad));
+  padding: var(--space-3) var(--sheet-pad) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   background: var(--surface);
   border-top: 1px solid var(--border);
+}
+
+.ask {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ask > p {
+  margin: 0;
+}
+
+/* a phone on its side: the room is for what the sheet holds, only the cross stays */
+@media (max-height: 420px) {
+  .sheet > .page > h2:first-of-type,
+  .sheet > .page > div:first-child > h2:first-child,
+  .sheet > .page > :is(.actions, .ask):last-child,
+  .sheet > .page > .page:last-child > :is(.actions, .ask):last-child {
+    position: static;
+  }
 }
 
 /* on paper: no buttons that only do something on the screen */

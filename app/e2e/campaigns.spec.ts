@@ -1261,7 +1261,7 @@ async function battleFought(page: Parameters<typeof playServer>[0]) {
   return { srv, c, b, mine };
 }
 
-test('after the battle: the leader closes it, the player takes it over, goes through the steps and marks it', async ({ page }) => {
+test('after the battle: the leader closes it, the player starts the aftermath, goes through the steps and marks it', async ({ page }) => {
   const { srv, c, b, mine } = await battleFought(page);
   await page.goto(`campaign/${c.id}/battles/${b.id}`);
   await page.getByRole('button', { name: 'Close the battle…' }).click();
@@ -1280,7 +1280,7 @@ test('after the battle: the leader closes it, the player takes it over, goes thr
   await noSideScroll(page);
   await tapTargets(page);
   await shot(page, 'aftermath-take');
-  await page.getByRole('button', { name: 'Take it over' }).click();
+  await page.getByRole('button', { name: 'Start the aftermath' }).click();
 
   // injuries
   const casualties = page.getByRole('table', { name: 'Your casualties' });
@@ -1315,7 +1315,8 @@ test('after the battle: the leader closes it, the player takes it over, goes thr
   await page.getByText('Correct the stash by hand').click();
   await page.getByRole('button', { name: 'One shard more' }).click();
   await page.getByRole('button', { name: 'One shard more' }).click();
-  await page.getByRole('button', { name: 'Done – next step' }).click();
+  // the roll was taken back: the button says that the step is skipped
+  await page.getByRole('button', { name: 'Skip – next step' }).click();
   // wyrdstone
   await page.getByRole('button', { name: /^Sell for \d+ gc$/ }).click();
   await expect(page.getByText(/✓ Sold 2 shards for \d+ gc/)).toBeVisible();
@@ -1340,6 +1341,55 @@ test('after the battle: the leader closes it, the player takes it over, goes thr
   await shot(page, 'aftermath-desktop');
 });
 
+/* K2 and K11: a step gone past without an entry is skipped and named before the mark; on a phone "next step" stays at the bottom of the screen
+   through a long step, and the step that opens comes into view under the header. */
+for (const theme of ['ashes', 'codex'] as const) {
+  test(`skipped steps of the aftermath and the button that stays in reach, in ${theme}`, async ({ page }) => {
+    await useTheme(page, theme);
+    const { c, b, mine } = await battleFought(page);
+    b.status = 'closed';
+    await page.goto(`campaign/${c.id}`);
+    await expect(page.getByRole('region', { name: 'Open for you' })).toBeVisible();
+    await page.goto(`warbands/${mine}/aftermath/${b.id}`);
+    await page.getByRole('button', { name: 'Take it over' }).click();
+    const next = page.getByRole('button', { name: /^(Done|Skip) – next step$/ });
+    const dots = page.getByRole('list', { name: 'Steps', exact: true }).getByRole('button');
+    await expect(next).toBeVisible();
+    const steps = await dots.count();
+    const nav = (await boxOf(page.getByRole('navigation', { name: 'Main' })))!;
+    for (let i = 0; i < steps; i++) {
+      const step = page.locator('li[aria-current="step"]');
+      const title = step.getByRole('heading', { level: 3 }).first();
+      if (i > 0) {
+        // the step that opened: its title is on the screen, not under the header
+        const h = (await boxOf(title))!;
+        expect(h.y).toBeGreaterThan(56);
+        expect(h.y).toBeLessThan(nav.y);
+        const long = (await boxOf(step))!;
+        if (long.y + long.height > nav.y) {
+          const button = (await boxOf(next))!;
+          expect(Math.abs(button.y + button.height + 8 - nav.y)).toBeLessThanOrEqual(2);
+        }
+      }
+      if (await title.textContent() === 'Dramatis Personae') {
+        await noSideScroll(page);
+        await tapTargets(page);
+        await page.screenshot({ path: `test-results/screens/${test.info().project.name}-${theme}-aftermath-next.png` });
+      }
+      await next.click();
+    }
+    await expect(page.getByText(new RegExp(`^At the end of ${steps} steps, \\d still open$`))).toBeVisible();
+    const open = page.getByRole('list', { name: 'Still open' });
+    await expect(open).toContainText('Exploration: not rolled');
+    await noSideScroll(page);
+    await tapTargets(page);
+    await shot(page, `${theme}-aftermath-skipped`);
+    await open.getByRole('button', { name: 'Go to Exploration' }).click();
+    await expect(page.getByRole('button', { name: 'Close Exploration' })).toBeInViewport();
+    await expect(page.getByRole('textbox', { name: 'Die 1' })).toBeVisible();
+  });
+}
+
 test('the aftermath in codex', async ({ page }) => {
   await useTheme(page, 'codex');
   const { c, b, mine } = await battleFought(page);
@@ -1347,7 +1397,7 @@ test('the aftermath in codex', async ({ page }) => {
   await page.goto(`campaign/${c.id}`);
   await expect(page.getByRole('region', { name: 'Open for you' })).toBeVisible();
   await page.goto(`warbands/${mine}/aftermath/${b.id}`);
-  await page.getByRole('button', { name: 'Take it over' }).click();
+  await page.getByRole('button', { name: 'Start the aftermath' }).click();
   await expect(page.getByRole('table', { name: 'Your casualties' })).toContainText('Magda');
   await noSideScroll(page);
   await shot(page, 'codex-aftermath');
@@ -1827,6 +1877,8 @@ for (const theme of ['ashes', 'codex'] as const) {
     const c = packScene(srv);
     await page.goto(`campaign/${c.id}/timeline`);
     const open = page.getByRole('button', { name: 'AI pack…' });
+    await expect(page.getByText('AI pack: one prompt with a battle’s material')).toBeVisible();
+    await shot(page, `${theme}-timeline-leader`);
     await expect(open).toBeEnabled();
     await open.click();
     const sheet = page.getByRole('dialog', { name: 'AI pack' });
@@ -1845,7 +1897,7 @@ for (const theme of ['ashes', 'codex'] as const) {
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-ai-pack-english`);
-    await sheet.getByRole('button', { name: 'Close' }).click();
+    await sheet.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(sheet).toBeHidden();
   });
 

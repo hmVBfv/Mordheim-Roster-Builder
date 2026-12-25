@@ -4,6 +4,7 @@
    or a spell instead, or for a group "The lad's got talent". */
 import type { StatKey } from '@mordheim/core';
 import { useId, useState } from 'react';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { useSheet } from '../ui/useSheet.ts';
 import { rowFor, STAT_NAMES, type AdvanceView, type Taken } from './advance.ts';
@@ -224,9 +225,9 @@ function Body({ v, close, onApply, titleId }: { v: AdvanceView; close: Sheet['cl
 export function AdvanceSheet({ dialogRef, close, view, onApply }: { dialogRef: Sheet['ref']; close: Sheet['close']; view: (AdvanceView & { key: number }) | null; onApply: (c: AdvanceChoice, text: string) => void }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {view && <Body key={view.key} v={view} close={close} onApply={onApply} titleId={id} />}
-    </dialog>
+    </SheetDialog>
   );
 }
 
@@ -244,7 +245,7 @@ export function TakenSheet({ dialogRef, close, name, taken, onRemove }: { dialog
     </li>
   );
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       <div className={ui.page}>
         <h2 id={id}>Advances · {name}</h2>
         <p className={ui.muted}>To take back an advance entered by mistake. A real loss (an injury) is entered as an injury.</p>
@@ -261,6 +262,6 @@ export function TakenSheet({ dialogRef, close, name, taken, onRemove }: { dialog
         )}
         <div className={ui.actions}><button type="button" className={ui.buttonQuiet} onClick={() => close()}>Close</button></div>
       </div>
-    </dialog>
+    </SheetDialog>
   );
 }

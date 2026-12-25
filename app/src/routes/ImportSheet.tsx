@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { GameData } from '@mordheim/core';
 import type * as Reader from '../db/warbands.ts';
 import type { ImportOutcome } from '../db/warbands.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 
@@ -30,7 +31,7 @@ export function ImportSheet({ onImported, quiet = false }: { onImported: (id: st
   return (
     <>
       <button type="button" className={quiet ? ui.buttonQuiet : ui.button} onClick={() => { setError(null); openSheet(); }}>Import a warband</button>
-      <dialog ref={sheetRef} className={ui.sheet} aria-labelledby="import-title">
+      <SheetDialog dialogRef={sheetRef} labelledBy="import-title">
         <form method="dialog" className={ui.page} onSubmit={(e) => { e.preventDefault(); void run((d, w) => w.importText(d, text)); }}>
           <h2 id="import-title">Import a warband</h2>
           <label className={ui.field}>
@@ -48,7 +49,7 @@ export function ImportSheet({ onImported, quiet = false }: { onImported: (id: st
             <button type="submit" className={ui.button} disabled={busy || !text.trim()}>Import</button>
           </div>
         </form>
-      </dialog>
+      </SheetDialog>
     </>
   );
 }

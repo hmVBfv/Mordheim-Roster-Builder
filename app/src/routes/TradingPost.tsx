@@ -19,6 +19,7 @@ import { filterRare, sortRare, type SortOrder, type StatFilter } from '../roster
 import { RareLine } from './RareLine.tsx';
 import { useEditor } from '../roster/useEditor.ts';
 import styles from '../roster/Trade.module.css';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { Pick, RareMask, SearchForm, gc, signed } from './SearchForm.tsx';
 import { UndoToast } from '../ui/UndoToast.tsx';
@@ -281,24 +282,24 @@ function Locked({ ed, ctx }: { ed: ReturnType<typeof useEditor>; ctx: core.Ctx }
         <p className={ui.muted}>Every change of gold has a reason (V7).</p>
       </section>
 
-      <dialog ref={buyRef} className={ui.sheet} aria-labelledby={ids.buy}>
+      <SheetDialog dialogRef={buyRef} labelledBy={ids.buy}>
         {buying && <BuyForm key={buying.key} ctx={ctx} item={buying.item} gold={gold} close={closeBuy} titleId={ids.buy}
           onBuy={(to, qty, cost) => ed.edit((c) => core.buyItem(c, to, buying.item.key, { qty }).state, `Bought ${buying.item.name}${to === 'stash' ? ' for the stash' : ''} (−${cost} gc).`)} />}
-      </dialog>
-      <dialog ref={searchRef} className={ui.sheet} aria-labelledby={ids.search}>
+      </SheetDialog>
+      <SheetDialog dialogRef={searchRef} labelledBy={ids.search}>
         {seeking && <SearchForm key={seeking.key} ctx={ctx} start={seeking} items={searchable} gold={gold} close={closeSearch} titleId={ids.search}
           onFound={(uid, de, paid, to) => ed.edit((c) => core.recordSearch(c, uid, de, { found: true, paid, to }).state, `Found ${rareName(de)} (−${paid} gc).`)}
           onMissed={(uid, de) => ed.edit((c) => core.recordSearch(c, uid, de, { found: false }).state, `${rareName(de)}: not found this time.`)} />}
-      </dialog>
-      <dialog ref={sellRef} className={ui.sheet} aria-labelledby={ids.sell}>
+      </SheetDialog>
+      <SheetDialog dialogRef={sellRef} labelledBy={ids.sell}>
         {selling && <SellForm key={selling.key} h={selling.h} close={closeSell} titleId={ids.sell}
           onSell={(price) => ed.edit((c) => core.sellItem(c, selling.h.from, selling.h.goods, { price, qty: selling.h.pieces }).state, `Sold ${selling.h.name} (+${price} gc).`)}
           onUsed={() => ed.edit((c) => core.sellItem(c, selling.h.from, selling.h.goods, { price: 0, qty: selling.h.pieces }).state, `${selling.h.name} used up.`)} />}
-      </dialog>
-      <dialog ref={giveRef} className={ui.sheet} aria-labelledby={ids.give}>
+      </SheetDialog>
+      <SheetDialog dialogRef={giveRef} labelledBy={ids.give}>
         {giving && <GiveForm key={giving.key} ctx={ctx} h={giving.h} close={closeGive} titleId={ids.give}
           onGive={(to) => ed.edit((c) => core.giveItem(c, giving.h.from, to, giving.h.goods).state, `${giving.h.name} given.`)} />}
-      </dialog>
+      </SheetDialog>
     </>
   );
 }

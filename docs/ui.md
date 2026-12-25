@@ -50,7 +50,8 @@ unverändert auf Pages.
    die App zu verlassen; wer einen Bereich anders schließt, hinterlässt keinen
    Schritt im Verlauf (`app/src/ui/useSheet.ts`). Ein Bereich, den man nur **liest** („What's new“, eine Meldung ansehen), schließt auch
    mit einem **Klick daneben** (`useSheet(name, { outside: true })`; Wunsch #179, Rob, 1.11.2026); ein Bereich, in den man **schreibt**, nicht:
-   ein versehentlicher Klick würde das Geschriebene wegwerfen.
+   ein versehentlicher Klick würde das Geschriebene wegwerfen. „What's new“ zeigt den neuesten Monat offen, jeden früheren
+   eingeklappt unter seinem Namen (Rob, 25.12.2026).
 
 ## 2. Navigation
 
@@ -85,7 +86,10 @@ Report a bug       überall erreichbar (Käfer mit dem Wort „Bug“ im Kopf je
   deutsch, „What the players may read“, die Lore) und **Lore**: ein schreibgeschützter
   Katalog aus `data/lore.json` (Regionen, Fraktionen, Gruppen der Welt, je mit
   eigener Zusammenfassung und Quelle auf mordheimer.net; nur Einträge mit mehr als
-  einem Nebensatz Lore). Filter All · Regions · Factions · Groups, dazu ein **Suchfeld** (Wunsch #176, Rob, 31.10.2026): jedes Suchwort steht im Namen, deutschen Namen, Status, Text oder in den **Schlagworten** des Eintrags, in jeder Wortform (die Stämme der Regelsuche), Treffer in Name oder Schlagwort zuerst; die Schlagworte (`TAGS` in `data/lore.json`, z. B. `chaos`, `undead`, `dwarfs`) bringen zusammen, was zusammengehört – „Chaos“ findet die Norse auch ohne das Wort im Namen –, und ein Tipp auf ein Schlagwort sucht danach; Filter, Ort und Suche wirken zusammen; „Add to Library“
+  einem Nebensatz Lore). Filter All · Regions · Factions · Groups, dazu ein **Suchfeld** (Wunsch #176, Rob, 31.10.2026): jedes Suchwort steht im Namen, deutschen Namen, Status, Text oder in den **Schlagworten** des Eintrags, in jeder Wortform (die Stämme der Regelsuche), Treffer in Name oder Schlagwort zuerst; die Schlagworte (`TAGS` in `data/lore.json`, z. B. `chaos`, `undead`, `dwarfs`) bringen zusammen, was zusammengehört – „Chaos“ findet die Norse auch ohne das Wort im Namen –, und ein Tipp auf ein Schlagwort sucht danach; Filter, Ort und Suche wirken zusammen.
+  Ein Eintrag zeigt nur **Name und eine Zeile** (den Status, gekürzt, wo er nicht passt; ein Wappen steht rechts, damit alle Namen auf einer Linie beginnen);
+  ein Tipp klappt ihn auf (Rob, 25.12.2026: einklappen statt seitenweise nachladen – ausgeschrieben war die Seite am Handy 135 000 px lang).
+  Das Suchfeld bleibt beim Scrollen unter dem Kopf der Seite stehen; ändert sich die Auswahl, beginnt die Anzeige beim ersten Treffer. „Add to Library“
   kopiert eine Fraktion oder Gruppe als Faction, eine Region als Idea (About:
   Campaign) in die eigene Library; Orte liegen ineinander (die Zeile nennt den Weg, „In
   Ostermark › Mordheim“), Gruppen und Fraktionen nennen, woher sie kommen („From …“), und die
@@ -209,8 +213,9 @@ Report a bug       überall erreichbar (Käfer mit dem Wort „Bug“ im Kopf je
   `filterWarbands`, `sortWarbands`; `app/src/routes/WarbandFinder.tsx`).
 - **Sea dragon cloak im Sv (Meldung #137, Rob, 29.10.2026):** der Umhang bessert Rüstungswürfe (+2 gegen Fernkampf, +1 im Nahkampf,
   kombiniert mit Rüstung). Die Karte zeigt den schlechteren Wert, also **+1, mit Sternchen** („5+*“ statt „6+“; ohne Rüstung „6+*“, nie besser
-  als 2+). Nur die Karte (`core/src/rules/saves.ts`, `svShown`); `svOfModel` bleibt wie im Legacy, damit Exporte und Paritätstests gleich
-  bleiben.
+  als 2+). Nur die Karte (`core/src/rules/saves.ts`, `svShown`); den Umhang rechnet `svOfModel` nicht ein, die Exporte also auch nicht.
+- **Bedingte Rüstungswürfe (Rob, 25.12.2026):** gilt ein Wurf nur beritten, nur im Nahkampf oder nur gegen Beschuss oder Magie, zeigen
+  Karte, PDF, TTS und Gegner-Vorlagen den Wert, der immer gilt, mit Sternchen („4+*“, ohne einen solchen „—*“; `svAlways`, `svMark`).
 - **Das Meldefenster ist verschiebbar (Wunsch #129, Rob, 28.10.2026):** ab 900 px Breite lässt sich „Report a problem“ an seiner Überschrift
   mit der Maus ziehen, um zu sehen, was dahinter steht (Einträge, Gold), ohne es zu schließen. Der Zeiger bleibt im Fenster des
   Browsers; beim Schließen springt das Blatt zurück. Am Handy bleibt es das Blatt von unten. Nur dieses Fenster, keine anderen Blätter
@@ -454,8 +459,8 @@ Tabellenzeile: Name und Statline stehen nebeneinander (Container-Query ab
 620 px Breite der Liste, nicht der des Fensters). Eine Zeile ist ein
 Knopf; sein Name sagt „Name, N men, Art“, der Rest steht in der Beschreibung
 (`aria-describedby`) – ein Screenreader hört dieselbe Information.
-Die Statline hat immer zehn Spalten: Wo die App keinen Rüstungswurf zeigt (Hired Swords, Dramatis Personae, Gefallene), bleibt „Sv“ leer,
-damit die Spalten aller Karten untereinander stehen – in der Zeile wie in der Profiltabelle der Karte.
+Die Statline hat immer zehn Spalten, damit die Spalten aller Karten untereinander stehen. „Sv“ zeigt bei Hired Swords und Dramatis
+Personae denselben Wert wie PDF-Bogen und TTS-Karte; wo die App keinen Rüstungswurf kennt (Gefallene), bleibt die Zelle leer.
 
 **Nach dem Anwerben** („+ Recruit“) öffnet die Liste den neuen Krieger, scrollt zu ihm und rahmt seine Zeile kurz ein; bei mehreren
 gleichnamigen Karten sieht man so, welche die neue ist.
@@ -739,8 +744,15 @@ wenig.
   Die Blase verdeckt keine Knöpfe dauerhaft und hält nichts auf. Die Texte
   kommen aus `core` (`itemInfo`, `skillInfo`, `abilityInfo`, Zaubertexte,
   Verletzungstabelle) – dieselben wie im Trading Post.
-- **Sheets:** Die Knöpfe eines Sheets (Hire, Save, Start …) stehen am unteren
-  Rand fest und sind ohne Scrollen erreichbar (Rob, 02.10.2026: „Hire“ lag
+- **Sheets:** Alle Sheets haben **einen Rahmen** (`app/src/ui/SheetDialog.tsx`; Rob, 25.12.2026): oben der
+  Titel und rechts daneben ein Kreuz, unten **eine Leiste** mit den Knöpfen (`ui.actions`), rechtsbündig,
+  der Hauptknopf ganz rechts. Titel, Kreuz und Leiste bleiben stehen, während der Inhalt dazwischen
+  scrollt; nur auf einem quer gehaltenen Handy scrollen Titel und Leiste mit, das Kreuz bleibt. Die
+  Leiste ist das Letzte im Sheet, darunter steht nichts; eine Rückfrage („Remove it for good?“,
+  `ui.ask`) tritt an ihre Stelle. Das Kreuz tut dasselbe wie Esc und Zurück. Den ersten Fokus bekommt das erste
+  Feld, nicht das Kreuz; die Antwort auf einen Druck in der Leiste (ein Fehler, „Copied“) wird in den
+  sichtbaren Bereich gescrollt. `app/src/ui/sheetFrame.test.ts` prüft das am Quelltext für jedes Sheet,
+  `app/e2e/sheets.spec.ts` misst es (früher schon: Rob, 02.10.2026: „Hire“ lag
   unter langen Werten). Nach dem Anheuern steht die Liste wieder oben bei den
   Filtern. Am Handy ist ein Sheet ein Blatt vom unteren Rand; ab 900 px ein
   Fenster in der Mitte (bis 920 px breit, `ui.sheetWide` bis 1180 px), dessen
@@ -792,3 +804,9 @@ nachher. Der Underdog-Bonus wird aus den beim Bestätigen eingefrorenen Ratings 
 änderbar; fehlt ein Rating, steht eine Warnung und der Spieler trägt ihn ein. Ein Knopf, „Grant and write onto the roster“, vergibt und
 schreibt (`awardBattleXp` mit `underdog` und `scenario`, danach `applyBattleResults`); der Bonus und die Szenario-Punkte stehen danach
 in `campaign.postbattle[round].xp`.
+
+**Übersprungene Schritte der Nachbereitung (25.12.2026, [ADR 0034](decisions/0034-skipped-steps-are-derived.md)).** Die Kreise behalten ihre
+Nummer; die Farbe sagt, wie der Schritt steht: gefüllt und grün umrandet = erledigt, gestrichelt = übersprungen oder nicht fertig. Ein
+solcher Schritt nennt, was fehlt („Skipped: not rolled.“), und lässt sich mit „Open“ nachtragen, ohne die Schritte danach zurückzunehmen.
+Der Knopf heißt „Skip – next step“, solange etwas offen ist, sonst „Done – next step“; am Handy bleibt er über der Navigation stehen, solange
+der Schritt im Bild ist, und der nächste Schritt rückt unter die Kopfzeile. Vor dem Markieren steht die Liste „Still open“; sie sperrt nichts.

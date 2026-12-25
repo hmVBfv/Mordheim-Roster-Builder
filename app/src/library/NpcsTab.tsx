@@ -6,6 +6,7 @@ import { errorText } from '../account/api.ts';
 import { stamp } from '../account/time.ts';
 import { useOnline } from '../app/SyncState.tsx';
 import { newId } from '../db/ids.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { bodyOf, draftOf, type NpcDraft } from '../world/npcDraft.ts';
@@ -98,7 +99,7 @@ function NpcForm({ npc, items, online, close, onSaved, onRemoved }: {
       <p className={ui.muted}>Only you see the Library. In a campaign’s World a leader adds the NPC from here as a copy: everyone in that campaign then reads its names, status and values.</p>
       {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
       {asking ? (
-        <div className={ui.page}>
+        <div className={ui.ask}>
           <p>Remove it for good? It is gone on every device. Campaigns that already have a copy keep it.</p>
           <div className={ui.actions}>
             <button type="button" className={ui.buttonQuiet} onClick={() => setAsking(false)}>Keep it</button>
@@ -150,13 +151,13 @@ export function NpcsTab({ notify }: { notify: (t: string) => void }) {
           )} />
       )}
       <div className={ui.row}><button type="button" className={ui.button} onClick={() => edit(null)}>New NPC</button></div>
-      <dialog ref={ref} className={`${ui.sheet} ${ui.sheetWide}`} aria-labelledby="npc-form-title">
+      <SheetDialog dialogRef={ref} wide labelledBy="npc-form-title">
         {editing && (
           <NpcForm key={editing.key} npc={editing.npc} items={items} online={reachable} close={close}
             onSaved={(n) => { setItems((cur) => [n, ...(cur ?? []).filter((x) => x.id !== n.id)]); notify('NPC saved. Only you see it.'); }}
             onRemoved={(n) => { setItems((cur) => (cur ?? []).filter((x) => x.id !== n.id)); notify('NPC removed.'); }} />
         )}
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }

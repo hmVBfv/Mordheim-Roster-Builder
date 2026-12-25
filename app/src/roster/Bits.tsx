@@ -53,7 +53,7 @@ export function statClass(c: StatCell): string | undefined {
 }
 
 /** All nine values of the profile and the save in one line. The Sv column is there for every warrior, so that the columns of one row
-    stand under those of the next; it is left empty, and unsaid, where the app shows no save (a hired one, a fallen one). */
+    stand under those of the next; it is left empty, and unsaid, where the app shows no save (a fallen one, a beast on offer). */
 export function Strip({ cells, save }: { cells: StatCell[]; save: string | null }) {
   const all = [...cells, { key: 'Sv', value: save ?? '\u00a0', changed: false }];
   const said = save != null ? all : cells;

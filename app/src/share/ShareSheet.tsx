@@ -8,6 +8,7 @@ import { stamp } from '../account/time.ts';
 import { useOnline } from '../app/SyncState.tsx';
 import type { StoredWarband } from '../db/db.ts';
 import { copyText } from '../ui/files.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import styles from './Share.module.css';
@@ -45,7 +46,7 @@ export function ShareSheet({ data, rec, state, onNotice, buttonClass = ui.button
   return (
     <>
       <button type="button" className={buttonClass} onClick={() => { setCode(null); setTo(''); load(); open(); }}>Share…</button>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="share-title">
+      <SheetDialog dialogRef={ref} labelledBy="share-title">
         <div className={ui.page}>
           <h2 id="share-title">Share {rec.name}</h2>
           <p className={ui.muted}>The other player gets a copy of their own. This one stays as it is, and yours alone.</p>
@@ -103,7 +104,7 @@ export function ShareSheet({ data, rec, state, onNotice, buttonClass = ui.button
           {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
           <div className={ui.actions}><button type="button" className={ui.buttonQuiet} onClick={() => close()}>Close</button></div>
         </div>
-      </dialog>
+      </SheetDialog>
     </>
   );
 }
