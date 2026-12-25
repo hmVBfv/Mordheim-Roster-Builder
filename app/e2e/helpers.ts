@@ -36,12 +36,19 @@ export type Tab = 'Overview' | 'Gear' | 'Skills & injuries' | 'Story & more';
 
 /* A warrior on the roster (docs/ui.md §3): his row is opened – on a phone
    under the row, on a desktop in the pane – and with `tab` the section he is
-   asked for (a desktop shows them all). Gives his card. */
+   asked for (a desktop shows them all). A card opened here without one shows
+   the overview, also before the first battle, when the app starts it on the
+   gear. Gives his card. */
 export async function unit(page: Page, name: string, tab?: Tab): Promise<Locator> {
   const row = page.getByRole('button', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(,|$)`) });
   const open = (await row.getAttribute('aria-expanded')) === 'true' || (await row.getAttribute('aria-pressed')) === 'true';
   if (!open) await row.click();
-  if (tab && (await page.getByRole('tablist', { name: 'Sections' }).count())) await page.getByRole('tab', { name: tab }).click();
+  const wanted = tab ?? (open ? undefined : 'Overview');
+  if (wanted) {
+    const card = page.getByRole('article', { name, exact: true });
+    await expect(card).toBeVisible();
+    if (await page.getByRole('tablist', { name: 'Sections' }).count()) await page.getByRole('tab', { name: wanted }).click();
+  }
   return page.getByRole('article', { name, exact: true });
 }
 

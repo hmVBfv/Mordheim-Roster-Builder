@@ -46,8 +46,7 @@ describe('What\'s new under Account', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ user: null, pending: false }), { headers: { 'content-type': 'application/json' } })));
     at('/account');
     const page = (await screen.findByRole('heading', { level: 1 })).closest('section') as HTMLElement;
-    expect(await within(page).findByRole('link', { name: 'Rules' })).toBeTruthy();
-    expect(within(page).getByRole('link', { name: 'Rules' }).getAttribute('href')).toBe('/library/rules');
-    expect(within(page).getByRole('button', { name: "What's new" })).toBeTruthy();
+    expect(await within(page).findByRole('button', { name: "What's new" })).toBeTruthy();
+    expect((await within(screen.getByRole('navigation', { name: 'Main' })).findByRole('link', { name: 'Rules' })).getAttribute('href')).toBe('/rules');
   });
 });

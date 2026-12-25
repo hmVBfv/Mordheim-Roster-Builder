@@ -21,6 +21,7 @@ import { copyText, saveFile } from '../ui/files.ts';
 import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
 import { useWarbandRecord } from '../sync/local.ts';
+import { BackLink } from '../ui/BackLink.tsx';
 
 /** Quick Build → campaign server (concept.md 4.11): a link that carries the warband in its fragment. */
 function SendToServer({ ctx, onCopied }: { ctx: core.Ctx; onCopied: (what: string) => void }) {
@@ -101,7 +102,7 @@ function Body({ rec }: { rec: StoredWarband }) {
   return (
     <section className={ui.page}>
       <div>
-        <Link to={`/warbands/${rec.id}`} className={trade.back}>‹ {name}</Link>
+        <BackLink to={`/warbands/${rec.id}`}>{name}</BackLink>
         <div className={trade.crestRow}>
           <Crest wb={rec.wb} subtype={rec.state.subtype as string | null | undefined} size={72} />
           <h1>Export</h1>

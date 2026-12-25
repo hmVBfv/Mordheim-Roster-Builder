@@ -27,6 +27,7 @@ import { useSheet } from '../ui/useSheet.ts';
 import { useWarbandRecord } from '../sync/local.ts';
 import { BuyBoard, GiveBoard, SellBoard } from './GiveBoard.tsx';
 import { HoldingList } from './HoldingList.tsx';
+import { BackLink } from '../ui/BackLink.tsx';
 
 const TABS = [['buy', 'Buy'], ['search', 'Search rare'], ['sell', 'Sell'], ['give', 'Give']] as const;
 /** Rare items listed before "Show all". */
@@ -358,7 +359,7 @@ function Body({ rec }: { rec: StoredWarband }) {
   return (
     <section className={ui.page}>
       <div>
-        <Link to={back?.to ?? `/warbands/${rec.id}`} className={styles.back}>{back?.label ?? `‹ ${name}`}</Link>
+        <BackLink to={back?.to ?? `/warbands/${rec.id}`}>{back?.label ?? name}</BackLink>
         <h1>Trading Post</h1>
       </div>
       {locked ? <Locked ed={ed} ctx={ctx} /> : (
@@ -367,7 +368,6 @@ function Body({ rec }: { rec: StoredWarband }) {
           <p>Until its first battle the warband buys from its lists, rare items of the list included, at the list price; taking an item back returns its price.</p>
           {/* buying from the lists before the first battle, the Trading Post after it: rulebook p. 46 and 104 (Rob, 29.09.2026) */}
           <p className={ui.muted}>On a warrior’s card: “Equipment &amp; rare items” (on a phone under Gear). From the first battle on, common items are bought here, rare items only when a Hero finds them, and selling brings half the price (rulebook p. 46 and 104).</p>
-          <div className={ui.row}><Link to={`/warbands/${rec.id}`} className={ui.buttonQuiet}>Back to the roster</Link></div>
         </div>
       )}
       {!locked && <Browse ctx={ctx} />}

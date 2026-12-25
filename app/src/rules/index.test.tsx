@@ -34,7 +34,7 @@ describe('the rules index', () => {
 
   it('is reached from the Rules tab, opens an entry and shows the FAQ under it', async () => {
     const user = userEvent.setup();
-    at('/library/rules');
+    at('/rules');
     await user.click(await screen.findByRole('link', { name: 'Index A–Z' }));
     await user.type(await screen.findByRole('searchbox', { name: 'Find a keyword' }), 'hiding');
     await user.click(await screen.findByText('Hiding', { selector: 'summary span' }));
@@ -45,7 +45,7 @@ describe('the rules index', () => {
   it('keeps the answers of Tuomas Pirinen apart from the Ultimate FAQ, and names a source without a page', async () => {
     const both: Entry = { id: 'net', term: 'Net', group: 'equipment', sources: [{ book: 'FAQ from Tuomas' }], blocks: [], faq: [{ q: 'Once?', a: 'No.' }, { q: 'Again?', a: 'Yes.', by: 'Tuomas Pirinen' }] };
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ENTRIES: [both] }), { headers: { 'content-type': 'application/json' } })));
-    at('/library/rules?v=index&e=net');
+    at('/rules?v=index&e=net');
     const faq = await screen.findByRole('region', { name: 'FAQ on Net' });
     expect(within(faq).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Ultimate FAQ', 'FAQ from Tuomas Pirinen']);
     expect(screen.getByText('Source: FAQ from Tuomas')).toBeTruthy();
@@ -71,24 +71,24 @@ describe('the rules index', () => {
   });
 
   it('opens the entry its address names', async () => {
-    at('/library/rules?v=index&e=fear');
+    at('/rules?v=index&e=fear');
     expect(await screen.findByRole('region', { name: 'FAQ on Fear' })).toBeTruthy();
   });
 
   it('starts with the general rules, unless the address names an entry', async () => {
-    at('/library/rules?v=index');
+    at('/rules?v=index');
     await screen.findByRole('region', { name: 'H' });
     expect(screen.getByRole('button', { name: 'Rules' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.queryByRole('region', { name: 'N' })).toBeNull();
     cleanup();
-    at('/library/rules?v=index&e=necromancy');
+    at('/rules?v=index&e=necromancy');
     expect(await screen.findByRole('region', { name: 'N' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('filters by the kind of entry', async () => {
     const user = userEvent.setup();
-    at('/library/rules?v=index');
+    at('/rules?v=index');
     await screen.findByRole('region', { name: 'H' });
     await user.click(screen.getByRole('button', { name: 'Magic' }));
     expect(within(screen.getByRole('region', { name: 'N' })).getByText('Necromancy')).toBeTruthy();

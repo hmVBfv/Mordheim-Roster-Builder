@@ -1,12 +1,4 @@
 /* The Trading Post (docs/mockups/trading-post.html). */
-.back {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
 .figures {
   display: flex;
   flex-wrap: wrap;

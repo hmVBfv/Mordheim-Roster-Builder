@@ -24,7 +24,10 @@ beforeAll(polyfillDialog);
 /** Opens a warrior under his row (jsdom has no width, so the board stacks as on a phone) and gives his card. */
 async function open(user: ReturnType<typeof userEvent.setup>, row: RegExp, card: string) {
   await user.click(await screen.findByRole('button', { name: row }));
-  return screen.findByRole('article', { name: card });
+  const found = await screen.findByRole('article', { name: card });
+  // a warband with no battle yet opens a card on the gear; these tests work on the overview
+  await user.click(screen.getByRole('tab', { name: 'Overview' }));
+  return found;
 }
 
 /** Adds `n` men through the "More men" sheet. */

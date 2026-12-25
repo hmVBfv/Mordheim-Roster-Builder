@@ -10,7 +10,6 @@ import { stamp } from '../account/time.ts';
 import { useOnline } from '../app/SyncState.tsx';
 import { type StoredWarband } from '../db/db.ts';
 import { useGameData } from '../game/useGameData.ts';
-import trade from '../roster/Trade.module.css';
 import styles from '../account/Account.module.css';
 import { syncNow } from '../sync/runner.ts';
 import { isWaiting } from '../sync/pending.ts';
@@ -20,6 +19,7 @@ import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { useWarbandRecord } from '../sync/local.ts';
+import { BackLink } from '../ui/BackLink.tsx';
 
 const SOURCE: Record<VersionInfo['source'], string> = { save: 'saved', import: 'imported', copy: 'copied', restore: 'brought back', migration: 'converted' };
 
@@ -146,7 +146,7 @@ export function Versions() {
   if (rec === undefined) return null;
   const head = (
     <div>
-      <Link to={`/warbands/${id}`} className={trade.back}>‹ {rec?.name ?? 'Warband'}</Link>
+      <BackLink to={`/warbands/${id}`}>{rec?.name ?? 'Warband'}</BackLink>
       <h1>Versions</h1>
     </div>
   );

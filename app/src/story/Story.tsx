@@ -13,7 +13,6 @@ import { FLAVOUR } from '../flavour.ts';
 import { useGameData } from '../game/useGameData.ts';
 import { factionsOf, useLibrary } from '../library/useLibrary.ts';
 import { useEditor } from '../roster/useEditor.ts';
-import trade from '../roster/Trade.module.css';
 import { useWarbandRecord } from '../sync/local.ts';
 import { Crest } from '../art/Crest.tsx';
 import { Empty } from '../art/Pixels.tsx';
@@ -27,6 +26,7 @@ import { loadUnitLore } from './unitLore.ts';
 import { Life } from './Life.tsx';
 import { CANON_FIELDS, L, peopleOf, PROFILE_FIELDS, PROLOGUE_QUESTIONS, type Person } from './people.ts';
 import styles from './Story.module.css';
+import { BackLink } from '../ui/BackLink.tsx';
 
 const GROUP_NAMES: Record<Person['group'], string> = { hero: 'Heroes', group: 'Henchmen', hired: 'Hired Swords & Dramatis Personae', fallen: 'The fallen' };
 
@@ -108,7 +108,7 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
 
   return (
     <section className={ui.page}>
-      <Link to={`/warbands/${rec.id}`} className={trade.back}>‹ {rec.name}</Link>
+      <BackLink to={`/warbands/${rec.id}`}>{rec.name}</BackLink>
       <h1>Story</h1>
       <div className={styles.heading}>
         <Crest wb={rec.wb} subtype={state.subtype as string | null | undefined} size={160} />
@@ -192,10 +192,9 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
         ))}
       </section>
 
-      <div className={ui.row}>
-        {rec.campaignId && <Link to={`/campaign/${rec.campaignId}/timeline`} className={ui.buttonQuiet}>The campaign’s timeline</Link>}
-        <Link to={`/warbands/${rec.id}`} className={ui.buttonQuiet}>The roster</Link>
-      </div>
+      {rec.campaignId && (
+        <div className={ui.row}><Link to={`/campaign/${rec.campaignId}/timeline`} className={ui.buttonQuiet}>The campaign’s timeline</Link></div>
+      )}
 
       <FieldsSheet dialogRef={fieldsRef} close={closeFields} edit={profileEdit ?? edit} />
       <SheetDialog dialogRef={lifeRef} labelledBy="life-title">

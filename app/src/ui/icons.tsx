@@ -18,6 +18,9 @@ export const BookIcon = (): ReactElement => <svg {...base}><path d="M5 4h10a3 3 
 export const ShieldIcon = (): ReactElement => <svg {...base}><path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>;
 
 export const ChevronIcon = (): ReactElement => <svg {...base}><path d="M9 6l6 6-6 6" /></svg>;
+export const BackIcon = (): ReactElement => <svg {...base}><path d="M15 6l-6 6 6 6" /></svg>;
+/** The Rules in the navigation: a scroll. */
+export const ScrollIcon = (): ReactElement => <svg {...base}><path d="M8 3h11v15a3 3 0 0 1-3 3H7a3 3 0 0 0 3-3V5a2 2 0 0 0-4 0v3h4" /><path d="M13 8h3M13 12h3" /></svg>;
 export const IconClose = (): ReactElement => <svg {...base}><path d="M6 6l12 12M18 6L6 18" /></svg>;
 export const SparkIcon = (): ReactElement => <svg {...base}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" /></svg>;
 export const IconEdit = (): ReactElement => <svg {...base}><path d="M4 20h4l11-11-4-4L4 16z" /><path d="M13 7l4 4" /></svg>;

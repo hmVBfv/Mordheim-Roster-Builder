@@ -131,28 +131,50 @@
   gap: var(--space-2);
 }
 
-/* the buttons for one hand, at the bottom of the screen */
+/* the buttons for one hand, at the bottom of the screen: a casualty and an event big, what goes beside them in a second,
+   quieter row (review of 25.12.2026, finding K4) */
 .actions {
   position: sticky;
   bottom: 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
   padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom));
   background: var(--bg);
   border-top: 1px solid var(--border);
 }
 
-.actions button {
+.main,
+.more {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.main button {
   min-height: 56px;
   font-size: 1.15rem;
 }
 
-/* one button alone (a player's) takes the whole width */
-.actions > :only-child,
-.actions > :last-child:nth-child(odd) {
-  grid-column: 1 / -1;
+.more button {
+  padding-inline: 2px;
+  font-size: 0.9rem;
+}
+
+/* the notice sits on the upper edge of the buttons, whatever their number */
+.actions > [role='status'] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + var(--space-2));
+}
+
+@media (min-width: 900px) {
+  .actions > [role='status'] {
+    left: auto;
+    width: min(420px, 100%);
+  }
 }
 
 .side {

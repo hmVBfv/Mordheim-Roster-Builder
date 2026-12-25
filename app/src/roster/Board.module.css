@@ -1158,6 +1158,27 @@
   gap: 6px;
 }
 
+/* the things done on the spot: buttons, not rows that lead away */
+.panelActions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 6px;
+  margin-top: var(--space-2);
+}
+
+.panelAction {
+  height: auto;
+  padding-block: 4px;
+  text-align: center;
+}
+
+.panelAction small {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: normal;
+  opacity: 0.85;
+}
+
 .panelFoot {
   display: flex;
   flex-wrap: wrap;
@@ -1643,8 +1664,33 @@
 }
 
 /* The compact list of a phone: name, experience and the chips; the profile strip and the gear come back when the row opens. */
+/* the fold-outs of the warband and the way to the compact list: "Unit choice" and "Compact list" share a line (finding B11) */
+.listTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.listTools:empty {
+  display: none;
+}
+
+.listTools > details {
+  flex: 1 1 100%;
+}
+
+.listTools > details[aria-label='Unit choice']:not([open]) {
+  flex: 1 1 0;
+  min-width: 10rem;
+}
+
+.listTools > details:not([aria-label='Unit choice']) {
+  order: 1;
+}
+
 .compactToggle {
-  justify-self: start;
+  flex: none;
 }
 
 .board[data-compact='true'] .row:not([data-open='true']) .strip,
