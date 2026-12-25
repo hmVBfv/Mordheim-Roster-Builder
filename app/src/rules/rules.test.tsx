@@ -29,6 +29,17 @@ describe('the rules page', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Movement' })).toBeTruthy();
   });
 
+  it('only the open chapter is the current one for a screen reader, and none while searching', async () => {
+    const user = userEvent.setup();
+    at('/rules?c=movement');
+    await screen.findByRole('heading', { level: 2, name: 'Movement' });
+    const current = () => within(screen.getByRole('navigation', { name: 'Chapters' })).getAllByRole('link').filter((a) => a.hasAttribute('aria-current')).map((a) => a.textContent);
+    expect(current()).toEqual(['Movement']);
+    await user.type(screen.getByRole('searchbox', { name: 'Search the rules' }), 'hide');
+    await screen.findByRole('region', { name: 'Search results' });
+    expect(current()).toEqual([]);
+  });
+
   it('a search finds hiding by hide, across the chapters', async () => {
     const user = userEvent.setup();
     at('/rules');
