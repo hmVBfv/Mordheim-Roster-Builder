@@ -114,6 +114,15 @@ describe('opponents', () => {
 
     await user.click(within(form).getByRole('button', { name: 'Add a skill' }));
     const adder = within(await within(form).findByRole('group', { name: 'Add a skill' }, { timeout: 15_000 }));
+    // a long rules text is cut in the list, and a tap shows the whole of it (#272)
+    await user.type(adder.getByLabelText('Find a skill'), 'jump up');
+    const more = (await adder.findAllByRole('button', { name: /^Show more about / }))[0]!;
+    const cut = more.parentElement!.textContent!;
+    expect(cut).toContain('…');
+    await user.click(more);
+    expect(more.parentElement!.textContent!.length).toBeGreaterThan(cut.length);
+    expect(more.parentElement!.textContent).not.toContain('…');
+    await user.clear(adder.getByLabelText('Find a skill'));
     await user.type(adder.getByLabelText('Find a skill'), 'step aside');
     await user.click(await adder.findByRole('button', { name: 'Add the skill Step Aside' }));
     await user.type(adder.getByLabelText('Skill name'), 'Ferryman’s Luck');

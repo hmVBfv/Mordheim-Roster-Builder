@@ -22,6 +22,7 @@ import { newId } from '../db/ids.ts';
 import { useGameData } from '../game/useGameData.ts';
 import { readSave } from '../sync/engine.ts';
 import ui from '../ui/ui.module.css';
+import { CutText } from '../ui/CutText.tsx';
 import { putSkill, type OwnSkill } from './api.ts';
 import styles from './Opponents.module.css';
 import { inBackground } from '../ui/attempt.tsx';
@@ -243,7 +244,11 @@ function SkillAdder({
               <strong>{s.name}</strong> <small className={styles.meta}>{s.list}</small>
             </span>
             {s.text && (
-              <small className={styles.meta}>{s.text.length > 160 ? `${s.text.slice(0, 160)}…` : s.text}</small>
+              <div>
+                <CutText full={s.text} short={clip(s.text)} name={s.name}>
+                  {(t) => <small className={styles.meta}>{t}</small>}
+                </CutText>
+              </div>
             )}
             <button
               type="button"
@@ -305,6 +310,9 @@ function SkillAdder({
   );
 }
 
+/** A text as a picker lists it. */
+const clip = (t: string) => (t.length > 160 ? `${t.slice(0, 160)}…` : t);
+
 const GEAR_KINDS: CatalogCategory[] = ['cc', 'missile', 'bp', 'armour', 'misc'];
 
 /** Everything the game lists to carry, searched; a pick brings its name and – unless unticked – the tooltip the rules give it. Or typed in. */
@@ -354,7 +362,13 @@ function EquipmentAdder({ onAdd, onClose }: { onAdd: (name: string, tip: string)
             <span>
               <strong>{g.name}</strong> <small className={styles.meta}>{g.categoryName}</small>
             </span>
-            {g.tip && <small className={styles.meta}>{g.tip.length > 160 ? `${g.tip.slice(0, 160)}…` : g.tip}</small>}
+            {g.tip && (
+              <div>
+                <CutText full={g.tip} short={clip(g.tip)} name={g.name}>
+                  {(t) => <small className={styles.meta}>{t}</small>}
+                </CutText>
+              </div>
+            )}
             <button
               type="button"
               className={ui.buttonQuiet}

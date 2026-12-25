@@ -516,6 +516,23 @@
   cursor: pointer;
 }
 
+/* under a text a list cuts short: show all of it (CutText) */
+.more {
+  justify-self: start;
+  min-height: var(--tap);
+  /* close under its text: it takes back the space below the row */
+  margin-top: calc(-1 * var(--space-2));
+  padding: 0 var(--space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--type-s);
+  text-decoration: underline;
+  text-align: left;
+  cursor: pointer;
+}
+
 /* A word on a card that names a rule (Tip.tsx): dotted underline, the
    bubble on a tap. It stays a word in running text, so it cannot be 44 px
    high (docs/ui.md §5); the place to tap reaches a little past the word

@@ -441,7 +441,8 @@ test('the Trading Post to look at has a titled group and tidy rows on a phone', 
   expect(heading.y - (above.y + above.height), 'room above the heading').toBeGreaterThan(
     text.y - (heading.y + heading.height),
   );
-  const row = look.getByRole('list', { name: 'Rare items' }).getByRole('listitem').first();
+  // the row is the box in the list item; under it can stand the way to the rest of a cut text (#272)
+  const row = look.getByRole('list', { name: 'Rare items' }).getByRole('listitem').first().locator(':scope > div');
   const cells = await row.evaluate((li) =>
     [...li.children].map((c) => {
       const r = c.getBoundingClientRect();
@@ -613,7 +614,7 @@ test('the rare items are readable on a narrow phone: a price says gc, the texts 
       return { count: rows.length, problems };
     }, selector);
   };
-  const list = await inspect('section[aria-label="Search for rare items"] ul li button');
+  const list = await inspect('section[aria-label="Search for rare items"] ul li button[title]');
   expect(list.count).toBeGreaterThan(5);
   expect(list.problems).toEqual([]);
   // by the campaign it was released with: the list shrinks, says where the items come from, and still reads well
@@ -622,7 +623,7 @@ test('the rare items are readable on a narrow phone: a price says gc, the texts 
     .first()
     .textContent();
   await page.getByLabel('Released with').first().selectOption('border-town-burning');
-  const bt = await inspect('section[aria-label="Search for rare items"] ul li button');
+  const bt = await inspect('section[aria-label="Search for rare items"] ul li button[title]');
   expect(bt.count).toBeGreaterThan(0);
   expect(bt.problems).toEqual([]);
   expect(
@@ -632,6 +633,16 @@ test('the rare items are readable on a narrow phone: a price says gc, the texts 
       .textContent(),
   ).not.toBe(all);
   await page.getByLabel('Released with').first().selectOption('');
+  // a text the line cuts short opens in full (#272), and the rows still lie one under the other
+  const more = page.getByRole('button', { name: /^Show more about / }).first();
+  await more.click();
+  await expect(page.getByRole('button', { name: /^Show less about / }).first()).toBeVisible();
+  await page
+    .getByRole('button', { name: /^Show less about / })
+    .first()
+    .scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/screens/${test.info().project.name}-trade-rare-open-468.png` });
+  expect((await inspect('section[aria-label="Search for rare items"] ul li button[title]')).problems).toEqual([]);
   await page.getByRole('heading', { name: 'What can be found' }).scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, 560));
   await page.screenshot({ path: `test-results/screens/${test.info().project.name}-trade-rare-468.png` });
@@ -721,7 +732,7 @@ for (const theme of THEMES) {
       Number(
         /Rare (\d+)/.exec(
           await page
-            .locator('section[aria-label="Search for rare items"] ul li button', { hasText: /Rare \d+/ })
+            .locator('section[aria-label="Search for rare items"] ul li button[title]', { hasText: /Rare \d+/ })
             .first()
             .innerText(),
         )![1],
