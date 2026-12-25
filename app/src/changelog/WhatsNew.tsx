@@ -12,7 +12,10 @@ import { useEntries } from './useEntries.ts';
 /** The newest day's changes: what the card on Home shows. */
 export function newestChanges(entries: Entry[], max = 3) {
   const day = entries[0]?.date;
-  return entries.filter((e) => e.date === day).flatMap((e) => e.changes).slice(0, max);
+  return entries
+    .filter((e) => e.date === day)
+    .flatMap((e) => e.changes)
+    .slice(0, max);
 }
 
 function WithSheet({ children }: { children: (open: () => void) => ReactNode }) {
@@ -22,7 +25,10 @@ function WithSheet({ children }: { children: (open: () => void) => ReactNode }) 
   const entries = useEntries(opened);
   return (
     <>
-      {children(() => { setOpened(true); open(); })}
+      {children(() => {
+        setOpened(true);
+        open();
+      })}
       <ChangelogSheet dialogRef={ref} close={close} title="What's new" entries={entries} />
     </>
   );
@@ -32,7 +38,12 @@ function WithSheet({ children }: { children: (open: () => void) => ReactNode }) 
 export function WhatsNewHeaderButton() {
   return (
     <WithSheet>
-      {(open) => <button type="button" className={styles.headerButton} onClick={open} ><SparkIcon /><span>What's new</span></button>}
+      {(open) => (
+        <button type="button" className={styles.headerButton} onClick={open}>
+          <SparkIcon />
+          <span>What's new</span>
+        </button>
+      )}
     </WithSheet>
   );
 }
@@ -47,12 +58,22 @@ export function WhatsNewCard() {
       {(open) => (
         <section className={`${ui.card} ${styles.news}`} aria-labelledby="whats-new-card">
           <details>
-            <summary className={`${ui.fold} ${styles.newsTitle}`}><h2 id="whats-new-card">What's new</h2></summary>
+            <summary className={`${ui.fold} ${styles.newsTitle}`}>
+              <h2 id="whats-new-card">What's new</h2>
+            </summary>
             <div className={ui.stack}>
               <ul className={styles.cardList}>
-                {changes.map((c, i) => <li key={i}><b className={styles[c.kind.toLowerCase()]}>{c.kind}:</b> {c.text}</li>)}
+                {changes.map((c, i) => (
+                  <li key={i}>
+                    <b className={styles[c.kind.toLowerCase()]}>{c.kind}:</b> {c.text}
+                  </li>
+                ))}
               </ul>
-              <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={open}>All changes</button></div>
+              <div className={ui.row}>
+                <button type="button" className={ui.buttonQuiet} onClick={open}>
+                  All changes
+                </button>
+              </div>
             </div>
           </details>
         </section>
@@ -63,5 +84,15 @@ export function WhatsNewCard() {
 
 /** Under More. */
 export function WhatsNewButton() {
-  return <WithSheet>{(open) => <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={open}>What's new</button></div>}</WithSheet>;
+  return (
+    <WithSheet>
+      {(open) => (
+        <div className={ui.row}>
+          <button type="button" className={ui.buttonQuiet} onClick={open}>
+            What's new
+          </button>
+        </div>
+      )}
+    </WithSheet>
+  );
 }

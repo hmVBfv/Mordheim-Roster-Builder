@@ -35,7 +35,9 @@ describe('the size for selling', () => {
     const s = band('maneaters');
     const base = core.warbandSize(ctx(s));
     const z = core.sellingSize(ctx(s), { kind: 'wyrd' });
-    const ogres = s.models.filter((m) => data.WARBANDS.maneaters!.units.find((u) => u.id === m.uid_def)?.large).reduce((n, m) => n + (Number(m.qty) || 1), 0);
+    const ogres = s.models
+      .filter((m) => data.WARBANDS.maneaters!.units.find((u) => u.id === m.uid_def)?.large)
+      .reduce((n, m) => n + (Number(m.qty) || 1), 0);
     expect(ogres).toBeGreaterThan(0);
     expect(z.models).toBe(base + ogres);
     expect(z.lines.map((l) => l.id)).toEqual(['ogres']);
@@ -43,7 +45,10 @@ describe('the size for selling', () => {
 
   it('a mob counts as one model, however many are in it', () => {
     const base = band('snotlings');
-    const s = { ...base, models: [...base.models, { ...base.models[0]!, uid: 99, uid_def: 'snotlingmo', qty: 5 }] } as WarbandState;
+    const s = {
+      ...base,
+      models: [...base.models, { ...base.models[0]!, uid: 99, uid_def: 'snotlingmo', qty: 5 }],
+    } as WarbandState;
     const mob = s.models.find((m) => m.uid_def === 'snotlingmo')!;
     const z = core.sellingSize(ctx(s), { kind: 'wyrd' });
     expect(core.warbandSize(ctx(s)) - z.models).toBe((Number(mob.qty) || 1) - 1);
@@ -63,7 +68,9 @@ describe('the size for selling', () => {
 
   it('Victuals lower the band for treasure only, one for each used, and stack with the Cook; never below 1–3', () => {
     const s = plain(14); // band 13–15
-    expect(core.sellingSize(ctx(s), { kind: 'wyrd', victuals: 2 }).band).toBe(core.sellingSize(ctx(s), { kind: 'wyrd' }).band);
+    expect(core.sellingSize(ctx(s), { kind: 'wyrd', victuals: 2 }).band).toBe(
+      core.sellingSize(ctx(s), { kind: 'wyrd' }).band,
+    );
     const t = (v: number, chef = false) => core.sellingSize(ctx(s), { kind: 'treasure', victuals: v, chef }).band;
     expect(t(0)).toBe(4);
     expect(t(1)).toBe(3);
@@ -81,7 +88,10 @@ describe('the size for selling', () => {
   });
 
   it('victuals in the stash are counted', () => {
-    const s = { ...plain(7), stash: { wyrd: 0, gold: null, items: [{ name: 'Victuals', qty: 3, key: 'Victuals' }] } } as WarbandState;
+    const s = {
+      ...plain(7),
+      stash: { wyrd: 0, gold: null, items: [{ name: 'Victuals', qty: 3, key: 'Victuals' }] },
+    } as WarbandState;
     expect(core.victualsHeld(ctx(s))).toBe(3);
   });
 });
@@ -104,7 +114,11 @@ describe('the Cathayan Merchant refines wyrdstone before it is sold', () => {
     expect(core.merchantAdjust(6, 14)).toBe(14);
   });
   it('is on the roster as a hired sword', () => {
-    expect(core.merchantPresent(ctx(band('merc', (s) => ({ ...s, hired: [{ key: 'cathayanmerchant', uid: 'hs1' }] }) as WarbandState)))).toBe(true);
+    expect(
+      core.merchantPresent(
+        ctx(band('merc', (s) => ({ ...s, hired: [{ key: 'cathayanmerchant', uid: 'hs1' }] }) as WarbandState)),
+      ),
+    ).toBe(true);
     expect(core.merchantPresent(ctx(band('merc')))).toBe(false);
   });
 });
@@ -113,9 +127,16 @@ describe('selling with the size and the merchant', () => {
   it('uses the size given, adds the merchant’s change, and records the sale with its origin', () => {
     let s = core.stashAdjust(ctx(plain(14)), 'wyrd', 3);
     const price = core.priceAt(ctx(s), 3, { models: 14, band: 3 });
-    s = core.sellWyrdstone(ctx(s), 1, 3, { size: { models: 14, band: 3 }, adjust: { gc: 9, text: 'Cathayan Merchant: +9 gc' } });
+    s = core.sellWyrdstone(ctx(s), 1, 3, {
+      size: { models: 14, band: 3 },
+      adjust: { gc: 9, text: 'Cathayan Merchant: +9 gc' },
+    });
     expect(s.stash?.wyrd).toBe(0);
-    const pb = (s.campaign as { postbattle: Record<string, { wyrd: core.WyrdSale; finds: { source: string; kind: string; amount: number }[] }> }).postbattle['1']!;
+    const pb = (
+      s.campaign as {
+        postbattle: Record<string, { wyrd: core.WyrdSale; finds: { source: string; kind: string; amount: number }[] }>;
+      }
+    ).postbattle['1']!;
     expect(pb.wyrd).toMatchObject({ done: true, shards: 3, gc: price + 9 });
     expect(pb.finds).toEqual([expect.objectContaining({ kind: 'gold', source: 'wyrdstone', amount: price + 9 })]);
   });
@@ -123,7 +144,9 @@ describe('selling with the size and the merchant', () => {
   it('without options it sells as it always did', () => {
     const s0 = core.stashAdjust(ctx(plain(7)), 'wyrd', 2);
     const s = core.sellWyrdstone(ctx(s0), 1, 2);
-    expect((s.campaign as { postbattle: Record<string, { wyrd: core.WyrdSale }> }).postbattle['1']!.wyrd.gc).toBe(core.wyrdPrice(ctx(s0), 2));
+    expect((s.campaign as { postbattle: Record<string, { wyrd: core.WyrdSale }> }).postbattle['1']!.wyrd.gc).toBe(
+      core.wyrdPrice(ctx(s0), 2),
+    );
   });
 
   it('with the ledger kept the sale is a booking that names its origin; taking it back cancels it', () => {

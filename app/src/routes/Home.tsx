@@ -41,11 +41,30 @@ export function Home() {
         )}
         <section className={`${ui.card} ${ui.stack} ${styles.warbands}`} aria-labelledby="home-warbands">
           <h2 id="home-warbands">Your latest warbands</h2>
-          {recent && recent.length > 0 ? <WarbandList warbands={recent} grid favourites={session.status === 'in' ? { has: fav.has } : undefined} /> : recent && <Empty scene="camp" title="No warband yet.">Start one below, or bring one in from the Roster Builder.</Empty>}
+          {recent && recent.length > 0 ? (
+            <WarbandList warbands={recent} grid favourites={session.status === 'in' ? { has: fav.has } : undefined} />
+          ) : (
+            recent && (
+              <Empty scene="camp" title="No warband yet.">
+                Start one below, or bring one in from the Roster Builder.
+              </Empty>
+            )
+          )}
           <div className={ui.row}>
-            <Link to="/warbands/new" className={ui.button}>New warband</Link>
-            <ImportSheet quiet onImported={(id) => { void navigate(`/warbands/${id}`); }} />
-            {recent && recent.length > 0 && <Link to="/warbands" className={ui.buttonQuiet}>All warbands</Link>}
+            <Link to="/warbands/new" className={ui.button}>
+              New warband
+            </Link>
+            <ImportSheet
+              quiet
+              onImported={(id) => {
+                void navigate(`/warbands/${id}`);
+              }}
+            />
+            {recent && recent.length > 0 && (
+              <Link to="/warbands" className={ui.buttonQuiet}>
+                All warbands
+              </Link>
+            )}
           </div>
         </section>
       </div>

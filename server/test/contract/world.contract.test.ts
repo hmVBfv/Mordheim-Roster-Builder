@@ -14,25 +14,115 @@ const R2 = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 const GONE = '99999999-9999-4999-8999-999999999999';
 
 export const WORLD_STEPS: Step[] = [
-  { name: 'start a campaign', url: '/campaigns', body: { name: 'The Hel Fenn Campaign' }, capture: { c: 'campaign.id' } },
-  { name: 'enter a warband', url: '/campaigns/{c}/enrolments', body: { warbandId: W1, data: SAVE }, capture: { e: 'enrolmentId' } },
+  {
+    name: 'start a campaign',
+    url: '/campaigns',
+    body: { name: 'The Hel Fenn Campaign' },
+    capture: { c: 'campaign.id' },
+  },
+  {
+    name: 'enter a warband',
+    url: '/campaigns/{c}/enrolments',
+    body: { warbandId: W1, data: SAVE },
+    capture: { e: 'enrolmentId' },
+  },
   { name: 'the world of nothing', url: '/campaigns/{c}/world' },
-  { name: 'a faction', method: 'PUT', url: `/campaigns/{c}/world/factions/${F1}`, body: { nameEn: 'The Watch', nameDe: 'Die Wache', publicStatus: 'holds the docks' } },
-  { name: 'the same faction again', method: 'PUT', url: `/campaigns/{c}/world/factions/${F1}`, body: { nameEn: 'The Watch', nameDe: 'Die Wache', publicStatus: 'holds the docks' } },
-  { name: 'a second faction of the same name', method: 'PUT', url: `/campaigns/{c}/world/factions/${F2}`, body: { nameEn: ' the watch ', nameDe: '' } },
-  { name: 'a faction without a name', method: 'PUT', url: `/campaigns/{c}/world/factions/${F2}`, body: { nameEn: '', nameDe: '' } },
-  { name: 'a faction with a name that is no id', method: 'PUT', url: '/campaigns/{c}/world/factions/nope', body: { nameEn: 'X', nameDe: '' } },
-  { name: 'a faction with a field there is not', method: 'PUT', url: `/campaigns/{c}/world/factions/${F2}`, body: { nameEn: 'X', nameDe: '', nonsense: 1 } },
-  { name: 'a second faction', method: 'PUT', url: `/campaigns/{c}/world/factions/${F2}`, body: { nameEn: 'The Ferrymen', nameDe: '' } },
-  { name: 'an NPC', method: 'PUT', url: `/campaigns/{c}/world/npcs/${N1}`, body: { factionId: F1, nameEn: 'Captain Brandt', nameDe: '', publicStatus: 'alive', named: true } },
-  { name: 'an NPC of a faction there is not', method: 'PUT', url: `/campaigns/{c}/world/npcs/${GONE}`, body: { factionId: GONE, nameEn: 'Nobody', nameDe: '' } },
-  { name: 'an NPC without a name', method: 'PUT', url: `/campaigns/{c}/world/npcs/${GONE}`, body: { nameEn: '', nameDe: '' } },
-  { name: 'reputation gained', method: 'PUT', url: `/campaigns/{c}/world/reputation/${R1}`, body: { warbandId: W1, factionId: F1, delta: 2, reason: 'Paid the toll.' } },
-  { name: 'reputation lost', method: 'PUT', url: `/campaigns/{c}/world/reputation/${R2}`, body: { warbandId: W1, factionId: F2, delta: -1, reason: 'Sank a boat.' } },
-  { name: 'reputation of nothing', method: 'PUT', url: `/campaigns/{c}/world/reputation/${GONE}`, body: { warbandId: W1, factionId: F1, delta: 0, reason: 'x' } },
-  { name: 'reputation without a reason', method: 'PUT', url: `/campaigns/{c}/world/reputation/${GONE}`, body: { warbandId: W1, factionId: F1, delta: 1, reason: ' ' } },
-  { name: 'reputation for a warband that is not in it', method: 'PUT', url: `/campaigns/{c}/world/reputation/${GONE}`, body: { warbandId: GONE, factionId: F1, delta: 1, reason: 'x' } },
-  { name: 'reputation with a faction there is not', method: 'PUT', url: `/campaigns/{c}/world/reputation/${GONE}`, body: { warbandId: W1, factionId: GONE, delta: 1, reason: 'x' } },
+  {
+    name: 'a faction',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/factions/${F1}`,
+    body: { nameEn: 'The Watch', nameDe: 'Die Wache', publicStatus: 'holds the docks' },
+  },
+  {
+    name: 'the same faction again',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/factions/${F1}`,
+    body: { nameEn: 'The Watch', nameDe: 'Die Wache', publicStatus: 'holds the docks' },
+  },
+  {
+    name: 'a second faction of the same name',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/factions/${F2}`,
+    body: { nameEn: ' the watch ', nameDe: '' },
+  },
+  {
+    name: 'a faction without a name',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/factions/${F2}`,
+    body: { nameEn: '', nameDe: '' },
+  },
+  {
+    name: 'a faction with a name that is no id',
+    method: 'PUT',
+    url: '/campaigns/{c}/world/factions/nope',
+    body: { nameEn: 'X', nameDe: '' },
+  },
+  {
+    name: 'a faction with a field there is not',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/factions/${F2}`,
+    body: { nameEn: 'X', nameDe: '', nonsense: 1 },
+  },
+  {
+    name: 'a second faction',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/factions/${F2}`,
+    body: { nameEn: 'The Ferrymen', nameDe: '' },
+  },
+  {
+    name: 'an NPC',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/npcs/${N1}`,
+    body: { factionId: F1, nameEn: 'Captain Brandt', nameDe: '', publicStatus: 'alive', named: true },
+  },
+  {
+    name: 'an NPC of a faction there is not',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/npcs/${GONE}`,
+    body: { factionId: GONE, nameEn: 'Nobody', nameDe: '' },
+  },
+  {
+    name: 'an NPC without a name',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/npcs/${GONE}`,
+    body: { nameEn: '', nameDe: '' },
+  },
+  {
+    name: 'reputation gained',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/reputation/${R1}`,
+    body: { warbandId: W1, factionId: F1, delta: 2, reason: 'Paid the toll.' },
+  },
+  {
+    name: 'reputation lost',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/reputation/${R2}`,
+    body: { warbandId: W1, factionId: F2, delta: -1, reason: 'Sank a boat.' },
+  },
+  {
+    name: 'reputation of nothing',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/reputation/${GONE}`,
+    body: { warbandId: W1, factionId: F1, delta: 0, reason: 'x' },
+  },
+  {
+    name: 'reputation without a reason',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/reputation/${GONE}`,
+    body: { warbandId: W1, factionId: F1, delta: 1, reason: ' ' },
+  },
+  {
+    name: 'reputation for a warband that is not in it',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/reputation/${GONE}`,
+    body: { warbandId: GONE, factionId: F1, delta: 1, reason: 'x' },
+  },
+  {
+    name: 'reputation with a faction there is not',
+    method: 'PUT',
+    url: `/campaigns/{c}/world/reputation/${GONE}`,
+    body: { warbandId: W1, factionId: GONE, delta: 1, reason: 'x' },
+  },
   { name: 'the world', url: '/campaigns/{c}/world' },
   { name: 'take a reputation event out', method: 'DELETE', url: `/campaigns/{c}/world/reputation/${R2}` },
   { name: 'take it out again', method: 'DELETE', url: `/campaigns/{c}/world/reputation/${R2}` },
@@ -48,12 +138,30 @@ describe('contract: the world', () => {
     const s = await startAccounts();
     const kai = await s.user('kai');
     s.db.prepare('UPDATE users SET display_name = ? WHERE username = ?').run('Kai', 'kai');
-    const server = serverSide((r) => s.call(r), kai.session(), { me: kai.id }, () => s.clock.advance(1000));
-    const fake = fakeSide({
-      me: { id: 'u1', username: 'kai', displayName: 'Kai' },
-      totals: (save) => { const t = totalsOf(save); return { rating: t?.rating ?? 0, spent: t?.spent ?? 0, models: t?.models ?? 0, heroes: t?.heroes ?? 0, gold: t?.gold ?? 0, fallen: t?.fallen ?? 0 }; },
-      wbName: (wb) => (gameData().WARBANDS as Record<string, { name?: string }>)[wb]?.name ?? wb,
-    }, { me: 'u1' });
+    const server = serverSide(
+      (r) => s.call(r),
+      kai.session(),
+      { me: kai.id },
+      () => s.clock.advance(1000),
+    );
+    const fake = fakeSide(
+      {
+        me: { id: 'u1', username: 'kai', displayName: 'Kai' },
+        totals: (save) => {
+          const t = totalsOf(save);
+          return {
+            rating: t?.rating ?? 0,
+            spent: t?.spent ?? 0,
+            models: t?.models ?? 0,
+            heroes: t?.heroes ?? 0,
+            gold: t?.gold ?? 0,
+            fallen: t?.fallen ?? 0,
+          };
+        },
+        wbName: (wb) => (gameData().WARBANDS as Record<string, { name?: string }>)[wb]?.name ?? wb,
+      },
+      { me: 'u1' },
+    );
     const { found, unused } = await compare(WORLD_STEPS, server, fake);
     expect(found).toEqual([]);
     expect(unused).toEqual([]);

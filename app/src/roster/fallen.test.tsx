@@ -38,7 +38,7 @@ describe('the Fallen', () => {
     expect(group.textContent).toMatch(/Dagger/);
   });
 
-  it('opens a Hero\'s last stats and skills under his name', () => {
+  it("opens a Hero's last stats and skills under his name", () => {
     let s = createWarband(data, 'merc', null, 'The Grey Company');
     s = core.addUnit(c(s), 'champ');
     s = core.addAdvance(c(s), s.models[0]!.uid, 'WS');
@@ -102,7 +102,9 @@ describe('the Fallen', () => {
     const summary = screen.getByText('Fallen (1)').closest('summary')!;
     expect(within(summary).getByText(`${f.goldLost} gc lost`)).toBeTruthy();
     expect(within(summary).getByText('3 Exp lost')).toBeTruthy();
-    const models = within(screen.getByRole('region', { name: '1× Champion' })).getByRole('list', { name: 'Fallen models of Champion' });
+    const models = within(screen.getByRole('region', { name: '1× Champion' })).getByRole('list', {
+      name: 'Fallen models of Champion',
+    });
     expect(within(models).getByText('11 Exp (3 earned in play)')).toBeTruthy();
   });
 
@@ -113,7 +115,9 @@ describe('the Fallen', () => {
     const f = rosterView(data, s).fallen;
     expect(f.groups[0]!.entries[0]!.battles).toBe(4);
     render(<FallenList f={f} />);
-    expect(within(screen.getByRole('region', { name: '1× Champion' })).getByText('Took part in 4 battles')).toBeTruthy();
+    expect(
+      within(screen.getByRole('region', { name: '1× Champion' })).getByText('Took part in 4 battles'),
+    ).toBeTruthy();
   });
 
   it('#166: says nothing of battles where none was counted', () => {

@@ -10,24 +10,39 @@ export function useWarbandGroups(enabled: boolean) {
   const { items, setItems, error } = useLibrary(enabled);
   const groups = warbandGroupsOf(items);
 
-  const keep = useCallback((saved: LibraryWarbandGroup) => setItems((cur) => [saved, ...(cur ?? []).filter((x) => x.id !== saved.id)]), [setItems]);
-  const write = async (g: LibraryWarbandGroup | null, name: string, warbands: string[]) => keep(await putWarbandGroup(g?.id ?? newId(), name, { warbands }, g?.seq));
+  const keep = useCallback(
+    (saved: LibraryWarbandGroup) => setItems((cur) => [saved, ...(cur ?? []).filter((x) => x.id !== saved.id)]),
+    [setItems],
+  );
+  const write = async (g: LibraryWarbandGroup | null, name: string, warbands: string[]) =>
+    keep(await putWarbandGroup(g?.id ?? newId(), name, { warbands }, g?.seq));
 
   return {
-    groups, ready: items !== null, error,
+    groups,
+    ready: items !== null,
+    error,
     /** The group a warband is in, or '' for none. */
     groupOf: (warbandId: string) => groups.find((g) => g.body.warbands.includes(warbandId))?.id ?? '',
     create: (name: string) => write(null, name, []),
     rename: (g: LibraryWarbandGroup, name: string) => write(g, name, g.body.warbands),
-    remove: async (g: LibraryWarbandGroup) => { await removeItem(g.id); setItems((cur) => (cur ?? []).filter((x) => x.id !== g.id)); },
+    remove: async (g: LibraryWarbandGroup) => {
+      await removeItem(g.id);
+      setItems((cur) => (cur ?? []).filter((x) => x.id !== g.id));
+    },
     /** Puts a warband in the group `to` ('' for none): out of the group it was in, then into the new one. */
     assign: async (warbandId: string, to: string) => {
       for (const g of groups) {
         const has = g.body.warbands.includes(warbandId);
-        if (has && g.id !== to) await write(g, g.name, g.body.warbands.filter((x) => x !== warbandId));
+        if (has && g.id !== to)
+          await write(
+            g,
+            g.name,
+            g.body.warbands.filter((x) => x !== warbandId),
+          );
       }
       const target = groups.find((g) => g.id === to);
-      if (target && !target.body.warbands.includes(warbandId)) await write(target, target.name, [...target.body.warbands, warbandId]);
+      if (target && !target.body.warbands.includes(warbandId))
+        await write(target, target.name, [...target.body.warbands, warbandId]);
     },
   };
 }

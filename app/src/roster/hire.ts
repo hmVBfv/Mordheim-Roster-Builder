@@ -52,7 +52,11 @@ export function hireRows(ctx: core.Ctx, kind: HireKind): HireRow[] {
     const ch = core.hireChoices(ctx, kind, key);
     const why = core.hireProblem(ctx, kind, key, ch?.choices[0]);
     return {
-      kind, key, name: e.name, grade: e.grade, race: core.raceEN(ctx.data, e.race),
+      kind,
+      key,
+      name: e.name,
+      grade: e.grade,
+      race: core.raceEN(ctx.data, e.race),
       fee: kind === 'hs' ? core.hsHireCost(ctx, key) : core.dpHireCost(ctx, key),
       baseFee: Number(e.hire) || 0,
       upkeep: upkeepOf(ctx, kind, key, e),
@@ -85,7 +89,14 @@ export function filterRows(rows: HireRow[], f: HireFilters): HireRow[] {
   const q = f.q.trim().toLowerCase();
   const stat = { ...f.stat, q: '' };
   return rows
-    .filter((r) => f.grades.has(r.grade) && (!f.only || !r.why || r.hired) && (!q || `${r.name} ${r.race}`.toLowerCase().includes(q)) && (!f.casters || core.hireIsCaster(r.entry)) && core.passStatFilter(r.entry, stat))
+    .filter(
+      (r) =>
+        f.grades.has(r.grade) &&
+        (!f.only || !r.why || r.hired) &&
+        (!q || `${r.name} ${r.race}`.toLowerCase().includes(q)) &&
+        (!f.casters || core.hireIsCaster(r.entry)) &&
+        core.passStatFilter(r.entry, stat),
+    )
     .sort((a, b) => (f.order === 'name' ? 0 : a[f.order] - b[f.order]) || a.name.localeCompare(b.name));
 }
 
@@ -114,7 +125,8 @@ export interface HireDetail {
   slot: boolean;
 }
 
-const cells = (p: core.Profile | undefined): StatCell[] => STATS.map((k) => ({ key: k, value: p?.[k] == null ? '–' : String(p[k]), changed: false }));
+const cells = (p: core.Profile | undefined): StatCell[] =>
+  STATS.map((k) => ({ key: k, value: p?.[k] == null ? '–' : String(p[k]), changed: false }));
 
 export function hireDetail(ctx: core.Ctx, kind: HireKind, key: string, opt?: string): HireDetail | null {
   const e = core.hireEntry(ctx, kind, key);
@@ -148,7 +160,14 @@ export function hireDetail(ctx: core.Ctx, kind: HireKind, key: string, opt?: str
 }
 
 /** The figures over the list. */
-export interface HireFigures { gold: number; upkeep: number; hired: number; locked: boolean; planner: boolean; value: number }
+export interface HireFigures {
+  gold: number;
+  upkeep: number;
+  hired: number;
+  locked: boolean;
+  planner: boolean;
+  value: number;
+}
 
 export function hireFigures(ctx: core.Ctx): HireFigures {
   return {

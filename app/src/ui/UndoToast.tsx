@@ -8,14 +8,31 @@ import ui from './ui.module.css';
 
 export const UNDO_MS = 5000;
 
-export function UndoToast({ text, onUndo, onDone, ms = UNDO_MS }: { text: string; onUndo: () => void; onDone: () => void; ms?: number }) {
+export function UndoToast({
+  text,
+  onUndo,
+  onDone,
+  ms = UNDO_MS,
+}: {
+  text: string;
+  onUndo: () => void;
+  onDone: () => void;
+  ms?: number;
+}) {
   const done = useEffectEvent(onDone);
-  useEffect(() => { const t = setTimeout(() => done(), ms); return () => clearTimeout(t); }, [ms]);
+  useEffect(() => {
+    const t = setTimeout(() => done(), ms);
+    return () => clearTimeout(t);
+  }, [ms]);
   return (
     <div className={ui.toast} role="status">
       <span>{text}</span>
-      <button type="button" className={ui.buttonQuiet} onClick={onUndo}>Undo</button>
-      <button type="button" className={ui.iconButton} onClick={onDone} aria-label="Dismiss"><IconClose /></button>
+      <button type="button" className={ui.buttonQuiet} onClick={onUndo}>
+        Undo
+      </button>
+      <button type="button" className={ui.iconButton} onClick={onDone} aria-label="Dismiss">
+        <IconClose />
+      </button>
     </div>
   );
 }

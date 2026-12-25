@@ -73,7 +73,12 @@ function isArmourRow(ctx: Ctx, m: Model, key: string): boolean {
 function onlyFreeDagger(ctx: Ctx, m: Model, key: string): boolean {
   const def = unitDef(ctx, m.uid_def);
   const list = def && def.eq ? eqListFor(ctx, def) : undefined;
-  return !!list && Object.values(list).flat().some((row) => row[0] === key && row[2]?.freeOnly);
+  return (
+    !!list &&
+    Object.values(list)
+      .flat()
+      .some((row) => row[0] === key && row[2]?.freeOnly)
+  );
 }
 
 /** Why the list may not set `key` to `qty` for this warrior now, or ''. */
@@ -90,7 +95,13 @@ export function listProblem(ctx: Ctx, uid: number, key: string, qty: number): st
   // one helmet, one shield, one suit: armour of the list is had once (#111)
   if (qty > 1 && isArmourRow(ctx, m, key)) return 'one of each kind of armour';
   // a row of his list that is priced for the founding (the Knights Vanguard's Warhorse) is his to buy at that price until his first battle
-  if (qty > have && isNewRecruit(ctx, m) && tradeKind(ctx, key).kind === 'rare' && !startOnlyRow(ctx, unitDef(ctx, m.uid_def), key)) return 'rare: only through a search at the Trading Post';
+  if (
+    qty > have &&
+    isNewRecruit(ctx, m) &&
+    tradeKind(ctx, key).kind === 'rare' &&
+    !startOnlyRow(ctx, unitDef(ctx, m.uid_def), key)
+  )
+    return 'rare: only through a search at the Trading Post';
   return '';
 }
 
@@ -109,7 +120,15 @@ const EXTRA_ARM = 'Zusätzlicher Arm';
 /** No effect that adds up: a second Daemon Soul saves nothing more, a
     second Hideous frightens no more; the Blessings of Nurgle are gifts of
     one kind each. Confirmed by Rob, 02.10.2026. */
-export const ONCE = ['Dämonenseele', 'Scheußlich', 'Strom der Verderbnis', 'Nurgles Fäule', 'Fliegenschwarm', 'Aufgeblähte Fäulnis', 'Mal des Nurgle'];
+export const ONCE = [
+  'Dämonenseele',
+  'Scheußlich',
+  'Strom der Verderbnis',
+  'Nurgles Fäule',
+  'Fliegenschwarm',
+  'Aufgeblähte Fäulnis',
+  'Mal des Nurgle',
+];
 
 const countOf = (mut: readonly string[], nm: string) => mut.filter((x) => x === nm).length;
 
@@ -163,8 +182,15 @@ export function setMutationCount(ctx: Ctx, uid: number, nm: string, n: number): 
     const mut = [...(m.mut ?? [])];
     let have = countOf(mut, nm);
     // more after the last of its kind, fewer from the end: the order stays
-    while (have < n) { const at = mut.lastIndexOf(nm); mut.splice(at < 0 ? mut.length : at + 1, 0, nm); have++; }
-    while (have > n) { mut.splice(mut.lastIndexOf(nm), 1); have--; }
+    while (have < n) {
+      const at = mut.lastIndexOf(nm);
+      mut.splice(at < 0 ? mut.length : at + 1, 0, nm);
+      have++;
+    }
+    while (have > n) {
+      mut.splice(mut.lastIndexOf(nm), 1);
+      have--;
+    }
     m.mut = mut;
   });
 }

@@ -6,20 +6,35 @@ import * as core from '@mordheim/core';
 import type { HeroCode, HeroRoll, Model } from '@mordheim/core';
 
 /** One answer to a follow-up question. */
-export interface Option { key: string; label: string }
+export interface Option {
+  key: string;
+  label: string;
+}
 
 /** A row of the chart as the sheet shows it. */
-export interface ChartRow { code: HeroCode; label: string; how: string }
+export interface ChartRow {
+  code: HeroCode;
+  label: string;
+  how: string;
+}
 
 export const CHART: Record<HeroCode, ChartRow> = {
   '11-15': { code: '11-15', label: 'Dead', how: 'Removed from the roster; all his equipment is lost.' },
-  '16-21': { code: '16-21', label: 'Multiple Injuries', how: 'Roll a D6 for how many more results; Dead, Captured and Multiple Injuries are rolled again.' },
+  '16-21': {
+    code: '16-21',
+    label: 'Multiple Injuries',
+    how: 'Roll a D6 for how many more results; Dead, Captured and Multiple Injuries are rolled again.',
+  },
   '22': { code: '22', label: 'Leg Wound', how: 'Movement −1.' },
   '23': { code: '23', label: 'Arm Wound', how: 'Roll a D6:' },
   '24': { code: '24', label: 'Madness', how: 'Roll a D6:' },
   '25': { code: '25', label: 'Smashed Leg', how: 'Roll a D6:' },
   '26': { code: '26', label: 'Chest Wound', how: 'Toughness −1.' },
-  '31': { code: '31', label: 'Blinded in One Eye', how: 'Ballistic Skill −1. Blinded in both eyes, he must retire from the warband.' },
+  '31': {
+    code: '31',
+    label: 'Blinded in One Eye',
+    how: 'Ballistic Skill −1. Blinded in both eyes, he must retire from the warband.',
+  },
   '32': { code: '32', label: 'Old Battle Wound', how: 'Before every battle: on a 1 on a D6 he cannot fight.' },
   '33': { code: '33', label: 'Nervous Condition', how: 'Initiative −1.' },
   '34': { code: '34', label: 'Hand Injury', how: 'Weapon Skill −1.' },
@@ -76,14 +91,44 @@ export function injuryEnv(ctx: core.Ctx, m: Model): InjuryEnv {
 /** The question a row asks, with its answers (none: nothing to ask). */
 export function questionOf(code: HeroCode, env: InjuryEnv): { label: string; options: Option[] } | null {
   switch (code) {
-    case '23': return { label: 'D6', options: [{ key: '1', label: '1 — arm amputated: one single-handed weapon from now on' }, { key: '2-6', label: '2–6 — misses the next game' }] };
-    case '24': return { label: 'D6', options: [{ key: '1-3', label: '1–3 — Stupidity' }, { key: '4-6', label: '4–6 — Frenzy' }] };
-    case '25': return { label: 'D6', options: [{ key: '1', label: '1 — may not run any more (but may charge)' }, { key: '2-6', label: '2–6 — misses the next game' }] };
-    case '35': return { label: 'D3', options: [{ key: '1', label: '1 game' }, { key: '2', label: '2 games' }, { key: '3', label: '3 games' }] };
+    case '23':
+      return {
+        label: 'D6',
+        options: [
+          { key: '1', label: '1 — arm amputated: one single-handed weapon from now on' },
+          { key: '2-6', label: '2–6 — misses the next game' },
+        ],
+      };
+    case '24':
+      return {
+        label: 'D6',
+        options: [
+          { key: '1-3', label: '1–3 — Stupidity' },
+          { key: '4-6', label: '4–6 — Frenzy' },
+        ],
+      };
+    case '25':
+      return {
+        label: 'D6',
+        options: [
+          { key: '1', label: '1 — may not run any more (but may charge)' },
+          { key: '2-6', label: '2–6 — misses the next game' },
+        ],
+      };
+    case '35':
+      return {
+        label: 'D3',
+        options: [
+          { key: '1', label: '1 game' },
+          { key: '2', label: '2 games' },
+          { key: '3', label: '3 games' },
+        ],
+      };
     case '56': {
       const a = env.attacker;
       return {
-        label: 'D6', options: [
+        label: 'D6',
+        options: [
           { key: '1-3', label: `1–3 — ${a?.name || 'the one who put him out of action'}` },
           { key: '4', label: `4 — ${a?.wb ? `the leader of that ${a.wb} warband` : 'the leader of that warband'}` },
           { key: '5', label: `5 — ${a?.wb ? `that whole ${a.wb} warband` : 'that whole warband'}` },
@@ -91,20 +136,72 @@ export function questionOf(code: HeroCode, env: InjuryEnv): { label: string; opt
         ],
       };
     }
-    case '61': return env.districts.gaol ? null : { label: 'His fate', options: [{ key: 'held', label: 'Held for now — he stays on the roster but does not fight' }, { key: 'exchanged', label: 'Exchanged' }, { key: 'ransomed', label: 'Ransomed' }, { key: 'lost', label: 'Never returned (sold, killed or sacrificed)' }] };
-    case '65': return env.districts.amphitheatre ? null : { label: 'The fight', options: [{ key: 'won', label: 'Won — +50 gc, +2 experience' }, { key: 'lost', label: 'Lost — loses his weapons and armour, then rolls 11–35' }] };
-    case '16-21': return { label: 'D6: how many more', options: ['1', '2', '3', '4', '5', '6'].map((k) => ({ key: k, label: k })) };
-    default: return null;
+    case '61':
+      return env.districts.gaol
+        ? null
+        : {
+            label: 'His fate',
+            options: [
+              { key: 'held', label: 'Held for now — he stays on the roster but does not fight' },
+              { key: 'exchanged', label: 'Exchanged' },
+              { key: 'ransomed', label: 'Ransomed' },
+              { key: 'lost', label: 'Never returned (sold, killed or sacrificed)' },
+            ],
+          };
+    case '65':
+      return env.districts.amphitheatre
+        ? null
+        : {
+            label: 'The fight',
+            options: [
+              { key: 'won', label: 'Won — +50 gc, +2 experience' },
+              { key: 'lost', label: 'Lost — loses his weapons and armour, then rolls 11–35' },
+            ],
+          };
+    case '16-21':
+      return { label: 'D6: how many more', options: ['1', '2', '3', '4', '5', '6'].map((k) => ({ key: k, label: k })) };
+    default:
+      return null;
   }
 }
 
 const SIGMAR: readonly HeroCode[] = ['22', '23', '24', '25', '26', '31', '32', '33', '34', '35'];
 
 /** A district's or the Peg Leg's question before the row applies. */
-export function saveQuestionOf(code: HeroCode, env: InjuryEnv): { label: string; note: string; options: Option[]; saved: 'morr' | 'sigmar' | 'peg' } | null {
-  if (code === '11-15' && env.districts.morr) return { label: 'Temple of Morr', note: 'Your foothold there: roll a D6, on 5+ he recovers fully.', options: [{ key: 'stands', label: '1–4 — dead' }, { key: 'save', label: '5–6 — Full Recovery' }], saved: 'morr' };
-  if ((code === '22' || code === '25') && env.pegLeg) return { label: 'Peg Leg', note: 'His Peg Leg: roll a D6, on 4+ the hit struck the peg and is ignored.', options: [{ key: 'stands', label: '1–3 — it stands' }, { key: 'save', label: '4–6 — ignored' }], saved: 'peg' };
-  if (SIGMAR.includes(code) && env.districts.sigmar) return { label: 'Temple of Sigmar', note: 'Your foothold there: roll a D6, on 5+ he recovers fully.', options: [{ key: 'stands', label: '1–4 — it stands' }, { key: 'save', label: '5–6 — Full Recovery' }], saved: 'sigmar' };
+export function saveQuestionOf(
+  code: HeroCode,
+  env: InjuryEnv,
+): { label: string; note: string; options: Option[]; saved: 'morr' | 'sigmar' | 'peg' } | null {
+  if (code === '11-15' && env.districts.morr)
+    return {
+      label: 'Temple of Morr',
+      note: 'Your foothold there: roll a D6, on 5+ he recovers fully.',
+      options: [
+        { key: 'stands', label: '1–4 — dead' },
+        { key: 'save', label: '5–6 — Full Recovery' },
+      ],
+      saved: 'morr',
+    };
+  if ((code === '22' || code === '25') && env.pegLeg)
+    return {
+      label: 'Peg Leg',
+      note: 'His Peg Leg: roll a D6, on 4+ the hit struck the peg and is ignored.',
+      options: [
+        { key: 'stands', label: '1–3 — it stands' },
+        { key: 'save', label: '4–6 — ignored' },
+      ],
+      saved: 'peg',
+    };
+  if (SIGMAR.includes(code) && env.districts.sigmar)
+    return {
+      label: 'Temple of Sigmar',
+      note: 'Your foothold there: roll a D6, on 5+ he recovers fully.',
+      options: [
+        { key: 'stands', label: '1–4 — it stands' },
+        { key: 'save', label: '5–6 — Full Recovery' },
+      ],
+      saved: 'sigmar',
+    };
   return null;
 }
 
@@ -121,13 +218,17 @@ export function hatesDefault(pick: string | undefined, env: InjuryEnv): string {
 /** Who holds a captive, from his casualty record. */
 export function captors(env: InjuryEnv): string {
   const a = env.attacker;
-  return a?.wb ? `the ${a.wb}` : a?.name ?? '';
+  return a?.wb ? `the ${a.wb}` : (a?.name ?? '');
 }
 
 const D6_OF: Record<string, number> = { '1': 1, '2-6': 2, '1-3': 1, '4-6': 4, '4': 4, '5': 5, '6': 6 };
 
 /** The roll the answers make, or null while something is missing. */
-export function rollFromDraft(d: RollDraft, env: InjuryEnv, allowed: readonly HeroCode[] = core.HERO_CODES): HeroRoll | null {
+export function rollFromDraft(
+  d: RollDraft,
+  env: InjuryEnv,
+  allowed: readonly HeroCode[] = core.HERO_CODES,
+): HeroRoll | null {
   const code = core.heroCodeOf(d.dice);
   if (!code || !allowed.includes(code)) return null;
   const sq = saveQuestionOf(code, env);
@@ -136,18 +237,22 @@ export function rollFromDraft(d: RollDraft, env: InjuryEnv, allowed: readonly He
     if (d.save === 'save') return { code, saved: sq.saved };
   }
   switch (code) {
-    case '23': case '24': case '25':
+    case '23':
+    case '24':
+    case '25':
       return d.pick ? { code, d6: D6_OF[d.pick] } : null;
     case '56': {
       const hates = (d.hates ?? hatesDefault(d.pick, env)).trim();
       return d.pick && hates ? { code, d6: D6_OF[d.pick], hates } : null;
     }
-    case '35': return d.pick ? { code, games: Number(d.pick) } : null;
+    case '35':
+      return d.pick ? { code, games: Number(d.pick) } : null;
     case '61':
       if (env.districts.gaol) return { code };
       if (d.pick === 'exchanged' || d.pick === 'lost') return { code, captured: { fate: d.pick } };
       if (d.pick === 'held') return { code, captured: { fate: 'held', by: captors(env) } };
-      if (d.pick === 'ransomed' && /^\d+$/.test((d.gold ?? '').trim())) return { code, captured: { fate: 'ransomed', gold: Number(d.gold) } };
+      if (d.pick === 'ransomed' && /^\d+$/.test((d.gold ?? '').trim()))
+        return { code, captured: { fate: 'ransomed', gold: Number(d.gold) } };
       return null;
     case '65': {
       if (env.districts.amphitheatre) return { code };
@@ -161,7 +266,8 @@ export function rollFromDraft(d: RollDraft, env: InjuryEnv, allowed: readonly He
       const more = (d.more ?? []).slice(0, n).map((x) => rollFromDraft(x, env, MULTIPLE));
       return n >= 1 && more.length === n && more.every(Boolean) ? { code, more: more as HeroRoll[] } : null;
     }
-    default: return { code };
+    default:
+      return { code };
   }
 }
 

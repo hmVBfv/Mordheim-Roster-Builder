@@ -13,22 +13,29 @@ import { warriorsOf, type Pick } from './sides.ts';
 
 /** Loads a warband of the campaign as members see it; offline, as last seen here. */
 export function useWarbandLoader(cid: string): (warbandId: string) => Promise<unknown> {
-  return useCallback(async (wid: string) => {
-    const k = ownKey('cw:', `${cid}:${wid}`);
-    const who = asker();
-    try {
-      const r = await readWarband(cid, wid);
-      const data = r.draft?.data ?? r.head.data;
-      await who.keep('cw:', `${cid}:${wid}`, data);
-      return data;
-    } catch {
-      return (await db.meta.get(k))?.value ?? null;
-    }
-  }, [cid]);
+  return useCallback(
+    async (wid: string) => {
+      const k = ownKey('cw:', `${cid}:${wid}`);
+      const who = asker();
+      try {
+        const r = await readWarband(cid, wid);
+        const data = r.draft?.data ?? r.head.data;
+        await who.keep('cw:', `${cid}:${wid}`, data);
+        return data;
+      } catch {
+        return (await db.meta.get(k))?.value ?? null;
+      }
+    },
+    [cid],
+  );
 }
 
 /** The warriors of these warbands, once `active` (the rules are loaded only then). */
-export function usePicks(warbandIds: string[], load: (warbandId: string) => Promise<unknown>, active: boolean): { picks: Record<string, Pick[]>; error: string | null } {
+export function usePicks(
+  warbandIds: string[],
+  load: (warbandId: string) => Promise<unknown>,
+  active: boolean,
+): { picks: Record<string, Pick[]>; error: string | null } {
   const [picks, setPicks] = useState<Record<string, Pick[]>>({});
   const [error, setError] = useState<string | null>(null);
   const ids = warbandIds.join();
@@ -43,12 +50,17 @@ export function usePicks(warbandIds: string[], load: (warbandId: string) => Prom
           const state = readSave(data as GameData, await load(id));
           out[id] = state ? warriorsOf(data, state, id) : [];
         }
-        if (live) { setPicks(out); setError(null); }
+        if (live) {
+          setPicks(out);
+          setError(null);
+        }
       } catch {
         if (live) setError('The rosters could not be loaded: pick the warband, and type the name.');
       }
     })();
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [ids, load, active]);
   return { picks, error };
 }

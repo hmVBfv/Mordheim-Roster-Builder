@@ -9,7 +9,12 @@ import { ACCOUNT, HOME, RULES } from './paths.ts';
 import { BannerIcon, BookIcon, GearIcon, HomeIcon, MapIcon, PersonIcon, ScrollIcon, ShieldIcon } from '../ui/icons.tsx';
 
 export type Section = 'home' | 'warbands' | 'campaign' | 'library' | 'rules' | 'admin' | 'account';
-export interface NavItem { to: string; label: string; icon: () => ReactElement; section: Section }
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: () => ReactElement;
+  section: Section;
+}
 
 /** What the last entry is called: the page's own heading says the same. */
 export const accountLabel = (flavour: Flavour = FLAVOUR) => (flavour === 'campaign' ? 'Account' : 'Settings');
@@ -30,6 +35,11 @@ export function navItems(flavour: Flavour = FLAVOUR, admin = false, library = fa
   if (flavour === 'campaign') {
     if (admin) items.push({ to: '/admin', label: 'Admin', icon: ShieldIcon, section: 'admin' });
   }
-  items.push({ to: ACCOUNT, label: accountLabel(flavour), icon: flavour === 'campaign' ? PersonIcon : GearIcon, section: 'account' });
+  items.push({
+    to: ACCOUNT,
+    label: accountLabel(flavour),
+    icon: flavour === 'campaign' ? PersonIcon : GearIcon,
+    section: 'account',
+  });
   return items;
 }

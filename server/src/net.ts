@@ -21,7 +21,10 @@ export function defaultGateway(routeTable: string): string | null {
   return null;
 }
 
-export function trustedProxies(configured: string[] | null, readRoutes: () => string = () => readFileSync('/proc/net/route', 'utf8')): string[] {
+export function trustedProxies(
+  configured: string[] | null,
+  readRoutes: () => string = () => readFileSync('/proc/net/route', 'utf8'),
+): string[] {
   if (configured) return configured;
   const trusted = ['127.0.0.1', '::1'];
   try {

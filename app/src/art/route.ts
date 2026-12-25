@@ -23,7 +23,7 @@ const RULES: ReadonlyArray<readonly [RegExp, SceneId]> = [
   [/^\/campaign$/, 'map'],
   [/^\/(library|rules)(\/|$)/, 'scribe'],
   [/^\/(more|account|settings|admin|sign-in|invite|reset)(\/|$)/, 'lock'],
-  [/^\/import$/, 'market']
+  [/^\/import$/, 'market'],
 ];
 
 export function sceneFor(pathname: string): SceneId {

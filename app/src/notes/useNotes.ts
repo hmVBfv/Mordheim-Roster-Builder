@@ -9,6 +9,7 @@ import { errorText } from '../account/api.ts';
 import { flushOutbox, useNoteOutbox } from '../battle/outbox.ts';
 import { db, type OutboxItem } from '../db/db.ts';
 import { cachedNotes, getNotes, mergeNotes, type Note } from './api.ts';
+import { inBackground } from '../ui/attempt.tsx';
 
 export const NOTES_EVERY_MS = 10_000;
 
@@ -19,18 +20,39 @@ export function useNotes(cid: string, me: { id: string; displayName: string } | 
   const outbox = useNoteOutbox(cid, me?.id ?? '');
   const userId = me?.id;
   // only one's own wait here: another account's on this device are not shown (security review CLIENT-1)
-  const refresh = useCallback((): Promise<void> => db.outbox.filter((i) => i.userId === userId && i.campaignId === cid && i.op.startsWith('note.')).toArray()
-    .then((items) => { setSending(items); return userId ? flushOutbox(userId) : 0; })
-    .then(() => getNotes(cid))
-    .then((r) => { setNotes(r.notes); setSending([]); setError(null); })
-    .catch((e: unknown) => setError(errorText(e))), [cid, userId]);
+  const refresh = useCallback(
+    (): Promise<void> =>
+      db.outbox
+        .filter((i) => i.userId === userId && i.campaignId === cid && i.op.startsWith('note.'))
+        .toArray()
+        .then((items) => {
+          setSending(items);
+          return userId ? flushOutbox(userId) : 0;
+        })
+        .then(() => getNotes(cid))
+        .then((r) => {
+          setNotes(r.notes);
+          setSending([]);
+          setError(null);
+        })
+        .catch((e: unknown) => setError(errorText(e))),
+    [cid, userId],
+  );
   useEffect(() => {
     let live = true;
-    void cachedNotes(cid).then((r) => { if (live && r) setNotes((n) => n ?? r.notes); });
+    inBackground(
+      cachedNotes(cid).then((r) => {
+        if (live && r) setNotes((n) => n ?? r.notes);
+      }),
+    );
     void refresh();
     const stop = pollWhileVisible(refresh, every);
     const off = onCampaign(cid, refresh);
-    return () => { live = false; stop(); off(); };
+    return () => {
+      live = false;
+      stop();
+      off();
+    };
   }, [cid, refresh, every]);
   const shown = useMemo(() => {
     if (!notes || !me) return null;

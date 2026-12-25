@@ -1,6 +1,8 @@
 /* Home: one column on a phone; from tablet width what waits and the warbands
    on the left, the campaigns and what is new on the right. Without campaigns (the Quick
    Build) the warbands have the whole width. */
+@value desktop from '../ui/widths.module.css';
+
 .home {
   align-items: start;
 }
@@ -10,7 +12,7 @@
   --card-lead: 6rem;
 }
 
-@media (min-width: 900px) {
+@media desktop {
   .home {
     grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
     column-gap: calc(var(--space-4) * 2);

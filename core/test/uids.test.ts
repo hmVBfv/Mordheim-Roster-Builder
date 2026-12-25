@@ -23,9 +23,17 @@ describe('uid counter', () => {
   });
 
   it('skips a counter that would hand out a uid in use, the Fallen included', () => {
-    const s = { ...core.newWarband(data, 'merc'), uidSeq: 3, models: [{ uid: 5, uid_def: 'capt', qty: 1 }] } as WarbandState;
+    const s = {
+      ...core.newWarband(data, 'merc'),
+      uidSeq: 3,
+      models: [{ uid: 5, uid_def: 'capt', qty: 1 }],
+    } as WarbandState;
     expect(lastUid(add(s))).toBe(6);
-    const f = { ...core.newWarband(data, 'merc'), uidSeq: 2, fallen: [{ kind: 'hero', m: { uid: 4, uid_def: 'capt' } }] } as unknown as WarbandState;
+    const f = {
+      ...core.newWarband(data, 'merc'),
+      uidSeq: 2,
+      fallen: [{ kind: 'hero', m: { uid: 4, uid_def: 'capt' } }],
+    } as unknown as WarbandState;
     expect(lastUid(add(f))).toBe(5);
   });
 });

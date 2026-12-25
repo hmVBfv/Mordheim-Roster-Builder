@@ -18,7 +18,11 @@ export function eqListFor(ctx: Ctx, def: UnitDef | undefined): EquipmentList | u
   if (!def || def.eq == null) return undefined;
   let list = ctx.data.LISTS[def.eq];
   if (!list) return list;
-  if (ctx.s.wb === 'maraudersofchaos' && ctx.s.subtype === 'kurgan' && (def.eq === 'marChaosHero' || def.eq === 'marChaosHench')) {
+  if (
+    ctx.s.wb === 'maraudersofchaos' &&
+    ctx.s.subtype === 'kurgan' &&
+    (def.eq === 'marChaosHero' || def.eq === 'marChaosHench')
+  ) {
     const copy: EquipmentList = {};
     for (const cat of Object.keys(list)) copy[cat] = (list[cat] ?? []).map((e): EquipmentEntry => [...e]);
     copy.Fernkampf = copy.Fernkampf ?? [];
@@ -30,7 +34,10 @@ export function eqListFor(ctx: Ctx, def: UnitDef | undefined): EquipmentList | u
   const src = list;
   if (Object.keys(src).some((c) => (src[c] ?? []).some(other))) {
     const out: EquipmentList = {};
-    for (const c of Object.keys(src)) { const rs = (src[c] ?? []).filter((r) => !other(r)); if (rs.length) out[c] = rs; }
+    for (const c of Object.keys(src)) {
+      const rs = (src[c] ?? []).filter((r) => !other(r));
+      if (rs.length) out[c] = rs;
+    }
     list = out;
   }
   return list;
@@ -51,15 +58,28 @@ export function unitGear(ctx: Ctx, m: Model | null | undefined): string[] {
   const drop = m?.caster ? def?.wizardOption?.drop : undefined;
   const fixed = [...(def?.gear ?? [])];
   if (drop && fixed.includes(drop)) fixed.splice(fixed.indexOf(drop), 1);
-  return [...fixed, ...(m?.gearHeld ?? [])].filter((g) => { const i = sold.indexOf(g); if (i < 0) return true; sold.splice(i, 1); return false; });
+  return [...fixed, ...(m?.gearHeld ?? [])].filter((g) => {
+    const i = sold.indexOf(g);
+    if (i < 0) return true;
+    sold.splice(i, 1);
+    return false;
+  });
 }
 
 /** Families present in a unit's starting equipment list and fixed gear. */
 export function unitFamilies(ctx: Ctx, def: UnitDef | undefined, held: readonly string[] = []): Set<string> {
   const set = new Set<string>();
   const list = def && def.eq ? eqListFor(ctx, def) : undefined;
-  if (list) for (const cat of Object.keys(list)) for (const [nm] of list[cat] ?? []) { const f = itemFamily(ctx.data, nm); if (f) set.add(f); }
-  for (const nm of [...(def?.gear ?? []), ...held]) { const f = itemFamily(ctx.data, nm); if (f) set.add(f); }
+  if (list)
+    for (const cat of Object.keys(list))
+      for (const [nm] of list[cat] ?? []) {
+        const f = itemFamily(ctx.data, nm);
+        if (f) set.add(f);
+      }
+  for (const nm of [...(def?.gear ?? []), ...held]) {
+    const f = itemFamily(ctx.data, nm);
+    if (f) set.add(f);
+  }
   return set;
 }
 
@@ -71,7 +91,9 @@ export function itemInfo(data: GameData, nm: string): ItemInfo | null {
 
 /** A spell name without its difficulty suffix: "Word of Pain (7)" → "Word of Pain". */
 export function spellLabel(name: string): string {
-  return String(name).replace(/\s*\((\d+|auto)\)\s*$/i, '').trim();
+  return String(name)
+    .replace(/\s*\((\d+|auto)\)\s*$/i, '')
+    .trim();
 }
 
 export function isUpgrade(data: GameData, de: string): boolean {
@@ -80,7 +102,9 @@ export function isUpgrade(data: GameData, de: string): boolean {
 
 /** Removes bracketed parts: "Dolch (1. gratis)" → "Dolch". */
 export function stripParen(s: string): string {
-  return String(s).replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+  return String(s)
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .trim();
 }
 
 /** The unit a man is counted as: his own, but the Young'un who became a Black Orc with Proven Warrior "still retains the title of Young'un", so he counts

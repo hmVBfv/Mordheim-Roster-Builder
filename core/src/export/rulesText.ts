@@ -21,8 +21,10 @@ export function enItem(data: GameData, name: string): string {
   if (data.EQEN[base]) return data.EQEN[base] as string;
   const m = n.match(/^(.*?)\s*\(([^)]+)\)$/);
   if (m) {
-    const a = (m[1] as string).trim(), b = (m[2] as string).trim();
-    const asA = /^[\x20-\x7E]+$/.test(a), asB = /^[\x20-\x7E]+$/.test(b);
+    const a = (m[1] as string).trim(),
+      b = (m[2] as string).trim();
+    const asA = /^[\x20-\x7E]+$/.test(a),
+      asB = /^[\x20-\x7E]+$/.test(b);
     if (asA && !asB) return a;
     if (asB && !asA) return b;
     return a;
@@ -41,12 +43,18 @@ export function mutEN(data: GameData, nm: string): string {
 }
 
 export function raceEN(data: GameData, k: string | null | undefined): string {
-  return k ? (data.RACE_EN[k] || k) : '';
+  return k ? data.RACE_EN[k] || k : '';
 }
 
 /** "(−1 M)" for an injury that changes characteristics. */
 export function injModText(j: Injury): string {
-  return j.mod ? ' (' + Object.entries(j.mod).map(([k, v]) => ((v as number) > 0 ? '+' : '') + v + ' ' + k).join(', ') + ')' : '';
+  return j.mod
+    ? ' (' +
+        Object.entries(j.mod)
+          .map(([k, v]) => ((v as number) > 0 ? '+' : '') + v + ' ' + k)
+          .join(', ') +
+        ')'
+    : '';
 }
 
 /* German description fragments → English, longest first; built once per data set. */
@@ -54,11 +62,17 @@ const TERMS = new WeakMap<GameData, [string, string][]>();
 function terms(data: GameData): [string, string][] {
   let t = TERMS.get(data);
   if (!t) {
-    t = ([] as [string, string][]).concat(Object.entries(data.NAMEEN), data.TERMEN, [
-      ['zählt als 2 Modelle', 'counts as 2 models'], ['Nur Hellebarde', 'Only a halberd'],
-      ['keine Erfahrung', 'gains no experience'], ['Keine Ausrüstung', 'No equipment'],
-      ['Keine Waffen/Rüstung', 'No weapons/armour'], ['zählt als', 'counts as'], ['Modelle', 'models'],
-    ]).sort((a, b) => b[0].length - a[0].length);
+    t = ([] as [string, string][])
+      .concat(Object.entries(data.NAMEEN), data.TERMEN, [
+        ['zählt als 2 Modelle', 'counts as 2 models'],
+        ['Nur Hellebarde', 'Only a halberd'],
+        ['keine Erfahrung', 'gains no experience'],
+        ['Keine Ausrüstung', 'No equipment'],
+        ['Keine Waffen/Rüstung', 'No weapons/armour'],
+        ['zählt als', 'counts as'],
+        ['Modelle', 'models'],
+      ])
+      .sort((a, b) => b[0].length - a[0].length);
     TERMS.set(data, t);
   }
   return t;
@@ -106,7 +120,9 @@ export function spellInfo(data: GameData, nm: string): ItemInfo | null {
     Hunter" or "Wyrdstone Hunter" showed the Hunter skill. A chip's key
     ("abil|…", "skill|…") says exactly whose rule it is and comes first. */
 export function tooltipInfo(data: GameData, nm: string): ItemInfo | null {
-  return keyedInfo(data, nm) || itemInfo(data, nm) || skillInfo(data, nm) || abilityInfo(data, nm) || spellInfo(data, nm);
+  return (
+    keyedInfo(data, nm) || itemInfo(data, nm) || skillInfo(data, nm) || abilityInfo(data, nm) || spellInfo(data, nm)
+  );
 }
 
 export function ruleNameEN(data: GameData, name: string): string {
@@ -119,11 +135,22 @@ export function ruleNameEN(data: GameData, name: string): string {
 /** A unit's special-rules blurb as a list of English "Name: text" clauses. */
 export function enRules(data: GameData, sp: string | null | undefined): string[] {
   if (!sp) return [];
-  const s = String(sp).replace(/<br\s*\/?>/gi, ' ').replace(/<\/?[a-z][^>]*>/gi, '').replace(/\s{2,}/g, ' ').trim();
-  const clauses = s.split(/\.\s+(?=[A-ZÄÖÜ„])/).map((c) => c.replace(/\.\s*$/, '').trim()).filter(Boolean);
+  const s = String(sp)
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/?[a-z][^>]*>/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  const clauses = s
+    .split(/\.\s+(?=[A-ZÄÖÜ„])/)
+    .map((c) => c.replace(/\.\s*$/, '').trim())
+    .filter(Boolean);
   return clauses.map((c) => {
     const ci = c.indexOf(':');
-    if (ci >= 0) { const name = c.slice(0, ci).trim(), desc = c.slice(ci + 1).trim(); return `${ruleNameEN(data, name)}: ${translateTerms(data, desc)}`; }
+    if (ci >= 0) {
+      const name = c.slice(0, ci).trim(),
+        desc = c.slice(ci + 1).trim();
+      return `${ruleNameEN(data, name)}: ${translateTerms(data, desc)}`;
+    }
     return translateTerms(data, c);
   });
 }
@@ -142,7 +169,10 @@ export function skillTextFor(ctx: Ctx, m: Model, nm: string): string {
 
 /** The text of a skill (a Hired Sword's own version first). */
 export function skillText(data: GameData, nm: string, e?: HireEntry | null): string {
-  if (e) { const t = hsSpecialText(e, nm); if (t) return t; }
+  if (e) {
+    const t = hsSpecialText(e, nm);
+    if (t) return t;
+  }
   const si = skillInfo(data, nm);
   if (!si) return '';
   return si.text || si.name || '';
@@ -151,7 +181,9 @@ export function skillText(data: GameData, nm: string, e?: HireEntry | null): str
 /** The rules the Marauder mark gives this warrior: [name, text][]. */
 export function markRulesFor(ctx: Ctx, m: Model | null | undefined): [string, string][] {
   const k = ctx.s.mark;
-  const rules = k ? (ctx.data.MARK_RULES[k] as { seer?: [string, string][]; leader?: [string, string][] } | undefined) : undefined;
+  const rules = k
+    ? (ctx.data.MARK_RULES[k] as { seer?: [string, string][]; leader?: [string, string][] } | undefined)
+    : undefined;
   if (!k || !rules || !m) return [];
   const d = unitDef(ctx, m.uid_def);
   if (!d) return [];
@@ -160,11 +192,13 @@ export function markRulesFor(ctx: Ctx, m: Model | null | undefined): [string, st
   return [];
 }
 
-
 /* ---- house rules as declared on exports ---- */
 
 export function hrIsDefault(ctx: Ctx, k: string): boolean {
-  return JSON.stringify((houseRules(ctx.s) as unknown as Record<string, unknown>)[k]) === JSON.stringify((houseDefaults() as unknown as Record<string, unknown>)[k]);
+  return (
+    JSON.stringify((houseRules(ctx.s) as unknown as Record<string, unknown>)[k]) ===
+    JSON.stringify((houseDefaults() as unknown as Record<string, unknown>)[k])
+  );
 }
 
 /** Every house rule that differs from the default, worded for the export. */
@@ -199,16 +233,34 @@ export function houseSummary(ctx: Ctx): string[] {
 
 /* ---- what a warrior carries, in words ---- */
 
-export interface AttachedBlock { label: string; icon?: string; profile?: Profile; note?: string; qty?: number; [key: string]: unknown }
+export interface AttachedBlock {
+  label: string;
+  icon?: string;
+  profile?: Profile;
+  note?: string;
+  qty?: number;
+  [key: string]: unknown;
+}
 
 /** Mounts and attached creatures that come with a warrior. */
-export function attachedBlocks(ctx: Ctx, def: UnitDef | null | undefined, m: Model | null | undefined): AttachedBlock[] {
+export function attachedBlocks(
+  ctx: Ctx,
+  def: UnitDef | null | undefined,
+  m: Model | null | undefined,
+): AttachedBlock[] {
   const out: AttachedBlock[] = [];
   if (def && def.attached) for (const a of def.attached as AttachedBlock[]) out.push(a);
   if (m && m.eq) {
     for (const nm of Object.keys(m.eq)) {
       const mount = ctx.data.MOUNTS[nm] as AttachedBlock | undefined;
-      if ((Number(m.eq[nm]) || 0) > 0 && mount) out.push({ label: mount.label, icon: mount.icon, profile: mount.profile, note: mount.note, qty: Number(m.eq[nm]) || 1 });
+      if ((Number(m.eq[nm]) || 0) > 0 && mount)
+        out.push({
+          label: mount.label,
+          icon: mount.icon,
+          profile: mount.profile,
+          note: mount.note,
+          qty: Number(m.eq[nm]) || 1,
+        });
     }
   }
   return out;
@@ -222,11 +274,12 @@ export function eqSummaryParts(ctx: Ctx, m: Model): string[] {
   unitGear(ctx, m).forEach((g) => out.push(g));
   if (def.eq) {
     const list = eqListFor(ctx, def) ?? {};
-    for (const cat of Object.keys(list)) for (const [nm] of list[cat] ?? []) {
-      const qty = Number((m.eq ?? {})[nm]) || 0;
-      if (!qty) continue;
-      out.push((qty > 1 ? qty + '× ' : '') + nm.replace(' (1. gratis)', ''));
-    }
+    for (const cat of Object.keys(list))
+      for (const [nm] of list[cat] ?? []) {
+        const qty = Number((m.eq ?? {})[nm]) || 0;
+        if (!qty) continue;
+        out.push((qty > 1 ? qty + '× ' : '') + nm.replace(' (1. gratis)', ''));
+      }
   }
   return out;
 }
@@ -234,7 +287,10 @@ export function eqSummaryParts(ctx: Ctx, m: Model): string[] {
 /** One entry of a warrior's equipment as the roster shows it, with the
     items it stands for (data keys: the item, then its inline upgrades), so
     a tooltip can explain what the words name. */
-export interface EqDisplayItem { label: string; items: string[] }
+export interface EqDisplayItem {
+  label: string;
+  items: string[];
+}
 
 /** Does this rare entry show as one line for each weapon it sits on ("Dagger (Gromril)", #109)? */
 const linePerWeapon = (ctx: Ctx, de: string, e: NonNullable<Model['rare']>[string]): boolean =>
@@ -264,24 +320,36 @@ export function eqDisplayItems(ctx: Ctx, m: Model): EqDisplayItem[] {
     const k = seen.get(g) ?? 0;
     seen.set(g, k + 1);
     if (k < (upgraded.get(g) ?? 0)) return;
-    const ups = m.rare ? Object.keys(m.rare).filter((de) => inlineUpgradeActive(ctx, de) && upgradeSlots(m, de).filter((s) => s.on === g).length > k) : [];
-    out.push({ label: g + (ups.length ? ` [${ups.map((de) => enItem(ctx.data, de)).join(', ')}]` : ''), items: [g, ...ups] });
+    const ups = m.rare
+      ? Object.keys(m.rare).filter(
+          (de) => inlineUpgradeActive(ctx, de) && upgradeSlots(m, de).filter((s) => s.on === g).length > k,
+        )
+      : [];
+    out.push({
+      label: g + (ups.length ? ` [${ups.map((de) => enItem(ctx.data, de)).join(', ')}]` : ''),
+      items: [g, ...ups],
+    });
   });
   if (def.eq) {
     const list = eqListFor(ctx, def) ?? {};
-    for (const cat of Object.keys(list)) for (const [nm] of list[cat] ?? []) {
-      if (ctx.data.BRACE_HIDE[nm]) continue;
-      const qty = (Number((m.eq ?? {})[nm]) || 0) - (upgraded.get(nm) ?? 0);
-      if (qty <= 0) continue;
-      const base = nm.replace(' (1. gratis)', '');
-      const ups = m.rare ? Object.keys(m.rare).filter((de) => inlineUpgradeActive(ctx, de) && upgradeSlots(m, de).some((s) => s.on === nm)) : [];
-      const us = ups.length ? ` [${ups.map((de) => enItem(ctx.data, de)).join(', ')}]` : '';
-      const plural = ctx.data.BRACE_PLURAL[base];
-      if (plural && qty >= 2) {
-        out.push({ label: 'Brace of ' + plural, items: [base] });
-        if (qty > 2) out.push({ label: (qty - 2) + '× ' + enItem(ctx.data, base), items: [base] });
-      } else out.push({ label: (qty > 1 ? qty + '× ' : '') + enItem(ctx.data, base) + us, items: [base, ...ups] });
-    }
+    for (const cat of Object.keys(list))
+      for (const [nm] of list[cat] ?? []) {
+        if (ctx.data.BRACE_HIDE[nm]) continue;
+        const qty = (Number((m.eq ?? {})[nm]) || 0) - (upgraded.get(nm) ?? 0);
+        if (qty <= 0) continue;
+        const base = nm.replace(' (1. gratis)', '');
+        const ups = m.rare
+          ? Object.keys(m.rare).filter(
+              (de) => inlineUpgradeActive(ctx, de) && upgradeSlots(m, de).some((s) => s.on === nm),
+            )
+          : [];
+        const us = ups.length ? ` [${ups.map((de) => enItem(ctx.data, de)).join(', ')}]` : '';
+        const plural = ctx.data.BRACE_PLURAL[base];
+        if (plural && qty >= 2) {
+          out.push({ label: 'Brace of ' + plural, items: [base] });
+          if (qty > 2) out.push({ label: qty - 2 + '× ' + enItem(ctx.data, base), items: [base] });
+        } else out.push({ label: (qty > 1 ? qty + '× ' : '') + enItem(ctx.data, base) + us, items: [base, ...ups] });
+      }
   }
   return out;
 }
@@ -301,7 +369,11 @@ export function rareDisplayItems(ctx: Ctx, m: Model): EqDisplayItem[] {
     // a weapon upgrade names its weapon, one label per copy: "Dagger (Gromril)" (#109)
     if (linePerWeapon(ctx, de, r[de]!)) {
       const short = (it ? it.en : de).replace(/ weapon$/i, '');
-      for (const s of upgradeSlots(m, de)) out.push({ label: s.on ? `${enItem(ctx.data, s.on.replace(' (1. gratis)', ''))} (${short})` : (it ? it.en : de), items: [de] });
+      for (const s of upgradeSlots(m, de))
+        out.push({
+          label: s.on ? `${enItem(ctx.data, s.on.replace(' (1. gratis)', ''))} (${short})` : it ? it.en : de,
+          items: [de],
+        });
       continue;
     }
     const q = Number(r[de]!.q) || 1;

@@ -8,7 +8,10 @@ import type { Lang } from '../timeline/chapters.ts';
 export const LANG_NAMES: Record<Lang, string> = { de: 'Deutsch', en: 'English' };
 
 /** What a reader gets of a chapter in a language: that language, else the other (and which it is). */
-export function told<L>(c: { de: L | null; en: L | null }, lang: Lang): { lang: Lang; fields: L; fallback: boolean } | null {
+export function told<L>(
+  c: { de: L | null; en: L | null },
+  lang: Lang,
+): { lang: Lang; fields: L; fallback: boolean } | null {
   const own = c[lang];
   if (own) return { lang, fields: own, fallback: false };
   const other: Lang = lang === 'de' ? 'en' : 'de';
@@ -16,7 +19,10 @@ export function told<L>(c: { de: L | null; en: L | null }, lang: Lang): { lang: 
   return alt ? { lang: other, fields: alt, fallback: true } : null;
 }
 
-export interface Told { segment: string; chapter: Chapter }
+export interface Told {
+  segment: string;
+  chapter: Chapter;
+}
 
 /** One file: a heading for the campaign, each chapter under its own, separated by rules. The chapters' own text is kept as written. */
 export function chronicleMarkdown(campaign: string, lang: Lang, chapters: Told[]): { md: string; fallbacks: number } {
@@ -28,15 +34,22 @@ export function chronicleMarkdown(campaign: string, lang: Lang, chapters: Told[]
     const f = t.fields;
     const head = [f.label, f.title].filter(Boolean).join(' · ');
     const meta = [f.icDate, f.place, segment].filter(Boolean).join(' · ');
-    return [[
-      `## ${head}`,
-      '',
-      ...(meta ? [`*${meta}*`, ''] : []),
-      ...(f.victor ? [`> ${f.victor.replace(/\s*\n\s*/g, ' ')}`, ''] : []),
-      ...(t.fallback ? [`*(Only available in ${LANG_NAMES[t.lang]}.)*`, ''] : []),
-      f.text.trim(),
-    ].join('\n')];
+    return [
+      [
+        `## ${head}`,
+        '',
+        ...(meta ? [`*${meta}*`, ''] : []),
+        ...(f.victor ? [`> ${f.victor.replace(/\s*\n\s*/g, ' ')}`, ''] : []),
+        ...(t.fallback ? [`*(Only available in ${LANG_NAMES[t.lang]}.)*`, ''] : []),
+        f.text.trim(),
+      ].join('\n'),
+    ];
   });
-  const md = [`# ${campaign} — Chronicle (${LANG_NAMES[lang]})`, '', parts.length ? parts.join('\n\n---\n\n') : 'No chapter has been published yet.', ''].join('\n');
+  const md = [
+    `# ${campaign} — Chronicle (${LANG_NAMES[lang]})`,
+    '',
+    parts.length ? parts.join('\n\n---\n\n') : 'No chapter has been published yet.',
+    '',
+  ].join('\n');
   return { md, fallbacks };
 }

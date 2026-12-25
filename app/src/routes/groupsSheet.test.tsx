@@ -9,8 +9,26 @@ import { GroupsSheet } from './GroupsSheet.tsx';
 
 afterEach(cleanup);
 
-const group = { id: 'g1', kind: 'warband_group', name: 'Reikland bands', body: { warbands: [] }, createdAt: '', updatedAt: '', deletedAt: null, seq: 1 } as LibraryWarbandGroup;
-const api = { groups: [group], ready: true, error: null, groupOf: () => '', create: vi.fn(), rename: vi.fn(), remove: vi.fn(), assign: vi.fn() } as never;
+const group = {
+  id: 'g1',
+  kind: 'warband_group',
+  name: 'Reikland bands',
+  body: { warbands: [] },
+  createdAt: '',
+  updatedAt: '',
+  deletedAt: null,
+  seq: 1,
+} as LibraryWarbandGroup;
+const api = {
+  groups: [group],
+  ready: true,
+  error: null,
+  groupOf: () => '',
+  create: vi.fn(),
+  rename: vi.fn(),
+  remove: vi.fn(),
+  assign: vi.fn(),
+} as never;
 const css = readFileSync('src/ui/ui.module.css', 'utf8');
 const rule = (sel: string) => new RegExp(`(?:^|\\n)\\.${sel}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
 

@@ -5,23 +5,71 @@ import type { Question } from '../questions/api.ts';
 import { openItems } from './items.ts';
 
 const ME = 'user-kai';
-function view(o: { role?: CampaignView['role']; round?: number; battles?: CampaignView['battles'] } = {}): CampaignView {
+function view(
+  o: { role?: CampaignView['role']; round?: number; battles?: CampaignView['battles'] } = {},
+): CampaignView {
   return {
     campaign: { id: 'c1', name: 'Hel Fenn', round: o.round ?? 1, houseRules: {}, createdAt: '', updatedAt: '' },
     role: o.role ?? 'player',
     members: [],
-    enrolments: [{ id: 'e1', warbandId: 'w1', playerId: ME, player: 'Kai', status: 'active', fromRound: null, createdAt: '', confirmedAt: '', name: 'The Silver Caravan', wbType: 'reikland', wbName: 'Reiklanders', headRev: 1, updatedAt: '', tag: null }],
+    enrolments: [
+      {
+        id: 'e1',
+        warbandId: 'w1',
+        playerId: ME,
+        player: 'Kai',
+        status: 'active',
+        fromRound: null,
+        createdAt: '',
+        confirmedAt: '',
+        name: 'The Silver Caravan',
+        wbType: 'reikland',
+        wbName: 'Reiklanders',
+        headRev: 1,
+        updatedAt: '',
+        tag: null,
+      },
+    ],
     battles: o.battles ?? [],
   };
 }
-const local = (round: number, interludes: Record<string, string> = {}) => [{ id: 'w1', name: 'The Silver Caravan', state: { campaign: { round }, story: { prologue: '', interludes, explain: {} } } as never }];
+const local = (round: number, interludes: Record<string, string> = {}) => [
+  {
+    id: 'w1',
+    name: 'The Silver Caravan',
+    state: { campaign: { round }, story: { prologue: '', interludes, explain: {} } } as never,
+  },
+];
 const q = (o: Partial<Question>): Question => ({
-  id: 'q1', battleId: null, askedBy: 'user-anna', askedByName: 'Anna', to: ME, toName: 'Kai', text: 'Where were you?', status: 'open', answerNoteId: null, createdAt: '', updatedAt: '', answeredAt: null, seq: 1, ...o,
+  id: 'q1',
+  battleId: null,
+  askedBy: 'user-anna',
+  askedByName: 'Anna',
+  to: ME,
+  toName: 'Kai',
+  text: 'Where were you?',
+  status: 'open',
+  answerNoteId: null,
+  createdAt: '',
+  updatedAt: '',
+  answeredAt: null,
+  seq: 1,
+  ...o,
 });
 
 describe('openItems', () => {
   it('lists a question asked of the player, once open – not an answered, withdrawn or someone else’s', () => {
-    const items = openItems(view({ round: 0 }), ME, [q({}), q({ id: 'q2', status: 'answered' }), q({ id: 'q3', status: 'withdrawn' }), q({ id: 'q4', to: 'user-ben' })], []);
+    const items = openItems(
+      view({ round: 0 }),
+      ME,
+      [
+        q({}),
+        q({ id: 'q2', status: 'answered' }),
+        q({ id: 'q3', status: 'withdrawn' }),
+        q({ id: 'q4', to: 'user-ben' }),
+      ],
+      [],
+    );
     expect(items.map((i) => [i.key, i.title, i.chip])).toEqual([['question:q1', 'Question from Anna', 'to answer']]);
   });
 
@@ -50,7 +98,18 @@ describe('openItems', () => {
   });
 
   it('puts questions before aftermaths before interludes', () => {
-    const battles = [{ id: 'b1', round: 1, title: 'Ferry', status: 'closed', warbands: [], warbandIds: ['w1'], marked: [], takenOver: false }] as unknown as CampaignView['battles'];
+    const battles = [
+      {
+        id: 'b1',
+        round: 1,
+        title: 'Ferry',
+        status: 'closed',
+        warbands: [],
+        warbandIds: ['w1'],
+        marked: [],
+        takenOver: false,
+      },
+    ] as unknown as CampaignView['battles'];
     const items = openItems(view({ round: 1, battles }), ME, [q({})], local(1));
     expect(items.map((i) => i.chip)).toEqual(['to answer', 'to mark', 'to write']);
   });

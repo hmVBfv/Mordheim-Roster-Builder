@@ -37,13 +37,16 @@ describe('has the warband fought?', () => {
 
 describe('upgrades with a founding price', () => {
   it('gromril weapons cost Dwarfs three times the price at the founding, four times later', () => {
-    for (const [stage, mult] of [[0, 3], [1, 4]] as const) {
+    for (const [stage, mult] of [
+      [0, 3],
+      [1, 4],
+    ] as const) {
       let s = band('dwarftreasure', 'noble', stage);
       s = core.setEqQty(ctx(s), last(s).uid, 'Axt', 1);
       expect(core.upgradePaid(ctx(s), last(s), 'Gromril-Waffe', 'Axt'), `stage ${stage}`).toBe(5 * mult);
     }
   });
-  it('the Pit Fighters\' Troll Slayer pays three times the price at any time', () => {
+  it("the Pit Fighters' Troll Slayer pays three times the price at any time", () => {
     let s = band('pitfighters', 'trollslayer', 1);
     s = core.setEqQty(ctx(s), last(s).uid, 'Axt', 1);
     expect(core.upgradePaid(ctx(s), last(s), 'Gromril-Waffe', 'Axt')).toBe(15);
@@ -54,7 +57,10 @@ describe('upgrades with a founding price', () => {
     expect(core.upgradePaid(ctx(s), last(s), 'Gromril-Waffe', 'Axt')).toBe(20);
   });
   it('the Dark Elf blade costs +15 gc at the founding, +20 gc later', () => {
-    for (const [stage, price] of [[0, 15], [1, 20]] as const) {
+    for (const [stage, price] of [
+      [0, 15],
+      [1, 20],
+    ] as const) {
       let s = band('darkelves', 'highborn', stage);
       s = core.setEqQty(ctx(s), last(s).uid, 'Schwert', 1);
       expect(core.upgradeBase(ctx(s), 'Dark-Elf-Klinge'), `stage ${stage}`).toBe(price);
@@ -67,17 +73,24 @@ describe('upgrades with a founding price', () => {
 describe('list items with a founding price', () => {
   it('are marked, and name what they cost at the Trading Post', () => {
     const aristocrat = core.unitDef(ctx(band('cavalcade', 'aristocrat', 0)), 'aristocrat');
-    expect(core.startOnlyRow(ctx(band('cavalcade', 'aristocrat', 0)), aristocrat, 'Nightmare')).toMatchObject({ start: true, later: { de: 'Nightmare', cost: 95, rare: 'Rare 11' } });
+    expect(core.startOnlyRow(ctx(band('cavalcade', 'aristocrat', 0)), aristocrat, 'Nightmare')).toMatchObject({
+      start: true,
+      later: { de: 'Nightmare', cost: 95, rare: 'Rare 11' },
+    });
     expect(core.startOnlyRow(ctx(band('cavalcade', 'aristocrat', 0)), aristocrat, 'Schwert')).toBeNull();
     const sw = band('shadowwarriors', 'shadowmaster', 0);
-    expect(core.startOnlyRow(ctx(sw), core.unitDef(ctx(sw), 'shadowmaster'), 'Ithilmar-Schwert')?.later?.de).toBe('Ithilmar-Waffe');
+    expect(core.startOnlyRow(ctx(sw), core.unitDef(ctx(sw), 'shadowmaster'), 'Ithilmar-Schwert')?.later?.de).toBe(
+      'Ithilmar-Waffe',
+    );
   });
   it('can also be bought at the Trading Post, at its price there', () => {
     const s = band('cavalcade', 'aristocrat', 1);
     const offered = core.rareEligibleItems(ctx(s), last(s)).map((x) => x.de);
     expect(offered).toContain('Nightmare');
     const bd = band('blackdwarfs', 'sorcerer', 1);
-    expect(core.rareEligibleItems(ctx(bd), last(bd)).map((x) => x.de)).toEqual(expect.arrayContaining(['Mechanischer Anzug', 'Engine of Chaos']));
+    expect(core.rareEligibleItems(ctx(bd), last(bd)).map((x) => x.de)).toEqual(
+      expect.arrayContaining(['Mechanischer Anzug', 'Engine of Chaos']),
+    );
     const s2 = core.addRare(ctx(s), last(s).uid, 'Nightmare');
     expect(last(s2).rare?.Nightmare?.paid).toBe(95);
   });
@@ -101,7 +114,10 @@ describe('saves written before an item was renamed', () => {
     const r2 = core.loadSave(data, sw);
     expect(r2.ok && last(r2.state).eq).toEqual({ 'Ithilmar-Schwert': 1 });
     // the Trading Post upgrade of the same old name stays what it is
-    expect(r2.ok && last(r2.state).rare).toEqual({ 'Standarte von Nagarythe': { q: 1, paid: 80 }, 'Ithilmar-Waffe': { q: 1, on: 'Schwert', paid: 30 } });
+    expect(r2.ok && last(r2.state).rare).toEqual({
+      'Standarte von Nagarythe': { q: 1, paid: 80 },
+      'Ithilmar-Waffe': { q: 1, on: 'Schwert', paid: 30 },
+    });
   });
   it('other warbands keep the old name: it is the Border Town Burning upgrade there', () => {
     const merc = JSON.parse(JSON.stringify(band('merc', 'capt', null))) as WarbandState;

@@ -29,9 +29,26 @@ export function peopleOf(data: GameData, s: WarbandState, lore: Record<string, s
   const model = (uid: number) => s.models.find((m) => m.uid === uid);
   for (const w of v.heroes) {
     const p = core.profileOf(model(w.uid));
-    out.push({ key: w.key, uid: w.uid, name: w.name, sub: p.title_en || w.type, group: 'hero', profile: p, lore: lore[model(w.uid)?.uid_def ?? ''] ?? '' });
+    out.push({
+      key: w.key,
+      uid: w.uid,
+      name: w.name,
+      sub: p.title_en || w.type,
+      group: 'hero',
+      profile: p,
+      lore: lore[model(w.uid)?.uid_def ?? ''] ?? '',
+    });
   }
-  for (const w of v.henchmen) out.push({ key: w.key, uid: w.uid, name: w.name, sub: `${w.count} × ${w.type}`, group: 'group', profile: core.profileOf(model(w.uid)), lore: lore[model(w.uid)?.uid_def ?? ''] ?? '' });
+  for (const w of v.henchmen)
+    out.push({
+      key: w.key,
+      uid: w.uid,
+      name: w.name,
+      sub: `${w.count} × ${w.type}`,
+      group: 'group',
+      profile: core.profileOf(model(w.uid)),
+      lore: lore[model(w.uid)?.uid_def ?? ''] ?? '',
+    });
   for (const h of v.hires) {
     const rec = [...(s.hired ?? []), ...(s.dp ?? [])].find((x) => x.uid === h.uid);
     const p = core.profileOf(rec);
@@ -40,7 +57,15 @@ export function peopleOf(data: GameData, s: WarbandState, lore: Record<string, s
   for (const f of s.fallen ?? []) {
     if (f.kind !== 'hero') continue;
     const p = core.profileOf(f.m);
-    out.push({ key: `fallen-${f.id ?? f.m.uid}`, uid: f.m.uid, name: core.modelLabel(ctx, f.m), sub: p.title_en || 'fell', group: 'fallen', profile: p, lore: lore[f.m.uid_def] ?? '' });
+    out.push({
+      key: `fallen-${f.id ?? f.m.uid}`,
+      uid: f.m.uid,
+      name: core.modelLabel(ctx, f.m),
+      sub: p.title_en || 'fell',
+      group: 'fallen',
+      profile: p,
+      lore: lore[f.m.uid_def] ?? '',
+    });
   }
   return out;
 }
@@ -53,7 +78,14 @@ export const PROFILE_FIELDS: Field[] = [
   { key: 'name_en', label: 'Name (English)', kind: 'line', max: L.name, hint: 'As the English chronicle spells it.' },
   { key: 'title_de', label: 'Title (German)', kind: 'line', max: L.title, placeholder: 'der Graue' },
   { key: 'title_en', label: 'Title (English)', kind: 'line', max: L.title, placeholder: 'the Grey' },
-  { key: 'voice', label: 'How he speaks', kind: 'text', max: L.voice, rows: 3, hint: 'A few words for the chronicle: few words, all of them orders.' },
+  {
+    key: 'voice',
+    label: 'How he speaks',
+    kind: 'text',
+    max: L.voice,
+    rows: 3,
+    hint: 'A few words for the chronicle: few words, all of them orders.',
+  },
   { key: 'origin', label: 'Where he comes from', kind: 'text', max: L.origin, rows: 3 },
   { key: 'text', label: 'A few lines about him', kind: 'text', max: L.text, rows: 5 },
 ];

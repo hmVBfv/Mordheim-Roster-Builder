@@ -17,7 +17,9 @@ test.beforeEach(({ page }) => {
   });
   page.on('pageerror', (e) => errors.push(String(e)));
 });
-test.afterEach(() => { expect(errors, 'console errors').toEqual([]); });
+test.afterEach(() => {
+  expect(errors, 'console errors').toEqual([]);
+});
 
 test('the account’s warbands come to a new device; a change here goes up as the draft', async ({ page }) => {
   const srv = await playServer(page);
@@ -30,7 +32,9 @@ test('the account’s warbands come to a new device; a change here goes up as th
   await page.getByRole('button', { name: 'Rename the warband' }).click();
   await page.getByRole('dialog').getByRole('textbox').fill('The Silver Caravan');
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
-  await expect.poll(() => srv.state.warbands.get(id)!.draft?.data as { name?: string } | undefined, { timeout: 8000 }).toMatchObject({ name: 'The Silver Caravan' });
+  await expect
+    .poll(() => srv.state.warbands.get(id)!.draft?.data as { name?: string } | undefined, { timeout: 8000 })
+    .toMatchObject({ name: 'The Silver Caravan' });
   await expect(page.getByTitle('Saved on this device and on the campaign server')).toBeVisible();
   await noSideScroll(page);
   await shot(page, 'sync-roster-synced');
@@ -98,12 +102,17 @@ test('offline the changes wait on the device and go up when it is back', async (
   await page.getByRole('button', { name: 'Rename the warband' }).click();
   await page.getByRole('dialog').getByRole('textbox').fill('Renamed offline');
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByTitle('The campaign server does not answer; changes wait on this device')).toContainText('1 waiting', { timeout: 8000 });
+  await expect(page.getByTitle('The campaign server does not answer; changes wait on this device')).toContainText(
+    '1 waiting',
+    { timeout: 8000 },
+  );
   await shot(page, 'sync-offline-waiting');
   srv.state.down = false;
   await context.setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  await expect.poll(() => srv.state.warbands.get(id)!.draft?.data as { name?: string } | undefined, { timeout: 15000 }).toMatchObject({ name: 'Renamed offline' });
+  await expect
+    .poll(() => srv.state.warbands.get(id)!.draft?.data as { name?: string } | undefined, { timeout: 15000 })
+    .toMatchObject({ name: 'Renamed offline' });
 });
 
 test('versions: one saved with a note, an older one brought back; a copy as a blueprint', async ({ page }) => {
@@ -115,7 +124,9 @@ test('versions: one saved with a note, an older one brought back; a copy as a bl
   await page.getByLabel('A note for this version (optional)').fill('before the battle at the Docks');
   await page.getByRole('button', { name: 'Save a version' }).click();
   await expect(page.getByText('Version 2 saved.')).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Versions' }).getByText('“before the battle at the Docks”', { exact: false })).toBeVisible();
+  await expect(
+    page.getByRole('list', { name: 'Versions' }).getByText('“before the battle at the Docks”', { exact: false }),
+  ).toBeVisible();
   await noSideScroll(page);
   await tapTargets(page);
   await shot(page, 'versions');
@@ -123,7 +134,9 @@ test('versions: one saved with a note, an older one brought back; a copy as a bl
   await shot(page, 'versions-sheet');
   await page.getByRole('dialog', { name: 'Version 1' }).getByRole('button', { name: 'Make a copy' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'The Ardent Caravan (copy)' })).toBeVisible();
-  await expect.poll(() => [...srv.state.warbands.values()].find((w) => w.copiedFrom)?.copiedFrom, { timeout: 8000 }).toEqual({ id, rev: 1 });
+  await expect
+    .poll(() => [...srv.state.warbands.values()].find((w) => w.copiedFrom)?.copiedFrom, { timeout: 8000 })
+    .toEqual({ id, rev: 1 });
 });
 
 test('a warband sent from the Quick Build arrives through its link', async ({ page }) => {
@@ -137,7 +150,9 @@ test('a warband sent from the Quick Build arrives through its link', async ({ pa
   await shot(page, 'import-link');
   await page.getByRole('button', { name: 'Add as a new warband' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Planned at lunch' })).toBeVisible();
-  await expect.poll(() => [...srv.state.warbands.values()].map((w) => w.versions[0]!.source), { timeout: 8000 }).toEqual(['import']);
+  await expect
+    .poll(() => [...srv.state.warbands.values()].map((w) => w.versions[0]!.source), { timeout: 8000 })
+    .toEqual(['import']);
 });
 
 /* Sharing (Rob, 05.10.2026): a copy straight to another player, or a short
@@ -155,12 +170,20 @@ for (const theme of ['ashes', 'codex'] as const) {
     await page.setViewportSize({ width: 1440, height: 900 });
     const bar = page.getByRole('group', { name: 'Warband actions' });
     await expect(async () => {
-      const [b, pane] = [(await boxOf(bar))!, (await boxOf(page.getByRole('complementary', { name: 'Selected warrior' })))!];
-      expect([Math.round(b.x), Math.round(b.x + b.width)]).toEqual([Math.round(pane.x), Math.round(pane.x + pane.width)]);
+      const [b, pane] = [
+        (await boxOf(bar))!,
+        (await boxOf(page.getByRole('complementary', { name: 'Selected warrior' })))!,
+      ];
+      expect([Math.round(b.x), Math.round(b.x + b.width)]).toEqual([
+        Math.round(pane.x),
+        Math.round(pane.x + pane.width),
+      ]);
     }).toPass({ timeout: 10_000 });
     const buttons = bar.locator(':scope > :not(dialog)');
     await expect(buttons).toHaveCount(5);
-    expect(await buttons.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
+    expect(
+      await buttons.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent)),
+    ).toEqual([]);
     await shot(page, `${theme}-share-toolbar-desktop`);
     await page.setViewportSize({ width: 360, height: 740 });
     await page.getByRole('button', { name: 'Share…' }).click();

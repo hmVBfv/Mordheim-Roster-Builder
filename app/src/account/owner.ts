@@ -9,7 +9,26 @@
 import { db } from '../db/db.ts';
 import { accountId } from './session.ts';
 
-export const CAMPAIGN_CACHES = ['campaign:', 'campaigns:', 'notes:', 'pictures:', 'timeline:', 'chapter:', 'battle:', 'cw:', 'background:', 'questions:', 'world:', 'scenarios:', 'style:', 'drafts:', 'backstory:', 'plans:', 'opponents:', 'library:'] as const;
+export const CAMPAIGN_CACHES = [
+  'campaign:',
+  'campaigns:',
+  'notes:',
+  'pictures:',
+  'timeline:',
+  'chapter:',
+  'battle:',
+  'cw:',
+  'background:',
+  'questions:',
+  'world:',
+  'scenarios:',
+  'style:',
+  'drafts:',
+  'backstory:',
+  'plans:',
+  'opponents:',
+  'library:',
+] as const;
 export type CampaignCache = (typeof CAMPAIGN_CACHES)[number];
 
 /** The account this device answers for now: signed in, out of reach, or still being asked – '-' for nobody. */
@@ -34,7 +53,11 @@ export function asker() {
 /** Removes the campaign data kept on this device – all of it, or all but `keep`'s. */
 export async function forgetCampaignData(keep: string | null = null): Promise<number> {
   const keys = (await db.meta.toCollection().primaryKeys()) as string[];
-  const drop = keys.filter((k) => CAMPAIGN_CACHES.some((c) => k.startsWith(c)) && (keep === null || !CAMPAIGN_CACHES.some((c) => k.startsWith(`${c}${keep}:`))));
+  const drop = keys.filter(
+    (k) =>
+      CAMPAIGN_CACHES.some((c) => k.startsWith(c)) &&
+      (keep === null || !CAMPAIGN_CACHES.some((c) => k.startsWith(`${c}${keep}:`))),
+  );
   await db.meta.bulkDelete(drop);
   return drop.length;
 }

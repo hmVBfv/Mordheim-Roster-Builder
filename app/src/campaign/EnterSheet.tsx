@@ -19,7 +19,17 @@ import { WarbandStamps } from '../routes/WarbandStamps.tsx';
 const Latecomer = lazy(() => import('./Latecomer.tsx').then((m) => ({ default: m.Latecomer })));
 
 /** Entering one of one's own warbands: a copy goes in, the warband stays free. */
-export function EnterSheet({ id, rules, vanilla = false, onDone }: { id: string; rules?: unknown; /** The campaign plays Vanilla Mordheim: only the warbands of the rulebook enter (#167). */ vanilla?: boolean; onDone: (v: CampaignView) => void }) {
+export function EnterSheet({
+  id,
+  rules,
+  vanilla = false,
+  onDone,
+}: {
+  id: string;
+  rules?: unknown;
+  /** The campaign plays Vanilla Mordheim: only the warbands of the rulebook enter (#167). */ vanilla?: boolean;
+  onDone: (v: CampaignView) => void;
+}) {
   const { ref, open, close } = useSheet();
   const navigate = useNavigate();
   const session = useSession();
@@ -38,36 +48,99 @@ export function EnterSheet({ id, rules, vanilla = false, onDone }: { id: string;
   const rec = free.find((w) => w.id === chosen);
   const late = planners.find((w) => w.id === chosen);
   // a warband with house rules of its own that the campaign's do not match: the player says what the copy does with them (#64)
-  const ownRules = rec && rules !== undefined && core.houseDifferences(rules, rec.state.house).length > 0 ? core.houseDifferences(undefined, rec.state.house) : [];
+  const ownRules =
+    rec && rules !== undefined && core.houseDifferences(rules, rec.state.house).length > 0
+      ? core.houseDifferences(undefined, rec.state.house)
+      : [];
   const submit = async () => {
     if (!rec) return;
     setBusy(true);
     setError(null);
     try {
-      const [{ enterWarband }, { loadGameData }] = await Promise.all([import('./enter.ts'), import('../game/gameData.ts')]);
-      const r = await enterWarband(await loadGameData(), id, rec, { keepOwnRules: ownRules.length > 0 && own === 'own' });
+      const [{ enterWarband }, { loadGameData }] = await Promise.all([
+        import('./enter.ts'),
+        import('../game/gameData.ts'),
+      ]);
+      const r = await enterWarband(await loadGameData(), id, rec, {
+        keepOwnRules: ownRules.length > 0 && own === 'own',
+      });
       onDone(r.campaign);
       close(() => void navigate(`/warbands/${r.id}`, { state: entered(r.campaign) }));
-    } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
   };
   // with a warband to choose, a new one is the other way and stands under the list; without, it is what the sheet offers
   const other = free.length > 0 || !!late;
-  const newOne = <button type="button" className={other ? ui.buttonQuiet : ui.button} onClick={() => close(() => void navigate(`/warbands/new?campaign=${id}`))}>New warband for this campaign</button>;
+  const newOne = (
+    <button
+      type="button"
+      className={other ? ui.buttonQuiet : ui.button}
+      onClick={() => close(() => void navigate(`/warbands/new?campaign=${id}`))}
+    >
+      New warband for this campaign
+    </button>
+  );
   return (
     <>
-      <button type="button" className={ui.button} onClick={() => { setChosen(''); setOwn(''); setError(null); open(); }}>Enter a warband</button>
+      <button
+        type="button"
+        className={ui.button}
+        onClick={() => {
+          setChosen('');
+          setOwn('');
+          setError(null);
+          open();
+        }}
+      >
+        Enter a warband
+      </button>
       <SheetDialog dialogRef={ref} labelledBy="enter-title">
-        <form className={ui.page} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        <form
+          className={ui.page}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
           <h2 id="enter-title">Enter a warband</h2>
-          <p className={ui.muted}>A copy goes into the campaign, under the campaign’s house rules; the warband you pick stays as it is, for other games. A leader confirms the copy, and its start is marked.</p>
-          {free.length === 0 && planners.length === 0 && <p className={ui.muted}>None of your warbands is free yet: make a new one for the campaign.</p>}
+          <p className={ui.muted}>
+            A copy goes into the campaign, under the campaign’s house rules; the warband you pick stays as it is, for
+            other games. A leader confirms the copy, and its start is marked.
+          </p>
+          {free.length === 0 && planners.length === 0 && (
+            <p className={ui.muted}>None of your warbands is free yet: make a new one for the campaign.</p>
+          )}
           {free.length > 0 && (
             <fieldset className={styles.people}>
               <legend className="visually-hidden">Warband</legend>
               {free.map((w) => (
                 <label key={w.id} className={styles.choice}>
-                  <input type="radio" name="enter-warband" value={w.id} checked={chosen === w.id} disabled={!fits(w)} onChange={() => { setChosen(w.id); setOwn(''); }} />
-                  <span>{w.name}<small className={ui.noteLine}>{w.wbName}</small><span className={styles.stamps}><WarbandStamps w={w} copy /></span>{!fits(w) && <small className={ui.noteLine}>Not a warband of the rulebook: this campaign plays Vanilla Mordheim.</small>}</span>
+                  <input
+                    type="radio"
+                    name="enter-warband"
+                    value={w.id}
+                    checked={chosen === w.id}
+                    disabled={!fits(w)}
+                    onChange={() => {
+                      setChosen(w.id);
+                      setOwn('');
+                    }}
+                  />
+                  <span>
+                    {w.name}
+                    <small className={ui.noteLine}>{w.wbName}</small>
+                    <span className={styles.stamps}>
+                      <WarbandStamps w={w} copy />
+                    </span>
+                    {!fits(w) && (
+                      <small className={ui.noteLine}>
+                        Not a warband of the rulebook: this campaign plays Vanilla Mordheim.
+                      </small>
+                    )}
+                  </span>
                 </label>
               ))}
             </fieldset>
@@ -77,8 +150,23 @@ export function EnterSheet({ id, rules, vanilla = false, onDone }: { id: string;
               <legend>Planners, to join late</legend>
               {planners.map((w) => (
                 <label key={w.id} className={styles.choice}>
-                  <input type="radio" name="enter-warband" value={w.id} checked={chosen === w.id} onChange={() => { setChosen(w.id); setOwn(''); }} />
-                  <span>{w.name}<small className={ui.noteLine}>{w.wbName} · planner</small><span className={styles.stamps}><WarbandStamps w={w} copy /></span></span>
+                  <input
+                    type="radio"
+                    name="enter-warband"
+                    value={w.id}
+                    checked={chosen === w.id}
+                    onChange={() => {
+                      setChosen(w.id);
+                      setOwn('');
+                    }}
+                  />
+                  <span>
+                    {w.name}
+                    <small className={ui.noteLine}>{w.wbName} · planner</small>
+                    <span className={styles.stamps}>
+                      <WarbandStamps w={w} copy />
+                    </span>
+                  </span>
                 </label>
               ))}
             </fieldset>
@@ -86,31 +174,59 @@ export function EnterSheet({ id, rules, vanilla = false, onDone }: { id: string;
           {other && <div className={ui.row}>{newOne}</div>}
           {late && (
             <Suspense fallback={<p className={ui.muted}>Loading the rules…</p>}>
-              <Latecomer key={late.id} id={id} rec={late} onClose={() => close()}
-                onDone={(v, wid) => { onDone(v); close(() => void navigate(`/warbands/${wid}`, { state: entered(v) })); }} />
+              <Latecomer
+                key={late.id}
+                id={id}
+                rec={late}
+                onClose={() => close()}
+                onDone={(v, wid) => {
+                  onDone(v);
+                  close(() => void navigate(`/warbands/${wid}`, { state: entered(v) }));
+                }}
+              />
             </Suspense>
           )}
           {ownRules.length > 0 && (
             <fieldset className={styles.people}>
               <legend>Its own house rules</legend>
-              <p className={ui.muted}>This warband has house rules of its own ({[...new Set(ownRules.map((k) => ruleLabel(k === 'rangedCap' ? 'rangedCapOn' : k)))].join(', ')}) that differ from the campaign’s. What should the copy do?</p>
+              <p className={ui.muted}>
+                This warband has house rules of its own (
+                {[...new Set(ownRules.map((k) => ruleLabel(k === 'rangedCap' ? 'rangedCapOn' : k)))].join(', ')}) that
+                differ from the campaign’s. What should the copy do?
+              </p>
               <label className={styles.choice}>
                 <input type="radio" name="enter-own" checked={own === 'campaign'} onChange={() => setOwn('campaign')} />
-                <span>Take the campaign’s rules<small className={ui.noteLine}>Its own are left behind in the copy.</small></span>
+                <span>
+                  Take the campaign’s rules<small className={ui.noteLine}>Its own are left behind in the copy.</small>
+                </span>
               </label>
               <label className={styles.choice}>
                 <input type="radio" name="enter-own" checked={own === 'own'} onChange={() => setOwn('own')} />
-                <span>Keep its own rules<small className={ui.noteLine}>The leaders see that they differ.</small></span>
+                <span>
+                  Keep its own rules<small className={ui.noteLine}>The leaders see that they differ.</small>
+                </span>
               </label>
             </fieldset>
           )}
-          {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+          {error && (
+            <p className={`${ui.message} ${ui.error}`} role="alert">
+              {error}
+            </p>
+          )}
           {/* a latecomer brings its own bar of buttons */}
-          {!late && <div className={ui.actions}>
-            <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Cancel</button>
-            {free.length > 0 && <button type="submit" className={ui.button} disabled={busy || !chosen || (ownRules.length > 0 && !own)}>Enter a copy</button>}
-            {free.length === 0 && newOne}
-          </div>}
+          {!late && (
+            <div className={ui.actions}>
+              <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
+                Cancel
+              </button>
+              {free.length > 0 && (
+                <button type="submit" className={ui.button} disabled={busy || !chosen || (ownRules.length > 0 && !own)}>
+                  Enter a copy
+                </button>
+              )}
+              {free.length === 0 && newOne}
+            </div>
+          )}
         </form>
       </SheetDialog>
     </>

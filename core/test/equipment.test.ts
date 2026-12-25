@@ -33,9 +33,13 @@ describe('the equipment catalogue', () => {
 
   it('finds an item by its words in the name, the kind or the German name, the name first', () => {
     expect(core.searchEquipment(list, 'sword')[0]!.name).toBe('Sword');
-    expect(core.searchEquipment(list, 'sword').every((g) => /sword/i.test(`${g.name} ${g.de} ${g.categoryName}`))).toBe(true);
+    expect(core.searchEquipment(list, 'sword').every((g) => /sword/i.test(`${g.name} ${g.de} ${g.categoryName}`))).toBe(
+      true,
+    );
     expect(core.searchEquipment(list, 'armour', 'armour').every((g) => g.category === 'armour')).toBe(true);
-    expect(core.searchEquipment(list, '', 'bp').map((g) => g.category)).toEqual(Array(core.searchEquipment(list, '', 'bp').length).fill('bp'));
+    expect(core.searchEquipment(list, '', 'bp').map((g) => g.category)).toEqual(
+      Array(core.searchEquipment(list, '', 'bp').length).fill('bp'),
+    );
     expect(core.searchEquipment(list, 'schwertbrecher').map((g) => g.name)).toContain('Sword breaker');
     expect(core.searchEquipment(list, 'zzzz')).toEqual([]);
   });

@@ -18,7 +18,12 @@ describe('NTFY_URL', () => {
   it('refuses another scheme or text that is no address, without repeating it (the topic is the secret)', () => {
     for (const bad of ['http://ntfy.sh/topic', 'ftp://ntfy.sh/topic', 'not an address', 'https://ntfy.sh/']) {
       let message = '';
-      try { readConfig({ NTFY_URL: bad }); } catch (e) { expect(e).toBeInstanceOf(ConfigError); message = (e as Error).message; }
+      try {
+        readConfig({ NTFY_URL: bad });
+      } catch (e) {
+        expect(e).toBeInstanceOf(ConfigError);
+        message = (e as Error).message;
+      }
       expect(message, bad).toMatch(/NTFY_URL/);
       expect(message, bad).not.toContain(bad);
     }
@@ -41,12 +46,18 @@ describe('the notifier', () => {
 
   it('never throws, never waits for the answer, and never writes the address in the log', async () => {
     const warn = vi.fn();
-    const down = ntfyNotifier(URL_OK, { warn }, async () => { throw new Error(`connect to ${URL_OK} failed`); });
+    const down = ntfyNotifier(URL_OK, { warn }, async () => {
+      throw new Error(`connect to ${URL_OK} failed`);
+    });
     expect(() => down({ title: 't', message: 'm' })).not.toThrow();
     await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(1));
     expect(JSON.stringify(warn.mock.calls)).not.toContain('roster-secret-topic');
     const refused = vi.fn();
-    ntfyNotifier(URL_OK, { warn: refused }, async () => new Response('no', { status: 429 }))({ title: 't', message: 'm' });
+    ntfyNotifier(
+      URL_OK,
+      { warn: refused },
+      async () => new Response('no', { status: 429 }),
+    )({ title: 't', message: 'm' });
     await vi.waitFor(() => expect(refused).toHaveBeenCalledTimes(1));
     expect(JSON.stringify(refused.mock.calls)).not.toContain('roster-secret-topic');
   });
@@ -57,8 +68,17 @@ describe('a new report', () => {
     const s = await startAccounts({ notify });
     const anna = await s.user('anna');
     const rob = await s.user('rob', { admin: true, totp: true });
-    const as = (u: { session: () => string }) => { const token = u.session(); return (body: unknown) => s.call({ url: '/api/v1/bugs', body, token }); };
-    const report = (o: Record<string, unknown> = {}) => ({ id: randomUUID(), kind: 'bug', title: 'The trading post does not open', text: 'Secret words of a player: The Grey Company, 1234 gold.', ...o });
+    const as = (u: { session: () => string }) => {
+      const token = u.session();
+      return (body: unknown) => s.call({ url: '/api/v1/bugs', body, token });
+    };
+    const report = (o: Record<string, unknown> = {}) => ({
+      id: randomUUID(),
+      kind: 'bug',
+      title: 'The trading post does not open',
+      text: 'Secret words of a player: The Grey Company, 1234 gold.',
+      ...o,
+    });
     return { send: as(anna), sendAdmin: as(rob), report };
   }
 
@@ -78,7 +98,9 @@ describe('a new report', () => {
   });
 
   it('is saved whatever the notice does', async () => {
-    const { send, report } = await world(() => { throw new Error('ntfy is down'); });
+    const { send, report } = await world(() => {
+      throw new Error('ntfy is down');
+    });
     const body = report();
     expect((await send(body)).statusCode).toBe(201);
     expect((await send(body)).statusCode).toBe(200);
@@ -94,7 +116,11 @@ describe('a new report', () => {
   it('is announced to nobody where no address is set', async () => {
     const s = await startAccounts();
     const anna = await s.user('anna');
-    const r = await s.call({ url: '/api/v1/bugs', body: { id: randomUUID(), kind: 'bug', title: 't', text: 'x' }, token: anna.session() });
+    const r = await s.call({
+      url: '/api/v1/bugs',
+      body: { id: randomUUID(), kind: 'bug', title: 't', text: 'x' },
+      token: anna.session(),
+    });
     expect(r.statusCode).toBe(201);
   });
 });

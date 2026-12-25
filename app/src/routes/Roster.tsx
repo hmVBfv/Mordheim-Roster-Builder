@@ -45,7 +45,8 @@ import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { useSheet } from '../ui/useSheet.ts';
-import board from '../roster/Board.module.css';
+import headCss from '../roster/Head.module.css';
+import controlsCss from '../roster/Controls.module.css';
 import { BackLink } from '../ui/BackLink.tsx';
 
 function RosterBody({ rec }: { rec: StoredWarband }) {
@@ -78,18 +79,29 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
   const advView = advOf ? advanceView(ctx, advOf.id) : null;
   const { ref: takenRef, open: openTakenSheet, close: closeTaken } = useSheet('taken-out');
   const [takenFor, setTakenFor] = useState<{ id: number | string; name: string } | null>(null);
-  const openAdvance = (id: number | string) => { setAdvOf((p) => ({ key: (p?.key ?? 0) + 1, id })); openAdvSheet(); };
+  const openAdvance = (id: number | string) => {
+    setAdvOf((p) => ({ key: (p?.key ?? 0) + 1, id }));
+    openAdvSheet();
+  };
 
   /* Injuries (V1): one roll, one action of core, from the card or the menu. */
   const { ref: injRef, open: openInjSheet, close: closeInj } = useSheet('injury');
   const [injFor, setInjFor] = useState<(InjuryFor & { key: number }) | null>(null);
-  const openInjury = (w: InjuryFor) => { setInjFor((p) => ({ ...w, key: (p?.key ?? 0) + 1 })); openInjSheet(); };
+  const openInjury = (w: InjuryFor) => {
+    setInjFor((p) => ({ ...w, key: (p?.key ?? 0) + 1 }));
+    openInjSheet();
+  };
   const injureWarrior = (w: WarriorView, dice?: string) => {
-    if (!w.hero) { openInjury({ kind: 'hench', uid: w.uid, name: w.name, men: w.men }); return; }
+    if (!w.hero) {
+      openInjury({ kind: 'hench', uid: w.uid, name: w.name, men: w.men });
+      return;
+    }
     const m = ctx.s.models.find((x) => x.uid === w.uid);
     if (!m) return;
     const env = injuryEnv(ctx, m);
-    const by = env.attacker ? [env.attacker.name, env.attacker.wb && `(${env.attacker.wb})`].filter(Boolean).join(' ') : null;
+    const by = env.attacker
+      ? [env.attacker.name, env.attacker.wb && `(${env.attacker.wb})`].filter(Boolean).join(' ')
+      : null;
     openInjury({ kind: 'hero', uid: w.uid, name: w.name, env, by, dice });
   };
   const { ref: injuriesRef, open: openInjuriesSheet, close: closeInjuries } = useSheet('injuries');
@@ -105,24 +117,29 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
   const menView = menFor ? moreMenView(ctx, menFor.uid) : null;
   const { ref: captiveRef, open: openCaptiveSheet, close: closeCaptive } = useSheet('captive');
   const [captiveOf, setCaptiveOf] = useState<{ key: number; uid: number; name: string; by: string } | null>(null);
-  const openCaptive = (w: WarriorView) => { setCaptiveOf((p) => ({ key: (p?.key ?? 0) + 1, uid: w.uid, name: w.name, by: w.captive ?? '' })); openCaptiveSheet(); };
-  const injuriesView = injuriesOf != null ? v.heroes.concat(v.henchmen).find((w) => w.uid === injuriesOf) ?? null : null;
+  const openCaptive = (w: WarriorView) => {
+    setCaptiveOf((p) => ({ key: (p?.key ?? 0) + 1, uid: w.uid, name: w.name, by: w.captive ?? '' }));
+    openCaptiveSheet();
+  };
+  const injuriesView =
+    injuriesOf != null ? (v.heroes.concat(v.henchmen).find((w) => w.uid === injuriesOf) ?? null) : null;
 
   /* An advance as chosen in the sheet: the matching action of core. */
   const applyAdvance = (id: number | string, c: AdvanceChoice, text: string) => ed.edit(advanceAction(id, c), text);
 
-  const correct = (id: number | string, c: Correction, text: string) => ed.edit((x) => {
-    if (typeof id === 'string') {
-      if (c.kind === 'stat') return core.removeHsAdvance(x, id, c.stat);
-      if (c.kind === 'skill') return core.removeHsSkillAt(x, id, c.index);
-      if (c.kind === 'spell') return core.removeHsSpell(x, id, c.index);
-      return core.hsSpellReduce(x, id, c.index, -1);
-    }
-    if (c.kind === 'stat') return core.removeAdvance(x, id, c.stat);
-    if (c.kind === 'skill') return core.removeSkill(x, id, c.index);
-    if (c.kind === 'spell') return core.removeSpell(x, id, c.index);
-    return core.spellReduce(x, id, c.index, -1);
-  }, text);
+  const correct = (id: number | string, c: Correction, text: string) =>
+    ed.edit((x) => {
+      if (typeof id === 'string') {
+        if (c.kind === 'stat') return core.removeHsAdvance(x, id, c.stat);
+        if (c.kind === 'skill') return core.removeHsSkillAt(x, id, c.index);
+        if (c.kind === 'spell') return core.removeHsSpell(x, id, c.index);
+        return core.hsSpellReduce(x, id, c.index, -1);
+      }
+      if (c.kind === 'stat') return core.removeAdvance(x, id, c.stat);
+      if (c.kind === 'skill') return core.removeSkill(x, id, c.index);
+      if (c.kind === 'spell') return core.removeSpell(x, id, c.index);
+      return core.spellReduce(x, id, c.index, -1);
+    }, text);
 
   const { ref: nameRef, open: openNameSheet, close: closeName } = useSheet('name');
   const [naming, setNaming] = useState<Naming | null>(null);
@@ -133,27 +150,51 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
   const [recruit, setRecruit] = useState<{ key: string; n: number } | null>(null);
 
   // a new key each time, so the form starts from the value it is given
-  const askName = (n: Omit<Naming, 'key'>) => { setNaming((prev) => ({ ...n, key: (prev?.key ?? 0) + 1 })); openNameSheet(); };
+  const askName = (n: Omit<Naming, 'key'>) => {
+    setNaming((prev) => ({ ...n, key: (prev?.key ?? 0) + 1 }));
+    openNameSheet();
+  };
   const askExp = (who: string, xp: NonNullable<WarriorView['xp']>, save: (v: number) => void) => {
-    setExpSet((prev) => ({ key: (prev?.key ?? 0) + 1, who, value: xp.value, steps: xp.steps.map((s) => s.at), min: xp.min, max: xp.max, save }));
+    setExpSet((prev) => ({
+      key: (prev?.key ?? 0) + 1,
+      who,
+      value: xp.value,
+      steps: xp.steps.map((s) => s.at),
+      min: xp.min,
+      max: xp.max,
+      save,
+    }));
     openExpSheet();
   };
 
   const manSheet = (w: WarriorView, i: number) => {
     const m = w.men[i]!;
     askName({
-      title: m.name, label: `Name of this man of ${w.name}`, value: m.named ? m.name : '', fallback: m.name,
+      title: m.name,
+      label: `Name of this man of ${w.name}`,
+      value: m.named ? m.name : '',
+      fallback: m.name,
       save: (nm) => ed.edit((c) => core.setMemberName(c, w.uid, i, nm), 'Name saved.'),
-      extra: w.count > 1
-        ? { label: 'Dismiss him', run: () => ed.edit((c) => core.dismissMan(c, w.uid, i), `${m.name} leaves ${w.name}.`, { gold: locked ? 'keep' : 'settle' }) }
-        : undefined,
+      extra:
+        w.count > 1
+          ? {
+              label: 'Dismiss him',
+              run: () =>
+                ed.edit((c) => core.dismissMan(c, w.uid, i), `${m.name} leaves ${w.name}.`, {
+                  gold: locked ? 'keep' : 'settle',
+                }),
+            }
+          : undefined,
     });
   };
 
   /* What the opened warrior's buttons do (Detail.tsx): the ⋯ menu's items now stand in his sections. */
   const storyOf = (uid: number | string) => `/warbands/${rec.id}/story?who=${uid}`;
   const cardOf = (uid: number | string) => `/warbands/${rec.id}/export#tts-${uid}`;
-  const askTaken = (id: number | string, name: string) => { setTakenFor({ id, name }); openTakenSheet(); };
+  const askTaken = (id: number | string, name: string) => {
+    setTakenFor({ id, name });
+    openTakenSheet();
+  };
 
   const warriorActs = (w: WarriorView): UnitActs => {
     const m = ctx.s.models.find((x) => x.uid === w.uid);
@@ -162,28 +203,69 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
     const mk = ctx.s.mark ? core.markName(ctx, ctx.s.mark) : '';
     const bears = !!m?.caster;
     const chaos: UnitActs['chaos'] = [];
-    if (mv) chaos.push({ label: mv.label, run: () => { setMutOf(w.uid); openMutSheet(); } });
+    if (mv)
+      chaos.push({
+        label: mv.label,
+        run: () => {
+          setMutOf(w.uid);
+          openMutSheet();
+        },
+      });
     // a Hero who may be made a Wizard for gold: a button for it and for taking it back
     if (w.wizard) {
-      const on = w.wizard.on, cost = w.wizard.cost;
-      chaos.push({ label: on ? 'No longer a Wizard' : `Make a Wizard · +${cost} gc`, run: () => ed.edit((c) => core.setWizard(c, w.uid, !on), on ? `${w.name} is no Wizard any more.` : `${w.name} is a Wizard now; choose his spell.`) });
+      const on = w.wizard.on,
+        cost = w.wizard.cost;
+      chaos.push({
+        label: on ? 'No longer a Wizard' : `Make a Wizard · +${cost} gc`,
+        run: () =>
+          ed.edit(
+            (c) => core.setWizard(c, w.uid, !on),
+            on ? `${w.name} is no Wizard any more.` : `${w.name} is a Wizard now; choose his spell.`,
+          ),
+      });
     }
     // the upgrade a unit may buy for gold (Black Orc Blood of the Young'un): a button for it and for giving it back
     if (w.upgrade) {
       const { name, cost, on, block, tips } = w.upgrade;
-      chaos.push({ label: on ? `Give up ${name}` : `${name} · +${cost} gc`, disabled: !on && !!block, why: !on && block ? block : undefined, tips: on ? undefined : tips, run: () => ed.edit((c) => core.setUnitUpgrade(c, w.uid, !on), on ? `${w.name} gives up ${name}.` : `${w.name} has ${name}.`) });
+      chaos.push({
+        label: on ? `Give up ${name}` : `${name} · +${cost} gc`,
+        disabled: !on && !!block,
+        why: !on && block ? block : undefined,
+        tips: on ? undefined : tips,
+        run: () =>
+          ed.edit(
+            (c) => core.setUnitUpgrade(c, w.uid, !on),
+            on ? `${w.name} gives up ${name}.` : `${w.name} has ${name}.`,
+          ),
+      });
     }
-    if (role === 'seer') chaos.push({ label: 'Mark of Chaos…', run: () => { setMarkKey((k) => k + 1); openMarkSheet(); } });
+    if (role === 'seer')
+      chaos.push({
+        label: 'Mark of Chaos…',
+        run: () => {
+          setMarkKey((k) => k + 1);
+          openMarkSheet();
+        },
+      });
     else if (role === 'chief' && mk) {
       chaos.push({
         label: bears ? 'Give up the Mark' : `Take the ${mk.split(' — ')[0]}`,
-        run: () => ed.edit((c) => core.setCaster(c, w.uid, !bears), bears ? `${w.name} no longer bears the Mark.` : `${w.name} takes the Mark.`),
+        run: () =>
+          ed.edit(
+            (c) => core.setCaster(c, w.uid, !bears),
+            bears ? `${w.name} no longer bears the Mark.` : `${w.name} takes the Mark.`,
+          ),
       });
     }
     return {
       xp: (d) => ed.edit((c) => core.setModelExp(c, w.uid, w.exp + d)),
-      setXp: () => { if (w.xp) askExp(w.name, w.xp, (v) => ed.edit((c) => core.setModelExp(c, w.uid, v), `${w.name}: experience ${v}.`)); },
-      ...(v.campaign ? { battles: (d: number) => ed.edit((c) => core.setModelBattles(c, w.uid, Math.max(0, w.battles + d))) } : {}),
+      setXp: () => {
+        if (w.xp)
+          askExp(w.name, w.xp, (v) => ed.edit((c) => core.setModelExp(c, w.uid, v), `${w.name}: experience ${v}.`));
+      },
+      ...(v.campaign
+        ? { battles: (d: number) => ed.edit((c) => core.setModelBattles(c, w.uid, Math.max(0, w.battles + d))) }
+        : {}),
       advance: () => openAdvance(w.uid),
       injury: () => injureWarrior(w),
       captive: () => openCaptive(w),
@@ -195,31 +277,80 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
       man: (i) => manSheet(w, i),
       lead: w.canLead ? () => ed.edit((c) => core.setLeader(c, w.uid), `${w.name} leads the warband.`) : undefined,
       // his own list until his first battle, then the Trading Post (Rob, 02.10.2026)
-      equipSheet: w.fought ? undefined : () => { setEqOf(w.uid); openEqSheet(); },
+      equipSheet: w.fought
+        ? undefined
+        : () => {
+            setEqOf(w.uid);
+            openEqSheet();
+          },
       equipLink: w.fought ? `${trade}#give` : undefined,
       rename: (nm) => ed.edit((c) => core.setModelName(c, w.uid, nm || w.type), 'Name saved.'),
-      editName: () => askName({ title: w.hero ? `Name of this ${w.type}` : 'Name of the group', label: 'Name', value: w.name === w.type ? '' : w.name, fallback: w.type, save: (nm) => ed.edit((c) => core.setModelName(c, w.uid, nm || w.type), 'Name saved.') }),
+      editName: () =>
+        askName({
+          title: w.hero ? `Name of this ${w.type}` : 'Name of the group',
+          label: 'Name',
+          value: w.name === w.type ? '' : w.name,
+          fallback: w.type,
+          save: (nm) => ed.edit((c) => core.setModelName(c, w.uid, nm || w.type), 'Name saved.'),
+        }),
       nameLabel: w.hero ? `Name of this ${w.type}` : 'Name of the group',
       nameValue: w.name === w.type ? '' : w.name,
       story: storyOf(w.uid),
       card: cardOf(w.uid),
       taken: w.xp ? takenOf(ctx, w.uid) : null,
       correctTaken: w.xp ? () => askTaken(w.uid, w.name) : undefined,
-      learnSpell: (name) => ed.edit((c) => {
-        const m = c.s.models.find((x) => x.uid === w.uid);
-        return m && core.magicOfModel(c, m) ? core.addSpellFromAdvance(c, w.uid, name) : core.addSpell(c, w.uid, name);
-      }, `${w.name} chose the spell ${core.spellLabel(name)}.`),
-      participation: (v) => ed.edit((c) => core.setParticipation(c, w.uid, v), v.sitsOut ? `${w.name} stays out of battles until switched back.` : v.miss > 0 ? `${w.name} misses the next ${v.miss === 1 ? 'battle' : `${v.miss} battles`}.` : `${w.name} takes part again.`),
-      correctInjuries: w.injuries.length || w.missGames ? () => { setInjuriesOf(w.uid); openInjuriesSheet(); } : undefined,
+      learnSpell: (name) =>
+        ed.edit(
+          (c) => {
+            const m = c.s.models.find((x) => x.uid === w.uid);
+            return m && core.magicOfModel(c, m)
+              ? core.addSpellFromAdvance(c, w.uid, name)
+              : core.addSpell(c, w.uid, name);
+          },
+          `${w.name} chose the spell ${core.spellLabel(name)}.`,
+        ),
+      participation: (v) =>
+        ed.edit(
+          (c) => core.setParticipation(c, w.uid, v),
+          v.sitsOut
+            ? `${w.name} stays out of battles until switched back.`
+            : v.miss > 0
+              ? `${w.name} misses the next ${v.miss === 1 ? 'battle' : `${v.miss} battles`}.`
+              : `${w.name} takes part again.`,
+        ),
+      correctInjuries:
+        w.injuries.length || w.missGames
+          ? () => {
+              setInjuriesOf(w.uid);
+              openInjuriesSheet();
+            }
+          : undefined,
       chaos,
       // a Hero is written off with the D66 on 11, a henchman with the D6 on 1 (#194)
-      outOfAction: w.hero ? (w.captive == null ? () => injureWarrior(w, '11') : undefined) : () => openInjury({ kind: 'hench', uid: w.uid, name: w.name, men: w.men, dice: '1' }),
+      outOfAction: w.hero
+        ? w.captive == null
+          ? () => injureWarrior(w, '11')
+          : undefined
+        : () => openInjury({ kind: 'hench', uid: w.uid, name: w.name, men: w.men, dice: '1' }),
       leave: w.fought
-        ? { label: 'Dismiss – his equipment goes to the stash', run: () => ed.edit((c) => core.dismissWarrior(c, w.uid), `${w.name} dismissed; his equipment is in the stash.`, { gold: 'keep' }) }
+        ? {
+            label: 'Dismiss – his equipment goes to the stash',
+            run: () =>
+              ed.edit((c) => core.dismissWarrior(c, w.uid), `${w.name} dismissed; his equipment is in the stash.`, {
+                gold: 'keep',
+              }),
+          }
         : locked
-          // a recruit who has not fought: his hire is undone, at its price
-          ? { label: 'Remove from the roster – he has not fought', run: () => ed.edit((c) => core.removeUnit(c, w.uid), `${w.name} removed from the roster; his price is back.`) }
-          : { label: 'Remove from the roster', run: () => ed.edit((c) => core.dismissWarrior(c, w.uid), `${w.name} removed from the roster.`) },
+          ? // a recruit who has not fought: his hire is undone, at its price
+            {
+              label: 'Remove from the roster – he has not fought',
+              run: () =>
+                ed.edit((c) => core.removeUnit(c, w.uid), `${w.name} removed from the roster; his price is back.`),
+            }
+          : {
+              label: 'Remove from the roster',
+              run: () => ed.edit((c) => core.dismissWarrior(c, w.uid), `${w.name} removed from the roster.`),
+            },
     };
   };
 
@@ -227,20 +358,40 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
     const hs = h.kind === 'Hired Sword';
     return {
       xp: (d) => ed.edit((c) => core.setHsExp(c, h.uid, h.exp + d)),
-      setXp: () => { if (h.xp) askExp(h.name, h.xp, (v) => ed.edit((c) => core.setHsExp(c, h.uid, v), `${h.name}: experience ${v}.`)); },
+      setXp: () => {
+        if (h.xp)
+          askExp(h.name, h.xp, (v) => ed.edit((c) => core.setHsExp(c, h.uid, v), `${h.name}: experience ${v}.`));
+      },
       advance: () => openAdvance(h.uid),
       injury: () => openInjury({ kind: 'hire', uid: h.uid, name: h.name }),
       rename: (nm) => ed.edit((c) => (hs ? core.setHsName(c, h.uid, nm) : core.setDpName(c, h.uid, nm)), 'Name saved.'),
-      editName: () => askName({ title: `Name of this ${h.type}`, label: 'Name', value: h.name === h.type ? '' : h.name, fallback: h.type, save: (nm) => ed.edit((c) => (hs ? core.setHsName(c, h.uid, nm) : core.setDpName(c, h.uid, nm)), 'Name saved.') }),
+      editName: () =>
+        askName({
+          title: `Name of this ${h.type}`,
+          label: 'Name',
+          value: h.name === h.type ? '' : h.name,
+          fallback: h.type,
+          save: (nm) =>
+            ed.edit((c) => (hs ? core.setHsName(c, h.uid, nm) : core.setDpName(c, h.uid, nm)), 'Name saved.'),
+        }),
       nameLabel: `Name of this ${h.type}`,
       nameValue: h.name === h.type ? '' : h.name,
       story: storyOf(h.uid),
       card: cardOf(h.uid),
       taken: hs ? takenOf(ctx, h.uid) : null,
       correctTaken: hs ? () => askTaken(h.uid, h.name) : undefined,
-      learnSpell: hs ? (name) => ed.edit((c) => core.addHsSpell(c, h.uid, name), `${h.name} chose the spell ${core.spellLabel(name)}.`) : undefined,
+      learnSpell: hs
+        ? (name) =>
+            ed.edit((c) => core.addHsSpell(c, h.uid, name), `${h.name} chose the spell ${core.spellLabel(name)}.`)
+        : undefined,
       chaos: [],
-      leave: { label: 'Dismiss — upkeep ends', run: () => ed.edit((c) => core.dismissHire(c, h.uid, hs ? 'hs' : 'dp'), `${h.name} is dismissed.`, { gold: locked ? 'keep' : 'settle' }) },
+      leave: {
+        label: 'Dismiss — upkeep ends',
+        run: () =>
+          ed.edit((c) => core.dismissHire(c, h.uid, hs ? 'hs' : 'dp'), `${h.name} is dismissed.`, {
+            gold: locked ? 'keep' : 'settle',
+          }),
+      },
     };
   };
   const actsOf = (u: WarriorView | HireView): UnitActs => ('hero' in u ? warriorActs(u) : hireActs(u));
@@ -249,92 +400,283 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
   const aftermath = useAftermathBack(rec.id);
 
   return (
-    <section className={board.page}>
-      <header className={board.head}>
+    <section className={headCss.page}>
+      <header className={headCss.head}>
         {aftermath && <BackLink to={aftermath.to}>{aftermath.label}</BackLink>}
-        <div className={board.titleRow}>
+        <div className={headCss.titleRow}>
           <Crest wb={rec.wb} subtype={ed.state.subtype as string | null | undefined} size={96} />
           <h1>{v.name}</h1>
-          <button type="button" className={ui.iconButton} aria-label="Rename the warband"
-            onClick={() => askName({
-              title: 'Name of the warband', label: 'Name', value: v.name, fallback: v.type,
-              save: (nm) => ed.edit((c) => core.setWarbandName(c, nm), 'Name saved.'),
-            })}><IconEdit /></button>
+          <button
+            type="button"
+            className={ui.iconButton}
+            aria-label="Rename the warband"
+            onClick={() =>
+              askName({
+                title: 'Name of the warband',
+                label: 'Name',
+                value: v.name,
+                fallback: v.type,
+                save: (nm) => ed.edit((c) => core.setWarbandName(c, nm), 'Name saved.'),
+              })
+            }
+          >
+            <IconEdit />
+          </button>
         </div>
-        <p className={board.sub}>
-          {v.type}{v.planner ? ' · Planner' : ''}{v.campaign ? ` · ${v.campaign}` : ''}
-          {houseOn > 0 && <> · <Link to={`/warbands/${rec.id}/house`} className={board.houseLink}>⚖ {houseOn} house rule{houseOn > 1 ? 's' : ''}</Link></>}
+        <p className={headCss.sub}>
+          {v.type}
+          {v.planner ? ' · Planner' : ''}
+          {v.campaign ? ` · ${v.campaign}` : ''}
+          {houseOn > 0 && (
+            <>
+              {' '}
+              ·{' '}
+              <Link to={`/warbands/${rec.id}/house`} className={headCss.houseLink}>
+                ⚖ {houseOn} house rule{houseOn > 1 ? 's' : ''}
+              </Link>
+            </>
+          )}
           {FLAVOUR === 'campaign' && rec.campaignId && <CampaignName id={rec.campaignId} onNotice={notify} />}
         </p>
-        <dl className={board.tiles}>
-          {v.planner
-            ? <div className={`${board.tile} ${board.tileGold}`}><dt>Value</dt><dd>{v.value} gc</dd></div>
-            : <div className={`${board.tile} ${board.tileGold}`}><dt>Gold</dt><dd>{v.gold} gc</dd></div>}
-          <div className={board.tile}><dt>Rating</dt><dd>{v.rating}</dd></div>
+        <dl className={headCss.tiles}>
+          {v.planner ? (
+            <div className={`${headCss.tile} ${headCss.tileGold}`}>
+              <dt>Value</dt>
+              <dd>{v.value} gc</dd>
+            </div>
+          ) : (
+            <div className={`${headCss.tile} ${headCss.tileGold}`}>
+              <dt>Gold</dt>
+              <dd>{v.gold} gc</dd>
+            </div>
+          )}
+          <div className={headCss.tile}>
+            <dt>Rating</dt>
+            <dd>{v.rating}</dd>
+          </div>
           <ModelsTile models={v.models} max={v.maxModels} bonus={v.maxBonus} />
-          {v.planner
-            ? <div className={board.tile}><dt>Exp needed</dt><dd>{v.plannerExp}</dd></div>
-            : <div className={board.tile}><dt>Worth</dt><dd>{v.worth}</dd></div>}
+          {v.planner ? (
+            <div className={headCss.tile}>
+              <dt>Exp needed</dt>
+              <dd>{v.plannerExp}</dd>
+            </div>
+          ) : (
+            <div className={headCss.tile}>
+              <dt>Worth</dt>
+              <dd>{v.worth}</dd>
+            </div>
+          )}
         </dl>
-        <div className={`${board.toolbar} ${shareOn ? board.toolbarShare : ''}`} role="group" aria-label="Warband actions">
-          <button type="button" className={`${board.btn} ${board.primary}`} onClick={openRecruit}>+ Recruit</button>
-          <Link to={`/warbands/${rec.id}/hire`} className={board.btn}>Hire</Link>
-          <Link to={trade} className={board.btn} aria-label={stash ? `Trade, stash ${stash}` : 'Trade'}>Trade{stash > 0 && <span className={board.badge} aria-hidden="true">{stash}</span>}</Link>
-          {shareOn && <ShareSheet data={data} rec={rec} state={ed.state} onNotice={notify} buttonClass={`${board.btn} ${board.half}`} />}
-          <Link to={`/warbands/${rec.id}/export`} className={shareOn ? `${board.btn} ${board.half}` : board.btn}>Export</Link>
+        <div
+          className={`${controlsCss.toolbar} ${shareOn ? controlsCss.toolbarShare : ''}`}
+          role="group"
+          aria-label="Warband actions"
+        >
+          <button type="button" className={`${controlsCss.btn} ${controlsCss.primary}`} onClick={openRecruit}>
+            + Recruit
+          </button>
+          <Link to={`/warbands/${rec.id}/hire`} className={controlsCss.btn}>
+            Hire
+          </Link>
+          <Link to={trade} className={controlsCss.btn} aria-label={stash ? `Trade, stash ${stash}` : 'Trade'}>
+            Trade
+            {stash > 0 && (
+              <span className={headCss.badge} aria-hidden="true">
+                {stash}
+              </span>
+            )}
+          </Link>
+          {shareOn && (
+            <ShareSheet
+              data={data}
+              rec={rec}
+              state={ed.state}
+              onNotice={notify}
+              buttonClass={`${controlsCss.btn} ${controlsCss.half}`}
+            />
+          )}
+          <Link
+            to={`/warbands/${rec.id}/export`}
+            className={shareOn ? `${controlsCss.btn} ${controlsCss.half}` : controlsCss.btn}
+          >
+            Export
+          </Link>
         </div>
       </header>
       <ConflictBanner data={data} rec={rec} />
       {FLAVOUR === 'campaign' && rec.campaignId && (
-        <CampaignStage rec={rec} state={ed.state} onTake={(round) => ed.edit((c) => takeStage(c, round), `Stage: ${core.roundLabel(round)}, as the campaign.`, { gold: 'keep' })} />
+        <CampaignStage
+          rec={rec}
+          state={ed.state}
+          onTake={(round) =>
+            ed.edit((c) => takeStage(c, round), `Stage: ${core.roundLabel(round)}, as the campaign.`, { gold: 'keep' })
+          }
+        />
       )}
       {FLAVOUR === 'campaign' && rec.campaignId && <OwnRatingLine campaignId={rec.campaignId} warbandId={rec.id} />}
-      {v.planner && <p className={`${ui.card} ${ui.muted}`}>A planner: no gold limit, and advances without experience – each warrior shows the experience they would need. It does not take part in a campaign.</p>}
+      {v.planner && (
+        <p className={`${ui.card} ${ui.muted}`}>
+          A planner: no gold limit, and advances without experience – each warrior shows the experience they would need.
+          It does not take part in a campaign.
+        </p>
+      )}
       {v.warnings.length > 0 && (
-        <ul className={`${ui.card} ${board.warnings}`} aria-label="Warnings">
-          {v.warnings.map((w) => <li key={w}>{w}</li>)}
+        <ul className={`${ui.card} ${headCss.warnings}`} aria-label="Warnings">
+          {v.warnings.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
         </ul>
       )}
       <Board
-        v={v} acts={actsOf} printing={printing} reveal={recruit} founding={!locked}
-        after={<>
-          {v.heroes.length + v.henchmen.length + v.hires.length === 0 && (
-            <Empty scene="fire" title="No warriors yet.">{v.planner ? 'Recruit your Heroes and Henchmen: a planner has no gold limit.' : `Recruit your Heroes and Henchmen: ${v.gold} gc to spend.`}</Empty>
-          )}
-          {locked && <StashSection ctx={ctx} onGive={(h, to) => ed.edit((c) => core.giveItem(c, h.from, to, h.goods).state, `${h.name} given.`)} />}
-          <FallenList f={v.fallen} />
-        </>}
+        v={v}
+        acts={actsOf}
+        printing={printing}
+        reveal={recruit}
+        founding={!locked}
+        after={
+          <>
+            {v.heroes.length + v.henchmen.length + v.hires.length === 0 && (
+              <Empty scene="fire" title="No warriors yet.">
+                {v.planner
+                  ? 'Recruit your Heroes and Henchmen: a planner has no gold limit.'
+                  : `Recruit your Heroes and Henchmen: ${v.gold} gc to spend.`}
+              </Empty>
+            )}
+            {locked && (
+              <StashSection
+                ctx={ctx}
+                onGive={(h, to) => ed.edit((c) => core.giveItem(c, h.from, to, h.goods).state, `${h.name} given.`)}
+              />
+            )}
+            <FallenList f={v.fallen} />
+          </>
+        }
         panel={
-          <Panel actions={<>
-            {v.planner && <PanelAction title="Trading Post" note={v.plannerTrade ? 'Open – tap to close' : 'Closed – tap to open'} run={() => ed.edit((c) => core.setPlannerTrade(c, !v.plannerTrade), v.plannerTrade ? 'The Trading Post is closed.' : 'The Trading Post is open: rare items can be had.')} />}
-            <PanelAction title="Make a copy" note="Same men, a new warband" run={() => { makeCopy(rec, ed.state).then((id) => navigate(`/warbands/${id}`), (e: unknown) => notify(storeErrorText(e))); }} />
-            {!v.planner && <PanelAction title="Copy to the planner" note="Same men, no gold limit, Trading Post open" run={() => { makePlannerCopy(data, rec, ed.state).then((id) => navigate(`/warbands/${id}`), (e: unknown) => notify(storeErrorText(e))); }} />}
-          </>} foot={<>
-            {/* entered in a campaign: it leaves the campaign before it can be removed */}
-            {FLAVOUR === 'campaign' && rec.campaignId
-              ? <InCampaign rec={rec} onNotice={notify} />
-              : <RemoveWarband rec={rec} onNotice={notify} />}
-          </>}>
-            <PanelLink to={`/warbands/${rec.id}/house`} title="House rules" note={houseOn > 0 ? `${houseOn} on` : 'Off'} />
-            {(ctx.s.campaign?.on || rec.campaignId) && <PanelLink to={`/warbands/${rec.id}/districts`} title="Districts" note="Footholds on the map" />}
+          <Panel
+            actions={
+              <>
+                {v.planner && (
+                  <PanelAction
+                    title="Trading Post"
+                    note={v.plannerTrade ? 'Open – tap to close' : 'Closed – tap to open'}
+                    run={() =>
+                      ed.edit(
+                        (c) => core.setPlannerTrade(c, !v.plannerTrade),
+                        v.plannerTrade
+                          ? 'The Trading Post is closed.'
+                          : 'The Trading Post is open: rare items can be had.',
+                      )
+                    }
+                  />
+                )}
+                <PanelAction
+                  title="Make a copy"
+                  note="Same men, a new warband"
+                  run={() => {
+                    makeCopy(rec, ed.state).then(
+                      (id) => navigate(`/warbands/${id}`),
+                      (e: unknown) => notify(storeErrorText(e)),
+                    );
+                  }}
+                />
+                {!v.planner && (
+                  <PanelAction
+                    title="Copy to the planner"
+                    note="Same men, no gold limit, Trading Post open"
+                    run={() => {
+                      makePlannerCopy(data, rec, ed.state).then(
+                        (id) => navigate(`/warbands/${id}`),
+                        (e: unknown) => notify(storeErrorText(e)),
+                      );
+                    }}
+                  />
+                )}
+              </>
+            }
+            foot={
+              <>
+                {/* entered in a campaign: it leaves the campaign before it can be removed */}
+                {FLAVOUR === 'campaign' && rec.campaignId ? (
+                  <InCampaign rec={rec} onNotice={notify} />
+                ) : (
+                  <RemoveWarband rec={rec} onNotice={notify} />
+                )}
+              </>
+            }
+          >
+            <PanelLink
+              to={`/warbands/${rec.id}/house`}
+              title="House rules"
+              note={houseOn > 0 ? `${houseOn} on` : 'Off'}
+            />
+            {(ctx.s.campaign?.on || rec.campaignId) && (
+              <PanelLink to={`/warbands/${rec.id}/districts`} title="Districts" note="Footholds on the map" />
+            )}
             <PanelLink to={`/warbands/${rec.id}/story`} title="Story" note="Prologue, interludes, profiles" />
-            {FLAVOUR === 'campaign' && rec.ownerId && <PanelLink to={`/warbands/${rec.id}/versions`} title="Versions" note={rec.serverRev ? `Every saved state · ${rec.serverRev}` : 'Every saved state'} />}
+            {FLAVOUR === 'campaign' && rec.ownerId && (
+              <PanelLink
+                to={`/warbands/${rec.id}/versions`}
+                title="Versions"
+                note={rec.serverRev ? `Every saved state · ${rec.serverRev}` : 'Every saved state'}
+              />
+            )}
           </Panel>
-        } />
+        }
+      />
 
       <NameSheet dialogRef={nameRef} close={closeName} naming={naming} />
       <ExpSheet dialogRef={expRef} close={closeExp} setting={expSet} />
-      <AdvanceSheet dialogRef={advRef} close={closeAdv} view={advView && advOf ? { ...advView, key: advOf.key } : null}
-        onApply={(c, text) => { if (advOf) applyAdvance(advOf.id, c, text); }} />
-      <TakenSheet dialogRef={takenRef} close={closeTaken} name={takenFor?.name ?? ''} taken={takenFor ? takenOf(ctx, takenFor.id) : null}
-        onRemove={(c, text) => { if (takenFor) correct(takenFor.id, c, text); }} />
-      <InjurySheet dialogRef={injRef} close={closeInj} who={injFor}
-        onApply={(r, text) => { if (injFor) { const id = injFor.uid; ed.edit((c) => core.injure(c, id, r), text, { gold: 'keep' }); } }} />
-      <MutationSheet dialogRef={mutRef} close={closeMut} view={mutView}
-        onSet={(key, n, name) => { if (mutOf != null) { const uid = mutOf; ed.edit((c) => core.setMutationCount(c, uid, key, n), undefined, { book: `${mutView?.name ?? ''}: ${name} ×${n}` }); } }} />
-      <MarkSheet dialogRef={markRef} close={closeMark} view={mView ? { ...mView, key: markKey } : null}
-        onApply={(mark, text) => ed.edit((c) => core.setMark(c, mark), text)} />
-      <MoreMenSheet dialogRef={menRef} close={closeMen} view={menView && menFor ? { ...menView, key: menFor.key } : null}
+      <AdvanceSheet
+        dialogRef={advRef}
+        close={closeAdv}
+        view={advView && advOf ? { ...advView, key: advOf.key } : null}
+        onApply={(c, text) => {
+          if (advOf) applyAdvance(advOf.id, c, text);
+        }}
+      />
+      <TakenSheet
+        dialogRef={takenRef}
+        close={closeTaken}
+        name={takenFor?.name ?? ''}
+        taken={takenFor ? takenOf(ctx, takenFor.id) : null}
+        onRemove={(c, text) => {
+          if (takenFor) correct(takenFor.id, c, text);
+        }}
+      />
+      <InjurySheet
+        dialogRef={injRef}
+        close={closeInj}
+        who={injFor}
+        onApply={(r, text) => {
+          if (injFor) {
+            const id = injFor.uid;
+            ed.edit((c) => core.injure(c, id, r), text, { gold: 'keep' });
+          }
+        }}
+      />
+      <MutationSheet
+        dialogRef={mutRef}
+        close={closeMut}
+        view={mutView}
+        onSet={(key, n, name) => {
+          if (mutOf != null) {
+            const uid = mutOf;
+            ed.edit((c) => core.setMutationCount(c, uid, key, n), undefined, {
+              book: `${mutView?.name ?? ''}: ${name} ×${n}`,
+            });
+          }
+        }}
+      />
+      <MarkSheet
+        dialogRef={markRef}
+        close={closeMark}
+        view={mView ? { ...mView, key: markKey } : null}
+        onApply={(mark, text) => ed.edit((c) => core.setMark(c, mark), text)}
+      />
+      <MoreMenSheet
+        dialogRef={menRef}
+        close={closeMen}
+        view={menView && menFor ? { ...menView, key: menFor.key } : null}
         onAdd={(n, roll, names, text) => {
           if (!menFor) return;
           const uid = menFor.uid;
@@ -342,31 +684,71 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
             const s1 = roll != null ? core.setVeteransRoll(c, roll) : c.s;
             return core.addMen(core.ctxOf(data, s1), uid, n, names);
           }, text);
-        }} />
-      <CaptiveSheet dialogRef={captiveRef} close={closeCaptive} who={captiveOf}
-        onEnd={(fate, text) => { if (captiveOf) { const uid = captiveOf.uid; ed.edit((c) => core.releaseCaptive(c, uid, fate), text, { gold: 'keep' }); } }} />
-      <InjuriesSheet dialogRef={injuriesRef} close={closeInjuries} name={injuriesView?.name ?? ''} injuries={injuriesView?.injuries.map((f) => f.label) ?? []} miss={injuriesView?.missGames ?? 0}
-        onRemove={(i, text) => { if (injuriesOf != null) ed.edit((c) => core.removeInjury(c, injuriesOf, i), text); }}
-        onMiss={(dl) => { if (injuriesOf != null) ed.edit((c) => core.adjustMiss(c, injuriesOf, dl)); }} />
-      <EquipmentSheet dialogRef={eqRef} close={closeEq} view={eqView} act={{
-        qty: (key, q, name) => ed.edit((c) => core.setListQty(c, eqOf!, key, q), undefined, { book: `${eqView?.name ?? ''}: ${name} ×${q} (his list)` }),
-        addRare: (de) => ed.edit((c) => core.addRare(c, eqOf!, de)),
-        rareQty: (de, q) => ed.edit((c) => core.setRareQty(c, eqOf!, de, q)),
-        upgrade: (de, weapon, on) => ed.edit((c) => core.setUpgradeOn(c, eqOf!, de, weapon, on)),
-        paid: (de, gc, slot) => ed.edit((c) => core.setRarePaid(c, eqOf!, de, gc, slot), `Paid set to ${gc} gc.`),
-        listPaid: (key, index, gc) => ed.edit((c) => core.setListPaid(c, eqOf!, key, index, gc), `Paid set to ${gc} gc.`),
-        sellStart: (piece) => ed.edit((c) => core.sellStartGear(c, eqOf!, piece).state, `Sold ${piece}.`),
-        addBeast: (id) => ed.edit((c) => core.addBeast(c, id), `${core.unitDef(ctx, id)?.name ?? 'The beast'} taken on.`),
-        dropBeast: (id) => ed.edit((c) => core.dropBeast(c, id), `${core.unitDef(ctx, id)?.name ?? 'The beast'} let go.`),
-        mutation: (key, n, name) => ed.edit((c) => core.setMutationCount(c, eqOf!, key, n), undefined, { book: `${eqView?.name ?? ''}: ${name} ×${n}` }),
-      }} />
-      <RecruitSheet dialogRef={recruitRef} close={closeRecruit} v={v}
-        onRecruit={(u) => ed.edit((c) => {
-          const next = core.recruitUnit(c, u.id);
-          const added = next.models.find((m) => !c.s.models.some((o) => o.uid === m.uid));
-          if (added) setRecruit((p) => ({ key: String(added.uid), n: (p?.n ?? 0) + 1 }));
-          return next;
-        }, `Recruited ${u.name} (${u.cost} gc).`)} />
+        }}
+      />
+      <CaptiveSheet
+        dialogRef={captiveRef}
+        close={closeCaptive}
+        who={captiveOf}
+        onEnd={(fate, text) => {
+          if (captiveOf) {
+            const uid = captiveOf.uid;
+            ed.edit((c) => core.releaseCaptive(c, uid, fate), text, { gold: 'keep' });
+          }
+        }}
+      />
+      <InjuriesSheet
+        dialogRef={injuriesRef}
+        close={closeInjuries}
+        name={injuriesView?.name ?? ''}
+        injuries={injuriesView?.injuries.map((f) => f.label) ?? []}
+        miss={injuriesView?.missGames ?? 0}
+        onRemove={(i, text) => {
+          if (injuriesOf != null) ed.edit((c) => core.removeInjury(c, injuriesOf, i), text);
+        }}
+        onMiss={(dl) => {
+          if (injuriesOf != null) ed.edit((c) => core.adjustMiss(c, injuriesOf, dl));
+        }}
+      />
+      <EquipmentSheet
+        dialogRef={eqRef}
+        close={closeEq}
+        view={eqView}
+        act={{
+          qty: (key, q, name) =>
+            ed.edit((c) => core.setListQty(c, eqOf!, key, q), undefined, {
+              book: `${eqView?.name ?? ''}: ${name} ×${q} (his list)`,
+            }),
+          addRare: (de) => ed.edit((c) => core.addRare(c, eqOf!, de)),
+          rareQty: (de, q) => ed.edit((c) => core.setRareQty(c, eqOf!, de, q)),
+          upgrade: (de, weapon, on) => ed.edit((c) => core.setUpgradeOn(c, eqOf!, de, weapon, on)),
+          paid: (de, gc, slot) => ed.edit((c) => core.setRarePaid(c, eqOf!, de, gc, slot), `Paid set to ${gc} gc.`),
+          listPaid: (key, index, gc) =>
+            ed.edit((c) => core.setListPaid(c, eqOf!, key, index, gc), `Paid set to ${gc} gc.`),
+          sellStart: (piece) => ed.edit((c) => core.sellStartGear(c, eqOf!, piece).state, `Sold ${piece}.`),
+          addBeast: (id) =>
+            ed.edit((c) => core.addBeast(c, id), `${core.unitDef(ctx, id)?.name ?? 'The beast'} taken on.`),
+          dropBeast: (id) =>
+            ed.edit((c) => core.dropBeast(c, id), `${core.unitDef(ctx, id)?.name ?? 'The beast'} let go.`),
+          mutation: (key, n, name) =>
+            ed.edit((c) => core.setMutationCount(c, eqOf!, key, n), undefined, {
+              book: `${eqView?.name ?? ''}: ${name} ×${n}`,
+            }),
+        }}
+      />
+      <RecruitSheet
+        dialogRef={recruitRef}
+        close={closeRecruit}
+        v={v}
+        onRecruit={(u) =>
+          ed.edit((c) => {
+            const next = core.recruitUnit(c, u.id);
+            const added = next.models.find((m) => !c.s.models.some((o) => o.uid === m.uid));
+            if (added) setRecruit((p) => ({ key: String(added.uid), n: (p?.n ?? 0) + 1 }));
+            return next;
+          }, `Recruited ${u.name} (${u.cost} gc).`)
+        }
+      />
       {ed.notice && <UndoToast key={ed.notice.id} text={ed.notice.text} onUndo={ed.undo} onDone={ed.dismiss} />}
       {!ed.notice && shareNotice}
     </section>
@@ -382,7 +764,11 @@ export function Roster() {
       <section className={ui.page}>
         <h1>Not on this device</h1>
         <p className={ui.muted}>This warband is not stored here (any more).</p>
-        <p><Link to="/warbands" className={ui.buttonQuiet}>All warbands</Link></p>
+        <p>
+          <Link to="/warbands" className={ui.buttonQuiet}>
+            All warbands
+          </Link>
+        </p>
       </section>
     );
   }

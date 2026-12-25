@@ -17,20 +17,29 @@ import { OUTCOME_NAMES, type BattleView, type CasualtyPayload, type Side } from 
 import { keyOf } from '../battle/sides.ts';
 import { takeStage } from '../campaign/stage.ts';
 
-export interface LocalBattle { id: number; round: number; serverId: string; xpAwarded?: boolean }
+export interface LocalBattle {
+  id: number;
+  round: number;
+  serverId: string;
+  xpAwarded?: boolean;
+}
 
 /** The save's battle taken over from the server, if it is there. */
 export function localBattle(s: WarbandState, battleId: string): LocalBattle | null {
-  return ((s.campaign?.battles ?? []).find((x) => (x as { serverId?: unknown }).serverId === battleId) as LocalBattle | undefined) ?? null;
+  return (
+    ((s.campaign?.battles ?? []).find((x) => (x as { serverId?: unknown }).serverId === battleId) as
+      LocalBattle | undefined) ?? null
+  );
 }
 
 /** Our warrior as the form picks him now: as at the game night, else (the roster changed since) by his uid, else by his name. */
 function pickOf(opts: core.SideModel[], s: Side): string {
   const key = (o: core.SideModel) => (o.dead ? `f${o.fallenIdx}` : `${o.uid}:${o.idx}`);
   const k = keyOf(s);
-  const hit = opts.find((o) => key(o) === k)
-    ?? (s.uid != null ? opts.find((o) => !o.dead && o.uid === s.uid) : undefined)
-    ?? opts.find((o) => o.label === s.name);
+  const hit =
+    opts.find((o) => key(o) === k) ??
+    (s.uid != null ? opts.find((o) => !o.dead && o.uid === s.uid) : undefined) ??
+    opts.find((o) => o.label === s.name);
   return hit ? key(hit) : '';
 }
 
@@ -38,8 +47,17 @@ function pickOf(opts: core.SideModel[], s: Side): string {
 export function draftOf(data: GameData, s: WarbandState, view: BattleView, warbandId: string): BattleDraft {
   const ctx = core.ctxOf(data, s);
   const ours = core.sideModels(ctx, null, 'me');
-  const sides = view.participants.map((p) => ({ key: p.warbandId === warbandId ? 'me' : '', name: p.name, wb: p.wbType, outcome: p.outcome ? OUTCOME_NAMES[p.outcome] : '' }));
-  const sideIdx = (x: Side) => Math.max(0, view.participants.findIndex((p) => p.warbandId === x.warbandId));
+  const sides = view.participants.map((p) => ({
+    key: p.warbandId === warbandId ? 'me' : '',
+    name: p.name,
+    wb: p.wbType,
+    outcome: p.outcome ? OUTCOME_NAMES[p.outcome] : '',
+  }));
+  const sideIdx = (x: Side) =>
+    Math.max(
+      0,
+      view.participants.findIndex((p) => p.warbandId === x.warbandId),
+    );
   const cas: DraftCasualty[] = [];
   for (const e of view.entries) {
     if (e.kind !== 'casualty') continue;
@@ -49,8 +67,12 @@ export function draftOf(data: GameData, s: WarbandState, view: BattleView, warba
     if (!victimOurs && !attackerOurs) continue;
     const a = c.attacker;
     cas.push({
-      vSide: sideIdx(c.victim), vPick: victimOurs ? pickOf(ours, c.victim) : '', vName: c.victim.name,
-      aSide: !a ? '' : a.env ? 'env' : sideIdx(a), aPick: attackerOurs && a ? pickOf(ours, a) : '', aName: a && !a.env ? a.name : '',
+      vSide: sideIdx(c.victim),
+      vPick: victimOurs ? pickOf(ours, c.victim) : '',
+      vName: c.victim.name,
+      aSide: !a ? '' : a.env ? 'env' : sideIdx(a),
+      aPick: attackerOurs && a ? pickOf(ours, a) : '',
+      aName: a && !a.env ? a.name : '',
       note: c.note,
     });
   }
@@ -59,7 +81,14 @@ export function draftOf(data: GameData, s: WarbandState, view: BattleView, warba
 
 /** The save with the battle taken over (the same save when it is there already). `history`: the round the campaign's history ends with,
     if this warband fought in it (4a5) – a save still before it takes that stage first, without closing the stages on the way. */
-export function takeOverBattle(data: GameData, s0: WarbandState, view: BattleView, warbandId: string, today: string, history = 0): WarbandState {
+export function takeOverBattle(
+  data: GameData,
+  s0: WarbandState,
+  view: BattleView,
+  warbandId: string,
+  today: string,
+  history = 0,
+): WarbandState {
   if (localBattle(s0, view.battle.id)) return s0;
   const ctx = (s: WarbandState) => core.ctxOf(data, s);
   let s = s0;

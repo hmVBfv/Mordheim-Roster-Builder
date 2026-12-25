@@ -20,7 +20,9 @@ for (const theme of ['ashes', 'codex'] as const) {
     const form = page.getByRole('dialog', { name: 'Report a problem' });
     await expect(form).toBeVisible();
     await expect(form.getByRole('radio', { name: /Bug/ })).toBeChecked();
-    await form.getByLabel(/What did you want to do/).fill('The trading post does not open. I tap Buy and nothing happens.');
+    await form
+      .getByLabel(/What did you want to do/)
+      .fill('The trading post does not open. I tap Buy and nothing happens.');
     await form.getByText('What goes along').click();
     await expect(form.getByText(/^# Problem report: The trading post does not open\./)).toBeVisible();
     await noSideScroll(page);
@@ -32,7 +34,11 @@ for (const theme of ['ashes', 'codex'] as const) {
     await expect(done).toBeVisible();
     await shot(page, `${theme}-report-sent`);
     expect(srv.state.bugs).toHaveLength(1);
-    expect(srv.state.bugs[0]).toMatchObject({ kind: 'bug', status: 'new', title: 'The trading post does not open. I tap Buy and nothing happens.' });
+    expect(srv.state.bugs[0]).toMatchObject({
+      kind: 'bug',
+      status: 'new',
+      title: 'The trading post does not open. I tap Buy and nothing happens.',
+    });
     await done.getByRole('button', { name: 'Done' }).click();
     await expect(done).toBeHidden();
     // closing a sheet takes its history entry away with a step back, which is
@@ -69,15 +75,42 @@ for (const theme of ['ashes', 'codex'] as const) {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { admin: true });
     srv.bugFrom({
-      title: 'Gold drifts after the second battle', text: 'After the battle the gold is off by 15.', reporterName: 'Ben', severity: 'S1', area: 'gold ledger', status: 'confirmed',
+      title: 'Gold drifts after the second battle',
+      text: 'After the battle the gold is off by 15.',
+      reporterName: 'Ben',
+      severity: 'S1',
+      area: 'gold ledger',
+      status: 'confirmed',
       context: {
         screen: '/warbands/:id/trade',
-        steps: [{ at: '2026-10-17T11:59:00.000Z', kind: 'screen', what: '/warbands/:id', n: 1 }, { at: '2026-10-17T11:59:30.000Z', kind: 'api', what: 'PUT /warbands/:id/autosave → 409 stale', n: 2 }],
-        settings: { theme: 'chronicle', flavour: 'campaign', online: true, sync: 'idle, 0 waiting, 0 in conflict', role: null, viewport: '360×740', installed: false }, houseRules: { warband: { heroes: 7 }, campaign: null },
+        steps: [
+          { at: '2026-10-17T11:59:00.000Z', kind: 'screen', what: '/warbands/:id', n: 1 },
+          { at: '2026-10-17T11:59:30.000Z', kind: 'api', what: 'PUT /warbands/:id/autosave → 409 stale', n: 2 },
+        ],
+        settings: {
+          theme: 'chronicle',
+          flavour: 'campaign',
+          online: true,
+          sync: 'idle, 0 waiting, 0 in conflict',
+          role: null,
+          viewport: '360×740',
+          installed: false,
+        },
+        houseRules: { warband: { heroes: 7 }, campaign: null },
       },
-      jsErrors: [{ at: '2026-10-17T11:59:40.000Z', message: 'TypeError: x is undefined', where: 'index.js:1:2' }], warbandId: 'w-9', rev: 2, consent: true, attachment: { name: 'Ben’s Reavers', models: [] },
+      jsErrors: [{ at: '2026-10-17T11:59:40.000Z', message: 'TypeError: x is undefined', where: 'index.js:1:2' }],
+      warbandId: 'w-9',
+      rev: 2,
+      consent: true,
+      attachment: { name: 'Ben’s Reavers', models: [] },
     });
-    srv.bugFrom({ title: 'The tooltip says five', text: 'It should say six.', reporterName: 'Anna', kind: 'rules', sourceRef: 'https://mordheimer.net/example' });
+    srv.bugFrom({
+      title: 'The tooltip says five',
+      text: 'It should say six.',
+      reporterName: 'Anna',
+      kind: 'rules',
+      sourceRef: 'https://mordheimer.net/example',
+    });
     await page.goto('admin/bugs');
     const table = page.getByRole('table', { name: 'Reports' });
     await expect(table.getByRole('row')).toHaveCount(3);
@@ -110,16 +143,25 @@ for (const theme of ['ashes', 'codex'] as const) {
   test(`a report's card on a phone keeps "Fixed in …" together at its right end, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const srv = await playServer(page, true, { admin: true });
-    srv.bugFrom({ title: 'Gold drifts after the second battle', text: 'x', reporterName: 'Ben', status: 'fixed', fixedIn: '3f2a9c1' });
+    srv.bugFrom({
+      title: 'Gold drifts after the second battle',
+      text: 'x',
+      reporterName: 'Ben',
+      status: 'fixed',
+      fixedIn: '3f2a9c1',
+    });
     await page.goto('admin/bugs');
     await page.getByLabel('Status').selectOption('all');
-    const [between, short] = await page.getByRole('table', { name: 'Reports' }).locator('td[data-label="Status"]').evaluate((cell) => {
-      const word = cell.querySelector('span')!.getBoundingClientRect();
-      const range = document.createRange();
-      range.selectNodeContents(cell.lastChild!);
-      const rest = range.getBoundingClientRect();
-      return [rest.left - word.right, cell.getBoundingClientRect().right - rest.right];
-    });
+    const [between, short] = await page
+      .getByRole('table', { name: 'Reports' })
+      .locator('td[data-label="Status"]')
+      .evaluate((cell) => {
+        const word = cell.querySelector('span')!.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(cell.lastChild!);
+        const rest = range.getBoundingClientRect();
+        return [rest.left - word.right, cell.getBoundingClientRect().right - rest.right];
+      });
     expect(between).toBeLessThanOrEqual(8);
     expect(short).toBeLessThanOrEqual(1);
     await noSideScroll(page);
@@ -130,8 +172,23 @@ for (const theme of ['ashes', 'codex'] as const) {
     await useTheme(page, theme);
     await page.setViewportSize({ width: 860, height: 900 });
     const srv = await playServer(page, true, { admin: true });
-    srv.bugFrom({ title: 'Gold drifts after the second battle', text: 'x', reporterName: 'Ben', status: 'fixed', fixedIn: '3f2a9c1', severity: 'S1', area: 'gold ledger' });
-    srv.bugFrom({ title: 'The tooltip says five', text: 'y', reporterName: 'Anna', status: 'in_progress', severity: 'S3', kind: 'rules' });
+    srv.bugFrom({
+      title: 'Gold drifts after the second battle',
+      text: 'x',
+      reporterName: 'Ben',
+      status: 'fixed',
+      fixedIn: '3f2a9c1',
+      severity: 'S1',
+      area: 'gold ledger',
+    });
+    srv.bugFrom({
+      title: 'The tooltip says five',
+      text: 'y',
+      reporterName: 'Anna',
+      status: 'in_progress',
+      severity: 'S3',
+      kind: 'rules',
+    });
     srv.bugFrom({ title: 'A third one', text: 'z', reporterName: 'Kai' });
     await page.goto('admin/bugs');
     await page.getByLabel('Status').selectOption('all');
@@ -144,12 +201,21 @@ for (const theme of ['ashes', 'codex'] as const) {
           // the lines of the text itself (a button's own box is not a line)
           const tops = new Set<number>();
           const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-          for (let t = walk.nextNode(); t; t = walk.nextNode()) { const r = document.createRange(); r.selectNodeContents(t); for (const x of r.getClientRects()) tops.add(Math.round(x.top)); }
+          for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+            const r = document.createRange();
+            r.selectNodeContents(t);
+            for (const x of r.getClientRects()) tops.add(Math.round(x.top));
+          }
           return tops.size;
         });
         expect(lines, `column "${col}" stays on one line`).toBeLessThanOrEqual(1);
       }
     }
-    await noSideScroll(page);
+    // from 900 px on the menu stands at the side and leaves the table less room than a tablet does: cards until the columns fit again
+    for (const width of [860, 900, 960, 1040, 1120, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await noSideScroll(page);
+    }
+    await expect(table.getByRole('columnheader', { name: 'Status' })).toBeInViewport();
   });
 }

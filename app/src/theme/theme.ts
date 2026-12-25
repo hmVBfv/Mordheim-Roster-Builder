@@ -29,7 +29,9 @@ export function readChoice(): ThemeChoice {
     const v = localStorage.getItem(THEME_KEY);
     if (isChoice(v)) return v;
     if (v && Object.hasOwn(RETIRED, v)) return RETIRED[v]!;
-  } catch { /* storage blocked: the default */ }
+  } catch {
+    /* storage blocked: the default */
+  }
   return 'system-mordheim';
 }
 
@@ -48,7 +50,11 @@ export function applyTheme(choice: ThemeChoice = readChoice()): Theme {
 }
 
 export function setChoice(choice: ThemeChoice): void {
-  try { localStorage.setItem(THEME_KEY, choice); } catch { /* keeps it for this visit */ }
+  try {
+    localStorage.setItem(THEME_KEY, choice);
+  } catch {
+    /* keeps it for this visit */
+  }
   applyTheme(choice);
   current = choice;
   listeners.forEach((l) => l());
@@ -59,14 +65,20 @@ let current: ThemeChoice | null = null;
 export function watchSystemTheme(): () => void {
   if (typeof matchMedia !== 'function') return () => {};
   const mq = matchMedia('(prefers-color-scheme: light)');
-  const onChange = () => { const c = readChoice(); if (c === 'system-mordheim') applyTheme(c); };
+  const onChange = () => {
+    const c = readChoice();
+    if (c === 'system-mordheim') applyTheme(c);
+  };
   mq.addEventListener('change', onChange);
   return () => mq.removeEventListener('change', onChange);
 }
 
 export function useThemeChoice(): ThemeChoice {
   return useSyncExternalStore(
-    (l) => { listeners.add(l); return () => listeners.delete(l); },
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
     () => (current ??= readChoice()),
   );
 }

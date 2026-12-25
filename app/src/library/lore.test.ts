@@ -2,7 +2,16 @@
 import { describe, expect, it } from 'vitest';
 import { ancestors, inPlace, placeOptions, type Lore, type LoreEntry } from './lore.ts';
 
-const e = (id: string, kind: LoreEntry['kind'], extra: Partial<LoreEntry> = {}): LoreEntry => ({ id, kind, name: id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()), de: '', status: '', text: '', source: [], ...extra });
+const e = (id: string, kind: LoreEntry['kind'], extra: Partial<LoreEntry> = {}): LoreEntry => ({
+  id,
+  kind,
+  name: id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()),
+  de: '',
+  status: '',
+  text: '',
+  source: [],
+  ...extra,
+});
 const LORE: Lore = {
   tags: {},
   sources: {},
@@ -29,13 +38,23 @@ describe('the places of the lore', () => {
   });
 
   it('does not loop on a catalogue that names a place as its own ancestor', () => {
-    const loop: Lore = { sources: {}, tags: {}, entries: [e('a', 'region', { parent: 'b' }), e('b', 'region', { parent: 'a' })] };
+    const loop: Lore = {
+      sources: {},
+      tags: {},
+      entries: [e('a', 'region', { parent: 'b' }), e('b', 'region', { parent: 'a' })],
+    };
     expect(ancestors(loop, 'a').length).toBeLessThanOrEqual(2);
   });
 
   it('lists the places for a choice, every one under what contains it', () => {
     expect(placeOptions(LORE).map((o) => `${'-'.repeat(o.depth)}${o.id}`)).toEqual([
-      'norsca', 'old-world', '-kislev', '-the-empire', '--ostermark', '---mordheim', '----the-pit',
+      'norsca',
+      'old-world',
+      '-kislev',
+      '-the-empire',
+      '--ostermark',
+      '---mordheim',
+      '----the-pit',
     ]);
   });
 
@@ -43,7 +62,16 @@ describe('the places of the lore', () => {
     const ids = (place: string) => LORE.entries.filter((x) => inPlace(LORE, x, place)).map((x) => x.id);
     expect(ids('mordheim')).toEqual(['mordheim', 'the-pit', 'witch-hunters']);
     expect(ids('the-empire')).toEqual(['the-empire', 'ostermark', 'mordheim', 'the-pit', 'witch-hunters']);
-    expect(ids('old-world')).toEqual(['old-world', 'the-empire', 'ostermark', 'mordheim', 'the-pit', 'kislev', 'witch-hunters', 'kislevite-ice-witches']);
+    expect(ids('old-world')).toEqual([
+      'old-world',
+      'the-empire',
+      'ostermark',
+      'mordheim',
+      'the-pit',
+      'kislev',
+      'witch-hunters',
+      'kislevite-ice-witches',
+    ]);
     expect(ids('norsca')).toEqual(['norsca', 'norse-tribes']);
     // no place: everything
     expect(LORE.entries.every((x) => inPlace(LORE, x, ''))).toBe(true);
@@ -61,4 +89,3 @@ describe('the label of a place in a picker', () => {
     expect(placeOptions(LORE).every((p) => p.label === p.label.trim() && !/^[\s\u00A0]/.test(p.label))).toBe(true);
   });
 });
-

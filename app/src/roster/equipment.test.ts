@@ -4,7 +4,16 @@ import * as core from '@mordheim/core';
 import type { WarbandState } from '@mordheim/core';
 import { describe, expect, it } from 'vitest';
 import { data } from '../test/data.ts';
-import { buyRecipients, equipmentView, giveRecipients, holdings, ledgerLines, rareItems, searchers, shopItems } from './equipment.ts';
+import {
+  buyRecipients,
+  equipmentView,
+  giveRecipients,
+  holdings,
+  ledgerLines,
+  rareItems,
+  searchers,
+  shopItems,
+} from './equipment.ts';
 import { applyEdit } from './useEditor.ts';
 import { createWarband } from './view.ts';
 
@@ -24,7 +33,7 @@ function band(round: number) {
   return { s, capt, warr };
 }
 
-describe('a warrior\'s list while the warband is founded', () => {
+describe("a warrior's list while the warband is founded", () => {
   it('shows every item of his list with its price and how many he has', () => {
     const { s, capt } = band(0);
     const v = equipmentView(ctx(s), capt)!;
@@ -68,14 +77,18 @@ describe('a warrior\'s list while the warband is founded', () => {
 
   it('lists rare items held, with what was paid', () => {
     const { s, capt } = band(0);
-    const item = core.rareEligibleItems(ctx(s), s.models[0]!).find((o) => typeof o.cost === 'number' && !core.isUpgrade(data, o.de))!;
+    const item = core
+      .rareEligibleItems(ctx(s), s.models[0]!)
+      .find((o) => typeof o.cost === 'number' && !core.isUpgrade(data, o.de))!;
     const withRare = core.addRare(ctx(s), capt, item.de);
-    expect(equipmentView(ctx(withRare), capt)!.rare).toEqual([expect.objectContaining({ de: item.de, q: 1, upgrade: false })]);
+    expect(equipmentView(ctx(withRare), capt)!.rare).toEqual([
+      expect.objectContaining({ de: item.de, q: 1, upgrade: false }),
+    ]);
   });
 });
 
 describe('the Trading Post', () => {
-  it('sells common items of the warband\'s lists, each once, at today\'s price', () => {
+  it("sells common items of the warband's lists, each once, at today's price", () => {
     const { s } = band(1);
     const shop = shopItems(ctx(s));
     expect(shop.find((x) => x.key === 'Schwert')).toMatchObject({ name: 'Sword', price: 10, kind: 'cc' });
@@ -94,7 +107,10 @@ describe('the Trading Post', () => {
     expect(rec[0]).toMatchObject({ to: 'stash', ok: true });
     expect(rec.find((r) => r.to === capt)).toMatchObject({ ok: true, cost: 5 });
     expect(rec.find((r) => r.to === warr)).toMatchObject({ ok: true, cost: 15, note: '3 men: 15 gc' });
-    expect(buyRecipients(ctx(s), 'Langbogen', 15).find((r) => r.to === warr)).toMatchObject({ ok: false, note: 'not in the equipment list of a Warrior' });
+    expect(buyRecipients(ctx(s), 'Langbogen', 15).find((r) => r.to === warr)).toMatchObject({
+      ok: false,
+      note: 'not in the equipment list of a Warrior',
+    });
   });
 
   it('lists what can be sold or given, the free dagger not', () => {
@@ -104,7 +120,10 @@ describe('the Trading Post', () => {
     const rec = giveRecipients(ctx(s), h[0]!);
     expect(rec[0]).toMatchObject({ to: 'stash', ok: true });
     // the group would need three swords
-    expect(rec.find((r) => r.to !== 'stash' && r.to !== capt)).toMatchObject({ ok: false, note: 'the group needs 3, one for each man – only 1 here' });
+    expect(rec.find((r) => r.to !== 'stash' && r.to !== capt)).toMatchObject({
+      ok: false,
+      note: 'the group needs 3, one for each man – only 1 here',
+    });
   });
 
   it('shows who may search, and after a search what came of it', () => {
@@ -112,8 +131,14 @@ describe('the Trading Post', () => {
     expect(searchers(ctx(s))).toEqual([{ uid: capt, name: 'Mercenary Captain', why: null, last: null }]);
     const item = rareItems(ctx(s)).find((x) => x.usable && x.fixed != null)!;
     const looked = core.recordSearch(ctx(s), capt, item.de, { found: false }).state;
-    expect(searchers(ctx(looked))[0]).toMatchObject({ why: 'he has searched after this battle already', last: `Mercenary Captain looked for ${item.name} – not found` });
-    expect(ledgerLines(looked).map((l) => [l.amount, l.when])).toEqual([[core.goldCurrent(ctx(s)), 'After battle 1'], [0, 'After battle 1']]);
+    expect(searchers(ctx(looked))[0]).toMatchObject({
+      why: 'he has searched after this battle already',
+      last: `Mercenary Captain looked for ${item.name} – not found`,
+    });
+    expect(ledgerLines(looked).map((l) => [l.amount, l.when])).toEqual([
+      [core.goldCurrent(ctx(s)), 'After battle 1'],
+      [0, 'After battle 1'],
+    ]);
   });
 
   it('offers the rare items this warband may find', () => {
@@ -136,12 +161,16 @@ describe('rare items nobody here may carry (#27)', () => {
     expect(all.find((x) => x.name === 'Barbed whip')).toMatchObject({ usable: false });
     expect(all.length).toBeGreaterThan(rareItems(ctx(s)).length);
     // what can be used is the same either way
-    expect(all.filter((x) => x.usable).map((x) => x.de)).toEqual(rareItems(ctx(s)).filter((x) => x.usable).map((x) => x.de));
+    expect(all.filter((x) => x.usable).map((x) => x.de)).toEqual(
+      rareItems(ctx(s))
+        .filter((x) => x.usable)
+        .map((x) => x.de),
+    );
   });
 });
 
 describe('an edit after the first battle', () => {
-  it('before it: the Roster Builder\'s action alone, no ledger', () => {
+  it("before it: the Roster Builder's action alone, no ledger", () => {
     const { s } = band(0);
     const next = applyEdit(data, s, (c) => core.addUnit(c, 'young'), 'Recruited Youngblood');
     expect(next.ledger).toBeUndefined();
@@ -167,7 +196,9 @@ describe('armour is had once (#111)', () => {
   it('the list stops at one helmet, and a rare armour held is neither offered again nor steppable past one', () => {
     const { s, capt } = band(0);
     const one = core.setListQty(ctx(s), capt, 'Helm', 1);
-    const row = equipmentView(ctx(one), capt)!.groups.flatMap((g) => g.rows).find((r) => r.key === 'Helm')!;
+    const row = equipmentView(ctx(one), capt)!
+      .groups.flatMap((g) => g.rows)
+      .find((r) => r.key === 'Helm')!;
     expect(row.qty).toBe(1);
     expect(row.more).toBe('one of each kind of armour');
     const rare = core.addRare(ctx(one), capt, 'Gromril-Rüstung');
@@ -194,12 +225,16 @@ describe('weapon upgrades in the sheet (#108, #109, #110, #112, #115)', () => {
     expect(daggers).toHaveLength(2);
     expect(daggers[0]).toMatchObject({ free: true, price: 'free', options: [] });
     expect(daggers[1]!.options.map((o) => o.de)).toEqual(['Gromril-Waffe']);
-    expect(rows.find((r) => r.key === 'Schwert')!.options).toEqual([{ de: 'Gromril-Waffe', name: 'Gromril weapon', price: 30 }]);
+    expect(rows.find((r) => r.key === 'Schwert')!.options).toEqual([
+      { de: 'Gromril-Waffe', name: 'Gromril weapon', price: 30 },
+    ]);
   });
 
   it('the offer is the price of that weapon, 3× at the founding, not the 4× of later (#108)', () => {
     const { s, uid } = rangers();
-    expect(equipmentView(ctx(s), uid)!.carried.find((r) => r.key === 'Dolch (1. gratis)' && !r.free)!.options[0]!.price).toBe(6);
+    expect(
+      equipmentView(ctx(s), uid)!.carried.find((r) => r.key === 'Dolch (1. gratis)' && !r.free)!.options[0]!.price,
+    ).toBe(6);
   });
 
   it('gromril on the sword and on the second dagger: each on its line, the free dagger bare (#110)', () => {
@@ -221,10 +256,17 @@ describe('weapon upgrades in the sheet (#108, #109, #110, #112, #115)', () => {
     s = core.setEqQty(ctx(s), uid, 'Schwert', 1);
     const sword = equipmentView(ctx(s), uid)!.carried.find((r) => r.key === 'Schwert')!;
     expect(sword.options).toEqual([{ de: 'Dark-Elf-Klinge', name: 'Dark Elf blade', price: 15 }]);
-    const row = equipmentView(ctx(s), uid)!.groups.flatMap((g) => g.rows).find((r) => r.key === 'Dunkles Gift')!;
+    const row = equipmentView(ctx(s), uid)!
+      .groups.flatMap((g) => g.rows)
+      .find((r) => r.key === 'Dunkles Gift')!;
     expect(row).toMatchObject({ price: 15, qty: 0 });
     const t = core.setListQty(ctx(s), uid, 'Dunkles Gift', 1);
-    expect(equipmentView(ctx(t), uid)!.carried.find((r) => r.key === 'Dunkles Gift')).toMatchObject({ group: 'Poisons and Drugs', used: true, keep: false, price: '15 gc' });
+    expect(equipmentView(ctx(t), uid)!.carried.find((r) => r.key === 'Dunkles Gift')).toMatchObject({
+      group: 'Poisons and Drugs',
+      used: true,
+      keep: false,
+      price: '15 gc',
+    });
   });
 
   it('a weapon put back takes its upgrade with it', () => {
@@ -269,18 +311,21 @@ describe('a poison is let go as used (#118)', () => {
   });
 });
 
-describe('the War Beasts in a Beastmaster\'s equipment (#198)', () => {
+describe("the War Beasts in a Beastmaster's equipment (#198)", () => {
   const reavers = () => {
     let s = createWarband(data, 'reavers', null, '');
     s = core.addUnit(ctx(s), 'beastmaster');
     return s;
   };
-  const beasts = (s: WarbandState) => equipmentView(ctx(s), s.models.find((m) => m.uid_def === 'beastmaster')!.uid)!.beasts;
+  const beasts = (s: WarbandState) =>
+    equipmentView(ctx(s), s.models.find((m) => m.uid_def === 'beastmaster')!.uid)!.beasts;
 
   it('lists each beast with its price, stats, abilities and how many he may have', () => {
     const b = beasts(reavers());
     expect(b.map((x) => [x.id, x.name, x.price, x.count, x.max])).toEqual([
-      ['warhound', 'Estalian Warhound', 25, 0, 2], ['monkey', 'Barbary Monkey', 40, 0, 1], ['hawk', 'Tilean Hunting Hawk', 30, 0, 1],
+      ['warhound', 'Estalian Warhound', 25, 0, 2],
+      ['monkey', 'Barbary Monkey', 40, 0, 1],
+      ['hawk', 'Tilean Hunting Hawk', 30, 0, 1],
     ]);
     expect(b[0]!.stats.map((c) => c.key)).toEqual(['M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Ld']);
     expect(b[0]!.stats.map((c) => c.value)).toEqual(['6', '4', '0', '4', '3', '1', '4', '1', '5']);
@@ -295,7 +340,11 @@ describe('the War Beasts in a Beastmaster\'s equipment (#198)', () => {
     s = core.addBeast(ctx(s), 'warhound');
     s = core.addBeast(ctx(s), 'hawk');
     const b = beasts(s);
-    expect(b.map((x) => [x.id, x.count, x.canAdd])).toEqual([['warhound', 1, false], ['monkey', 0, false], ['hawk', 1, false]]);
+    expect(b.map((x) => [x.id, x.count, x.canAdd])).toEqual([
+      ['warhound', 1, false],
+      ['monkey', 0, false],
+      ['hawk', 1, false],
+    ]);
     expect(b[1]!.why).toMatch(/up to 2 War Beasts together/);
   });
 

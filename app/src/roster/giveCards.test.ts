@@ -21,7 +21,7 @@ function band(round: number) {
   return { s, capt, warr };
 }
 
-describe('the Give board\'s cards (wish #32)', () => {
+describe("the Give board's cards (wish #32)", () => {
   it('has a card for every warrior and the stash, with his profile, his rules and what he holds', () => {
     const { s, capt, warr } = band(1);
     const cards = giveCards(ctx(s));
@@ -53,7 +53,10 @@ describe('who may look for the item picked (#60)', () => {
     s = core.addUnit(ctx(s), 'magician');
     s = structuredClone(s);
     s.campaign = { ...s.campaign, on: true, round: 1 };
-    const names = (de?: string) => searchers(ctx(s), de).filter((x) => !x.why).map((x) => x.name);
+    const names = (de?: string) =>
+      searchers(ctx(s), de)
+        .filter((x) => !x.why)
+        .map((x) => x.name);
     expect(names()).toHaveLength(2);
     expect(names('Vertrauter')).toHaveLength(1);
     expect(searchers(ctx(s), 'Vertrauter').find((x) => x.why)?.why).toBe('only a Spellcaster may look for it');
@@ -77,14 +80,20 @@ describe('a group that lacks pieces still shows, with its reason (#58)', () => {
     const { s, merchant, sw } = caravan();
     const hammer = holdings(ctx(s)).find((h) => h.from === merchant && h.goods.key === 'Hammer')!;
     const to = giveRecipients(ctx(s), hammer);
-    expect(to.find((r) => r.to === sw)).toMatchObject({ ok: false, note: 'the group needs 3, one for each man – only 1 here' });
+    expect(to.find((r) => r.to === sw)).toMatchObject({
+      ok: false,
+      note: 'the group needs 3, one for each man – only 1 here',
+    });
   });
 
   it('lists the group among the places a found item may go, with the reason it cannot take one piece', () => {
     const { s, sw, mk } = caravan();
     const to = searchDestinations(ctx(s), 'Hammer', false);
     expect(to.map((r) => r.to)).toEqual(expect.arrayContaining(['stash', sw, mk]));
-    expect(to.find((r) => r.to === sw)).toMatchObject({ ok: false, note: 'the group needs 3, one for each man – a find is one piece' });
+    expect(to.find((r) => r.to === sw)).toMatchObject({
+      ok: false,
+      note: 'the group needs 3, one for each man – a find is one piece',
+    });
     expect(to.find((r) => r.to === mk)?.ok).toBe(true);
   });
 });

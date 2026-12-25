@@ -16,7 +16,11 @@ async function readableBar(page: Page, names: string[]) {
   const nav = page.getByRole('navigation', { name: 'Main' });
   await expect(nav.getByRole('link')).toHaveText(names);
   const words = await Promise.all((await nav.locator('a > span').all()).map((l) => box(l)));
-  for (let i = 1; i < words.length; i++) expect(words[i]!.x - (words[i - 1]!.x + words[i - 1]!.width), `${names[i - 1]} | ${names[i]}`).toBeGreaterThanOrEqual(5);
+  for (let i = 1; i < words.length; i++)
+    expect(
+      words[i]!.x - (words[i - 1]!.x + words[i - 1]!.width),
+      `${names[i - 1]} | ${names[i]}`,
+    ).toBeGreaterThanOrEqual(5);
   expect(words[0]!.x).toBeGreaterThanOrEqual(0);
   expect(words.at(-1)!.x + words.at(-1)!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 }
@@ -26,7 +30,12 @@ for (const theme of THEMES) {
     await useTheme(page, theme);
     await page.route('**/api/v1/**', (r) => r.fulfill({ json: { user: null, pending: false } }));
     await open(page, 'home');
-    await readableBar(page, test.info().project.name === 'quickbuild' ? ['Home', 'Warbands', 'Rules', 'Settings'] : ['Home', 'Warbands', 'Campaign', 'Rules', 'Account']);
+    await readableBar(
+      page,
+      test.info().project.name === 'quickbuild'
+        ? ['Home', 'Warbands', 'Rules', 'Settings']
+        : ['Home', 'Warbands', 'Campaign', 'Rules', 'Account'],
+    );
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Rules' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Rules' })).toBeVisible();
     await noSideScroll(page);
@@ -44,7 +53,9 @@ for (const theme of THEMES) {
     await shot(page, `${theme}-admin-bar`);
   });
 
-  test(`the roster's head on a phone: a low picture, the switches in one line, a warrior in view, in ${theme}`, async ({ page }) => {
+  test(`the roster's head on a phone: a low picture, the switches in one line, a warrior in view, in ${theme}`, async ({
+    page,
+  }) => {
     await useTheme(page, theme);
     await page.route('**/api/v1/**', (r) => r.fulfill({ json: { user: null, pending: false } }));
     await open(page, 'warbands/new');
@@ -59,7 +70,10 @@ for (const theme of THEMES) {
     }
     // away and back: no card open, the page at its top
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Warbands' }).click();
-    await page.getByRole('main').getByRole('link', { name: /The Silver Caravan/ }).click();
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: /The Silver Caravan/ })
+      .click();
     const first = page.getByRole('button', { name: /^Mercenary Captain/ });
     await expect(first).toBeVisible();
     // the picture over the roster is half as high as elsewhere
@@ -83,7 +97,13 @@ for (const theme of THEMES) {
     test.skip(test.info().project.name === 'quickbuild', 'campaigns are the campaign app’s');
     await useTheme(page, theme);
     const srv = await playServer(page, true, { totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [{ player: 'Anna', data: { ...SAVE, name: 'The Grey Penitents' }, role: 'leader' }, { player: 'Ben', data: { ...SAVE, name: 'Clan Skrittle' } }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [
+        { player: 'Anna', data: { ...SAVE, name: 'The Grey Penitents' }, role: 'leader' },
+        { player: 'Ben', data: { ...SAVE, name: 'Clan Skrittle' } },
+      ],
+    });
     await page.goto(`campaign/${c.id}`);
     await page.getByRole('button', { name: 'New battle' }).click();
     await page.getByRole('dialog', { name: 'Battle 1' }).getByRole('button', { name: 'Start the game night' }).click();

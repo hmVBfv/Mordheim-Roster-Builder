@@ -12,7 +12,6 @@ import { useId, useState } from 'react';
 import { errorText } from '../account/api.ts';
 import { useOnline } from '../app/SyncState.tsx';
 import { readWarband, type CampaignView } from '../campaign/api.ts';
-import campaign from '../campaign/Campaign.module.css';
 import { fileSlug, saveFile } from '../ui/files.ts';
 import ui from '../ui/ui.module.css';
 import { getWorld } from '../world/api.ts';
@@ -20,21 +19,42 @@ import { getWorld } from '../world/api.ts';
 /** The warbands of the campaign and its world, read now. A warband that cannot be read stops it: its names would be missing without a word. */
 /** A warband that could not be read, with the reason in the app's words. */
 export class Unreadable extends Error {
-  constructor(readonly warband: string, readonly reason: string) { super(`${warband}: ${reason}`); }
+  constructor(
+    readonly warband: string,
+    readonly reason: string,
+  ) {
+    super(`${warband}: ${reason}`);
+  }
 }
 
 export async function gatherCanon(cid: string, view: CampaignView): Promise<CanonInput> {
   const active = view.enrolments.filter((e) => e.status === 'active');
   const [world, reads] = await Promise.all([
     getWorld(cid),
-    Promise.all(active.map((e) => readWarband(cid, e.warbandId).catch((err: unknown) => { throw new Unreadable(e.name || e.wbName, errorText(err)); }))),
+    Promise.all(
+      active.map((e) =>
+        readWarband(cid, e.warbandId).catch((err: unknown) => {
+          throw new Unreadable(e.name || e.wbName, errorText(err));
+        }),
+      ),
+    ),
   ]);
-  const warbands = reads.map((r, i): CanonWarband => ({ ...(r.head.data as Omit<CanonWarband, 'name'>), name: active[i]!.name || active[i]!.wbName }));
+  const warbands = reads.map((r, i): CanonWarband => ({
+    ...(r.head.data as Omit<CanonWarband, 'name'>),
+    name: active[i]!.name || active[i]!.wbName,
+  }));
   return {
     campaign: view.campaign.name,
     warbands,
     factions: world.factions.map((f) => ({ nameDe: f.nameDe, nameEn: f.nameEn })),
-    people: world.npcs.map((n) => ({ nameDe: n.nameDe, nameEn: n.nameEn, faction: world.factions.find((f) => f.id === n.factionId)?.nameEn || world.factions.find((f) => f.id === n.factionId)?.nameDe || '' })),
+    people: world.npcs.map((n) => ({
+      nameDe: n.nameDe,
+      nameEn: n.nameEn,
+      faction:
+        world.factions.find((f) => f.id === n.factionId)?.nameEn ||
+        world.factions.find((f) => f.id === n.factionId)?.nameDe ||
+        '',
+    })),
   };
 }
 
@@ -55,21 +75,38 @@ export function CanonSection({ id, view }: { id: string; view: CampaignView }) {
         error: false,
       });
     } catch (e) {
-      setMessage({ text: `Nothing was saved. ${e instanceof Unreadable ? `${e.warband} could not be read: ${e.reason}` : errorText(e)}`, error: true });
-    } finally { setBusy(false); }
+      setMessage({
+        text: `Nothing was saved. ${e instanceof Unreadable ? `${e.warband} could not be read: ${e.reason}` : errorText(e)}`,
+        error: true,
+      });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <section className={campaign.section} aria-labelledby={`${ids}-h`}>
+    <section className={ui.section} aria-labelledby={`${ids}-h`}>
       <h2 id={`${ids}-h`}>Canon for the linter</h2>
       <p className={ui.muted}>
-        The canon is the agreed spelling of the campaign’s names, in German and English; the linter is the program that checks the chronicle’s text.
-        This file lists the names – warbands, warriors, titles, factions, people – so the linter knows which may stand in only one language. Names only: no background, no notes. You hand it on yourself; nothing is sent anywhere.
+        The canon is the agreed spelling of the campaign’s names, in German and English; the linter is the program that
+        checks the chronicle’s text. This file lists the names – warbands, warriors, titles, factions, people – so the
+        linter knows which may stand in only one language. Names only: no background, no notes. You hand it on yourself;
+        nothing is sent anywhere.
       </p>
-      {message && <p className={`${ui.message} ${message.error ? ui.error : ''}`} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
-      {!online && <p className={ui.message} role="status">Reading every warband needs the connection.</p>}
+      {message && (
+        <p className={`${ui.message} ${message.error ? ui.error : ''}`} role={message.error ? 'alert' : 'status'}>
+          {message.text}
+        </p>
+      )}
+      {!online && (
+        <p className={ui.message} role="status">
+          Reading every warband needs the connection.
+        </p>
+      )}
       <div className={ui.row}>
-        <button type="button" className={ui.button} disabled={busy || !online} onClick={() => void download()}>Download the canon (.txt)</button>
+        <button type="button" className={ui.button} disabled={busy || !online} onClick={() => void download()}>
+          Download the canon (.txt)
+        </button>
       </div>
     </section>
   );

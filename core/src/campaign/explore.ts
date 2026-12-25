@@ -23,13 +23,17 @@ export function exploreShards(data: GameData, total: number): number {
     const m = /^(\d+)(?:[–-](\d+)|\+)?$/.exec(range.trim());
     if (!m) continue;
     const lo = Number(m[1]);
-    const hi = m[2] != null ? Number(m[2]) : (range.includes('+') ? Infinity : lo);
+    const hi = m[2] != null ? Number(m[2]) : range.includes('+') ? Infinity : lo;
     if (t >= lo && t <= hi) return shards;
   }
   return 0;
 }
 
-export interface Multiple { count: number; face: number; key: string }
+export interface Multiple {
+  count: number;
+  face: number;
+  key: string;
+}
 
 /** The unusual place the dice lead to: the most numerous multiple counts, and of two of one size the higher number. `key` is the place's
     key in the chart ('5 5 5'). Null when no number came up twice. */
@@ -39,12 +43,17 @@ export function exploreMultiple(dice: readonly number[]): Multiple | null {
   let best: Multiple | null = null;
   for (const [face, count] of per) {
     if (count < 2) continue;
-    if (!best || count > best.count || (count === best.count && face > best.face)) best = { count, face, key: Array(count).fill(String(face)).join(' ') };
+    if (!best || count > best.count || (count === best.count && face > best.face))
+      best = { count, face, key: Array(count).fill(String(face)).join(' ') };
   }
   return best;
 }
 
-export interface ExploreResult { total: number; shards: number; location: string | null }
+export interface ExploreResult {
+  total: number;
+  shards: number;
+  location: string | null;
+}
 
 /** What the dice that were kept come to. */
 export function exploreResult(data: GameData, kept: readonly number[]): ExploreResult {
@@ -82,17 +91,22 @@ export function exploreAllowances(ctx: Ctx, round: number): Allowance[] {
   const s = ctx.s;
   const ooa = pbHeroesOOA(ctx, round);
   const out: Allowance[] = [];
-  const named = (m: { name?: string; uid_def: string }) => m.name || ctx.data.WARBANDS[s.wb as string]?.units.find((u) => u.id === m.uid_def)?.name || m.uid_def;
+  const named = (m: { name?: string; uid_def: string }) =>
+    m.name || ctx.data.WARBANDS[s.wb as string]?.units.find((u) => u.id === m.uid_def)?.name || m.uid_def;
   const heroes = s.models.filter((m) => isHeroModel(ctx, m) && !ooa.has(m.uid));
   const carried = (m: (typeof s.models)[number], want: string): boolean =>
-    [...Object.keys(m.eq ?? {}), ...Object.keys(m.rare ?? {})].some((k) => (itemInfo(ctx.data, k)?.name ?? k).toLowerCase() === want.toLowerCase());
+    [...Object.keys(m.eq ?? {}), ...Object.keys(m.rare ?? {})].some(
+      (k) => (itemInfo(ctx.data, k)?.name ?? k).toLowerCase() === want.toLowerCase(),
+    );
   for (const r of ctx.data.PB_EXPLORE_RULES) {
     let from: string | null = null;
     if (r.from.skill) {
       const h = heroes.find((m) => (m.skills ?? []).some((x) => x.toLowerCase() === r.from.skill!.toLowerCase()));
       if (h) from = `skill of ${named(h)}`;
     } else if (r.from.item) {
-      const h = s.models.find((m) => isHeroModel(ctx, m) && carried(m, r.from.item!) && (r.needs !== 'notOOA' || !ooa.has(m.uid)));
+      const h = s.models.find(
+        (m) => isHeroModel(ctx, m) && carried(m, r.from.item!) && (r.needs !== 'notOOA' || !ooa.has(m.uid)),
+      );
       if (h) from = `${r.name} of ${named(h)}`;
     } else if (r.from.hs) {
       const h = (s.hired ?? []).find((x) => x.key === r.from.hs);
@@ -101,19 +115,51 @@ export function exploreAllowances(ctx: Ctx, round: number): Allowance[] {
       const hold = (s.campaign?.districts ?? {})[r.from.district];
       if (hold === 'control' || (r.from.tier === 'foothold' && hold === 'foothold')) from = `district: ${r.name}`;
     }
-    if (from) out.push({ id: r.id, name: r.name, from, dice: r.dice ?? 0, reroll: r.reroll ?? 0, adjust: r.adjust ?? 0, drop: r.drop ?? 0, text: r.text });
+    if (from)
+      out.push({
+        id: r.id,
+        name: r.name,
+        from,
+        dice: r.dice ?? 0,
+        reroll: r.reroll ?? 0,
+        adjust: r.adjust ?? 0,
+        drop: r.drop ?? 0,
+        text: r.text,
+      });
   }
   // lasting advantages won at places of the chart (N8): a catacomb entrance re-rolls every time, the straggler's insight once
   for (const p of s.campaign?.perks ?? []) {
     if (!p.explore || p.used) continue;
-    out.push({ id: `perk:${p.id}`, name: p.id === 'catacombs-entrance' ? 'Entrance to the catacombs' : p.id === 'straggler' ? 'The straggler’s insight' : p.id, from: `place found in round ${p.round}`, dice: p.explore.dice ?? 0, reroll: p.explore.reroll ?? 0, adjust: 0, drop: p.explore.drop ?? 0, text: p.text });
+    out.push({
+      id: `perk:${p.id}`,
+      name:
+        p.id === 'catacombs-entrance'
+          ? 'Entrance to the catacombs'
+          : p.id === 'straggler'
+            ? 'The straggler’s insight'
+            : p.id,
+      from: `place found in round ${p.round}`,
+      dice: p.explore.dice ?? 0,
+      reroll: p.explore.reroll ?? 0,
+      adjust: 0,
+      drop: p.explore.drop ?? 0,
+      text: p.text,
+    });
   }
   return out;
 }
 
 /** The warriors of this round put out of action, by uid as text: a Hired Sword's uid is a text, a model's a number. */
 function ooaOf(ctx: Ctx, round: number): Set<string> {
-  return new Set([...pbHeroesOOA(ctx, round)].map(String).concat((ctx.s.campaign?.casualties ?? []).filter((c) => c.round === round && c.victim?.uid != null).map((c) => String(c.victim.uid))));
+  return new Set(
+    [...pbHeroesOOA(ctx, round)]
+      .map(String)
+      .concat(
+        (ctx.s.campaign?.casualties ?? [])
+          .filter((c) => c.round === round && c.victim?.uid != null)
+          .map((c) => String(c.victim.uid)),
+      ),
+  );
 }
 
 const isDie = (d: unknown): d is number => Number.isInteger(d) && (d as number) >= 1 && (d as number) <= 6;
@@ -146,7 +192,8 @@ export function explorationProblem(ctx: Ctx, round: number, input: ExploreInput)
   const stray = used.find((u) => !have.has(u));
   if (stray) return `The warband has no allowance “${stray}” for this exploration.`;
   const before = roundRec(ctx.s, round)?.explore;
-  if (before && (Number(ctx.s.stash?.wyrd) || 0) < before.shards) return `The ${before.shards} shards of the first roll are no longer all in the stash: put them back, then roll again.`;
+  if (before && (Number(ctx.s.stash?.wyrd) || 0) < before.shards)
+    return `The ${before.shards} shards of the first roll are no longer all in the stash: put them back, then roll again.`;
   return null;
 }
 
@@ -172,14 +219,32 @@ export function recordExploration(ctx: Ctx, round: number, input: ExploreInput):
     const rec = postbattleOn(d, c, round);
     takeBack(d as unknown as WarbandState, rec);
     for (const id of input.used ?? []) {
-      const p = id.startsWith('perk:') ? (d.campaign?.perks ?? []).find((x) => x.id === id.slice(5) && !x.used) : undefined;
+      const p = id.startsWith('perk:')
+        ? (d.campaign?.perks ?? []).find((x) => x.id === id.slice(5) && !x.used)
+        : undefined;
       if (p && !p.unique) p.used = true;
     }
     d.stash = d.stash ?? { wyrd: 0, gold: null, items: [] };
     d.stash.wyrd = (Number(d.stash.wyrd) || 0) + result.shards;
     const text = `Explored with ${kept.join(', ')} (${result.total}): ${result.shards} shard${result.shards === 1 ? '' : 's'}${result.location ? `, an unusual place (${result.location})` : ''}.`;
-    rec.explore = { rolled: { value: [...input.rolled], by: input.by }, kept, total: result.total, shards: result.shards, location: result.location, ...(input.used?.length ? { used: [...input.used] } : {}) };
-    rec.finds = [...(rec.finds ?? []), { id: nextFindId(rec.finds ?? []), kind: 'wyrd', source: 'explore', amount: result.shards, text: `Found ${result.shards} shard${result.shards === 1 ? '' : 's'} exploring.` } satisfies Find];
+    rec.explore = {
+      rolled: { value: [...input.rolled], by: input.by },
+      kept,
+      total: result.total,
+      shards: result.shards,
+      location: result.location,
+      ...(input.used?.length ? { used: [...input.used] } : {}),
+    };
+    rec.finds = [
+      ...(rec.finds ?? []),
+      {
+        id: nextFindId(rec.finds ?? []),
+        kind: 'wyrd',
+        source: 'explore',
+        amount: result.shards,
+        text: `Found ${result.shards} shard${result.shards === 1 ? '' : 's'} exploring.`,
+      } satisfies Find,
+    ];
     logEvent(d, 'explore', text, { round });
   });
 }

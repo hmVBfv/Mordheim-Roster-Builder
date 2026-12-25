@@ -29,9 +29,15 @@ import { bookOn, ensureLedger, keepGold, syncTreasury, tradeLocked } from './led
 export type Holder = number | 'stash';
 
 /** An item: its key, and whether it is a rare catalogue item. */
-export interface Goods { key: string; rare: boolean }
+export interface Goods {
+  key: string;
+  rare: boolean;
+}
 
-export interface Verdict { ok: boolean; reason: string }
+export interface Verdict {
+  ok: boolean;
+  reason: string;
+}
 
 const FREE_DAGGER = '(1. gratis)';
 
@@ -53,7 +59,9 @@ export type TradeKind = { kind: 'common' } | { kind: 'rare'; rarity: number; de:
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9äöüß]/g, '');
 
 function chartEntry(ctx: Ctx, nm: string): CatalogItem | undefined {
-  const byDe = ctx.data.CATALOG.find((x) => x.de === nm || x.alias?.includes(nm)) ?? ctx.data.CATALOG.find((x) => x.de === stripParen(nm));
+  const byDe =
+    ctx.data.CATALOG.find((x) => x.de === nm || x.alias?.includes(nm)) ??
+    ctx.data.CATALOG.find((x) => x.de === stripParen(nm));
   if (byDe) return byDe;
   const en = norm(enItem(ctx.data, nm));
   if (!en) return undefined;
@@ -67,7 +75,11 @@ export function tradeKind(ctx: Ctx, nm: string): TradeKind {
   const of = (it: CatalogItem | undefined): TradeKind | null => {
     if (!it) return null;
     const r = /Rare\s+(\d+)/.exec(it.rare ?? '');
-    return r ? { kind: 'rare', rarity: Number(r[1]), de: it.de } : /Common/i.test(it.rare ?? '') ? { kind: 'common' } : null;
+    return r
+      ? { kind: 'rare', rarity: Number(r[1]), de: it.de }
+      : /Common/i.test(it.rare ?? '')
+        ? { kind: 'common' }
+        : null;
   };
   const direct = of(chartEntry(ctx, nm));
   if (direct) return direct;
@@ -155,22 +167,31 @@ export function stashGoods(ctx: Ctx, it: StashItem): Goods {
   const en = norm(name);
   for (const u of warbandDef(ctx)?.units ?? []) {
     const list = eqListFor(ctx, u) ?? {};
-    for (const cat of Object.keys(list)) for (const [nm] of list[cat] ?? []) if (nm === name || (en && norm(enItem(ctx.data, nm)) === en)) return { key: nm, rare: false };
+    for (const cat of Object.keys(list))
+      for (const [nm] of list[cat] ?? [])
+        if (nm === name || (en && norm(enItem(ctx.data, nm)) === en)) return { key: nm, rare: false };
   }
   return { key: name, rare: false };
 }
 
-const sameGoods = (c: Ctx, it: StashItem, g: Goods): boolean => { const x = stashGoods(c, it); return bare(x.key) === bare(g.key) && x.rare === g.rare; };
+const sameGoods = (c: Ctx, it: StashItem, g: Goods): boolean => {
+  const x = stashGoods(c, it);
+  return bare(x.key) === bare(g.key) && x.rare === g.rare;
+};
 
 /** Pieces of an item a holder can part with. */
 export function piecesHeld(ctx: Ctx, from: Holder, g: Goods): number {
   if (from === 'stash') {
-    return (ctx.s.stash?.items ?? []).filter((it) => sameGoods(ctx, it, g)).reduce((n, it) => n + (Number(it.qty) || 0), 0);
+    return (ctx.s.stash?.items ?? [])
+      .filter((it) => sameGoods(ctx, it, g))
+      .reduce((n, it) => n + (Number(it.qty) || 0), 0);
   }
   const m = findModel(ctx.s, from);
   if (!m) return 0;
   const hk = g.rare ? g.key : heldKey(ctx, m, g.key);
-  const perMan = g.rare ? Number(m.rare?.[g.key]?.q) || 0 : Math.max(0, (Number(m.eq?.[hk]) || 0) - (hk.includes(FREE_DAGGER) ? 1 : 0));
+  const perMan = g.rare
+    ? Number(m.rare?.[g.key]?.q) || 0
+    : Math.max(0, (Number(m.eq?.[hk]) || 0) - (hk.includes(FREE_DAGGER) ? 1 : 0));
   return perMan * menOf(ctx, m);
 }
 
@@ -212,9 +233,12 @@ export function canReceive(ctx: Ctx, to: Holder, g: Goods): Verdict {
   const it = catalogItem(ctx, g.key);
   if (!it) return { ok: false, reason: 'not in the catalogue' };
   if (isUpgrade(ctx.data, g.key)) return { ok: false, reason: 'a weapon upgrade stays with its weapon' };
-  if (isVanillaOnly(ctx.s) && !itemIsVanilla(it)) return { ok: false, reason: 'not in the rulebook, and this warband plays Vanilla Mordheim' };
-  if (!catalogAllowed(ctx, it, m) || keptFromUnit(ctx, it, m)) return { ok: false, reason: 'kept for other warbands or warriors' };
-  if (!rareEligibleItems(ctx, m).some((x) => x.de === g.key)) return { ok: false, reason: `nothing of this kind in the equipment of a ${def.name}` };
+  if (isVanillaOnly(ctx.s) && !itemIsVanilla(it))
+    return { ok: false, reason: 'not in the rulebook, and this warband plays Vanilla Mordheim' };
+  if (!catalogAllowed(ctx, it, m) || keptFromUnit(ctx, it, m))
+    return { ok: false, reason: 'kept for other warbands or warriors' };
+  if (!rareEligibleItems(ctx, m).some((x) => x.de === g.key))
+    return { ok: false, reason: `nothing of this kind in the equipment of a ${def.name}` };
   return { ok: true, reason: '' };
 }
 
@@ -230,7 +254,10 @@ function intoStash(d: WarbandDraft, c: Ctx, g: Goods, qty: number, paid: number 
   if (qty <= 0) return;
   const items = stashItems(d);
   const ex = items.find((it) => sameGoods(c, it, g) && (it.paid ?? null) === (paid ?? null));
-  if (ex) { ex.qty += qty; return; }
+  if (ex) {
+    ex.qty += qty;
+    return;
+  }
   const it: StashItem = { name: goodsName(c, g), qty, key: g.key };
   if (g.rare) it.rare = true;
   if (paid != null) it.paid = paid;
@@ -243,11 +270,15 @@ function outOfStash(d: WarbandDraft, c: Ctx, g: Goods, qty: number): number[] {
   const paid: number[] = [];
   for (let i = 0; i < items.length && paid.length < qty;) {
     const it = items[i]!;
-    if (!sameGoods(c, it, g)) { i++; continue; }
+    if (!sameGoods(c, it, g)) {
+      i++;
+      continue;
+    }
     const take = Math.min(it.qty, qty - paid.length);
     for (let k = 0; k < take; k++) paid.push(Number(it.paid) || 0);
     it.qty -= take;
-    if (it.qty <= 0) items.splice(i, 1); else i++;
+    if (it.qty <= 0) items.splice(i, 1);
+    else i++;
   }
   return paid;
 }
@@ -271,7 +302,8 @@ function outOfWarrior(d: WarbandDraft, c: Ctx, uid: number, g: Goods): { pieces:
   const keep = hk.includes(FREE_DAGGER) ? Math.min(1, have) : 0;
   const q = have - keep;
   if (q <= 0) return { pieces: 0, paid: undefined };
-  if (keep) m.eq![hk] = keep; else delete m.eq![hk];
+  if (keep) m.eq![hk] = keep;
+  else delete m.eq![hk];
   return { pieces: q * men, paid: commonPrice(c, hk) ?? undefined };
 }
 
@@ -300,7 +332,11 @@ function closed(ctx: Ctx): string | null {
   return tradeLocked(ctx) ? null : 'before its first battle the warband buys from its lists';
 }
 
-export interface Trade { state: WarbandState; ok: boolean; reason: string }
+export interface Trade {
+  state: WarbandState;
+  ok: boolean;
+  reason: string;
+}
 const refuse = (ctx: Ctx, reason: string): Trade => ({ state: ctx.s, ok: false, reason });
 
 /** Buys a common item for a warrior (one per man) or `qty` pieces for the
@@ -309,7 +345,7 @@ export function buyItem(ctx: Ctx, to: Holder, key: string, opts: { qty?: number;
   const why = closed(ctx);
   if (why) return refuse(ctx, why);
   const g: Goods = { key, rare: false };
-  if (tradeKind(ctx, key).kind === 'rare') return refuse(ctx, 'a rare item: only a Hero\'s search finds it');
+  if (tradeKind(ctx, key).kind === 'rare') return refuse(ctx, "a rare item: only a Hero's search finds it");
   const v = canReceive(ctx, to, g);
   if (!v.ok) return refuse(ctx, v.reason);
   const each = opts.price ?? commonPrice(ctx, key);
@@ -317,8 +353,14 @@ export function buyItem(ctx: Ctx, to: Holder, key: string, opts: { qty?: number;
   const pieces = to === 'stash' ? Math.max(1, Math.round(Number(opts.qty) || 1)) : piecesNeeded(ctx, to);
   const s0 = ensureLedger(ctx);
   const state = update(ctxOf(ctx.data, s0), (d, c) => {
-    if (to === 'stash') intoStash(d, c, g, pieces, each); else toWarrior(d, c, to, g, each);
-    bookOn(d, c, 'buy', -each * pieces, { text: `Bought ${goodsName(c, g)}${pieces > 1 ? ` ×${pieces}` : ''}`, uid: to === 'stash' ? undefined : to, item: key, qty: pieces });
+    if (to === 'stash') intoStash(d, c, g, pieces, each);
+    else toWarrior(d, c, to, g, each);
+    bookOn(d, c, 'buy', -each * pieces, {
+      text: `Bought ${goodsName(c, g)}${pieces > 1 ? ` ×${pieces}` : ''}`,
+      uid: to === 'stash' ? undefined : to,
+      item: key,
+      qty: pieces,
+    });
   });
   return { state, ok: true, reason: '' };
 }
@@ -328,7 +370,9 @@ export function buyItem(ctx: Ctx, to: Holder, key: string, opts: { qty?: number;
     for all pieces together, rounded down, but at least 1 gc. */
 export function sellPrice(ctx: Ctx, g: Goods, pieces: number, paid?: number): number {
   if (pieces <= 0) return 0;
-  const each = g.rare ? rareBasePrice(ctx, g.key) || Number(paid) || 0 : commonPrice(ctx, g.key) ?? (Number(paid) || 0);
+  const each = g.rare
+    ? rareBasePrice(ctx, g.key) || Number(paid) || 0
+    : (commonPrice(ctx, g.key) ?? (Number(paid) || 0));
   return Math.max(1, Math.floor((each * pieces) / 2));
 }
 
@@ -341,21 +385,35 @@ export function sellItem(ctx: Ctx, from: Holder, g: Goods, opts: { qty?: number;
   const have = piecesHeld(ctx, from, g);
   if (!have) return refuse(ctx, 'there is nothing of it to sell');
   // free text the chart does not know has no price of its own: the player names it
-  if (from === 'stash' && opts.price == null && !g.rare && commonPrice(ctx, g.key) == null
-    && !(ctx.s.stash?.items ?? []).some((it) => sameGoods(ctx, it, g) && Number(it.paid) > 0)) return refuse(ctx, 'no price is known for it');
+  if (
+    from === 'stash' &&
+    opts.price == null &&
+    !g.rare &&
+    commonPrice(ctx, g.key) == null &&
+    !(ctx.s.stash?.items ?? []).some((it) => sameGoods(ctx, it, g) && Number(it.paid) > 0)
+  )
+    return refuse(ctx, 'no price is known for it');
   const s0 = ensureLedger(ctx);
-  let sold = 0, price = 0;
+  let sold = 0,
+    price = 0;
   const state = update(ctxOf(ctx.data, s0), (d, c) => {
     let paid: number | undefined;
     if (from === 'stash') {
       const ps = outOfStash(d, c, g, Math.min(have, Math.max(1, Math.round(Number(opts.qty) || have))));
-      sold = ps.length; paid = ps[0];
+      sold = ps.length;
+      paid = ps[0];
     } else {
       const out = outOfWarrior(d, c, from, g);
-      sold = out.pieces; paid = out.paid;
+      sold = out.pieces;
+      paid = out.paid;
     }
     price = opts.price != null ? Math.max(0, Math.round(opts.price)) : sellPrice(c, g, sold, paid);
-    bookOn(d, c, 'sell', price, { text: `Sold ${goodsName(c, g)}${sold > 1 ? ` ×${sold}` : ''}`, uid: from === 'stash' ? undefined : from, item: g.key, qty: sold });
+    bookOn(d, c, 'sell', price, {
+      text: `Sold ${goodsName(c, g)}${sold > 1 ? ` ×${sold}` : ''}`,
+      uid: from === 'stash' ? undefined : from,
+      item: g.key,
+      qty: sold,
+    });
   });
   return { state, ok: true, reason: '' };
 }
@@ -412,19 +470,25 @@ export function giveItem(ctx: Ctx, from: Holder, to: Holder, g: Goods): Trade {
   const v = canReceive(ctx, to, g);
   if (!v.ok) return refuse(ctx, v.reason);
   const need = piecesNeeded(ctx, to);
-  if (to !== 'stash' && from === 'stash' && have < need) return refuse(ctx, `the group needs ${need}, one for each man; the stash has ${have}`);
-  if (to !== 'stash' && from !== 'stash' && have < need) return refuse(ctx, `the group needs ${need}, one for each man`);
+  if (to !== 'stash' && from === 'stash' && have < need)
+    return refuse(ctx, `the group needs ${need}, one for each man; the stash has ${have}`);
+  if (to !== 'stash' && from !== 'stash' && have < need)
+    return refuse(ctx, `the group needs ${need}, one for each man`);
   const s0 = ensureLedger(ctx);
   const state = update(ctxOf(ctx.data, s0), (d, c) => {
     let pieces: number, paid: number | undefined;
     if (from === 'stash') {
       const ps = outOfStash(d, c, g, to === 'stash' ? have : need);
-      pieces = ps.length; paid = ps[0];
+      pieces = ps.length;
+      paid = ps[0];
     } else {
       ({ pieces, paid } = outOfWarrior(d, c, from, g));
     }
     let left = pieces;
-    if (to !== 'stash') { toWarrior(d, c, to, g, paid); left -= need; }
+    if (to !== 'stash') {
+      toWarrior(d, c, to, g, paid);
+      left -= need;
+    }
     intoStash(d, c, g, left, paid);
     // no gold moves: what the warband owns changed, gold in hand did not
     syncTreasury(d, c);
@@ -435,7 +499,11 @@ export function giveItem(ctx: Ctx, from: Holder, to: Holder, g: Goods): Trade {
 /* ---- searching for rare items ---- */
 
 /** One modifier of the roll to find a rare item. */
-export interface SearchModifier { label: string; value: number; source: string }
+export interface SearchModifier {
+  label: string;
+  value: number;
+  source: string;
+}
 
 /** The rarity of a catalogue item ("Rare 9" → 9), or null for common items
     and those without a rarity. A pair's own rarity ("Paar Rare 10") is not
@@ -451,17 +519,42 @@ export function rarityOf(ctx: Ctx, de: string): number | null {
 /* Modifiers the rules data states for a warband variant. Each is quoted
    from data/warbands.json; anything else (a Hired Sword, the Merchant's
    reputation, a scenario) is entered by hand as `extra`. */
-const VARIANT_MODIFIERS: { wb: string; sub: string; value: number; label: string; source: string; except?: string[] }[] = [
+const VARIANT_MODIFIERS: {
+  wb: string;
+  sub: string;
+  value: number;
+  label: string;
+  source: string;
+  except?: string[];
+}[] = [
   { wb: 'merc', sub: 'mari', value: 1, label: 'Marienburg', source: 'Marienburg: "+1 when finding rare items"' },
-  { wb: 'maraudersofchaos', sub: 'norse', value: 1, label: 'Norse – Reavers', source: 'Norse, Reavers: "+1 when searching for rare items"' },
-  { wb: 'maraudersofchaos', sub: 'kurgan', value: -1, label: 'Kurgan – Difficult Customers', source: 'Kurgan, Difficult Customers: "−1 when searching for rare items — except Great Axe and Barbed Whip"', except: ['Great axe', 'Barbed whip'] },
+  {
+    wb: 'maraudersofchaos',
+    sub: 'norse',
+    value: 1,
+    label: 'Norse – Reavers',
+    source: 'Norse, Reavers: "+1 when searching for rare items"',
+  },
+  {
+    wb: 'maraudersofchaos',
+    sub: 'kurgan',
+    value: -1,
+    label: 'Kurgan – Difficult Customers',
+    source: 'Kurgan, Difficult Customers: "−1 when searching for rare items — except Great Axe and Barbed Whip"',
+    except: ['Great axe', 'Barbed whip'],
+  },
 ];
 
 /** The modifiers to a Hero's roll for an item. */
 export function searchModifiers(ctx: Ctx, uid: number, de: string): SearchModifier[] {
   const out: SearchModifier[] = [];
   const m = findModel(ctx.s, uid);
-  if (m && (m.skills ?? []).includes('Streetwise')) out.push({ label: 'Streetwise', value: 2, source: 'Academic skill Streetwise: "+2 to the roll to find rare items"' });
+  if (m && (m.skills ?? []).includes('Streetwise'))
+    out.push({
+      label: 'Streetwise',
+      value: 2,
+      source: 'Academic skill Streetwise: "+2 to the roll to find rare items"',
+    });
   const en = (catalogItem(ctx, de)?.en ?? '').toLowerCase();
   for (const v of VARIANT_MODIFIERS) {
     if (ctx.s.wb !== v.wb || ctx.s.subtype !== v.sub) continue;
@@ -478,7 +571,12 @@ export function chance2d6(target: number): number {
   return hits / 36;
 }
 
-export interface SearchOdds { rarity: number; modifiers: SearchModifier[]; target: number; chance: number }
+export interface SearchOdds {
+  rarity: number;
+  modifiers: SearchModifier[];
+  target: number;
+  chance: number;
+}
 
 /** What a Hero needs on 2D6 to find an item: its rarity less his modifiers
     (and any `extra` entered by hand). Null for an item that needs no search. */
@@ -499,7 +597,8 @@ export function searchBlock(ctx: Ctx, uid: number): string | null {
   const def = unitDef(ctx, m.uid_def);
   if (!(def?.t === 'hero' || m.promoted)) return 'only Heroes search for rare items';
   const round = Number(ctx.s.campaign?.round) || 0;
-  if ((ctx.s.ledger ?? []).some((e) => e.kind === 'search' && e.uid === uid && (Number(e.round) || 0) === round)) return 'he has searched after this battle already';
+  if ((ctx.s.ledger ?? []).some((e) => e.kind === 'search' && e.uid === uid && (Number(e.round) || 0) === round))
+    return 'he has searched after this battle already';
   return null;
 }
 
@@ -510,23 +609,30 @@ export function searchBlockFor(ctx: Ctx, uid: number, de: string): string | null
   if (why) return why;
   const it = catalogItem(ctx, de);
   const m = findModel(ctx.s, uid);
-  if (it?.only && m && !(catalogAllowed(ctx, it, m) && !keptFromUnit(ctx, it, m))) return it.only.casters ? 'only a Spellcaster may look for it' : 'kept for other warriors';
+  if (it?.only && m && !(catalogAllowed(ctx, it, m) && !keptFromUnit(ctx, it, m)))
+    return it.only.casters ? 'only a Spellcaster may look for it' : 'kept for other warriors';
   return null;
 }
 
 /** Records a Hero's search: found or not. A found item is bought at the
     price paid (dice included) and goes to the stash (post-battle step 6) or
     straight to a warrior who may carry it. */
-export function recordSearch(ctx: Ctx, uid: number, de: string, result: { found: false } | { found: true; paid: number; to?: Holder }): Trade {
+export function recordSearch(
+  ctx: Ctx,
+  uid: number,
+  de: string,
+  result: { found: false } | { found: true; paid: number; to?: Holder },
+): Trade {
   const block = searchBlockFor(ctx, uid, de);
   if (block) return refuse(ctx, block);
   const g: Goods = { key: de, rare: true };
   if (!catalogItem(ctx, de)) return refuse(ctx, 'not in the catalogue');
-  const to = result.found ? result.to ?? 'stash' : 'stash';
+  const to = result.found ? (result.to ?? 'stash') : 'stash';
   if (result.found && to !== 'stash') {
     const v = canReceive(ctx, to, g);
     if (!v.ok) return refuse(ctx, v.reason);
-    if (piecesNeeded(ctx, to) !== 1) return refuse(ctx, 'a found item goes to one warrior; a group takes it from the stash');
+    if (piecesNeeded(ctx, to) !== 1)
+      return refuse(ctx, 'a found item goes to one warrior; a group takes it from the stash');
   }
   const s0 = ensureLedger(ctx);
   const state = update(ctxOf(ctx.data, s0), (d, c) => {
@@ -538,7 +644,8 @@ export function recordSearch(ctx: Ctx, uid: number, de: string, result: { found:
       return;
     }
     const paid = Math.max(0, Math.round(result.paid));
-    if (to === 'stash') intoStash(d, c, g, 1, paid); else toWarrior(d, c, to, g, paid);
+    if (to === 'stash') intoStash(d, c, g, 1, paid);
+    else toWarrior(d, c, to, g, paid);
     bookOn(d, c, 'search', -paid, { text: `${hero} found ${name}`, uid, item: de, qty: 1, found: true });
   });
   return { state, ok: true, reason: '' };
@@ -555,7 +662,13 @@ function gearToStash(d: WarbandDraft, c: Ctx, m: Model, men: number): void {
   }
   for (const de of Object.keys(m.rare ?? {})) {
     const r = m.rare![de];
-    intoStash(d, c, { key: de, rare: true }, (Number(r?.q) || 0) * men, r?.also?.length ? Math.round(rareEntryCost(r) / (Number(r.q) || 1)) : Number(r?.paid) || 0);
+    intoStash(
+      d,
+      c,
+      { key: de, rare: true },
+      (Number(r?.q) || 0) * men,
+      r?.also?.length ? Math.round(rareEntryCost(r) / (Number(r.q) || 1)) : Number(r?.paid) || 0,
+    );
   }
 }
 
@@ -584,7 +697,9 @@ export function dismissMan(ctx: Ctx, uid: number, i: number): WarbandState {
   const m0 = findModel(ctx.s, uid);
   if (!m0 || memberCount(m0) <= 1) return ctx.s;
   const s0 = ensureLedger(ctx);
-  const withGear = update(ctxOf(ctx.data, s0), (d, c) => { gearToStash(d, c, findModel(d, uid) as Model, 1); });
+  const withGear = update(ctxOf(ctx.data, s0), (d, c) => {
+    gearToStash(d, c, findModel(d, uid) as Model, 1);
+  });
   const c1 = ctxOf(ctx.data, withGear);
   return keepGold(c1, dismissMember(c1, uid, i));
 }

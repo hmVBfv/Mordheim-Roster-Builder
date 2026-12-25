@@ -65,14 +65,22 @@ export function SignIn() {
     if (!recovery && online && isAppCode(v)) void sendCode(v);
   };
   // a code that was not right is selected: the next one replaces it
-  useEffect(() => { if (error) codeField.current?.select(); }, [error]);
+  useEffect(() => {
+    if (error) codeField.current?.select();
+  }, [error]);
 
   if (session.status === 'in') {
     return (
       <section className={ui.page}>
         <h1>Sign in</h1>
-        <p className={ui.card}>Signed in as <strong>{session.user.displayName}</strong>.</p>
-        <div className={ui.row}><Link className={ui.button} to={ACCOUNT}>Your account</Link></div>
+        <p className={ui.card}>
+          Signed in as <strong>{session.user.displayName}</strong>.
+        </p>
+        <div className={ui.row}>
+          <Link className={ui.button} to={ACCOUNT}>
+            Your account
+          </Link>
+        </div>
       </section>
     );
   }
@@ -81,34 +89,91 @@ export function SignIn() {
     return (
       <section className={ui.page}>
         <h1>Sign in</h1>
-        <form className={`${ui.card} ${styles.form}`} onSubmit={(e) => { e.preventDefault(); void sendCode(code); }}>
+        <form
+          className={`${ui.card} ${ui.form}`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void sendCode(code);
+          }}
+        >
           {recovery ? (
             <div className={ui.field}>
               <label className={ui.field}>
                 <span>One of your recovery codes</span>
-                <input className={ui.input} name="code" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="xxxx-xxxx" aria-describedby="recovery-hint"
-                  value={code} onChange={(e) => setCode(e.target.value)} required autoFocus />
+                <input
+                  className={ui.input}
+                  name="code"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="xxxx-xxxx"
+                  aria-describedby="recovery-hint"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  required
+                  autoFocus
+                />
               </label>
-              <small id="recovery-hint" className={ui.muted}>Each works once. Running low? Set up the authenticator again in your account for new ones.</small>
+              <small id="recovery-hint" className={ui.muted}>
+                Each works once. Running low? Set up the authenticator again in your account for new ones.
+              </small>
             </div>
           ) : (
             <div className={ui.field}>
               <label className={ui.field}>
                 <span>Code from your authenticator app</span>
-                <input ref={codeField} className={`${ui.input} ${styles.code}`} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} aria-describedby="code-hint"
-                  value={code} onChange={(e) => typeCode(e.target.value)} required autoFocus />
+                <input
+                  ref={codeField}
+                  className={`${ui.input} ${styles.code}`}
+                  name="code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9 ]{6,7}"
+                  maxLength={7}
+                  aria-describedby="code-hint"
+                  value={code}
+                  onChange={(e) => typeCode(e.target.value)}
+                  required
+                  autoFocus
+                />
               </label>
-              <small id="code-hint" className={ui.muted}>It signs you in as soon as the sixth digit is in.</small>
+              <small id="code-hint" className={ui.muted}>
+                It signs you in as soon as the sixth digit is in.
+              </small>
             </div>
           )}
-          {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+          {error && (
+            <p className={`${ui.message} ${ui.error}`} role="alert">
+              {error}
+            </p>
+          )}
           <div className={ui.row}>
-            <button type="submit" className={ui.button} disabled={busy || !online || !code.trim()}>Confirm</button>
-            <button type="button" className={ui.buttonQuiet} onClick={() => { setRecovery(!recovery); setCode(''); setError(null); }}>
+            <button type="submit" className={ui.button} disabled={busy || !online || !code.trim()}>
+              Confirm
+            </button>
+            <button
+              type="button"
+              className={ui.buttonQuiet}
+              onClick={() => {
+                setRecovery(!recovery);
+                setCode('');
+                setError(null);
+              }}
+            >
               {recovery ? 'Use the app’s code' : 'Use a recovery code'}
             </button>
           </div>
-          <button type="button" className={`${ui.buttonQuiet} ${styles.start}`} onClick={() => { signedOut(); setCode(''); setError(null); }}>Start again</button>
+          <button
+            type="button"
+            className={`${ui.buttonQuiet} ${styles.start}`}
+            onClick={() => {
+              signedOut();
+              setCode('');
+              setError(null);
+            }}
+          >
+            Start again
+          </button>
         </form>
       </section>
     );
@@ -117,24 +182,61 @@ export function SignIn() {
   return (
     <section className={ui.page}>
       <h1>Sign in</h1>
-      <form className={`${ui.card} ${styles.form}`} onSubmit={(e) => { e.preventDefault(); void run(() => api<Answer>('/auth/login', { body: { username: username.trim(), password, device: deviceLabel() } })); }}>
+      <form
+        className={`${ui.card} ${ui.form}`}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void run(() =>
+            api<Answer>('/auth/login', { body: { username: username.trim(), password, device: deviceLabel() } }),
+          );
+        }}
+      >
         <label className={ui.field}>
           <span>Username</span>
-          <input className={ui.input} name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
-            value={username} onChange={(e) => setUsername(e.target.value)} required autoFocus />
+          <input
+            className={ui.input}
+            name="username"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+            autoFocus
+          />
         </label>
         <label className={ui.field}>
           <span>Password</span>
-          <input className={ui.input} name="password" type="password" autoComplete="current-password"
-            value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <input
+            className={ui.input}
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
         </label>
-        {!online && <p className={ui.message}>You are offline – signing in needs the connection. The warbands on this device work without it.</p>}
-        {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+        {!online && (
+          <p className={ui.message}>
+            You are offline – signing in needs the connection. The warbands on this device work without it.
+          </p>
+        )}
+        {error && (
+          <p className={`${ui.message} ${ui.error}`} role="alert">
+            {error}
+          </p>
+        )}
         <div className={ui.row}>
-          <button type="submit" className={ui.button} disabled={busy || !online || !username.trim() || !password}>Sign in</button>
+          <button type="submit" className={ui.button} disabled={busy || !online || !username.trim() || !password}>
+            Sign in
+          </button>
         </div>
       </form>
-      <p className={ui.muted}>Accounts are by invitation: the campaign’s admin sends you a link. Forgot your password? The admin can send a link to set a new one.</p>
+      <p className={ui.muted}>
+        Accounts are by invitation: the campaign’s admin sends you a link. Forgot your password? The admin can send a
+        link to set a new one.
+      </p>
     </section>
   );
 }

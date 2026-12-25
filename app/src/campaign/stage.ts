@@ -12,10 +12,17 @@ import * as core from '@mordheim/core';
 import type { WarbandState } from '@mordheim/core';
 
 /** The campaign's history as the app reads it from the overview (campaign/api.ts historyOf). */
-export interface HistoryOfCampaign { round: number; warbandIds: string[] }
+export interface HistoryOfCampaign {
+  round: number;
+  warbandIds: string[];
+}
 
 /** The stage the warband should take from its campaign's history, or null when it stands there already (or fought none of it). */
-export function stageBehind(s: WarbandState, warbandId: string, history: HistoryOfCampaign | null | undefined): number | null {
+export function stageBehind(
+  s: WarbandState,
+  warbandId: string,
+  history: HistoryOfCampaign | null | undefined,
+): number | null {
   if (!history?.round || !history.warbandIds.includes(warbandId)) return null;
   return (Number(s.campaign?.round) || 0) < history.round ? history.round : null;
 }

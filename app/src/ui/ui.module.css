@@ -1,4 +1,6 @@
 /* Shared pieces of the screens. */
+@value desktop, phone from './widths.module.css';
+
 .page {
   display: grid;
   gap: var(--space-4);
@@ -64,7 +66,10 @@
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    color 0.12s;
 }
 
 .button:hover {
@@ -110,7 +115,7 @@
 
 /* on a phone, two buttons and more are columns of one width: a second line, or the next row of two, stands under the first
    (Rob, 23.12.2026). Only rows of nothing but buttons (and the sheets they open); a row with a field or words in it keeps its own widths. */
-@media (max-width: 599px) {
+@media phone {
   .row:has(> :is(.button, .buttonQuiet) ~ :is(.button, .buttonQuiet)):not(:has(> :not(.button, .buttonQuiet, dialog))) {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
@@ -154,7 +159,7 @@
   border-top: 1px solid var(--border);
 }
 
-@media (min-width: 900px) {
+@media desktop {
   .stickyActions {
     bottom: 0;
   }
@@ -169,7 +174,7 @@
 }
 
 /* the entries of a list side by side, as many as the width holds (from tablet width) */
-@media (min-width: 900px) {
+@media desktop {
   .listGrid {
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   }
@@ -301,9 +306,17 @@
 
 /* The text of an entry flows around its ribbons (#269): a float in the shape of the corner they cut off, so no line lies under
    one. `--under` is how far the outermost ribbon reaches along the edges (`--c` + `--h` × 0.71, and a little air). */
-.listLink:has(.ribbon) { --under: 62px; }
-.listLink:has(.ribbonFavourite) { --under: 94px; }
-.listLink:has(.ribbonFurther) { --under: 136px; }
+.listLink:has(.ribbon) {
+  --under: 62px;
+}
+
+.listLink:has(.ribbonFavourite) {
+  --under: 94px;
+}
+
+.listLink:has(.ribbonFurther) {
+  --under: 136px;
+}
 
 .listLink:has(.ribbon) .listBody {
   display: block;
@@ -336,10 +349,6 @@
   background: var(--surface-2);
 }
 
-.group > p {
-  margin: 0;
-}
-
 .groupTitle {
   margin: 0;
   padding-bottom: var(--space-1);
@@ -368,7 +377,7 @@
   scroll-padding-block: calc(var(--tap) + 2 * var(--space-2)) calc(var(--tap) + 2 * var(--space-3));
 }
 
-@media (min-width: 900px) {
+@media desktop {
   .sheet {
     --sheet-pad: var(--space-5);
     width: min(920px, calc(100% - 4rem));
@@ -476,7 +485,7 @@
   box-shadow: 0 4px 16px var(--shadow);
 }
 
-@media (min-width: 900px) {
+@media desktop {
   .toast {
     left: auto;
     bottom: var(--space-4);
@@ -650,10 +659,6 @@
   gap: var(--space-2);
 }
 
-.ask > p {
-  margin: 0;
-}
-
 /* a phone on its side: the room is for what the sheet holds, only the cross stays */
 @media (max-height: 420px) {
   .sheet > .page > h2:first-of-type,
@@ -784,12 +789,16 @@ details > .fold ~ p {
   :where(:root[data-theme='codex']) .button,
   :where(:root[data-theme='codex']) .buttonQuiet {
     border: 2px solid var(--text);
-    box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px var(--text);
+    box-shadow:
+      inset 0 0 0 2px var(--surface),
+      inset 0 0 0 3px var(--text);
   }
 
   :where(:root[data-theme='codex']) .button {
     border-color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent), inset 0 0 0 2px var(--accent-ink);
+    box-shadow:
+      inset 0 0 0 1px var(--accent),
+      inset 0 0 0 2px var(--accent-ink);
   }
 
   :where(:root[data-theme='codex']) .button:active,
@@ -844,4 +853,116 @@ details > .fold ~ p {
   height: 20px;
   flex: none;
   color: var(--text);
+}
+
+.section {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.section > h2,
+.section > h3 {
+  margin: 0;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 480px;
+}
+
+/* a row of the account: what it is on the left, its state or action on the right */
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lines > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.lines > li > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lines small {
+  color: var(--text-muted);
+}
+
+/* "Sign out" stays one word-pair, the text beside it wraps instead */
+.lines > li > button,
+.lines > li > a {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.parts {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* the grid's gap spaces the parts; their own margins would double it */
+.parts p,
+.parts h2 {
+  margin: 0;
+}
+
+/* figures with their names: gold, rating, what a purchase costs */
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.figures div {
+  display: grid;
+}
+
+.figures dt {
+  font-size: var(--type-s);
+  color: var(--text-muted);
+}
+
+.figures dd {
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 600;
+} /* a row of choices, one pressed */
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.seg button {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.seg button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  box-shadow: var(--chosen);
 }

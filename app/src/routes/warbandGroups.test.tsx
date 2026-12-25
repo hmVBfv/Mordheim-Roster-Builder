@@ -14,34 +14,75 @@ import { sampleSave } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); vi.unstubAllGlobals(); await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  vi.unstubAllGlobals();
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
 
 const warband = (id: string, name: string): StoredWarband => {
   const s = sampleSave();
-  return { id, name, wb: s.wb as string, wbName: 'Mercenaries', state: s, format: 1, createdAt: '2026-10-03T12:00:00.000Z', updatedAt: '2026-10-03T12:00:00.000Z', ownerId: KAI.id };
+  return {
+    id,
+    name,
+    wb: s.wb as string,
+    wbName: 'Mercenaries',
+    state: s,
+    format: 1,
+    createdAt: '2026-10-03T12:00:00.000Z',
+    updatedAt: '2026-10-03T12:00:00.000Z',
+    ownerId: KAI.id,
+  };
 };
 
 function server() {
   const me = { ...KAI };
   const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName } });
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (srv.state.down) throw new TypeError('Failed to fetch');
-    const url = new URL(String(input), 'http://localhost/');
-    const path = url.pathname.replace(/^\/api\/v1/, '');
-    if (path === '/auth/me') return new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } });
-    return srv.handle(init?.method ?? 'GET', path, url.searchParams, init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {});
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (srv.state.down) throw new TypeError('Failed to fetch');
+      const url = new URL(String(input), 'http://localhost/');
+      const path = url.pathname.replace(/^\/api\/v1/, '');
+      if (path === '/auth/me')
+        return new Response(JSON.stringify({ user: me, pending: false }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      return srv.handle(
+        init?.method ?? 'GET',
+        path,
+        url.searchParams,
+        init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+      );
+    }),
+  );
   signedIn({ stage: 'full', user: me });
   return srv;
 }
-const kept = (srv: ReturnType<typeof server>) => [...srv.state.library.values()].filter((i) => i.kind === 'warband_group' && !i.deletedAt);
+const kept = (srv: ReturnType<typeof server>) =>
+  [...srv.state.library.values()].filter((i) => i.kind === 'warband_group' && !i.deletedAt);
 
-const favourites = (srv: ReturnType<typeof server>) => [...srv.state.library.values()].filter((i) => i.kind === 'warband_favourites' && !i.deletedAt);
+const favourites = (srv: ReturnType<typeof server>) =>
+  [...srv.state.library.values()].filter((i) => i.kind === 'warband_favourites' && !i.deletedAt);
 
 /* Wish #95 (Rob, 26.10.2026): a warband – a planner too – is marked as a favourite and then stands in a section of its own on top. */
 describe('favourite warbands (#95)', () => {
@@ -79,9 +120,17 @@ describe('favourite warbands (#95)', () => {
 
 /** A screen as wide as a desktop: the side navigation is there. */
 function wide() {
-  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('min-width: 900px'), media: q, addEventListener: () => undefined, removeEventListener: () => undefined }));
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: q.includes('min-width: 900px'),
+    media: q,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 }
-const sideLinks = (nav: HTMLElement) => within(nav.querySelector<HTMLElement>('#nav-warbands')!).getAllByRole('link').map((a) => a.textContent);
+const sideLinks = (nav: HTMLElement) =>
+  within(nav.querySelector<HTMLElement>('#nav-warbands')!)
+    .getAllByRole('link')
+    .map((a) => a.textContent);
 
 /* Wishes #92 and #93 (Rob, 26.10.2026): in the side navigation the kinds and the groups stand above the free warbands and do not look
    like warbands; a group carries its warbands, and follows the groups as they change. */
@@ -92,13 +141,34 @@ describe('the groups in the side navigation (#92, #93)', () => {
     srv.libraryFrom({ name: 'Reikland bands', kind: 'warband_group', body: { warbands: ['wb-1'] } });
     const planner = warband('wb-2', 'The Late Company');
     planner.state = { ...planner.state, planner: true };
-    await db.warbands.bulkPut([warband('wb-1', 'The Grey Penitents'), planner, { ...warband('wb-3', 'The Field Company'), campaignId: 'camp-1' }, warband('wb-4', 'Clan Skrittle')]);
+    await db.warbands.bulkPut([
+      warband('wb-1', 'The Grey Penitents'),
+      planner,
+      { ...warband('wb-3', 'The Field Company'), campaignId: 'camp-1' },
+      warband('wb-4', 'Clan Skrittle'),
+    ]);
     at('/warbands');
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    await waitFor(() => expect(sideLinks(nav)).toEqual(['Planners', 'The Late Company', 'In campaigns', 'The Field Company', 'Reikland bands', 'The Grey Penitents', 'Free warbands', 'Clan Skrittle', '+ New warband']), { timeout: 15_000 });
+    await waitFor(
+      () =>
+        expect(sideLinks(nav)).toEqual([
+          'Planners',
+          'The Late Company',
+          'In campaigns',
+          'The Field Company',
+          'Reikland bands',
+          'The Grey Penitents',
+          'Free warbands',
+          'Clan Skrittle',
+          '+ New warband',
+        ]),
+      { timeout: 15_000 },
+    );
     // a section is a place to jump to, a warband under it a page of its own
     const sub = nav.querySelector<HTMLElement>('#nav-warbands')!;
-    expect(within(sub).getByRole('link', { name: 'Reikland bands' }).getAttribute('href')).toMatch(/^\/warbands\?show=group-/);
+    expect(within(sub).getByRole('link', { name: 'Reikland bands' }).getAttribute('href')).toMatch(
+      /^\/warbands\?show=group-/,
+    );
     expect(within(sub).getByRole('link', { name: 'The Grey Penitents' }).getAttribute('href')).toBe('/warbands/wb-1');
   });
 
@@ -119,7 +189,11 @@ describe('the groups in the side navigation (#92, #93)', () => {
     await user.selectOptions(await screen.findByLabelText('Group of The Grey Penitents'), 'Reikland bands');
     await waitFor(() => expect(sideLinks(nav)).toEqual(['Reikland bands', 'The Grey Penitents', '+ New warband']));
     await user.click(await screen.findByRole('button', { name: 'Groups' }));
-    await user.click(within(await screen.findByRole('dialog', { name: 'Groups of warbands' })).getByRole('button', { name: 'Remove Reikland bands' }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: 'Groups of warbands' })).getByRole('button', {
+        name: 'Remove Reikland bands',
+      }),
+    );
     await waitFor(() => expect(sideLinks(nav)).toEqual(['The Grey Penitents', '+ New warband']));
   });
 });
@@ -133,7 +207,9 @@ describe('the kinds of warband apart (#91)', () => {
     const inCampaign = { ...warband('wb-3', 'The Field Company'), campaignId: 'camp-1' };
     await db.warbands.bulkPut([plain, planner, inCampaign]);
     const scrolled: string[] = [];
-    Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this.id); };
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id);
+    };
     at('/warbands?show=campaigns');
     expect(await screen.findByText('The Grey Penitents')).toBeTruthy();
     const planners = screen.getByRole('region', { name: 'Planners' });
@@ -155,7 +231,11 @@ describe('the kinds of warband apart (#91)', () => {
 describe('groups of warbands', () => {
   it('a person makes a group, assigns two warbands to it with one choice each, and the list shows them under it', async () => {
     const srv = server();
-    await db.warbands.bulkPut([warband('wb-1', 'The Grey Penitents'), warband('wb-2', 'The Silver Caravan'), warband('wb-3', 'Clan Skrittle')]);
+    await db.warbands.bulkPut([
+      warband('wb-1', 'The Grey Penitents'),
+      warband('wb-2', 'The Silver Caravan'),
+      warband('wb-3', 'Clan Skrittle'),
+    ]);
     const user = userEvent.setup();
     at('/warbands');
     expect(await screen.findByText('The Grey Penitents')).toBeTruthy();
@@ -190,10 +270,22 @@ describe('groups of warbands', () => {
     at('/warbands');
     await screen.findByRole('region', { name: 'Reikland bands' }, { timeout: 15_000 }); // the groups have arrived
     await user.selectOptions(screen.getByLabelText('Group of The Grey Penitents'), 'Mercenaries');
-    await waitFor(() => expect(Object.fromEntries(kept(srv).map((g) => [g.name, (g.body as { warbands: string[] }).warbands]))).toEqual({ 'Reikland bands': [], Mercenaries: ['wb-1'] }));
-    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Mercenaries' })).getByText('The Grey Penitents')).toBeTruthy()); // the list shows it moved
+    await waitFor(() =>
+      expect(Object.fromEntries(kept(srv).map((g) => [g.name, (g.body as { warbands: string[] }).warbands]))).toEqual({
+        'Reikland bands': [],
+        Mercenaries: ['wb-1'],
+      }),
+    );
+    await waitFor(() =>
+      expect(within(screen.getByRole('region', { name: 'Mercenaries' })).getByText('The Grey Penitents')).toBeTruthy(),
+    ); // the list shows it moved
     await user.selectOptions(screen.getByLabelText('Group of The Grey Penitents'), 'No group');
-    await waitFor(() => expect(Object.fromEntries(kept(srv).map((g) => [g.name, (g.body as { warbands: string[] }).warbands]))).toEqual({ 'Reikland bands': [], Mercenaries: [] }));
+    await waitFor(() =>
+      expect(Object.fromEntries(kept(srv).map((g) => [g.name, (g.body as { warbands: string[] }).warbands]))).toEqual({
+        'Reikland bands': [],
+        Mercenaries: [],
+      }),
+    );
   });
 
   it('renaming and removing a group: the warbands in it stay, ungrouped', async () => {

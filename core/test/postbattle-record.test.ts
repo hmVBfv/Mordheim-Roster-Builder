@@ -21,16 +21,31 @@ const withRound = (round: Record<string, unknown>): Record<string, unknown> => {
 const RECORD = {
   done: { injuries: true, experience: true },
   wyrd: null,
-  explore: { rolled: { value: [5, 5, 3, 1], by: 'entered' }, kept: [5, 5, 3, 1], total: 14, shards: 3, location: '5 5' },
+  explore: {
+    rolled: { value: [5, 5, 3, 1], by: 'entered' },
+    kept: [5, 5, 3, 1],
+    total: 14,
+    shards: 3,
+    location: '5 5',
+  },
   xp: { underdog: 2, scenario: [{ uid: 1, amount: 1, reason: 'carried the wyrdstone' }] },
   upkeep: { paid: [{ uid: 'cathayanmerchant', gc: 20 }], dismissed: [] },
-  finds: [{ id: 1, kind: 'wyrd', source: 'explore', amount: 3, text: 'Found 3 shards.' }, { id: 2, kind: 'item', source: 'location:3 3', item: 'Dolch', qty: 1, worth: 3, text: 'A dagger.' }],
+  finds: [
+    { id: 1, kind: 'wyrd', source: 'explore', amount: 3, text: 'Found 3 shards.' },
+    { id: 2, kind: 'item', source: 'location:3 3', item: 'Dolch', qty: 1, worth: 3, text: 'A dagger.' },
+  ],
 };
-const notesOf = (save: Record<string, unknown>) => { const r = core.loadSave(data, save); expect(r.ok).toBe(true); return r.ok ? r.notes : []; };
+const notesOf = (save: Record<string, unknown>) => {
+  const r = core.loadSave(data, save);
+  expect(r.ok).toBe(true);
+  return r.ok ? r.notes : [];
+};
 
 describe('the post-battle record', () => {
   it('reads a round of the old shape (done and wyrd only) without notes', () => {
-    expect(notesOf(withRound({ done: { injuries: true }, wyrd: { done: true, shards: 2, gc: 60, size: 5 } }))).toEqual([]);
+    expect(notesOf(withRound({ done: { injuries: true }, wyrd: { done: true, shards: 2, gc: 60, size: 5 } }))).toEqual(
+      [],
+    );
   });
 
   it('reads a round with the whole record without notes and keeps it', () => {
@@ -38,7 +53,9 @@ describe('the post-battle record', () => {
     expect(notesOf(save)).toEqual([]);
     const r = core.loadSave(data, save);
     expect(r.ok && (r.state.campaign as { postbattle?: Record<string, unknown> }).postbattle?.['1']).toEqual(RECORD);
-    const again = core.writeSave(ctx((r as { state: WarbandState }).state)) as { campaign: { postbattle: Record<string, unknown> } };
+    const again = core.writeSave(ctx((r as { state: WarbandState }).state)) as {
+      campaign: { postbattle: Record<string, unknown> };
+    };
     expect(again.campaign.postbattle['1']).toEqual(RECORD);
   });
 
@@ -49,8 +66,14 @@ describe('the post-battle record', () => {
 
   it('knows where a ledger booking and a stash item came from', () => {
     const save = base();
-    const s = { ...save, ledger: [{ id: 1, kind: 'adjust', amount: 40, text: 'Sold wyrdstone', source: 'wyrdstone' }], stash: { wyrd: 0, gold: null, items: [{ name: 'Dagger', qty: 1, paid: 0, source: 'explore' }] } };
+    const s = {
+      ...save,
+      ledger: [{ id: 1, kind: 'adjust', amount: 40, text: 'Sold wyrdstone', source: 'wyrdstone' }],
+      stash: { wyrd: 0, gold: null, items: [{ name: 'Dagger', qty: 1, paid: 0, source: 'explore' }] },
+    };
     expect(notesOf(s)).toEqual([]);
-    expect(notesOf({ ...s, ledger: [{ id: 1, kind: 'adjust', amount: 40, text: 'x', source: 7 }] }).length).toBeGreaterThan(0);
+    expect(
+      notesOf({ ...s, ledger: [{ id: 1, kind: 'adjust', amount: 40, text: 'x', source: 7 }] }).length,
+    ).toBeGreaterThan(0);
   });
 });

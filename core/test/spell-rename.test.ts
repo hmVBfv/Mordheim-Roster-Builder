@@ -23,11 +23,25 @@ const spellsOf = (raw: unknown) => {
 
 describe('a save from before the Dark Elf Magic of the page', () => {
   it('reads the spells under their new names and difficulties, with the reductions kept', () => {
-    const got = spellsOf(savedSorceress('darkelves', [{ name: 'Doombolt (8)', red: 1 }, { name: 'Black Blade of Khaine (8)' }, { name: 'Word of Pain (9)' }, { name: 'Deathspasm (9)', red: 2 }, { name: 'Witch Flight (7)' }]));
-    expect(got).toEqual([{ name: 'Doombolt (9)', red: 1 }, { name: 'Flamesword (8)' }, { name: 'Word of Pain (8)' }, { name: 'Deathspasm (10)', red: 2 }, { name: 'Witch Flight (7)' }]);
+    const got = spellsOf(
+      savedSorceress('darkelves', [
+        { name: 'Doombolt (8)', red: 1 },
+        { name: 'Black Blade of Khaine (8)' },
+        { name: 'Word of Pain (9)' },
+        { name: 'Deathspasm (9)', red: 2 },
+        { name: 'Witch Flight (7)' },
+      ]),
+    );
+    expect(got).toEqual([
+      { name: 'Doombolt (9)', red: 1 },
+      { name: 'Flamesword (8)' },
+      { name: 'Word of Pain (8)' },
+      { name: 'Deathspasm (10)', red: 2 },
+      { name: 'Witch Flight (7)' },
+    ]);
   });
 
-  it('does not touch a spell that is already under the new name, or another warband\'s', () => {
+  it("does not touch a spell that is already under the new name, or another warband's", () => {
     expect(spellsOf(savedSorceress('darkelves', [{ name: 'Doombolt (9)' }]))).toEqual([{ name: 'Doombolt (9)' }]);
     expect(spellsOf(savedSorceress('caravans', [{ name: 'Doombolt (8)' }]))).toEqual([{ name: 'Doombolt (8)' }]);
   });

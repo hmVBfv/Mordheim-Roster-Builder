@@ -5,19 +5,43 @@
 import { describe, expect, it } from 'vitest';
 import { startAccounts } from './accounts-helpers.ts';
 
-interface Section { heading: string; battleNo: number | null; text: string }
+interface Section {
+  heading: string;
+  battleNo: number | null;
+  text: string;
+}
 type Backstory = { sections: Section[]; updatedBy: string | null; updatedAt: string | null; seq: number };
 
 /** Anna leads (authenticator), Ben leads without one, Kai plays, Vic watches, Rob (admin) is outside. */
 async function table() {
   const s = await startAccounts();
-  const u = { rob: await s.user('rob', { admin: true, totp: true }), anna: await s.user('anna', { totp: true }), ben: await s.user('ben'), kai: await s.user('kai'), vic: await s.user('vic') };
+  const u = {
+    rob: await s.user('rob', { admin: true, totp: true }),
+    anna: await s.user('anna', { totp: true }),
+    ben: await s.user('ben'),
+    kai: await s.user('kai'),
+    vic: await s.user('vic'),
+  };
   const as = (x: { session: () => string }) => {
     const token = x.session();
-    return (method: 'GET' | 'PUT', url: string, body?: unknown) => s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token });
+    return (method: 'GET' | 'PUT', url: string, body?: unknown) =>
+      s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token });
   };
-  const anna = as(u.anna), ben = as(u.ben), kai = as(u.kai), vic = as(u.vic), rob = as(u.rob);
-  const cid = ((await s.call({ method: 'POST', url: '/api/v1/campaigns', body: { name: 'The Hel Fenn Campaign' }, token: u.anna.session() })).json() as { campaign: { id: string } }).campaign.id;
+  const anna = as(u.anna),
+    ben = as(u.ben),
+    kai = as(u.kai),
+    vic = as(u.vic),
+    rob = as(u.rob);
+  const cid = (
+    (
+      await s.call({
+        method: 'POST',
+        url: '/api/v1/campaigns',
+        body: { name: 'The Hel Fenn Campaign' },
+        token: u.anna.session(),
+      })
+    ).json() as { campaign: { id: string } }
+  ).campaign.id;
   await anna('PUT', `/campaigns/${cid}/members/${u.ben.id}`, { role: 'leader' });
   await anna('PUT', `/campaigns/${cid}/members/${u.kai.id}`, { role: 'player' });
   await anna('PUT', `/campaigns/${cid}/members/${u.vic.id}`, { role: 'viewer' });
@@ -33,7 +57,9 @@ const sections: Section[] = [
 describe('the backstory', () => {
   it('is empty at first; a leader brings it in, from 0', async () => {
     const { anna, url } = await table();
-    expect((await anna('GET', url)).json()).toEqual({ backstory: { sections: [], updatedBy: null, updatedAt: null, seq: 0 } });
+    expect((await anna('GET', url)).json()).toEqual({
+      backstory: { sections: [], updatedBy: null, updatedAt: null, seq: 0 },
+    });
     const r = await anna('PUT', url, { sections, baseSeq: 0 });
     expect(r.statusCode).toBe(200);
     const { backstory } = r.json() as { backstory: Backstory };
@@ -62,8 +88,11 @@ describe('the backstory', () => {
 
   it('is changed from the stand the device saw; another leader’s change in between is a 409 with the current backstory', async () => {
     const { anna, url } = await table();
-    const first = ((await anna('PUT', url, { sections: sections.slice(0, 1), baseSeq: 0 })).json() as { backstory: Backstory }).backstory;
-    const second = ((await anna('PUT', url, { sections, baseSeq: first.seq })).json() as { backstory: Backstory }).backstory;
+    const first = (
+      (await anna('PUT', url, { sections: sections.slice(0, 1), baseSeq: 0 })).json() as { backstory: Backstory }
+    ).backstory;
+    const second = ((await anna('PUT', url, { sections, baseSeq: first.seq })).json() as { backstory: Backstory })
+      .backstory;
     const stale = await anna('PUT', url, { sections: [], baseSeq: first.seq });
     expect(stale.statusCode).toBe(409);
     expect(stale.json()).toMatchObject({ error: 'stale', current: { seq: second.seq, sections } });
@@ -75,17 +104,25 @@ describe('the backstory', () => {
     const a = ((await anna('PUT', url, { sections, baseSeq: 0 })).json() as { backstory: Backstory }).backstory;
     const again = ((await anna('PUT', url, { sections, baseSeq: 0 })).json() as { backstory: Backstory }).backstory;
     expect(again.seq).toBe(a.seq);
-    const fewer = ((await anna('PUT', url, { sections: sections.slice(1), baseSeq: a.seq })).json() as { backstory: Backstory }).backstory;
+    const fewer = (
+      (await anna('PUT', url, { sections: sections.slice(1), baseSeq: a.seq })).json() as { backstory: Backstory }
+    ).backstory;
     expect(fewer.sections).toHaveLength(2);
-    const cleared = ((await anna('PUT', url, { sections: [], baseSeq: fewer.seq })).json() as { backstory: Backstory }).backstory;
+    const cleared = ((await anna('PUT', url, { sections: [], baseSeq: fewer.seq })).json() as { backstory: Backstory })
+      .backstory;
     expect(cleared.sections).toEqual([]);
     expect(s.db.prepare("SELECT count(*) AS n FROM audit_log WHERE action = 'backstory.edit'").get()).toEqual({ n: 3 });
   });
 
   it('the log says that it changed – how many sections – never what it says', async () => {
     const { s, anna, url } = await table();
-    await anna('PUT', url, { sections: [{ heading: 'Battle 1', battleNo: 1, text: 'ZEBRA stays out of the log.' }], baseSeq: 0 });
-    const rows = s.db.prepare("SELECT action, visibility, payload FROM audit_log WHERE action = 'backstory.edit'").all() as { action: string; visibility: string; payload: string }[];
+    await anna('PUT', url, {
+      sections: [{ heading: 'Battle 1', battleNo: 1, text: 'ZEBRA stays out of the log.' }],
+      baseSeq: 0,
+    });
+    const rows = s.db
+      .prepare("SELECT action, visibility, payload FROM audit_log WHERE action = 'backstory.edit'")
+      .all() as { action: string; visibility: string; payload: string }[];
     expect(rows).toHaveLength(1);
     expect(rows[0]!.visibility).toBe('public');
     expect(rows[0]!.payload).not.toMatch(/ZEBRA/);
@@ -98,8 +135,15 @@ describe('the backstory', () => {
     expect(await bad({ sections: [{ heading: '', battleNo: null, text: 'x' }], baseSeq: 0 })).toBe(400);
     expect(await bad({ sections: [{ heading: 'Battle 0', battleNo: 0, text: 'x' }], baseSeq: 0 })).toBe(400);
     expect(await bad({ sections: [{ heading: 'Battle 1000', battleNo: 1000, text: 'x' }], baseSeq: 0 })).toBe(400);
-    expect(await bad({ sections: [{ heading: 'Long', battleNo: null, text: 'x'.repeat(60_001) }], baseSeq: 0 })).toBe(400);
-    expect(await bad({ sections: Array.from({ length: 201 }, (_, i) => ({ heading: `S${i}`, battleNo: null, text: 'x' })), baseSeq: 0 })).toBe(400);
+    expect(await bad({ sections: [{ heading: 'Long', battleNo: null, text: 'x'.repeat(60_001) }], baseSeq: 0 })).toBe(
+      400,
+    );
+    expect(
+      await bad({
+        sections: Array.from({ length: 201 }, (_, i) => ({ heading: `S${i}`, battleNo: null, text: 'x' })),
+        baseSeq: 0,
+      }),
+    ).toBe(400);
     expect(await bad({ sections, baseSeq: 0, extra: true })).toBe(400);
     expect(await bad({ sections: 'text', baseSeq: 0 })).toBe(400);
   });

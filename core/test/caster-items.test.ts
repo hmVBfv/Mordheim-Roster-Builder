@@ -22,10 +22,13 @@ describe('items for spellcasters only', () => {
   it('a Wizard of the warband may take the Familiar, a fighter may not', () => {
     const { s, mag, mut } = possessed();
     expect(core.canReceive(ctx(s), mag, familiar).ok).toBe(true);
-    expect(core.canReceive(ctx(s), mut, familiar)).toMatchObject({ ok: false, reason: 'kept for other warbands or warriors' });
+    expect(core.canReceive(ctx(s), mut, familiar)).toMatchObject({
+      ok: false,
+      reason: 'kept for other warbands or warriors',
+    });
   });
 
-  it('is on the Wizard\'s list of rare items, not on the fighter\'s', () => {
+  it("is on the Wizard's list of rare items, not on the fighter's", () => {
     const { s, mag, mut } = possessed();
     const has = (uid: number) => core.rareEligibleItems(ctx(s), model(s, uid)).some((it) => it.de === 'Vertrauter');
     expect(has(mag)).toBe(true);

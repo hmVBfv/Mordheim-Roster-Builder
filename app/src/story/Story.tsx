@@ -27,8 +27,14 @@ import { Life } from './Life.tsx';
 import { CANON_FIELDS, L, peopleOf, PROFILE_FIELDS, PROLOGUE_QUESTIONS, type Person } from './people.ts';
 import styles from './Story.module.css';
 import { BackLink } from '../ui/BackLink.tsx';
+import { inBackground } from '../ui/attempt.tsx';
 
-const GROUP_NAMES: Record<Person['group'], string> = { hero: 'Heroes', group: 'Henchmen', hired: 'Hired Swords & Dramatis Personae', fallen: 'The fallen' };
+const GROUP_NAMES: Record<Person['group'], string> = {
+  hero: 'Heroes',
+  group: 'Henchmen',
+  hired: 'Hired Swords & Dramatis Personae',
+  fallen: 'The fallen',
+};
 
 function StoryBody({ rec }: { rec: StoredWarband }) {
   const data = useGameData();
@@ -39,11 +45,31 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
   const canon = core.canonOf(state);
   // what the pages say of each unit: the story of a warrior until his player writes one
   const [lore, setLore] = useState<Record<string, string>>({});
-  useEffect(() => { let live = true; void loadUnitLore().then((all) => { if (live) setLore(all[String(state.wb)] ?? {}); }); return () => { live = false; }; }, [state.wb]);
+  useEffect(() => {
+    let live = true;
+    inBackground(
+      loadUnitLore().then((all) => {
+        if (live) setLore(all[String(state.wb)] ?? {});
+      }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [state.wb]);
   const people = useMemo(() => peopleOf(data, state, lore), [data, state, lore]);
   // what the setting says of this kind of warband, to start the prologue from
   const [intro, setIntro] = useState<Intro | null>(null);
-  useEffect(() => { let live = true; void loadIntros().then((all) => { if (live) setIntro(all[String(state.wb)] ?? null); }); return () => { live = false; }; }, [state.wb]);
+  useEffect(() => {
+    let live = true;
+    inBackground(
+      loadIntros().then((all) => {
+        if (live) setIntro(all[String(state.wb)] ?? null);
+      }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [state.wb]);
   const round = Number(state.campaign?.round) || 0;
   const written = Object.keys(story.interludes).map(Number);
   const rounds = Array.from({ length: Math.max(round, ...written, 0) }, (_, i) => i + 1).reverse();
@@ -62,13 +88,33 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
     return w ? { key: 1, who: w } : null;
   });
   const openedAtOnce = useRef(lifeOf !== null);
-  useEffect(() => { if (openedAtOnce.current) openLife(); }, [openLife]);
+  useEffect(() => {
+    if (openedAtOnce.current) openLife();
+  }, [openLife]);
 
-  const ask = (e: Omit<FieldsEdit, 'key'>) => { setProfileOf(null); setEdit((p) => ({ ...e, key: (p?.key ?? 0) + 1 })); openFields(); };
+  const ask = (e: Omit<FieldsEdit, 'key'>) => {
+    setProfileOf(null);
+    setEdit((p) => ({ ...e, key: (p?.key ?? 0) + 1 }));
+    openFields();
+  };
   const save = (action: (c: core.Ctx) => core.WarbandState, text: string) => ed.edit(action, text, { gold: 'keep' });
 
-  const writeProse = (title: string, intro: string | undefined, label: string, max: number, value: string, run: (text: string) => void, rows = 8) =>
-    ask({ title, intro, fields: [{ key: 'text', label, kind: 'text', max, rows }], values: { text: value }, save: (v) => run(v.text ?? '') });
+  const writeProse = (
+    title: string,
+    intro: string | undefined,
+    label: string,
+    max: number,
+    value: string,
+    run: (text: string) => void,
+    rows = 8,
+  ) =>
+    ask({
+      title,
+      intro,
+      fields: [{ key: 'text', label, kind: 'text', max, rows }],
+      values: { text: value },
+      save: (v) => run(v.text ?? ''),
+    });
 
   /** The faction to choose from: the Library's, and what the warrior has if the Library does not (any more). */
   const factionField = (w: Person): Field[] => {
@@ -77,13 +123,30 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
     const options = [
       { value: '', label: 'None' },
       ...factions.map((f) => ({ value: f.id, label: f.name })),
-      ...(has && !factions.some((f) => f.id === has) ? [{ value: has, label: `${w.profile.faction ?? ''} (not in your Library)` }] : []),
+      ...(has && !factions.some((f) => f.id === has)
+        ? [{ value: has, label: `${w.profile.faction ?? ''} (not in your Library)` }]
+        : []),
     ];
-    return options.length > 1 ? [{ key: 'faction_id', label: 'Faction', kind: 'choice', max: 64, options, hint: 'From your own Library. The warband keeps the name, so it reads on for whoever it is shown to.' }] : [];
+    return options.length > 1
+      ? [
+          {
+            key: 'faction_id',
+            label: 'Faction',
+            kind: 'choice',
+            max: 64,
+            options,
+            hint: 'From your own Library. The warband keeps the name, so it reads on for whoever it is shown to.',
+          },
+        ]
+      : [];
   };
   // the profile sheet is worked out at every render, so the factions of the Library may arrive after it was opened
   const [profileOf, setProfileOf] = useState<{ key: number; who: Person } | null>(null);
-  const editProfile = (w: Person) => { setProfileOf((p) => ({ key: (p?.key ?? 0) + 1, who: w })); setEdit(null); openFields(); };
+  const editProfile = (w: Person) => {
+    setProfileOf((p) => ({ key: (p?.key ?? 0) + 1, who: w }));
+    setEdit(null);
+    openFields();
+  };
   const profileEdit: FieldsEdit | null = (() => {
     if (!profileOf) return null;
     const w = profileOf.who;
@@ -92,19 +155,39 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
       key: profileOf.key,
       title: `${w.name}: names, voice, story`,
       intro: 'Spellings are fixed once here and used everywhere the chronicle names him.',
-      fields: [...PROFILE_FIELDS, ...pick], values: { ...w.profile, text: w.profile.text || w.lore, faction_id: w.profile.faction_id ?? '' } as Record<string, string>,
+      fields: [...PROFILE_FIELDS, ...pick],
+      values: { ...w.profile, text: w.profile.text || w.lore, faction_id: w.profile.faction_id ?? '' } as Record<
+        string,
+        string
+      >,
       save: (v) => {
         // with a choice the name follows the id; without one (signed out) what the warrior has is left as it is
         const id = pick.length ? (v.faction_id ?? '') : (w.profile.faction_id ?? '');
-        const name = factions.find((f) => f.id === id)?.name ?? (id && id === w.profile.faction_id ? (w.profile.faction ?? '') : '');
-        save((c) => core.setProfile(c, w.uid, { ...v, text: v.text === w.lore && !w.profile.text ? '' : v.text, faction: name, faction_id: name ? id : '' }), `${w.name}: profile saved.`);
+        const name =
+          factions.find((f) => f.id === id)?.name ??
+          (id && id === w.profile.faction_id ? (w.profile.faction ?? '') : '');
+        save(
+          (c) =>
+            core.setProfile(c, w.uid, {
+              ...v,
+              text: v.text === w.lore && !w.profile.text ? '' : v.text,
+              faction: name,
+              faction_id: name ? id : '',
+            }),
+          `${w.name}: profile saved.`,
+        );
       },
     };
   })();
-  const showLife = (w: Person) => { setLifeOf((p) => ({ key: (p?.key ?? 0) + 1, who: w })); openLife(); };
+  const showLife = (w: Person) => {
+    setLifeOf((p) => ({ key: (p?.key ?? 0) + 1, who: w }));
+    openLife();
+  };
 
-  const lifeWho = lifeOf ? people.find((p) => p.key === lifeOf.who.key) ?? lifeOf.who : null;
-  const groups = (['hero', 'group', 'hired', 'fallen'] as const).map((g) => ({ g, list: people.filter((p) => p.group === g) })).filter((x) => x.list.length > 0);
+  const lifeWho = lifeOf ? (people.find((p) => p.key === lifeOf.who.key) ?? lifeOf.who) : null;
+  const groups = (['hero', 'group', 'hired', 'fallen'] as const)
+    .map((g) => ({ g, list: people.filter((p) => p.group === g) }))
+    .filter((x) => x.list.length > 0);
 
   return (
     <section className={ui.page}>
@@ -119,40 +202,86 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
         </p>
       </div>
 
-      <section className={styles.section} aria-labelledby="story-prologue">
+      <section className={ui.section} aria-labelledby="story-prologue">
         <div className={styles.head}>
           <h2 id="story-prologue">Prologue</h2>
-          <button type="button" className={ui.buttonQuiet}
-            onClick={() => writeProse('The prologue', 'Before the campaign: who they were when they came to Mordheim.', 'Prologue', L.prologue, story.prologue, (t) => save((c) => core.setPrologue(c, t), 'Prologue saved.'), 10)}>
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            onClick={() =>
+              writeProse(
+                'The prologue',
+                'Before the campaign: who they were when they came to Mordheim.',
+                'Prologue',
+                L.prologue,
+                story.prologue,
+                (t) => save((c) => core.setPrologue(c, t), 'Prologue saved.'),
+                10,
+              )
+            }
+          >
             {story.prologue ? 'Edit the prologue' : 'Write the prologue'}
           </button>
         </div>
-        {story.prologue ? <p className={`${ui.card} ${styles.text}`}>{story.prologue}</p> : <p className={ui.muted}>Not written yet.</p>}
+        {story.prologue ? (
+          <p className={`${ui.card} ${styles.text}`}>{story.prologue}</p>
+        ) : (
+          <p className={ui.muted}>Not written yet.</p>
+        )}
         {!story.prologue && intro && (
           <div role="group" aria-label="The opening from the setting" className={`${ui.card} ${ui.stack}`}>
             <h3>The opening from the setting</h3>
             <p className={styles.text}>{intro.text}</p>
-            <p className={ui.muted}>The lore of the warband’s page on mordheimer.net, word for word. Take it as it is and rewrite it, or write your own.</p>
-            <button type="button" className={ui.button} onClick={() => save((c) => core.setPrologue(c, intro.text), 'Prologue saved.')}>Use as the prologue</button>
+            <p className={ui.muted}>
+              The lore of the warband’s page on mordheimer.net, word for word. Take it as it is and rewrite it, or write
+              your own.
+            </p>
+            <button
+              type="button"
+              className={ui.button}
+              onClick={() => save((c) => core.setPrologue(c, intro.text), 'Prologue saved.')}
+            >
+              Use as the prologue
+            </button>
           </div>
         )}
         <details className={`${ui.card} ${styles.more}`}>
           <summary className={ui.fold}>What a prologue answers</summary>
-          <ul className={styles.questions}>{PROLOGUE_QUESTIONS.map((q) => <li key={q}>{q}</li>)}</ul>
+          <ul className={styles.questions}>
+            {PROLOGUE_QUESTIONS.map((q) => (
+              <li key={q}>{q}</li>
+            ))}
+          </ul>
         </details>
       </section>
 
-      <section className={styles.section} aria-labelledby="story-interludes">
+      <section className={ui.section} aria-labelledby="story-interludes">
         <h2 id="story-interludes">Interludes</h2>
-        {rounds.length === 0 && <p className={ui.muted}>An interlude is what the warband does between two battles. They begin after the first one.</p>}
+        {rounds.length === 0 && (
+          <p className={ui.muted}>
+            An interlude is what the warband does between two battles. They begin after the first one.
+          </p>
+        )}
         {rounds.map((n) => {
           const text = story.interludes[String(n)] ?? '';
           return (
             <article key={n} className={`${ui.card} ${ui.stack}`} aria-label={`Interlude ${n}`}>
               <div className={styles.head}>
                 <h3>Interlude {n}</h3>
-                <button type="button" className={ui.buttonQuiet}
-                  onClick={() => writeProse(`Interlude ${n}`, 'What happened between the battles: trade, recovery, recruiting, quarrels.', 'What happened', L.interlude, text, (t) => save((c) => core.setInterlude(c, n, t), `Interlude ${n} saved.`))}>
+                <button
+                  type="button"
+                  className={ui.buttonQuiet}
+                  onClick={() =>
+                    writeProse(
+                      `Interlude ${n}`,
+                      'What happened between the battles: trade, recovery, recruiting, quarrels.',
+                      'What happened',
+                      L.interlude,
+                      text,
+                      (t) => save((c) => core.setInterlude(c, n, t), `Interlude ${n} saved.`),
+                    )
+                  }
+                >
                   {text ? 'Edit' : 'Write'}
                 </button>
               </div>
@@ -163,22 +292,35 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
         })}
       </section>
 
-      <section className={styles.section} aria-labelledby="story-names">
+      <section className={ui.section} aria-labelledby="story-names">
         <div className={styles.head}>
           <h2 id="story-names">The warband’s names</h2>
-          <button type="button" className={ui.buttonQuiet}
-            onClick={() => ask({ title: 'The warband’s names', intro: 'The German and the English chronicle may name it differently, on purpose.', fields: CANON_FIELDS, values: { ...canon } as Record<string, string>, save: (v) => save((c) => core.setCanon(c, v), 'Names saved.') })}>
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            onClick={() =>
+              ask({
+                title: 'The warband’s names',
+                intro: 'The German and the English chronicle may name it differently, on purpose.',
+                fields: CANON_FIELDS,
+                values: { ...canon } as Record<string, string>,
+                save: (v) => save((c) => core.setCanon(c, v), 'Names saved.'),
+              })
+            }
+          >
             Edit the names
           </button>
         </div>
         <p className={ui.muted}>
           {canon.name_de || canon.name_en
-            ? [canon.name_de && `German: ${canon.name_de}`, canon.name_en && `English: ${canon.name_en}`].filter(Boolean).join(' · ')
+            ? [canon.name_de && `German: ${canon.name_de}`, canon.name_en && `English: ${canon.name_en}`]
+                .filter(Boolean)
+                .join(' · ')
             : 'Not set: the chronicle uses the warband’s name.'}
         </p>
       </section>
 
-      <section className={styles.section} aria-labelledby="story-lives">
+      <section className={ui.section} aria-labelledby="story-lives">
         <h2 id="story-lives">Their lives</h2>
         <p className={ui.muted}>Battles, wounds, advances and what was written about each of them, in order.</p>
         {people.length === 0 && <Empty scene="camp" title="No warriors yet." />}
@@ -186,21 +328,42 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
           <div key={g} role="group" aria-label={GROUP_NAMES[g]}>
             <h3>{GROUP_NAMES[g]}</h3>
             <ul className={styles.lives}>
-              {list.map((w) => <li key={w.key}><button type="button" onClick={() => showLife(w)}>{w.name}<small>{w.sub}{w.profile.faction ? ` · ${w.profile.faction}` : ''}</small></button></li>)}
+              {list.map((w) => (
+                <li key={w.key}>
+                  <button type="button" onClick={() => showLife(w)}>
+                    {w.name}
+                    <small>
+                      {w.sub}
+                      {w.profile.faction ? ` · ${w.profile.faction}` : ''}
+                    </small>
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
         ))}
       </section>
 
       {rec.campaignId && (
-        <div className={ui.row}><Link to={`/campaign/${rec.campaignId}/timeline`} className={ui.buttonQuiet}>The campaign’s timeline</Link></div>
+        <div className={ui.row}>
+          <Link to={`/campaign/${rec.campaignId}/timeline`} className={ui.buttonQuiet}>
+            The campaign’s timeline
+          </Link>
+        </div>
       )}
 
       <FieldsSheet dialogRef={fieldsRef} close={closeFields} edit={profileEdit ?? edit} />
       <SheetDialog dialogRef={lifeRef} labelledBy="life-title">
         {lifeWho && lifeOf && (
-          <Life key={lifeOf.key} data={data} rec={rec} state={state} who={lifeWho} close={() => closeLife()}
-            onProfile={() => closeLife(() => editProfile(lifeWho))} />
+          <Life
+            key={lifeOf.key}
+            data={data}
+            rec={rec}
+            state={state}
+            who={lifeWho}
+            close={() => closeLife()}
+            onProfile={() => closeLife(() => editProfile(lifeWho))}
+          />
         )}
       </SheetDialog>
       {ed.notice && <UndoToast key={ed.notice.id} text={ed.notice.text} onUndo={ed.undo} onDone={ed.dismiss} />}
@@ -217,7 +380,11 @@ export function Story() {
       <section className={ui.page}>
         <h1>Not on this device</h1>
         <p className={ui.muted}>This warband is not stored here (any more).</p>
-        <p><Link to="/warbands" className={ui.buttonQuiet}>All warbands</Link></p>
+        <p>
+          <Link to="/warbands" className={ui.buttonQuiet}>
+            All warbands
+          </Link>
+        </p>
       </section>
     );
   }

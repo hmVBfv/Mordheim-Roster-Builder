@@ -20,7 +20,9 @@ test.beforeEach(({ page }) => {
   });
   page.on('pageerror', (e) => errors.push(String(e)));
 });
-test.afterEach(() => { expect(errors, 'console errors').toEqual([]); });
+test.afterEach(() => {
+  expect(errors, 'console errors').toEqual([]);
+});
 
 interface World {
   stage: 'out' | 'pending' | 'in';
@@ -37,11 +39,50 @@ async function playServer(page: Page, w: World) {
     { id: 's2', device: 'Firefox on Linux', createdAt: iso(60 * 24 * 20), lastSeenAt: iso(60 * 26), current: false },
   ];
   const users = [
-    { id: 'a1', username: 'rob', displayName: 'Rob', isAdmin: true, totp: true, createdAt: iso(60 * 24 * 2), disabledAt: null, lastSeenAt: iso(2), sessions: 2 },
-    { id: 'u1', username: 'kai', displayName: 'Kai', isAdmin: false, totp: true, createdAt: iso(60 * 24), disabledAt: null, lastSeenAt: iso(60 * 5), sessions: 1 },
-    { id: 'u2', username: 'ben-the-unlucky', displayName: 'Ben', isAdmin: false, totp: false, createdAt: iso(60 * 20), disabledAt: iso(60), lastSeenAt: null, sessions: 0 },
+    {
+      id: 'a1',
+      username: 'rob',
+      displayName: 'Rob',
+      isAdmin: true,
+      totp: true,
+      createdAt: iso(60 * 24 * 2),
+      disabledAt: null,
+      lastSeenAt: iso(2),
+      sessions: 2,
+    },
+    {
+      id: 'u1',
+      username: 'kai',
+      displayName: 'Kai',
+      isAdmin: false,
+      totp: true,
+      createdAt: iso(60 * 24),
+      disabledAt: null,
+      lastSeenAt: iso(60 * 5),
+      sessions: 1,
+    },
+    {
+      id: 'u2',
+      username: 'ben-the-unlucky',
+      displayName: 'Ben',
+      isAdmin: false,
+      totp: false,
+      createdAt: iso(60 * 20),
+      disabledAt: iso(60),
+      lastSeenAt: null,
+      sessions: 0,
+    },
   ];
-  let invites = [{ id: 'i1', kind: 'register', note: 'for Chris', forUser: null, createdAt: iso(60 * 3), expiresAt: new Date(now + 6 * 86_400_000).toISOString() }];
+  let invites = [
+    {
+      id: 'i1',
+      kind: 'register',
+      note: 'for Chris',
+      forUser: null,
+      createdAt: iso(60 * 3),
+      expiresAt: new Date(now + 6 * 86_400_000).toISOString(),
+    },
+  ];
   const attempts = [
     { id: 9, username: 'kai', ip: '203.0.113.9', at: iso(5), ok: true, reason: '' },
     { id: 8, username: 'kai', ip: '203.0.113.9', at: iso(6), ok: false, reason: 'code' },
@@ -50,10 +91,42 @@ async function playServer(page: Page, w: World) {
     { id: 5, username: 'rob', ip: '192.0.2.1', at: iso(60 * 30), ok: true, reason: '' },
   ];
   const audit = [
-    { seq: 4, at: iso(60), actor: 'rob', action: 'user.disable', targetType: 'user', target: 'ben-the-unlucky', payload: null },
-    { seq: 3, at: iso(60 * 3), actor: 'rob', action: 'invite.create', targetType: 'invite', target: 'i1', payload: { note: 'for Chris' } },
-    { seq: 2, at: iso(60 * 24), actor: 'kai', action: 'user.register', targetType: 'user', target: 'kai', payload: { admin: false } },
-    { seq: 1, at: iso(60 * 48), actor: null, action: 'invite.create', targetType: 'invite', target: 'i0', payload: { via: 'roster-cli', admin: true, note: 'Rob' } },
+    {
+      seq: 4,
+      at: iso(60),
+      actor: 'rob',
+      action: 'user.disable',
+      targetType: 'user',
+      target: 'ben-the-unlucky',
+      payload: null,
+    },
+    {
+      seq: 3,
+      at: iso(60 * 3),
+      actor: 'rob',
+      action: 'invite.create',
+      targetType: 'invite',
+      target: 'i1',
+      payload: { note: 'for Chris' },
+    },
+    {
+      seq: 2,
+      at: iso(60 * 24),
+      actor: 'kai',
+      action: 'user.register',
+      targetType: 'user',
+      target: 'kai',
+      payload: { admin: false },
+    },
+    {
+      seq: 1,
+      at: iso(60 * 48),
+      actor: null,
+      action: 'invite.create',
+      targetType: 'invite',
+      target: 'i0',
+      payload: { via: 'roster-cli', admin: true, note: 'Rob' },
+    },
   ];
   await page.route('**/api/v1/**', async (route) => {
     const req = route.request();
@@ -63,7 +136,8 @@ async function playServer(page: Page, w: World) {
     const body = (req.postDataJSON() ?? {}) as Record<string, string>;
     const json = (j: unknown, status = 200) => route.fulfill({ status, json: j });
     switch (key) {
-      case 'GET /auth/me': return json({ user: w.stage === 'in' ? w.user : null, pending: w.stage === 'pending' });
+      case 'GET /auth/me':
+        return json({ user: w.stage === 'in' ? w.user : null, pending: w.stage === 'pending' });
       case 'POST /auth/login':
         if (body.password !== 'correct horse battery') return json({ error: 'invalid_login' }, 401);
         w.stage = w.user.totp ? 'pending' : 'in';
@@ -72,39 +146,98 @@ async function playServer(page: Page, w: World) {
         if (body.code !== '123456') return json({ error: 'invalid_code' }, 401);
         w.stage = 'in';
         return json({ stage: 'full', user: w.user });
-      case 'POST /auth/logout': w.stage = 'out'; return json({ ok: true });
-      case 'GET /auth/sessions': return json({ sessions });
+      case 'POST /auth/logout':
+        w.stage = 'out';
+        return json({ ok: true });
+      case 'GET /auth/sessions':
+        return json({ sessions });
       case 'POST /invites/check':
-        return body.token === 'tok-123' ? json({ kind: 'register', expiresAt: new Date(now + 6 * 86_400_000).toISOString(), username: null }) : json({ error: 'invalid_link' }, 404);
+        return body.token === 'tok-123'
+          ? json({ kind: 'register', expiresAt: new Date(now + 6 * 86_400_000).toISOString(), username: null })
+          : json({ error: 'invalid_link' }, 404);
       case 'POST /invites/accept':
         w.stage = 'in';
         w.user = { ...w.user, username: body.username!, displayName: body.displayName || body.username! };
         return json({ stage: 'full', user: w.user });
       case 'POST /account/totp/setup':
-        return json({ secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', uri: `otpauth://totp/Mordheim%20Campaign%3A${w.user.username}?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Mordheim%20Campaign&algorithm=SHA1&digits=6&period=30` });
+        return json({
+          secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+          uri: `otpauth://totp/Mordheim%20Campaign%3A${w.user.username}?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Mordheim%20Campaign&algorithm=SHA1&digits=6&period=30`,
+        });
       case 'POST /account/totp/enable':
-        if (body.code !== '123456') return json({ error: 'invalid', problem: 'the code is not right – check the time on your phone' }, 400);
+        if (body.code !== '123456')
+          return json({ error: 'invalid', problem: 'the code is not right – check the time on your phone' }, 400);
         w.user = { ...w.user, totp: true, mustSetUpTotp: false };
-        return json({ recoveryCodes: ['k7m2-q9xd', 'a3fh-7wze', 'p2rt-x8ka', 'zm4c-b6yh', 'h9vd-3qnt', 'w5ek-r2mf', 'c8jp-t4xs', 'n6ub-y3gw', 'f2qh-m7ec', 'u4xz-k9pa'] });
-      case 'GET /admin/users': return json({ users });
+        return json({
+          recoveryCodes: [
+            'k7m2-q9xd',
+            'a3fh-7wze',
+            'p2rt-x8ka',
+            'zm4c-b6yh',
+            'h9vd-3qnt',
+            'w5ek-r2mf',
+            'c8jp-t4xs',
+            'n6ub-y3gw',
+            'f2qh-m7ec',
+            'u4xz-k9pa',
+          ],
+        });
+      case 'GET /admin/users':
+        return json({ users });
       case 'GET /admin/users/u1/signins':
         return json({
           located: true,
           signins: [
-            { at: iso(60), kind: 'signin', device: 'Safari on iPhone, a long name that wraps on a narrow phone', place: 'Sydney, New South Wales, Australia', ip: '2001:db8:85a3::8a2e:370:7334', firstTime: true },
-            { at: iso(120), kind: 'moved', device: 'Firefox on Linux', place: 'Paris, France', ip: '81.2.69.150', firstTime: false },
-            { at: iso(24 * 60), kind: 'signin', device: 'Firefox on Linux', place: 'Berlin, Berlin, Germany', ip: '81.2.69.142', firstTime: false },
+            {
+              at: iso(60),
+              kind: 'signin',
+              device: 'Safari on iPhone, a long name that wraps on a narrow phone',
+              place: 'Sydney, New South Wales, Australia',
+              ip: '2001:db8:85a3::8a2e:370:7334',
+              firstTime: true,
+            },
+            {
+              at: iso(120),
+              kind: 'moved',
+              device: 'Firefox on Linux',
+              place: 'Paris, France',
+              ip: '81.2.69.150',
+              firstTime: false,
+            },
+            {
+              at: iso(24 * 60),
+              kind: 'signin',
+              device: 'Firefox on Linux',
+              place: 'Berlin, Berlin, Germany',
+              ip: '81.2.69.142',
+              firstTime: false,
+            },
           ],
           devices: [],
         });
-      case 'POST /admin/users/u1/reset': return json({ link: `${url.origin}/reset#a-reset-token-only-shown-once`, token: 'x' });
-      case 'GET /admin/invites': return json({ invites });
+      case 'POST /admin/users/u1/reset':
+        return json({ link: `${url.origin}/reset#a-reset-token-only-shown-once`, token: 'x' });
+      case 'GET /admin/invites':
+        return json({ invites });
       case 'POST /admin/invites':
-        invites = [{ id: 'i2', kind: 'register', note: body.note ?? '', forUser: null, createdAt: iso(0), expiresAt: new Date(now + 7 * 86_400_000).toISOString() }, ...invites];
+        invites = [
+          {
+            id: 'i2',
+            kind: 'register',
+            note: body.note ?? '',
+            forUser: null,
+            createdAt: iso(0),
+            expiresAt: new Date(now + 7 * 86_400_000).toISOString(),
+          },
+          ...invites,
+        ];
         return json({ id: 'i2', link: `${url.origin}/invite#a-fresh-invite-token-for-one-person`, token: 'y' });
-      case 'GET /admin/logins': return json({ attempts });
-      case 'GET /admin/audit': return json({ entries: audit });
-      default: return json({ error: 'not_found' }, 404);
+      case 'GET /admin/logins':
+        return json({ attempts });
+      case 'GET /admin/audit':
+        return json({ entries: audit });
+      default:
+        return json({ error: 'not_found' }, 404);
     }
   });
 }
@@ -117,7 +250,9 @@ for (const theme of THEMES) {
     await useTheme(page, theme);
     await playServer(page, { stage: 'out', user: PLAYER });
     await page.goto('account');
-    await expect(page.getByRole('region', { name: 'Sign-in and security' }).getByText(/Accounts are by invitation/)).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Sign-in and security' }).getByText(/Accounts are by invitation/),
+    ).toBeVisible();
     await shot(page, `${theme}-account-signed-out`);
     await page.getByRole('link', { name: 'Sign in' }).click();
     await page.getByLabel('Username').fill('kai');
@@ -160,23 +295,29 @@ for (const theme of THEMES) {
     await noSideScroll(page);
     await tapTargets(page);
     // "Kai · kai": the name before the dot has its space, in the card of a phone as in the table
-    const room = await page.getByRole('table', { name: 'Users' }).getByText('· kai', { exact: true }).evaluate((el) => {
-      const before = el.previousElementSibling!.getBoundingClientRect();
-      const range = document.createRange();
-      const text = el.firstChild!;
-      range.setStart(text, text.textContent!.indexOf('·'));
-      range.setEnd(text, text.textContent!.indexOf('·') + 1);
-      return range.getBoundingClientRect().left - before.right;
-    });
+    const room = await page
+      .getByRole('table', { name: 'Users' })
+      .getByText('· kai', { exact: true })
+      .evaluate((el) => {
+        const before = el.previousElementSibling!.getBoundingClientRect();
+        const range = document.createRange();
+        const text = el.firstChild!;
+        range.setStart(text, text.textContent!.indexOf('·'));
+        range.setEnd(text, text.textContent!.indexOf('·') + 1);
+        return range.getBoundingClientRect().left - before.right;
+      });
     expect(room).toBeGreaterThan(2);
     // a value of two parts stays together at the right end of the card: "Player disabled", not the role adrift in the middle
     const ben = page.getByRole('table', { name: 'Users' }).getByRole('row').filter({ hasText: 'ben-the-unlucky' });
-    const [beside, short] = await ben.getByRole('cell').filter({ hasText: 'Player' }).evaluate((cell) => {
-      const range = document.createRange();
-      range.selectNodeContents(cell.firstChild!);
-      const flag = cell.querySelector('span')!.getBoundingClientRect();
-      return [flag.left - range.getBoundingClientRect().right, cell.getBoundingClientRect().right - flag.right];
-    });
+    const [beside, short] = await ben
+      .getByRole('cell')
+      .filter({ hasText: 'Player' })
+      .evaluate((cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell.firstChild!);
+        const flag = cell.querySelector('span')!.getBoundingClientRect();
+        return [flag.left - range.getBoundingClientRect().right, cell.getBoundingClientRect().right - flag.right];
+      });
     expect(beside).toBeLessThanOrEqual(12);
     expect(short).toBeLessThanOrEqual(1);
     await shot(page, `${theme}-admin-users`);
@@ -184,7 +325,9 @@ for (const theme of THEMES) {
     const sheet = page.getByRole('dialog', { name: 'Kai' });
     // #69: where they signed in from – a table in the sheet, no sideways scroll at 360 px
     await sheet.getByRole('button', { name: 'Show sign-ins' }).click();
-    await expect(sheet.getByRole('table', { name: 'Recent sign-ins' }).getByText('Sydney, New South Wales, Australia')).toBeVisible();
+    await expect(
+      sheet.getByRole('table', { name: 'Recent sign-ins' }).getByText('Sydney, New South Wales, Australia'),
+    ).toBeVisible();
     await expect(sheet.getByText('new device')).toBeVisible();
     await noSideScroll(page);
     await sheet.getByRole('table', { name: 'Recent sign-ins' }).scrollIntoViewIfNeeded();
@@ -230,10 +373,14 @@ test('an invite: the account made from the link, the token gone from the address
   await shot(page, 'invite');
   await page.getByLabel('The password again').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create the account' }).click();
-  await expect(page.getByRole('region', { name: 'Sign-in and security' }).getByText('Dana of Marienburg')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Sign-in and security' }).getByText('Dana of Marienburg'),
+  ).toBeVisible();
 });
 
-test('setting up the authenticator: the QR code, the first code, the recovery codes; Back closes the sheet', async ({ page }) => {
+test('setting up the authenticator: the QR code, the first code, the recovery codes; Back closes the sheet', async ({
+  page,
+}) => {
   await playServer(page, { stage: 'in', user: { ...ADMIN, totp: false, mustSetUpTotp: true } });
   await page.goto('account');
   await expect(page.getByText(/Set it up to open the admin tools/)).toBeVisible();
@@ -285,7 +432,24 @@ for (const theme of ['chronicle', ...THEMES] as const) {
     const world: World = { stage: 'out', user: PLAYER };
     await playServer(page, world);
     const favourites: string[] = [];
-    await page.route('**/api/v1/library', (r) => r.fulfill({ json: { items: [{ id: 'f1', kind: 'warband_favourites', name: 'Favourites', body: { warbands: favourites }, seq: 1, createdAt: iso(60), updatedAt: iso(60), deletedAt: null }] } }));
+    await page.route('**/api/v1/library', (r) =>
+      r.fulfill({
+        json: {
+          items: [
+            {
+              id: 'f1',
+              kind: 'warband_favourites',
+              name: 'Favourites',
+              body: { warbands: favourites },
+              seq: 1,
+              createdAt: iso(60),
+              updatedAt: iso(60),
+              deletedAt: null,
+            },
+          ],
+        },
+      }),
+    );
     const ids: string[] = [];
     for (let i = 0; i < 3; i++) {
       await page.goto('./');
@@ -297,37 +461,48 @@ for (const theme of ['chronicle', ...THEMES] as const) {
     }
     // one free, one a favourite, one the copy that plays in a campaign (it has no group choice)
     favourites.push(ids[1]!);
-    await page.evaluate((id) => new Promise<void>((done, fail) => {
-      const open = indexedDB.open('mordheim');
-      open.onerror = () => fail(open.error);
-      open.onsuccess = () => {
-        const tx = open.result.transaction('warbands', 'readwrite');
-        const store = tx.objectStore('warbands');
-        const get = store.get(id);
-        get.onsuccess = () => { store.put({ ...get.result, campaignId: 'c1', ownerId: 'u1' }); };
-        tx.oncomplete = () => { open.result.close(); done(); };
-      };
-    }), ids[2]!);
+    await page.evaluate(
+      (id) =>
+        new Promise<void>((done, fail) => {
+          const open = indexedDB.open('mordheim');
+          open.onerror = () => fail(open.error);
+          open.onsuccess = () => {
+            const tx = open.result.transaction('warbands', 'readwrite');
+            const store = tx.objectStore('warbands');
+            const get = store.get(id);
+            get.onsuccess = () => {
+              store.put({ ...get.result, campaignId: 'c1', ownerId: 'u1' });
+            };
+            tx.oncomplete = () => {
+              open.result.close();
+              done();
+            };
+          };
+        }),
+      ids[2]!,
+    );
     world.stage = 'in';
     await page.goto('warbands');
     await expect(page.getByRole('button', { name: /out of the favourites/ }).first()).toBeVisible();
     await expect(page.getByRole('combobox', { name: /^Group of/ }).first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
 
-    const cards = await page.locator('li:has(> a):has(button[aria-pressed])').evaluateAll((els) => els.map((li) => {
-      const box = (e: Element) => e.getBoundingClientRect();
-      const crest = box(li.querySelector('a img')!);
-      const name = box(li.querySelector('a img')!.closest('a')!.querySelector(':scope > span:last-child')!);
-      const button = li.querySelector('button[aria-pressed]')!;
-      const select = li.querySelector('select');
-      return {
-        text: Math.round(name.left),
-        choice: select ? Math.round(box(select).left) : null,
-        crestMiddle: Math.round(crest.left + crest.width / 2 - box(li).left),
-        buttonMiddle: Math.round(box(button).left + box(button).width / 2 - box(li).left),
-        overflows: button.scrollWidth > button.clientWidth,
-      };
-    }));
+    const cards = await page.locator('li:has(> a):has(button[aria-pressed])').evaluateAll((els) =>
+      els.map((li) => {
+        const box = (e: Element) => e.getBoundingClientRect();
+        const crest = box(li.querySelector('a img')!);
+        const name = box(li.querySelector('a img')!.closest('a')!.querySelector(':scope > span:last-child')!);
+        const button = li.querySelector('button[aria-pressed]')!;
+        const select = li.querySelector('select');
+        return {
+          text: Math.round(name.left),
+          choice: select ? Math.round(box(select).left) : null,
+          crestMiddle: Math.round(crest.left + crest.width / 2 - box(li).left),
+          buttonMiddle: Math.round(box(button).left + box(button).width / 2 - box(li).left),
+          overflows: button.scrollWidth > button.clientWidth,
+        };
+      }),
+    );
     // the favourite stands in its own section and again in its place below; that first card and the campaign copy have no group choice
     expect(cards).toHaveLength(4);
     expect(cards.filter((c) => c.choice === null)).toHaveLength(2);
@@ -353,7 +528,24 @@ for (const theme of ['chronicle', ...THEMES] as const) {
     const world: World = { stage: 'out', user: PLAYER };
     await playServer(page, world);
     const favourites: string[] = [];
-    await page.route('**/api/v1/library', (r) => r.fulfill({ json: { items: [{ id: 'f1', kind: 'warband_favourites', name: 'Favourites', body: { warbands: favourites }, seq: 1, createdAt: iso(60), updatedAt: iso(60), deletedAt: null }] } }));
+    await page.route('**/api/v1/library', (r) =>
+      r.fulfill({
+        json: {
+          items: [
+            {
+              id: 'f1',
+              kind: 'warband_favourites',
+              name: 'Favourites',
+              body: { warbands: favourites },
+              seq: 1,
+              createdAt: iso(60),
+              updatedAt: iso(60),
+              deletedAt: null,
+            },
+          ],
+        },
+      }),
+    );
     const ids: string[] = [];
     for (let i = 0; i < 3; i++) {
       await page.goto('./');
@@ -365,19 +557,32 @@ for (const theme of ['chronicle', ...THEMES] as const) {
     }
     // a favourite, a planner, and a planner that is a favourite as well
     favourites.push(ids[0]!, ids[2]!);
-    await page.evaluate((all) => new Promise<void>((done, fail) => {
-      const open = indexedDB.open('mordheim');
-      open.onerror = () => fail(open.error);
-      open.onsuccess = () => {
-        const tx = open.result.transaction('warbands', 'readwrite');
-        const store = tx.objectStore('warbands');
-        all.forEach((id, i) => {
-          const get = store.get(id);
-          get.onsuccess = () => { store.put({ ...get.result, name: 'The Wandering Silver Caravan of Marienburg', state: { ...get.result.state, planner: i > 0 } }); };
-        });
-        tx.oncomplete = () => { open.result.close(); done(); };
-      };
-    }), ids);
+    await page.evaluate(
+      (all) =>
+        new Promise<void>((done, fail) => {
+          const open = indexedDB.open('mordheim');
+          open.onerror = () => fail(open.error);
+          open.onsuccess = () => {
+            const tx = open.result.transaction('warbands', 'readwrite');
+            const store = tx.objectStore('warbands');
+            all.forEach((id, i) => {
+              const get = store.get(id);
+              get.onsuccess = () => {
+                store.put({
+                  ...get.result,
+                  name: 'The Wandering Silver Caravan of Marienburg',
+                  state: { ...get.result.state, planner: i > 0 },
+                });
+              };
+            });
+            tx.oncomplete = () => {
+              open.result.close();
+              done();
+            };
+          };
+        }),
+      ids,
+    );
     world.stage = 'in';
     await page.goto('warbands');
     await expect(page.getByRole('button', { name: /out of the favourites/ }).first()).toBeVisible();
@@ -385,23 +590,31 @@ for (const theme of ['chronicle', ...THEMES] as const) {
 
     /* a ribbon is a band at 45 degrees: it ends where the distances from the right and the top edge add up to `--c` plus half its
        thickness measured along an edge. Every line of text must begin beyond that. */
-    const lines = await page.locator('li a:has(> span[aria-hidden])').evaluateAll((links) => links.flatMap((a) => {
-      const box = a.getBoundingClientRect();
-      const end = Math.max(...[...a.querySelectorAll(':scope > span[aria-hidden]')].map((r) => {
-        const css = getComputedStyle(r);
-        return parseFloat(css.getPropertyValue('--c')) + parseFloat(css.getPropertyValue('--h')) * Math.SQRT1_2;
-      }));
-      const walker = document.createTreeWalker(a.querySelector(':scope > span:last-child')!, NodeFilter.SHOW_TEXT);
-      const out: { text: string; clear: number }[] = [];
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        for (const line of range.getClientRects()) {
-          if (line.width > 1) out.push({ text: node.textContent!, clear: Math.round(box.right - line.right + line.top - box.top - end) });
+    const lines = await page.locator('li a:has(> span[aria-hidden])').evaluateAll((links) =>
+      links.flatMap((a) => {
+        const box = a.getBoundingClientRect();
+        const end = Math.max(
+          ...[...a.querySelectorAll(':scope > span[aria-hidden]')].map((r) => {
+            const css = getComputedStyle(r);
+            return parseFloat(css.getPropertyValue('--c')) + parseFloat(css.getPropertyValue('--h')) * Math.SQRT1_2;
+          }),
+        );
+        const walker = document.createTreeWalker(a.querySelector(':scope > span:last-child')!, NodeFilter.SHOW_TEXT);
+        const out: { text: string; clear: number }[] = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const line of range.getClientRects()) {
+            if (line.width > 1)
+              out.push({
+                text: node.textContent!,
+                clear: Math.round(box.right - line.right + line.top - box.top - end),
+              });
+          }
         }
-      }
-      return out;
-    }));
+        return out;
+      }),
+    );
     expect(lines.length).toBeGreaterThan(10);
     expect(lines.filter((l) => l.clear < 0)).toEqual([]);
     await noSideScroll(page);

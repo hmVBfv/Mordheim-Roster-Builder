@@ -12,19 +12,25 @@ const ctx = (s: WarbandState) => core.ctxOf(data, s);
 function band(vanilla: boolean, wb = 'merc') {
   let s = core.newWarband(data, wb);
   if (vanilla) s = core.asVanillaWarband(ctx(s));
-  return core.addUnit(ctx(s), wb === 'merc' ? 'capt' : (data.WARBANDS[wb]!.units.find((u) => u.t === 'hero')!.id));
+  return core.addUnit(ctx(s), wb === 'merc' ? 'capt' : data.WARBANDS[wb]!.units.find((u) => u.t === 'hero')!.id);
 }
 
 /** A rare item of the catalogue that is not in the rulebook, found by an ordinary Mercenary Captain. */
 const modern = (s: WarbandState): CatalogItem => {
   const hero = s.models[0]!.uid;
-  const it = (data.CATALOG as CatalogItem[]).find((i) => !i.vanilla && core.rarityOf(ctx(s), i.de) != null && core.canReceive(ctx(s), hero, { key: i.de, rare: true }).ok);
+  const it = (data.CATALOG as CatalogItem[]).find(
+    (i) =>
+      !i.vanilla && core.rarityOf(ctx(s), i.de) != null && core.canReceive(ctx(s), hero, { key: i.de, rare: true }).ok,
+  );
   expect(it, 'a rare item outside the rulebook that a Captain may find').toBeTruthy();
   return it!;
 };
 const ruled = (s: WarbandState): CatalogItem => {
   const hero = s.models[0]!.uid;
-  const it = (data.CATALOG as CatalogItem[]).find((i) => i.vanilla && core.rarityOf(ctx(s), i.de) != null && core.canReceive(ctx(s), hero, { key: i.de, rare: true }).ok);
+  const it = (data.CATALOG as CatalogItem[]).find(
+    (i) =>
+      i.vanilla && core.rarityOf(ctx(s), i.de) != null && core.canReceive(ctx(s), hero, { key: i.de, rare: true }).ok,
+  );
   expect(it, 'a rare item of the rulebook that a Captain may find').toBeTruthy();
   return it!;
 };
@@ -65,11 +71,15 @@ describe('the vanilla warband', () => {
   });
 
   it('learns from the rulebook’s lists only – nothing has to be cut, the data has no other list for these warbands', () => {
-    const lists = (s: WarbandState) => core.skillListsFor(ctx(s), core.unitDef(ctx(s), s.models[0]!.uid_def)!).map(([label]) => label);
+    const lists = (s: WarbandState) =>
+      core.skillListsFor(ctx(s), core.unitDef(ctx(s), s.models[0]!.uid_def)!).map(([label]) => label);
     for (const wb of Object.keys(data.WARBANDS).filter((k) => core.isVanillaWarband(data, k))) {
       const van = band(true, wb);
       const names = lists(van).map((l) => l.replace(/[[\]]/g, ''));
-      const allowed = new Set([...data.VANILLA.skillLists.map((k) => data.SKILLLISTS[k]!.name), ...Object.values(data.SKILLSETS).map((x) => x.name)]);
+      const allowed = new Set([
+        ...data.VANILLA.skillLists.map((k) => data.SKILLLISTS[k]!.name),
+        ...Object.values(data.SKILLSETS).map((x) => x.name),
+      ]);
       for (const n of names) expect(allowed.has(n), `${wb}: ${n}`).toBe(true);
     }
   });

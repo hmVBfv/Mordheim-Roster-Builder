@@ -39,11 +39,16 @@ changing anything structural.
 ## Commands
 
 - `npm ci` once (root; npm workspaces).
-- `npm run check` — typecheck, lint, legacy, core and app tests; run it
+- `npm run check` — typecheck, lint, format, legacy, core and app tests; run it
   before every push (plus the app build, size and e2e when the app changed).
 - `npm run typecheck`, `npm run lint`, `npm run test:legacy`,
   `npm run test:core`, `npm run test:app`, `npm run test:server` (or
   `npm test -w core -- --watch` while working).
+- `npm run format` lays out `app/`, `core/` and `server/` with Prettier (120
+  columns, `.prettierrc.json`); CI fails on code that is not formatted. The
+  legacy app, `data/`, JSON and Markdown stay untouched (`.prettierignore`).
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs` hides the one big
+  formatting commit from `git blame`.
 - `.npmrc` sets `ignore-scripts=true`: no dependency runs install scripts
   (better-sqlite3 ships prebuilt binaries). Keep it that way.
 - Server: `npm run build -w server` bundles into `server/dist/`; the image:

@@ -50,7 +50,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
     } catch {
       throw new ConfigError(`PUBLIC_ORIGIN is not a URL: ${env.PUBLIC_ORIGIN}`);
     }
-    if (u.origin !== env.PUBLIC_ORIGIN.replace(/\/$/, '')) throw new ConfigError('PUBLIC_ORIGIN must be an origin only (scheme, host, port)');
+    if (u.origin !== env.PUBLIC_ORIGIN.replace(/\/$/, ''))
+      throw new ConfigError('PUBLIC_ORIGIN must be an origin only (scheme, host, port)');
     publicOrigin = u.origin;
   }
   const totpKey = parseKey(env.TOTP_KEY);
@@ -58,8 +59,15 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   let ntfyUrl: string | null = null;
   if (env.NTFY_URL) {
     // the value is not repeated in the message: its topic is the secret
-    const u = ((): URL | null => { try { return new URL(env.NTFY_URL); } catch { return null; } })();
-    if (!u || u.protocol !== 'https:' || u.pathname.length < 2) throw new ConfigError('NTFY_URL must be an https address with a topic');
+    const u = ((): URL | null => {
+      try {
+        return new URL(env.NTFY_URL);
+      } catch {
+        return null;
+      }
+    })();
+    if (!u || u.protocol !== 'https:' || u.pathname.length < 2)
+      throw new ConfigError('NTFY_URL must be an https address with a topic');
     ntfyUrl = u.href;
   }
   return {
@@ -71,7 +79,11 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
     publicOrigin,
     logLevel,
     version: env.ROSTER_VERSION || 'dev',
-    trustProxy: env.TRUST_PROXY ? env.TRUST_PROXY.split(',').map((s) => s.trim()).filter(Boolean) : null,
+    trustProxy: env.TRUST_PROXY
+      ? env.TRUST_PROXY.split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : null,
     totpKey,
     geoipDb: env.GEOIP_DB ?? join(env.DATA_DIR ?? '/data', 'geoip', 'city.mmdb'),
     geoipMaxMb: Number(env.GEOIP_MAX_MB) > 0 ? Number(env.GEOIP_MAX_MB) : 64,

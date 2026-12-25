@@ -12,14 +12,32 @@ import ui from '../ui/ui.module.css';
 import type { Taken } from './advance.ts';
 import { ChipView, statClass, xpNote } from './Bits.tsx';
 import type { Tip } from './tips.ts';
-import { cardChips, isWarrior, type Fact, type HireView, type MaxLine, type StatCell, type WarriorView, type XpView } from './view.ts';
-import styles from './Board.module.css';
+import {
+  cardChips,
+  isWarrior,
+  type Fact,
+  type HireView,
+  type MaxLine,
+  type StatCell,
+  type WarriorView,
+  type XpView,
+} from './view.ts';
+import controlsCss from './Controls.module.css';
+import bitsCss from './Bits.module.css';
+import rowCss from './Row.module.css';
+import detailCss from './Detail.module.css';
 
 export type TabId = 'overview' | 'gear' | 'skills' | 'story';
-export const TAB_LABEL: Record<TabId, string> = { overview: 'Overview', gear: 'Gear', skills: 'Skills & injuries', story: 'Story & more' };
+export const TAB_LABEL: Record<TabId, string> = {
+  overview: 'Overview',
+  gear: 'Gear',
+  skills: 'Skills & injuries',
+  story: 'Story & more',
+};
 
 /** The tabs of a phone: a hired one carries nothing of his own to manage. */
-export const tabsFor = (u: WarriorView | HireView): TabId[] => (isWarrior(u) ? ['overview', 'gear', 'skills', 'story'] : ['overview', 'skills', 'story']);
+export const tabsFor = (u: WarriorView | HireView): TabId[] =>
+  isWarrior(u) ? ['overview', 'gear', 'skills', 'story'] : ['overview', 'skills', 'story'];
 
 export interface UnitActs {
   /** Experience one point at a time, and set at once. */
@@ -56,7 +74,13 @@ export interface UnitActs {
   /** Chooses one of the spells he starts with (#81), by its name in the data. */
   learnSpell?(name: string): void;
   /** Mutations and the Mark: one button each. */
-  chaos: { label: string; run: () => void; /** Greyed out, with `tips` beside it saying what is asked (an upgrade that waits for experience). */ disabled?: boolean; tips?: Tip[]; why?: string }[];
+  chaos: {
+    label: string;
+    run: () => void;
+    /** Greyed out, with `tips` beside it saying what is asked (an upgrade that waits for experience). */ disabled?: boolean;
+    tips?: Tip[];
+    why?: string;
+  }[];
   outOfAction?(): void;
   leave: { label: string; run: () => void };
 }
@@ -64,30 +88,48 @@ export interface UnitActs {
 function Stats({ cells, save, max }: { cells: StatCell[]; save: string; max?: MaxLine | null }) {
   return (
     <>
-      <table className={styles.prof}>
+      <table className={bitsCss.prof}>
         <thead>
-          <tr>{cells.map((c) => <th key={c.key} scope="col">{c.key}</th>)}<th scope="col">Sv</th></tr>
+          <tr>
+            {cells.map((c) => (
+              <th key={c.key} scope="col">
+                {c.key}
+              </th>
+            ))}
+            <th scope="col">Sv</th>
+          </tr>
         </thead>
         <tbody>
           <tr>
-            {cells.map((c) => <td key={c.key} className={statClass(c)}>{c.value}</td>)}
+            {cells.map((c) => (
+              <td key={c.key} className={statClass(c)}>
+                {c.value}
+              </td>
+            ))}
             <td className={statClass({ value: save })}>{save}</td>
           </tr>
           {max && (
-            <tr className={styles.profMax} aria-label={`Racial maximum (${max.label})`}>
-              {max.cells.map((v, i) => <td key={cells[i]?.key ?? i}>{v}</td>)}
+            <tr className={bitsCss.profMax} aria-label={`Racial maximum (${max.label})`}>
+              {max.cells.map((v, i) => (
+                <td key={cells[i]?.key ?? i}>{v}</td>
+              ))}
               <td />
             </tr>
           )}
         </tbody>
       </table>
-      {max && <small className={styles.profMaxNote}>Racial maximum · {max.label}</small>}
+      {max && <small className={bitsCss.profMaxNote}>Racial maximum · {max.label}</small>}
     </>
   );
 }
 
 const STEP_WORD = { base: 'before his start', on: 'reached', next: 'next', open: '' } as const;
-const STEP_CLASS = { base: styles.stepBase, on: styles.stepOn, next: styles.stepNext, open: undefined } as const;
+const STEP_CLASS = {
+  base: detailCss.stepBase,
+  on: detailCss.stepOn,
+  next: detailCss.stepNext,
+  open: undefined,
+} as const;
 
 /* Every step of the track framed with its number, those below the starting
    experience dashed, those reached filled (an advance still to be taken in
@@ -96,13 +138,14 @@ function Steps({ xp }: { xp: XpView }) {
   const reached = xp.steps.filter((s) => s.state === 'on').length;
   let seen = 0;
   return (
-    <ol className={styles.steps} aria-label="Experience steps">
+    <ol className={detailCss.steps} aria-label="Experience steps">
       {xp.steps.map((s) => {
         if (s.state === 'on') seen++;
         const due = s.state === 'on' && seen > reached - xp.owed;
         return (
-          <li key={s.at} className={due ? styles.stepDue : STEP_CLASS[s.state]}>
-            {s.at}{STEP_WORD[s.state] && <span className="visually-hidden"> {STEP_WORD[s.state]}</span>}
+          <li key={s.at} className={due ? detailCss.stepDue : STEP_CLASS[s.state]}>
+            {s.at}
+            {STEP_WORD[s.state] && <span className="visually-hidden"> {STEP_WORD[s.state]}</span>}
           </li>
         );
       })}
@@ -112,8 +155,11 @@ function Steps({ xp }: { xp: XpView }) {
 
 function Section({ title, side, children }: { title: string; side?: string; children: ReactNode }) {
   return (
-    <section className={styles.sec}>
-      <h3>{title}{side && <span>{side}</span>}</h3>
+    <section className={detailCss.sec}>
+      <h3>
+        {title}
+        {side && <span>{side}</span>}
+      </h3>
       {children}
     </section>
   );
@@ -121,22 +167,48 @@ function Section({ title, side, children }: { title: string; side?: string; chil
 
 /* Each word that names a rule opens its bubble. */
 function Facts({ items, empty, chips }: { items: Fact[]; empty?: string; chips?: boolean }) {
-  if (!items.length) return empty ? <p className={styles.empty}>{empty}</p> : null;
+  if (!items.length) return empty ? <p className={detailCss.empty}>{empty}</p> : null;
   return (
-    <ul className={chips ? styles.chipList : styles.lines}>
-      {items.map((f, i) => <li key={i}><TipWord label={f.label} tips={f.tips} /></li>)}
+    <ul className={chips ? detailCss.chipList : detailCss.lines}>
+      {items.map((f, i) => (
+        <li key={i}>
+          <TipWord label={f.label} tips={f.tips} />
+        </li>
+      ))}
     </ul>
   );
 }
 
 function Stepper({ xp, who, group, acts }: { xp: XpView; who: string; group: boolean; acts: UnitActs }) {
   return (
-    <span className={styles.stepper}>
-      <button type="button" aria-label={`One experience less for ${who}`} disabled={xp.value <= xp.min} onClick={() => acts.xp(-1)}>−</button>
-      <button type="button" className={styles.stepValue} aria-label={`Experience of ${who}: ${xp.value}. Set it`} onClick={acts.setXp}>
-        <span aria-live="polite" aria-atomic="true">Exp <b>{xp.value}</b>{group ? ' (group)' : ''}</span>
+    <span className={controlsCss.stepper}>
+      <button
+        type="button"
+        aria-label={`One experience less for ${who}`}
+        disabled={xp.value <= xp.min}
+        onClick={() => acts.xp(-1)}
+      >
+        −
       </button>
-      <button type="button" aria-label={`One experience more for ${who}`} disabled={xp.max != null && xp.value >= xp.max} onClick={() => acts.xp(1)}>+</button>
+      <button
+        type="button"
+        className={controlsCss.stepValue}
+        aria-label={`Experience of ${who}: ${xp.value}. Set it`}
+        onClick={acts.setXp}
+      >
+        <span aria-live="polite" aria-atomic="true">
+          Exp <b>{xp.value}</b>
+          {group ? ' (group)' : ''}
+        </span>
+      </button>
+      <button
+        type="button"
+        aria-label={`One experience more for ${who}`}
+        disabled={xp.max != null && xp.value >= xp.max}
+        onClick={() => acts.xp(1)}
+      >
+        +
+      </button>
     </span>
   );
 }
@@ -147,20 +219,59 @@ function NextBattles({ w, acts }: { w: WarriorView; acts?: UnitActs }) {
   const mode = w.sitsOut ? 'until' : w.missGames > 0 ? 'count' : 'takes';
   return (
     <Section title="Next battles">
-      <p className={styles.plain} aria-live="polite">{w.away?.text ?? 'Takes part in the next battle'}</p>
-      {w.follows && <p className={styles.empty}>He follows the {w.follows}: he takes part only with him on the roster.</p>}
+      <p className={detailCss.plain} aria-live="polite">
+        {w.away?.text ?? 'Takes part in the next battle'}
+      </p>
+      {w.follows && (
+        <p className={detailCss.empty}>He follows the {w.follows}: he takes part only with him on the roster.</p>
+      )}
       {set && (
-        <div role="group" aria-label="Next battles" className={styles.partRow}>
-          <button type="button" className={styles.btn} aria-pressed={mode === 'takes'} onClick={() => set({ miss: 0, sitsOut: false })}>Takes part</button>
-          <button type="button" className={styles.btn} aria-pressed={mode === 'count'} onClick={() => set({ miss: Math.max(1, w.missGames), sitsOut: false })}>
-            {w.missGames > 0 && !w.sitsOut ? `Misses next ${w.missGames === 1 ? 'battle' : `${w.missGames} battles`}` : 'Misses next battle'}
+        <div role="group" aria-label="Next battles" className={controlsCss.partRow}>
+          <button
+            type="button"
+            className={controlsCss.btn}
+            aria-pressed={mode === 'takes'}
+            onClick={() => set({ miss: 0, sitsOut: false })}
+          >
+            Takes part
           </button>
-          <button type="button" className={styles.btn} aria-pressed={mode === 'until'} onClick={() => set({ miss: 0, sitsOut: true })}>Until switched back</button>
+          <button
+            type="button"
+            className={controlsCss.btn}
+            aria-pressed={mode === 'count'}
+            onClick={() => set({ miss: Math.max(1, w.missGames), sitsOut: false })}
+          >
+            {w.missGames > 0 && !w.sitsOut
+              ? `Misses next ${w.missGames === 1 ? 'battle' : `${w.missGames} battles`}`
+              : 'Misses next battle'}
+          </button>
+          <button
+            type="button"
+            className={controlsCss.btn}
+            aria-pressed={mode === 'until'}
+            onClick={() => set({ miss: 0, sitsOut: true })}
+          >
+            Until switched back
+          </button>
           {mode === 'count' && (
-            <span className={styles.stepper}>
-              <button type="button" aria-label="One battle less" onClick={() => set({ miss: w.missGames - 1, sitsOut: false })}>−</button>
-              <b aria-live="polite" aria-atomic="true">{w.missGames}</b>
-              <button type="button" aria-label="One battle more" onClick={() => set({ miss: w.missGames + 1, sitsOut: false })}>+</button>
+            <span className={controlsCss.stepper}>
+              <button
+                type="button"
+                aria-label="One battle less"
+                onClick={() => set({ miss: w.missGames - 1, sitsOut: false })}
+              >
+                −
+              </button>
+              <b aria-live="polite" aria-atomic="true">
+                {w.missGames}
+              </b>
+              <button
+                type="button"
+                aria-label="One battle more"
+                onClick={() => set({ miss: w.missGames + 1, sitsOut: false })}
+              >
+                +
+              </button>
             </span>
           )}
         </div>
@@ -176,7 +287,13 @@ function Overview({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
   const togo = u.xp?.next != null && !u.advanceDue ? ` · ${u.xp.next - u.xp.value} to go` : '';
   return (
     <>
-      {chips.length > 0 && <div className={styles.chips} aria-label="Status">{chips.map((c, i) => <ChipView key={i} chip={c} />)}</div>}
+      {chips.length > 0 && (
+        <div className={detailCss.chips} aria-label="Status">
+          {chips.map((c, i) => (
+            <ChipView key={i} chip={c} />
+          ))}
+        </div>
+      )}
       <Section title="Profile" side={group ? 'same for the whole group' : undefined}>
         <Stats cells={u.stats} save={u.save} max={u.max} />
       </Section>
@@ -185,59 +302,129 @@ function Overview({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
           <Steps xp={u.xp} />
           {acts && (
             // the counters are built alike and are as wide as the two columns of the buttons under them
-            <div className={styles.counters}>
+            <div className={detailCss.counters}>
               <Stepper xp={u.xp} who={u.name} group={group} acts={acts} />
               {acts.battles && (
-                <span className={styles.stepper}>
-                  <button type="button" aria-label={`One battle less for ${u.name}`} disabled={u.battles <= 0} onClick={() => acts.battles!(-1)}>−</button>
-                  <span className={styles.stepValue}>Battles fought <b aria-live="polite" aria-atomic="true">{u.battles}</b></span>
-                  <button type="button" aria-label={`One battle more for ${u.name}`} onClick={() => acts.battles!(1)}>+</button>
+                <span className={controlsCss.stepper}>
+                  <button
+                    type="button"
+                    aria-label={`One battle less for ${u.name}`}
+                    disabled={u.battles <= 0}
+                    onClick={() => acts.battles!(-1)}
+                  >
+                    −
+                  </button>
+                  <span className={controlsCss.stepValue}>
+                    Battles fought{' '}
+                    <b aria-live="polite" aria-atomic="true">
+                      {u.battles}
+                    </b>
+                  </span>
+                  <button type="button" aria-label={`One battle more for ${u.name}`} onClick={() => acts.battles!(1)}>
+                    +
+                  </button>
                 </span>
               )}
             </div>
           )}
-          {!acts && <p className={styles.plain}>Exp <b>{u.xp.value}</b>{group ? ' (group)' : ''}</p>}
+          {!acts && (
+            <p className={detailCss.plain}>
+              Exp <b>{u.xp.value}</b>
+              {group ? ' (group)' : ''}
+            </p>
+          )}
           {u.battles > 0 && !acts?.battles && (
-            <div className={styles.battlesLine}>
+            <div className={detailCss.battlesLine}>
               <span>Battles fought</span>
               <b>{u.battles}</b>
             </div>
           )}
-          {w && w.expNeeded != null && <p className={styles.plain}>Needs <b>{w.expNeeded}</b> exp for the advances {group ? 'the group has' : 'he has'}.</p>}
+          {w && w.expNeeded != null && (
+            <p className={detailCss.plain}>
+              Needs <b>{w.expNeeded}</b> exp for the advances {group ? 'the group has' : 'he has'}.
+            </p>
+          )}
         </Section>
       ) : (
-        <p className={styles.empty}>Gains no experience.</p>
+        <p className={detailCss.empty}>Gains no experience.</p>
       )}
       {acts && (
-        <div className={styles.acts}>
-          {w?.takePlace && <button type="button" className={`${styles.btn} ${styles.gold}`} onClick={acts.advance}>Take a fallen Hero's place</button>}
-          {u.xp && <button type="button" className={`${styles.btn} ${u.advanceDue ? styles.gold : ''}`} onClick={acts.advance}>Advance</button>}
+        <div className={controlsCss.acts}>
+          {w?.takePlace && (
+            <button type="button" className={`${controlsCss.btn} ${controlsCss.gold}`} onClick={acts.advance}>
+              Take a fallen Hero's place
+            </button>
+          )}
+          {u.xp && (
+            <button
+              type="button"
+              className={`${controlsCss.btn} ${u.advanceDue ? controlsCss.gold : ''}`}
+              onClick={acts.advance}
+            >
+              Advance
+            </button>
+          )}
           {w?.addMan && (
-            <button type="button" className={styles.btn} disabled={'why' in w.addMan} onClick={acts.addMan}>
+            <button type="button" className={controlsCss.btn} disabled={'why' in w.addMan} onClick={acts.addMan}>
               + Man{'cost' in w.addMan ? ` · ${w.addMan.cost} gc` : ''}
             </button>
           )}
-          {w && w.captive != null
-            ? <button type="button" className={styles.btn} aria-label={`Captivity of ${u.name}: how it ended`} onClick={acts.captive}>Captivity…</button>
-            : (w || u.xp) && <button type="button" className={styles.btn} aria-label={`Injury for ${u.name}`} onClick={acts.injury}>Injury</button>}
-          {w?.canLead && acts.lead && <button type="button" className={styles.btn} onClick={acts.lead}>Lead the warband</button>}
+          {w && w.captive != null ? (
+            <button
+              type="button"
+              className={controlsCss.btn}
+              aria-label={`Captivity of ${u.name}: how it ended`}
+              onClick={acts.captive}
+            >
+              Captivity…
+            </button>
+          ) : (
+            (w || u.xp) && (
+              <button
+                type="button"
+                className={controlsCss.btn}
+                aria-label={`Injury for ${u.name}`}
+                onClick={acts.injury}
+              >
+                Injury
+              </button>
+            )
+          )}
+          {w?.canLead && acts.lead && (
+            <button type="button" className={controlsCss.btn} onClick={acts.lead}>
+              Lead the warband
+            </button>
+          )}
         </div>
       )}
-      {acts && w?.addMan && 'why' in w.addMan && <p className={styles.why}>No more men: {w.addMan.why}.</p>}
+      {acts && w?.addMan && 'why' in w.addMan && <p className={detailCss.why}>No more men: {w.addMan.why}.</p>}
       {w && group && (
         <Section title="Men" side={`${w.count} in the group`}>
-          <ul className={styles.men} aria-label={`Men of ${u.name}`}>
+          <ul className={detailCss.men} aria-label={`Men of ${u.name}`}>
             {w.men.map((m) => (
               <li key={m.i}>
-                {acts?.man
-                  ? <button type="button" className={m.named ? undefined : styles.unnamed} aria-label={`${m.name}: name or dismiss`} onClick={() => acts.man!(m.i)}>{m.name}</button>
-                  : <span className={m.named ? undefined : styles.unnamed}>{m.name}</span>}
+                {acts?.man ? (
+                  <button
+                    type="button"
+                    className={m.named ? undefined : detailCss.unnamed}
+                    aria-label={`${m.name}: name or dismiss`}
+                    onClick={() => acts.man!(m.i)}
+                  >
+                    {m.name}
+                  </button>
+                ) : (
+                  <span className={m.named ? undefined : detailCss.unnamed}>{m.name}</span>
+                )}
               </li>
             ))}
           </ul>
         </Section>
       )}
-      {u.rules.length > 0 && <Section title="Special rules"><Facts items={u.rules} chips /></Section>}
+      {u.rules.length > 0 && (
+        <Section title="Special rules">
+          <Facts items={u.rules} chips />
+        </Section>
+      )}
       {w && (w.away || w.follows || acts?.participation) && <NextBattles w={w} acts={acts} />}
     </>
   );
@@ -249,15 +436,23 @@ function Gear({ w, acts }: { w: WarriorView; acts?: UnitActs }) {
       {w.equipment.length === 0 && <Facts items={[]} empty="Nothing carried yet." />}
       {/* by kind, as the items are (#113) */}
       {[...new Set(w.equipment.map((f) => f.group ?? ''))].map((g) => (
-        <div key={g} className={styles.gearGroup}>
+        <div key={g} className={detailCss.gearGroup}>
           {g && <h4>{g}</h4>}
           <Facts items={w.equipment.filter((f) => (f.group ?? '') === g)} />
         </div>
       ))}
       {acts && (
-        <div className={styles.acts}>
-          {acts.equipSheet && <button type="button" className={`${styles.btn} ${styles.primary}`} onClick={acts.equipSheet}>Equipment &amp; rare items</button>}
-          {acts.equipLink && <Link to={acts.equipLink} className={`${styles.btn} ${styles.primary}`}>Equipment – at the Trading Post</Link>}
+        <div className={controlsCss.acts}>
+          {acts.equipSheet && (
+            <button type="button" className={`${controlsCss.btn} ${controlsCss.primary}`} onClick={acts.equipSheet}>
+              Equipment &amp; rare items
+            </button>
+          )}
+          {acts.equipLink && (
+            <Link to={acts.equipLink} className={`${controlsCss.btn} ${controlsCss.primary}`}>
+              Equipment – at the Trading Post
+            </Link>
+          )}
         </div>
       )}
     </Section>
@@ -270,47 +465,106 @@ function Skills({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
   const mine = w ? w.injuries : [];
   return (
     <>
-      <Section title="Skills"><Facts items={u.skills} empty={u.xp ? 'No skills yet. The next advance can bring one.' : 'None.'} /></Section>
-      {u.spells.length > 0 && <Section title="Spells"><Facts items={u.spells} /></Section>}
+      <Section title="Skills">
+        <Facts items={u.skills} empty={u.xp ? 'No skills yet. The next advance can bring one.' : 'None.'} />
+      </Section>
+      {u.spells.length > 0 && (
+        <Section title="Spells">
+          <Facts items={u.spells} />
+        </Section>
+      )}
       {u.lore && (
-        <Section title={`Spell list · ${u.lore.name}`} side={u.lore.open > 0 && acts?.learnSpell ? `${u.lore.open} to choose at the start` : undefined}>
-          <ul className={styles.lore} aria-label={`Spell list: ${u.lore.name}`}>
+        <Section
+          title={`Spell list · ${u.lore.name}`}
+          side={u.lore.open > 0 && acts?.learnSpell ? `${u.lore.open} to choose at the start` : undefined}
+        >
+          <ul className={detailCss.lore} aria-label={`Spell list: ${u.lore.name}`}>
             {u.lore.spells.map((sp) => (
-              <li key={sp.name} className={sp.known ? styles.loreKnown : undefined} data-known={sp.known || undefined}>
-                <span className={styles.loreHead}><b>{sp.name}</b>{sp.diff && <span className={styles.loreDiff} data-cast data-known={sp.known || undefined}>cast on {sp.diff}{sp.red > 0 && `(−${sp.red})`}{sp.diff === 'auto' ? '' : '+'}</span>}{sp.known && <span className={styles.loreMark}>known</span>}</span>
+              <li
+                key={sp.name}
+                className={sp.known ? detailCss.loreKnown : undefined}
+                data-known={sp.known || undefined}
+              >
+                <span className={detailCss.loreHead}>
+                  <b>{sp.name}</b>
+                  {sp.diff && (
+                    <span className={detailCss.loreDiff} data-cast data-known={sp.known || undefined}>
+                      cast on {sp.diff}
+                      {sp.red > 0 && `(−${sp.red})`}
+                      {sp.diff === 'auto' ? '' : '+'}
+                    </span>
+                  )}
+                  {sp.known && <span className={detailCss.loreMark}>known</span>}
+                </span>
                 {sp.text && <small>{sp.text}</small>}
                 {!sp.known && u.lore!.open > 0 && acts?.learnSpell && (
-                  <button type="button" className={styles.btn} onClick={() => acts.learnSpell!(sp.key)}>{`Choose ${sp.name}`}</button>
+                  <button
+                    type="button"
+                    className={controlsCss.btn}
+                    onClick={() => acts.learnSpell!(sp.key)}
+                  >{`Choose ${sp.name}`}</button>
                 )}
               </li>
             ))}
           </ul>
         </Section>
       )}
-      {w && w.mutations.length > 0 && <Section title="Mutations"><Facts items={w.mutations} /></Section>}
-      {w && w.mark.length > 0 && <Section title="Mark of Chaos"><Facts items={w.mark} /></Section>}
+      {w && w.mutations.length > 0 && (
+        <Section title="Mutations">
+          <Facts items={w.mutations} />
+        </Section>
+      )}
+      {w && w.mark.length > 0 && (
+        <Section title="Mark of Chaos">
+          <Facts items={w.mark} />
+        </Section>
+      )}
       {acts && acts.chaos.length > 0 && (
-        <div className={styles.acts}>{acts.chaos.map((c) => (
-          <span key={c.label} className={styles.actWith}>
-            <button type="button" className={styles.btn} disabled={c.disabled} onClick={c.run}>{c.label}</button>
-            {c.why && <small className={styles.actWhy}>{c.why}</small>}
-            {c.tips && c.tips.length > 0 && <TipWord label={c.tips[0]!.name} tips={c.tips} />}
-          </span>
-        ))}</div>
+        <div className={controlsCss.acts}>
+          {acts.chaos.map((c) => (
+            <span key={c.label} className={controlsCss.actWith}>
+              <button type="button" className={controlsCss.btn} disabled={c.disabled} onClick={c.run}>
+                {c.label}
+              </button>
+              {c.why && <small className={controlsCss.actWhy}>{c.why}</small>}
+              {c.tips && c.tips.length > 0 && <TipWord label={c.tips[0]!.name} tips={c.tips} />}
+            </span>
+          ))}
+        </div>
       )}
       {w && (
         <Section title="Injuries">
           <Facts items={mine} empty="No lasting injuries." />
-          {w.retire && <p className={styles.plain}>Blind in both eyes: must retire</p>}
-          {acts?.correctInjuries && <div className={styles.acts}><button type="button" className={styles.btn} onClick={acts.correctInjuries}>Injuries – correct</button></div>}
+          {w.retire && <p className={detailCss.plain}>Blind in both eyes: must retire</p>}
+          {acts?.correctInjuries && (
+            <div className={controlsCss.acts}>
+              <button type="button" className={controlsCss.btn} onClick={acts.correctInjuries}>
+                Injuries – correct
+              </button>
+            </div>
+          )}
         </Section>
       )}
       {acts && u.xp && (
         <Section title="Advances taken" side="correct a wrong entry">
-          {adv.length > 0
-            ? <ul className={styles.chipList}>{adv.map((a) => <li key={a.stat} className={styles.plainChip}>+{a.n} {a.stat}</li>)}</ul>
-            : <p className={styles.empty}>No stat advances taken.</p>}
-          {acts.correctTaken && <div className={styles.acts}><button type="button" className={styles.btn} onClick={acts.correctTaken}>Advances taken – correct</button></div>}
+          {adv.length > 0 ? (
+            <ul className={detailCss.chipList}>
+              {adv.map((a) => (
+                <li key={a.stat} className={detailCss.plainChip}>
+                  +{a.n} {a.stat}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className={detailCss.empty}>No stat advances taken.</p>
+          )}
+          {acts.correctTaken && (
+            <div className={controlsCss.acts}>
+              <button type="button" className={controlsCss.btn} onClick={acts.correctTaken}>
+                Advances taken – correct
+              </button>
+            </div>
+          )}
         </Section>
       )}
     </>
@@ -323,13 +577,30 @@ function Story({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
   return (
     <>
       <Section title="Story and table">
-        <Link to={acts.story} className={styles.rowLink}><span>{w && !w.hero ? 'Story so far' : 'Story so far & profile'}<small>Write his part of the chronicle</small></span><ArrowIcon /></Link>
-        <Link to={acts.card} className={styles.rowLink}><span>Tabletop Simulator card<small>Name and description for the model</small></span><ArrowIcon /></Link>
+        <Link to={acts.story} className={controlsCss.rowLink}>
+          <span>
+            {w && !w.hero ? 'Story so far' : 'Story so far & profile'}
+            <small>Write his part of the chronicle</small>
+          </span>
+          <ArrowIcon />
+        </Link>
+        <Link to={acts.card} className={controlsCss.rowLink}>
+          <span>
+            Tabletop Simulator card<small>Name and description for the model</small>
+          </span>
+          <ArrowIcon />
+        </Link>
       </Section>
       <Section title="Leaving the warband">
-        <div className={styles.acts}>
-          {acts.outOfAction && <button type="button" className={`${styles.btn} ${styles.danger}`} onClick={acts.outOfAction}>Out of action for good…</button>}
-          <button type="button" className={`${styles.btn} ${styles.danger}`} onClick={acts.leave.run}>{acts.leave.label}</button>
+        <div className={controlsCss.acts}>
+          {acts.outOfAction && (
+            <button type="button" className={`${controlsCss.btn} ${controlsCss.danger}`} onClick={acts.outOfAction}>
+              Out of action for good…
+            </button>
+          )}
+          <button type="button" className={`${controlsCss.btn} ${controlsCss.danger}`} onClick={acts.leave.run}>
+            {acts.leave.label}
+          </button>
         </div>
       </Section>
     </>
@@ -345,19 +616,40 @@ function Part({ id, u, acts }: { id: TabId; u: WarriorView | HireView; acts?: Un
 }
 
 /** `tab`: the one section group shown (a phone); without it all of them (the pane, the printout). */
-export function Detail({ u, acts, tab, headed, id }: { u: WarriorView | HireView; acts?: UnitActs; tab?: TabId; headed?: boolean; id?: string }) {
+export function Detail({
+  u,
+  acts,
+  tab,
+  headed,
+  id,
+}: {
+  u: WarriorView | HireView;
+  acts?: UnitActs;
+  tab?: TabId;
+  headed?: boolean;
+  id?: string;
+}) {
   const shown = tab ? [tab] : tabsFor(u);
   const kind = isWarrior(u) ? (u.hero ? u.type : `Henchman group`) : `${u.kind}`;
   return (
-    <article className={styles.detail} aria-label={u.name} id={id}>
+    <article className={detailCss.detail} aria-label={u.name} id={id}>
       {headed && (
-        <header className={styles.unitHead}>
-          <h2>{u.name}{isWarrior(u) && !u.hero && <span className={styles.count}> ×{u.count}</span>}</h2>
-          {acts && <button type="button" className={ui.iconButton} aria-label={`Rename ${u.name}`} onClick={acts.editName}><IconEdit /></button>}
+        <header className={detailCss.unitHead}>
+          <h2>
+            {u.name}
+            {isWarrior(u) && !u.hero && <span className={rowCss.count}> ×{u.count}</span>}
+          </h2>
+          {acts && (
+            <button type="button" className={ui.iconButton} aria-label={`Rename ${u.name}`} onClick={acts.editName}>
+              <IconEdit />
+            </button>
+          )}
           <span>{u.name !== u.type ? u.type : kind}</span>
         </header>
       )}
-      {shown.map((t) => <Part key={t} id={t} u={u} acts={acts} />)}
+      {shown.map((t) => (
+        <Part key={t} id={t} u={u} acts={acts} />
+      ))}
     </article>
   );
 }

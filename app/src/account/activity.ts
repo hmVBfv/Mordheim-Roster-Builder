@@ -22,7 +22,10 @@ function touched() {
   if (!visible()) return;
   const now = Date.now();
   lastTouch = now;
-  if (ping && now - lastPing >= PING_EVERY_MS) { lastPing = now; ping(); }
+  if (ping && now - lastPing >= PING_EVERY_MS) {
+    lastPing = now;
+    ping();
+  }
 }
 
 /** Listens for somebody at the app; `onPing` makes the request that tells the server. */
@@ -30,7 +33,9 @@ export function startActivity(onPing: () => void): void {
   stopActivity();
   ping = onPing;
   const doc = ['pointerdown', 'touchstart', 'keydown', 'scroll'] as const;
-  const onVisible = () => { if (visible()) touched(); };
+  const onVisible = () => {
+    if (visible()) touched();
+  };
   for (const e of doc) document.addEventListener(e, touched, { capture: true, passive: true });
   window.addEventListener('popstate', touched);
   window.addEventListener('hashchange', touched);

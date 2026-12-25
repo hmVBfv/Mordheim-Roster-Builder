@@ -18,8 +18,21 @@ describe('mutations', () => {
     let s = band('possessed', 'mut');
     const uid = s.models[0]!.uid;
     const v = mutationView(ctx(s), uid)!;
-    expect(v).toMatchObject({ label: 'Mutations', one: 'mutation', required: true, viaSkill: false, cost: 0, locked: false });
-    expect(v.items.find((i) => i.key === 'Große Klaue')).toMatchObject({ name: 'Great Claw', price: 50, count: 0, more: '', less: 'none to take back' });
+    expect(v).toMatchObject({
+      label: 'Mutations',
+      one: 'mutation',
+      required: true,
+      viaSkill: false,
+      cost: 0,
+      locked: false,
+    });
+    expect(v.items.find((i) => i.key === 'Große Klaue')).toMatchObject({
+      name: 'Great Claw',
+      price: 50,
+      count: 0,
+      more: '',
+      less: 'none to take back',
+    });
     expect(v.items.every((i) => i.text)).toBe(true);
     expect(core.warbandWarnings(ctx(s)).some((w) => /needs at least 1 mutation/.test(w))).toBe(true);
     s = core.setMutationCount(ctx(s), uid, 'Große Klaue', 2);
@@ -33,7 +46,11 @@ describe('mutations', () => {
 
   it('a Tainted One takes Blessings of Nurgle', () => {
     const s = band('carnival', 'tainted');
-    expect(mutationView(ctx(s), s.models[0]!.uid)).toMatchObject({ label: 'Blessings of Nurgle', one: 'blessing', required: true });
+    expect(mutationView(ctx(s), s.models[0]!.uid)).toMatchObject({
+      label: 'Blessings of Nurgle',
+      one: 'blessing',
+      required: true,
+    });
   });
 
   it('a Hero with the Mutant skill may have them; others not', () => {

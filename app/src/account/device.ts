@@ -4,20 +4,33 @@
 import { HOME } from '../app/paths.ts';
 
 export function deviceLabel(ua: string = navigator.userAgent): string {
-  const browser = /Firefox\//.test(ua) ? 'Firefox'
-    : /Edg\//.test(ua) ? 'Edge'
-      : /OPR\//.test(ua) ? 'Opera'
-        : /SamsungBrowser\//.test(ua) ? 'Samsung Internet'
-          : /Chrome\//.test(ua) ? 'Chrome'
-            : /Safari\//.test(ua) ? 'Safari'
+  const browser = /Firefox\//.test(ua)
+    ? 'Firefox'
+    : /Edg\//.test(ua)
+      ? 'Edge'
+      : /OPR\//.test(ua)
+        ? 'Opera'
+        : /SamsungBrowser\//.test(ua)
+          ? 'Samsung Internet'
+          : /Chrome\//.test(ua)
+            ? 'Chrome'
+            : /Safari\//.test(ua)
+              ? 'Safari'
               : 'Browser';
-  const system = /Android/.test(ua) ? 'Android'
-    : /iPhone/.test(ua) ? 'iPhone'
-      : /iPad/.test(ua) ? 'iPad'
-        : /Windows/.test(ua) ? 'Windows'
-          : /Mac OS X|Macintosh/.test(ua) ? 'Mac'
-            : /CrOS/.test(ua) ? 'ChromeOS'
-              : /Linux/.test(ua) ? 'Linux'
+  const system = /Android/.test(ua)
+    ? 'Android'
+    : /iPhone/.test(ua)
+      ? 'iPhone'
+      : /iPad/.test(ua)
+        ? 'iPad'
+        : /Windows/.test(ua)
+          ? 'Windows'
+          : /Mac OS X|Macintosh/.test(ua)
+            ? 'Mac'
+            : /CrOS/.test(ua)
+              ? 'ChromeOS'
+              : /Linux/.test(ua)
+                ? 'Linux'
                 : '';
   return system ? `${browser} on ${system}` : browser;
 }

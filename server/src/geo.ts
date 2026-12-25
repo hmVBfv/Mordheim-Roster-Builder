@@ -14,23 +14,42 @@ export function isLocal(ip: string): boolean {
   const v = isIP(ip);
   if (v === 4) {
     const [a = 0, b = 0] = ip.split('.').map(Number);
-    return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254) || a === 0;
+    return (
+      a === 10 ||
+      a === 127 ||
+      (a === 192 && b === 168) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 169 && b === 254) ||
+      a === 0
+    );
   }
   if (v === 6) {
     const l = ip.toLowerCase();
-    return l === '::1' || l === '::' || l.startsWith('fe80') || l.startsWith('fc') || l.startsWith('fd') || (l.startsWith('::ffff:') && isLocal(l.slice(7)));
+    return (
+      l === '::1' ||
+      l === '::' ||
+      l.startsWith('fe80') ||
+      l.startsWith('fc') ||
+      l.startsWith('fd') ||
+      (l.startsWith('::ffff:') && isLocal(l.slice(7)))
+    );
   }
   return false;
 }
 
 /** The place of an address through a lookup; local addresses are named as such. */
-export const placeOf = (ip: string, lookup: Geo | null): string => (isLocal(ip) ? 'local network' : lookup ? lookup(ip) : '');
+export const placeOf = (ip: string, lookup: Geo | null): string =>
+  isLocal(ip) ? 'local network' : lookup ? lookup(ip) : '';
 
 /** The reader holds the whole file in memory, and the server's container has 256 MB (ops/compose.yaml): a larger file is left alone. */
 export const GEOIP_MAX_MB = 64;
 
 /** Opens the database file; null when there is none, it is too large for the container, or it cannot be read (the server logs why and goes on without places). */
-export async function openGeo(file: string, log: Pick<Logger, 'info' | 'warn'>, maxMb = GEOIP_MAX_MB): Promise<Geo | null> {
+export async function openGeo(
+  file: string,
+  log: Pick<Logger, 'info' | 'warn'>,
+  maxMb = GEOIP_MAX_MB,
+): Promise<Geo | null> {
   if (!existsSync(file)) {
     log.info({ event: 'geoip_missing' }, 'no database of places: sign-ins are listed without them');
     return null;
@@ -38,7 +57,10 @@ export async function openGeo(file: string, log: Pick<Logger, 'info' | 'warn'>, 
   try {
     const mb = statSync(file).size / (1024 * 1024);
     if (mb > maxMb) {
-      log.warn({ event: 'geoip_too_large', mb: Math.round(mb), maxMb }, 'the database of places is too large for the container and is not used: take a smaller one (a country list) or raise GEOIP_MAX_MB with the container limit');
+      log.warn(
+        { event: 'geoip_too_large', mb: Math.round(mb), maxMb },
+        'the database of places is too large for the container and is not used: take a smaller one (a country list) or raise GEOIP_MAX_MB with the container limit',
+      );
       return null;
     }
     const { open } = await import('maxmind');
@@ -55,7 +77,10 @@ export async function openGeo(file: string, log: Pick<Logger, 'info' | 'warn'>, 
       }
     };
   } catch (err) {
-    log.warn({ event: 'geoip_unreadable', err }, 'the database of places could not be read: sign-ins are listed without them');
+    log.warn(
+      { event: 'geoip_unreadable', err },
+      'the database of places could not be read: sign-ins are listed without them',
+    );
     return null;
   }
 }

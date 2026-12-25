@@ -11,7 +11,23 @@ import { emptyNpcProfile, npcAsOpponent, npcProfileFrom, type NpcProfile } from 
 import { OPPONENT_STATS, type OpponentTemplate } from './opponents.ts';
 
 /** The parts of an NPC that can be hidden: the name, each characteristic, the save, skills, equipment, the tooltips of the equipment, special rules. */
-export const HIDABLE = ['name', 'M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Ld', 'sv', 'skills', 'equipment', 'equipmentTips', 'rules'] as const;
+export const HIDABLE = [
+  'name',
+  'M',
+  'WS',
+  'BS',
+  'S',
+  'T',
+  'W',
+  'I',
+  'A',
+  'Ld',
+  'sv',
+  'skills',
+  'equipment',
+  'equipmentTips',
+  'rules',
+] as const;
 export type Hidable = (typeof HIDABLE)[number];
 
 /** The characteristics and the save: what "all stats" means. */
@@ -29,7 +45,12 @@ export interface ScenarioNpc extends NpcProfile {
 export const emptyScenarioNpc = (id: string): ScenarioNpc => ({ id, name: '', hidden: [], ...emptyNpcProfile() });
 
 /** A new NPC copied from a template (a model of the game, an NPC of the world …); nothing hidden yet. */
-export const scenarioNpcFrom = (id: string, t: OpponentTemplate): ScenarioNpc => ({ id, name: t.name, hidden: [], ...npcProfileFrom(t) });
+export const scenarioNpcFrom = (id: string, t: OpponentTemplate): ScenarioNpc => ({
+  id,
+  name: t.name,
+  hidden: [],
+  ...npcProfileFrom(t),
+});
 
 /** The same parts once, in the order of `HIDABLE`. */
 export const normalizeHidden = (hidden: readonly string[]): Hidable[] => HIDABLE.filter((k) => hidden.includes(k));
@@ -40,16 +61,25 @@ export function redactNpc(n: ScenarioNpc): ScenarioNpc {
   const profile = { ...n.profile };
   for (const k of OPPONENT_STATS) if (hidden.has(k)) profile[k] = HIDDEN_MARK;
   return {
-    id: n.id, hidden: normalizeHidden(n.hidden),
+    id: n.id,
+    hidden: normalizeHidden(n.hidden),
     name: hidden.has('name') ? HIDDEN_MARK : n.name,
     type: '',
     profile,
     sv: hidden.has('sv') ? HIDDEN_MARK : n.sv,
     // skills are read as rules in the card: with the rules hidden as well, one "?" says it
-    skills: hidden.has('skills') ? (hidden.has('rules') ? [] : [{ name: HIDDEN_MARK, text: '' }]) : n.skills.map((s) => ({ name: s.name, text: s.text })),
+    skills: hidden.has('skills')
+      ? hidden.has('rules')
+        ? []
+        : [{ name: HIDDEN_MARK, text: '' }]
+      : n.skills.map((s) => ({ name: s.name, text: s.text })),
     equipment: hidden.has('equipment') ? HIDDEN_MARK : n.equipment,
     // the players may see the scythe and not what it does; hidden equipment takes its tooltips along, their names would give it away
-    equipmentTips: hidden.has('equipment') ? [] : hidden.has('equipmentTips') ? [{ name: HIDDEN_MARK, text: '' }] : (n.equipmentTips ?? []).map((t) => ({ name: t.name, text: t.text })),
+    equipmentTips: hidden.has('equipment')
+      ? []
+      : hidden.has('equipmentTips')
+        ? [{ name: HIDDEN_MARK, text: '' }]
+        : (n.equipmentTips ?? []).map((t) => ({ name: t.name, text: t.text })),
     rules: hidden.has('rules') ? HIDDEN_MARK : n.rules,
     from: null,
   };
@@ -91,7 +121,10 @@ export function releasedChangeProblem(cur: readonly ScenarioNpc[], next: readonl
 }
 
 /** What a change reveals: for every NPC that was there, the parts that were hidden and are not any more. */
-export function revealedBy(cur: readonly ScenarioNpc[], next: readonly ScenarioNpc[]): { npc: string; parts: Hidable[] }[] {
+export function revealedBy(
+  cur: readonly ScenarioNpc[],
+  next: readonly ScenarioNpc[],
+): { npc: string; parts: Hidable[] }[] {
   const out: { npc: string; parts: Hidable[] }[] = [];
   for (const c of cur) {
     const n = next.find((x) => x.id === c.id);

@@ -17,22 +17,50 @@ import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 import { AppRoutes } from './App.tsx';
 
 const NOW = '2026-09-28T10:00:00.000Z';
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 
 /** A screen as wide as a desktop: the side navigation is there. */
 function wide(on: boolean) {
-  vi.stubGlobal('matchMedia', (q: string) => ({ matches: on && q.includes('min-width: 900px'), media: q, addEventListener: () => undefined, removeEventListener: () => undefined }));
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: on && q.includes('min-width: 900px'),
+    media: q,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 }
 
 async function seed(id: string, name: string, at = NOW) {
   const s = { ...sampleSave(), name };
-  await db.warbands.add({ id, name, wb: s.wb as string, wbName: data.WARBANDS[s.wb as string]!.name, state: s, format: 1, createdAt: at, updatedAt: at });
+  await db.warbands.add({
+    id,
+    name,
+    wb: s.wb as string,
+    wbName: data.WARBANDS[s.wb as string]!.name,
+    state: s,
+    format: 1,
+    createdAt: at,
+    updatedAt: at,
+  });
 }
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); localStorage.clear(); });
-afterEach(() => { cleanup(); stopSync(); resetSession(); vi.unstubAllGlobals(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  stopSync();
+  resetSession();
+  vi.unstubAllGlobals();
+});
 
 describe('the side navigation', () => {
   /* Wish #94 (Rob, 26.10.2026): the name in the corner of the header is a way back to Home. */
@@ -53,7 +81,13 @@ describe('the side navigation', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' });
     // inside the section the group is open: the newest first, then a new one
     const sub = await waitForList(nav, 'nav-warbands');
-    await vi.waitFor(() => expect(within(sub).getAllByRole('link').map((a) => a.textContent)).toEqual(['The Grey Company', 'The Silver Caravan', '+ New warband']));
+    await vi.waitFor(() =>
+      expect(
+        within(sub)
+          .getAllByRole('link')
+          .map((a) => a.textContent),
+      ).toEqual(['The Grey Company', 'The Silver Caravan', '+ New warband']),
+    );
     expect(within(sub).getByRole('link', { name: 'The Silver Caravan' }).getAttribute('aria-current')).toBe('page');
     await user.click(within(nav).getByRole('button', { name: 'Close Warbands' }));
     expect(nav.querySelector('#nav-warbands')).toBeNull();
@@ -69,39 +103,98 @@ describe('the side navigation', () => {
     at('/warbands');
     const nav = screen.getByRole('navigation', { name: 'Main' });
     const none = await waitForList(nav, 'nav-warbands');
-    await vi.waitFor(() => expect(within(none).getAllByRole('link').map((a) => a.textContent)).toEqual(['The Silver Caravan', '+ New warband']));
+    await vi.waitFor(() =>
+      expect(
+        within(none)
+          .getAllByRole('link')
+          .map((a) => a.textContent),
+      ).toEqual(['The Silver Caravan', '+ New warband']),
+    );
     cleanup();
     const plan = { ...sampleSave(), name: 'The Late Company', planner: true };
-    await db.warbands.add({ id: 'p1', name: 'The Late Company', wb: plan.wb as string, wbName: 'Mercenaries', state: plan, format: 1, createdAt: NOW, updatedAt: '2026-09-28T12:00:00.000Z' });
+    await db.warbands.add({
+      id: 'p1',
+      name: 'The Late Company',
+      wb: plan.wb as string,
+      wbName: 'Mercenaries',
+      state: plan,
+      format: 1,
+      createdAt: NOW,
+      updatedAt: '2026-09-28T12:00:00.000Z',
+    });
     const inCamp = { ...sampleSave(), name: 'The Field Company' };
-    await db.warbands.add({ id: 'c1', name: 'The Field Company', wb: inCamp.wb as string, wbName: 'Mercenaries', state: inCamp, format: 1, createdAt: NOW, updatedAt: '2026-09-28T09:00:00.000Z', campaignId: 'camp-1' });
+    await db.warbands.add({
+      id: 'c1',
+      name: 'The Field Company',
+      wb: inCamp.wb as string,
+      wbName: 'Mercenaries',
+      state: inCamp,
+      format: 1,
+      createdAt: NOW,
+      updatedAt: '2026-09-28T09:00:00.000Z',
+      campaignId: 'camp-1',
+    });
     at('/warbands');
     const nav2 = screen.getByRole('navigation', { name: 'Main' });
     const sub = await waitForList(nav2, 'nav-warbands');
     await vi.waitFor(() => expect(within(sub).getByRole('link', { name: 'Planners' })).toBeTruthy());
     expect(within(sub).getByRole('link', { name: 'Planners' }).getAttribute('href')).toBe('/warbands?show=planners');
-    expect(within(sub).getByRole('link', { name: 'In campaigns' }).getAttribute('href')).toBe('/warbands?show=campaigns');
+    expect(within(sub).getByRole('link', { name: 'In campaigns' }).getAttribute('href')).toBe(
+      '/warbands?show=campaigns',
+    );
   });
 
   it('Campaign lists one’s campaigns, and under the one that is open its sections', async () => {
     wide(true);
     const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName } });
     const me = { ...KAI, totp: true };
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = new URL(String(input), 'http://localhost/');
-      const path = url.pathname.replace(/^\/api\/v1/, '');
-      if (path === '/auth/me') return new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } });
-      return srv.handle(init?.method ?? 'GET', path, url.searchParams, init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {});
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(String(input), 'http://localhost/');
+        const path = url.pathname.replace(/^\/api\/v1/, '');
+        if (path === '/auth/me')
+          return new Response(JSON.stringify({ user: me, pending: false }), {
+            headers: { 'content-type': 'application/json' },
+          });
+        return srv.handle(
+          init?.method ?? 'GET',
+          path,
+          url.searchParams,
+          init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+        );
+      }),
+    );
     signedIn({ stage: 'full', user: me });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign' });
     srv.addCampaign({ name: 'Summer in Sylvania', role: 'player' });
     at(`/campaign/${c.id}/timeline`);
     const nav = screen.getByRole('navigation', { name: 'Main' });
     const sub = await waitForList(nav, 'nav-campaign');
-    await vi.waitFor(() => expect(within(sub).getAllByRole('link').map((a) => a.textContent)).toContain('Summer in Sylvania'));
+    await vi.waitFor(() =>
+      expect(
+        within(sub)
+          .getAllByRole('link')
+          .map((a) => a.textContent),
+      ).toContain('Summer in Sylvania'),
+    );
     const sections = await within(sub).findByRole('list', { name: 'The Hel Fenn Campaign: sections' });
-    expect(within(sections).getAllByRole('link').map((a) => a.textContent)).toEqual(['Overview', 'Warbands', 'Notes', 'Timeline', 'Chronicle', 'Statistics', 'World', 'Questions', 'Background ⚑', 'Manage']);
+    expect(
+      within(sections)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual([
+      'Overview',
+      'Warbands',
+      'Notes',
+      'Timeline',
+      'Chronicle',
+      'Statistics',
+      'World',
+      'Questions',
+      'Background ⚑',
+      'Manage',
+    ]);
     expect(within(sections).getByRole('link', { name: 'Timeline' }).getAttribute('aria-current')).toBe('page');
     // the other campaign shows no sections until it is the open one
     expect(within(sub).queryByRole('list', { name: 'Summer in Sylvania: sections' })).toBeNull();
@@ -110,13 +203,22 @@ describe('the side navigation', () => {
   it('the admin has Admin, which opens into the admin tools; a player has no such entry', async () => {
     wide(true);
     const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName } });
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = new URL(String(input), 'http://localhost/');
-      const path = url.pathname.replace(/^\/api\/v1/, '');
-      if (path === '/auth/me') return new Response(JSON.stringify({ user: { ...KAI, isAdmin: true, totp: true }, pending: false }), { headers: { 'content-type': 'application/json' } });
-      if (path.startsWith('/admin/')) return new Response(JSON.stringify({ users: [], invites: [], attempts: [], entries: [] }), { headers: { 'content-type': 'application/json' } });
-      return srv.handle(init?.method ?? 'GET', path, url.searchParams, {});
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(String(input), 'http://localhost/');
+        const path = url.pathname.replace(/^\/api\/v1/, '');
+        if (path === '/auth/me')
+          return new Response(JSON.stringify({ user: { ...KAI, isAdmin: true, totp: true }, pending: false }), {
+            headers: { 'content-type': 'application/json' },
+          });
+        if (path.startsWith('/admin/'))
+          return new Response(JSON.stringify({ users: [], invites: [], attempts: [], entries: [] }), {
+            headers: { 'content-type': 'application/json' },
+          });
+        return srv.handle(init?.method ?? 'GET', path, url.searchParams, {});
+      }),
+    );
     signedIn({ stage: 'full', user: { ...KAI, isAdmin: true, totp: true } });
     const user = userEvent.setup();
     at('/admin/users');
@@ -124,25 +226,44 @@ describe('the side navigation', () => {
     const entry = await within(nav).findByRole('link', { name: 'Admin' });
     expect(entry.getAttribute('href')).toBe('/admin');
     const list = await waitForList(nav, 'nav-admin');
-    expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual(['Users', 'Invites', 'Sign-ins', 'Audit log', 'Reports']);
+    expect(
+      within(list)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Users', 'Invites', 'Sign-ins', 'Audit log', 'Reports']);
     await user.click(within(nav).getByRole('button', { name: 'Close Admin' }));
     expect(nav.querySelector('#nav-admin')).toBeNull();
   });
 
   it('Library opens into its tabs, for whoever is signed in', async () => {
     wide(true);
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), 'http://localhost/').pathname.replace(/^\/api\/v1/, '');
-      const body = path === '/auth/me' ? { user: KAI, pending: false } : { items: [], seq: 0 };
-      return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const path = new URL(String(input), 'http://localhost/').pathname.replace(/^\/api\/v1/, '');
+        const body = path === '/auth/me' ? { user: KAI, pending: false } : { items: [], seq: 0 };
+        return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+      }),
+    );
     signedIn({ stage: 'full', user: KAI });
     const user = userEvent.setup();
     at('/library/ideas');
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect((await within(nav).findByRole('link', { name: 'Library' })).getAttribute('href')).toBe('/library');
     const list = await waitForList(nav, 'nav-library');
-    expect(within(list).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Ideas', '/library/ideas'], ['Factions', '/library/factions'], ['NPCs', '/library/npcs'], ['Groups', '/library/groups'], ['Scenarios', '/library/scenarios'], ['Locations', '/library/locations'], ['Lore', '/library/lore']]);
+    expect(
+      within(list)
+        .getAllByRole('link')
+        .map((a) => [a.textContent, a.getAttribute('href')]),
+    ).toEqual([
+      ['Ideas', '/library/ideas'],
+      ['Factions', '/library/factions'],
+      ['NPCs', '/library/npcs'],
+      ['Groups', '/library/groups'],
+      ['Scenarios', '/library/scenarios'],
+      ['Locations', '/library/locations'],
+      ['Lore', '/library/lore'],
+    ]);
     await user.click(within(nav).getByRole('button', { name: 'Close Library' }));
     expect(nav.querySelector('#nav-library')).toBeNull();
   });
@@ -152,7 +273,12 @@ describe('the side navigation', () => {
   it('keeps Library in the navigation when the server cannot be reached, and leaves Admin out: it needs the server', async () => {
     wide(true);
     localStorage.setItem('mordheim-me', JSON.stringify({ ...KAI, isAdmin: true, totp: true }));
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
     at('/home');
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect((await within(nav).findByRole('link', { name: 'Library' })).getAttribute('href')).toBe('/library');
@@ -161,7 +287,12 @@ describe('the side navigation', () => {
 
   it('shows no Library where nobody is known', async () => {
     wide(true);
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
     at('/home');
     const nav = screen.getByRole('navigation', { name: 'Main' });
     await within(nav).findByRole('link', { name: 'Home' });
@@ -175,7 +306,15 @@ describe('the side navigation', () => {
     at('/account/reports');
     const nav = screen.getByRole('navigation', { name: 'Main' });
     const list = await waitForList(nav, 'nav-account');
-    expect(within(list).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Settings', '/account'], ['Your reports', '/account/reports'], ["What's new", '/account/whats-new']]);
+    expect(
+      within(list)
+        .getAllByRole('link')
+        .map((a) => [a.textContent, a.getAttribute('href')]),
+    ).toEqual([
+      ['Settings', '/account'],
+      ['Your reports', '/account/reports'],
+      ["What's new", '/account/whats-new'],
+    ]);
     await user.click(within(nav).getByRole('button', { name: 'Close Account' }));
     expect(nav.querySelector('#nav-account')).toBeNull();
   });
@@ -193,7 +332,11 @@ describe('the side navigation', () => {
     await seed('w1', 'The Silver Caravan');
     at('/warbands/w1');
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Warbands', 'Campaign', 'Rules', 'Account']);
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Home', 'Warbands', 'Campaign', 'Rules', 'Account']);
     expect(within(nav).queryByRole('button')).toBeNull();
   });
 });

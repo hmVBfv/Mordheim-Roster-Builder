@@ -6,7 +6,15 @@ import type { Model, StashItem, WarbandState } from '../state/types.ts';
 import { houseRules } from '../state/house.ts';
 import { ctxOf, type Ctx } from '../rules/context.ts';
 import { beastMasterOf, henchRecruitSurcharge, modelsOf, totalSpent, unitMax, goldCurrent } from '../rules/costs.ts';
-import { withFreeDagger, upgradeBase, upgradeFree, upgradePaid, upgradeRoom, upgradeSlots, upgradeTargets } from '../rules/equipment.ts';
+import {
+  withFreeDagger,
+  upgradeBase,
+  upgradeFree,
+  upgradePaid,
+  upgradeRoom,
+  upgradeSlots,
+  upgradeTargets,
+} from '../rules/equipment.ts';
 import { eqListFor, isUpgrade, unitDef, warbandDef } from '../rules/lookup.ts';
 import { clampPaid, dicePrice } from '../rules/dicePrice.ts';
 import { catalogDefaultPaid } from '../rules/pricing.ts';
@@ -56,9 +64,28 @@ export function addUnit(ctx: Ctx, id: string): WarbandState {
   if (mx != null && modelsOf(ctx, id) >= mx) return ctx.s;
   if (def.req && leaderUnitDied(ctx) && !houseRules(ctx.s).hireNewLeader) return ctx.s;
   return update(ctx, (d, c) => {
-    const m: Model = { uid: nextModelUid(d), uid_def: id, name: def.name, exp: def.exp as number, qty: 1, eq: {}, rare: {}, mut: [], adv: {}, skills: [], inj: [], spells: [] };
+    const m: Model = {
+      uid: nextModelUid(d),
+      uid_def: id,
+      name: def.name,
+      exp: def.exp as number,
+      qty: 1,
+      eq: {},
+      rare: {},
+      mut: [],
+      adv: {},
+      skills: [],
+      inj: [],
+      spells: [],
+    };
     d.models.push(withFreeDagger(c, m));
-    logEvent(d, 'recruit', `Recruited ${def.name} (${def.cost || 0} gc).`, { uid: m.uid, name: m.name, uid_def: id, cost: def.cost || 0, grade: def.t === 'hero' ? 'hero' : 'hench' });
+    logEvent(d, 'recruit', `Recruited ${def.name} (${def.cost || 0} gc).`, {
+      uid: m.uid,
+      name: m.name,
+      uid_def: id,
+      cost: def.cost || 0,
+      grade: def.t === 'hero' ? 'hero' : 'hench',
+    });
   });
 }
 
@@ -83,15 +110,24 @@ export function dropBeast(ctx: Ctx, id: string): WarbandState {
 
 /** Removes an entry for good (for a death use the fallen path instead). */
 export function removeUnit(ctx: Ctx, uid: number): WarbandState {
-  return update(ctx, (d) => { rememberUids(d); d.models = d.models.filter((m) => m.uid !== uid); });
+  return update(ctx, (d) => {
+    rememberUids(d);
+    d.models = d.models.filter((m) => m.uid !== uid);
+  });
 }
 
 export function setModelName(ctx: Ctx, uid: number, name: string): WarbandState {
-  return update(ctx, (d) => { const m = findModel(d, uid); if (m) m.name = name; });
+  return update(ctx, (d) => {
+    const m = findModel(d, uid);
+    if (m) m.name = name;
+  });
 }
 
 export function setModelExp(ctx: Ctx, uid: number, v: unknown): WarbandState {
-  return update(ctx, (d) => { const m = findModel(d, uid); if (m) m.exp = Math.max(0, Number(v) || 0); });
+  return update(ctx, (d) => {
+    const m = findModel(d, uid);
+    if (m) m.exp = Math.max(0, Number(v) || 0);
+  });
 }
 
 /** Sets a henchman group's size (1–5, within the unit maximum). Men joining a
@@ -107,7 +143,9 @@ export function setQty(ctx: Ctx, uid: number, v: unknown): WarbandState {
     let q = Math.min(5, Math.max(1, Number(v) || 1));
     const umx = unitMax(c, def);
     if (umx !== null) {
-      const others = d.models.filter((x) => x.uid_def === m.uid_def && x.uid !== m.uid).reduce((s, x) => s + (x.qty || 1), 0);
+      const others = d.models
+        .filter((x) => x.uid_def === m.uid_def && x.uid !== m.uid)
+        .reduce((s, x) => s + (x.qty || 1), 0);
       q = Math.max(1, Math.min(q, (umx as number) - others));
     }
     if (Array.isArray(m.names) && m.names.length > q) {
@@ -144,7 +182,8 @@ export function toggleEq(ctx: Ctx, uid: number, nm: string, on: boolean): Warban
     const m = findModel(d, uid);
     if (!m) return;
     m.eq = m.eq ?? {};
-    if (on) m.eq[nm] = 1; else delete m.eq[nm];
+    if (on) m.eq[nm] = 1;
+    else delete m.eq[nm];
   });
 }
 
@@ -157,9 +196,14 @@ export function setEqQty(ctx: Ctx, uid: number, nm: string, qty: unknown): Warba
     if (/^Dolch/i.test(nm)) m._noDagger = (Number(qty) || 0) <= 0;
     const q = Math.max(0, Math.min(9, Number(qty) || 0));
     m.eq = m.eq ?? {};
-    if (q <= 0) delete m.eq[nm]; else m.eq[nm] = q;
+    if (q <= 0) delete m.eq[nm];
+    else m.eq[nm] = q;
     // the prices entered for pieces that are gone go with them
-    if (m.eqPaid?.[nm]) { if (q <= 0) delete m.eqPaid[nm]; else m.eqPaid[nm] = m.eqPaid[nm]!.slice(0, q); if (!Object.keys(m.eqPaid).length) delete m.eqPaid; }
+    if (m.eqPaid?.[nm]) {
+      if (q <= 0) delete m.eqPaid[nm];
+      else m.eqPaid[nm] = m.eqPaid[nm]!.slice(0, q);
+      if (!Object.keys(m.eqPaid).length) delete m.eqPaid;
+    }
   });
 }
 
@@ -169,7 +213,11 @@ export function setListPaid(ctx: Ctx, uid: number, nm: string, index: number, gc
   const m0 = ctx.s.models.find((x) => x.uid === uid);
   const def = m0 && unitDef(ctx, m0.uid_def);
   const list = def && eqListFor(ctx, def);
-  const entry = list ? Object.values(list).flat().find((e: EquipmentEntry) => e[0] === nm) : undefined;
+  const entry = list
+    ? Object.values(list)
+        .flat()
+        .find((e: EquipmentEntry) => e[0] === nm)
+    : undefined;
   const range = entry && dicePrice(entry[1], entry[2]);
   const qty = Number((m0?.eq ?? {})[nm]) || 0;
   if (!range || !entry || !Number.isInteger(index) || index < 0 || index >= qty) return ctx.s;
@@ -184,7 +232,8 @@ export function setListPaid(ctx: Ctx, uid: number, nm: string, index: number, gc
 }
 
 /** Armour of the catalogue is had once (#111). */
-export const isArmourItem = (ctx: Ctx, de: string): boolean => ctx.data.CATALOG.find((x) => x.de === de)?.cat === 'armour';
+export const isArmourItem = (ctx: Ctx, de: string): boolean =>
+  ctx.data.CATALOG.find((x) => x.de === de)?.cat === 'armour';
 
 /** Adds a rare / trading-post item; a second one of the same kind raises the
     quantity (upgrades exist once and sit on a weapon). */
@@ -195,7 +244,10 @@ export function addRare(ctx: Ctx, uid: number, de: string): WarbandState {
     if (!m) return;
     m.rare = m.rare || {};
     const have = m.rare[de];
-    if (have && !isUpgrade(c.data, de)) { if (!isArmourItem(c, de)) have.q = (Number(have.q) || 1) + 1; return; }
+    if (have && !isUpgrade(c.data, de)) {
+      if (!isArmourItem(c, de)) have.q = (Number(have.q) || 1) + 1;
+      return;
+    }
     if (have) {
       // a weapon upgrade again: on the next weapon that has none yet (#110)
       const free = upgradeFree(c, m, de)[0];
@@ -213,7 +265,13 @@ export function addRare(ctx: Ctx, uid: number, de: string): WarbandState {
     }
     m.rare[de] = o as { q: number; paid: number; on?: string };
     const who = m.name || unitDef(c, m.uid_def)?.name;
-    logEvent(d, 'item', `${who} acquired ${it ? it.en : de}${o.paid ? ` (${o.paid} gc)` : ''}.`, { uid: m.uid, name: who, item: de, itemEn: it ? it.en : de, paid: o.paid || 0 });
+    logEvent(d, 'item', `${who} acquired ${it ? it.en : de}${o.paid ? ` (${o.paid} gc)` : ''}.`, {
+      uid: m.uid,
+      name: who,
+      item: de,
+      itemEn: it ? it.en : de,
+      paid: o.paid || 0,
+    });
   });
 }
 
@@ -231,19 +289,29 @@ export function setUpgradeOn(ctx: Ctx, uid: number, de: string, weapon: string, 
     const have = m.rare[de];
     if (on) {
       const paid = upgradePaid(c, m, de, weapon);
-      if (!have) { m.rare[de] = { q: 1, on: weapon, paid }; return; }
+      if (!have) {
+        m.rare[de] = { q: 1, on: weapon, paid };
+        return;
+      }
       (have.also = have.also ?? []).push({ on: weapon, paid });
       have.q = 1 + have.also.length;
     } else {
-      const slot = upgradeSlots(m, de).map((s) => s.on).lastIndexOf(weapon);
+      const slot = upgradeSlots(m, de)
+        .map((s) => s.on)
+        .lastIndexOf(weapon);
       const also = have?.also ?? [];
       if (!have || slot < 0) return;
       if (slot === 0) {
         const next = also.shift();
-        if (!next) { delete m.rare[de]; return; }
-        have.on = next.on; have.paid = next.paid;
+        if (!next) {
+          delete m.rare[de];
+          return;
+        }
+        have.on = next.on;
+        have.paid = next.paid;
       } else also.splice(slot - 1, 1);
-      if (!also.length) delete have.also; else have.also = also;
+      if (!also.length) delete have.also;
+      else have.also = also;
       have.q = 1 + (have.also?.length ?? 0);
     }
   });
@@ -258,7 +326,9 @@ export function trimUpgrades(ctx: Ctx, uid: number): WarbandState {
     if (!isUpgrade(ctx.data, de)) continue;
     for (;;) {
       const m = findModel(s, uid) as Model;
-      const over = upgradeSlots(m, de).map((x) => x.on).filter((w, i, all) => w != null && all.filter((x) => x === w).length > upgradeRoom(ctxOf(ctx.data, s), m, w));
+      const over = upgradeSlots(m, de)
+        .map((x) => x.on)
+        .filter((w, i, all) => w != null && all.filter((x) => x === w).length > upgradeRoom(ctxOf(ctx.data, s), m, w));
       if (!over.length) break;
       s = setUpgradeOn(ctxOf(ctx.data, s), uid, de, over[0] as string, false);
     }
@@ -289,10 +359,15 @@ export function removeUpgradeSlot(ctx: Ctx, uid: number, de: string, slot = 0): 
     if (slot > also.length) return;
     if (slot === 0) {
       const next = also.shift();
-      if (!next) { delete m.rare![de]; return; }
-      r.on = next.on; r.paid = next.paid;
+      if (!next) {
+        delete m.rare![de];
+        return;
+      }
+      r.on = next.on;
+      r.paid = next.paid;
     } else also.splice(slot - 1, 1);
-    if (!also.length) delete r.also; else r.also = also;
+    if (!also.length) delete r.also;
+    else r.also = also;
     r.q = 1 + (r.also?.length ?? 0);
   });
 }
@@ -302,7 +377,8 @@ export function setRareQty(ctx: Ctx, uid: number, de: string, qty: unknown): War
     const m = findModel(d, uid);
     if (!m || !m.rare || !m.rare[de]) return;
     const q = Math.max(0, Math.min(isArmourItem(c, de) ? 1 : 9, Number(qty) || 0));
-    if (q <= 0) delete m.rare[de]; else if (!m.rare[de]!.also) (m.rare[de] as { q: number }).q = q;
+    if (q <= 0) delete m.rare[de];
+    else if (!m.rare[de]!.also) (m.rare[de] as { q: number }).q = q;
   });
 }
 
@@ -317,7 +393,10 @@ export function setRarePaid(ctx: Ctx, uid: number, de: string, v: unknown, slot 
 }
 
 export function removeRare(ctx: Ctx, uid: number, de: string): WarbandState {
-  return update(ctx, (d) => { const m = findModel(d, uid); if (m?.rare) delete m.rare[de]; });
+  return update(ctx, (d) => {
+    const m = findModel(d, uid);
+    if (m?.rare) delete m.rare[de];
+  });
 }
 
 /** Flat weapon upgrades (Dark Elf Blade, Dark Venom) shown next to the weapon. */
@@ -336,14 +415,19 @@ export function toggleMutation(ctx: Ctx, uid: number, nm: string, on: boolean): 
     const m = findModel(d, uid);
     if (!m) return;
     const mut = m.mut ?? [];
-    if (on) { if (!mut.includes(nm)) mut.push(nm); m.mut = mut; }
-    else m.mut = mut.filter((x) => x !== nm);
+    if (on) {
+      if (!mut.includes(nm)) mut.push(nm);
+      m.mut = mut;
+    } else m.mut = mut.filter((x) => x !== nm);
   });
 }
 
 /** Kislev: which of the Captain's items is the half-price heirloom. */
 export function setHeirloom(ctx: Ctx, uid: number, nm: string | null): WarbandState {
-  return update(ctx, (d) => { const m = findModel(d, uid); if (m) m.heirloom = nm || null; });
+  return update(ctx, (d) => {
+    const m = findModel(d, uid);
+    if (m) m.heirloom = nm || null;
+  });
 }
 
 /** Sets gold in hand: stored as treasury = gold + everything owned. */
@@ -362,11 +446,17 @@ type StashField = 'wyrd' | 'gold';
 const emptyStash = () => ({ wyrd: 0, gold: 0, items: [] as StashItem[] });
 
 export function stashAdjust(ctx: Ctx, field: StashField, delta: number): WarbandState {
-  return update(ctx, (d) => { d.stash = d.stash || emptyStash(); d.stash[field] = Math.max(0, (Number(d.stash[field]) || 0) + delta); });
+  return update(ctx, (d) => {
+    d.stash = d.stash || emptyStash();
+    d.stash[field] = Math.max(0, (Number(d.stash[field]) || 0) + delta);
+  });
 }
 
 export function stashSet(ctx: Ctx, field: StashField, v: unknown): WarbandState {
-  return update(ctx, (d) => { d.stash = d.stash || emptyStash(); d.stash[field] = Math.max(0, Math.round(Number(v) || 0)); });
+  return update(ctx, (d) => {
+    d.stash = d.stash || emptyStash();
+    d.stash[field] = Math.max(0, Math.round(Number(v) || 0));
+  });
 }
 
 /** Puts items into the stash; an item already there gains the quantity. */
@@ -378,20 +468,28 @@ export function stashAddItem(ctx: Ctx, name: string, qty: unknown): WarbandState
     const q = Math.max(1, Number(qty) || 1);
     d.stash.items = d.stash.items ?? [];
     const ex = d.stash.items.find((it) => it.name === nm);
-    if (ex) ex.qty += q; else d.stash.items.push({ name: nm, qty: q });
+    if (ex) ex.qty += q;
+    else d.stash.items.push({ name: nm, qty: q });
   });
 }
 
 export function stashRemoveItem(ctx: Ctx, index: number): WarbandState {
-  return update(ctx, (d) => { if (d.stash && d.stash.items) d.stash.items.splice(index, 1); });
+  return update(ctx, (d) => {
+    if (d.stash && d.stash.items) d.stash.items.splice(index, 1);
+  });
 }
 
 export function stashItemQty(ctx: Ctx, index: number, v: unknown): WarbandState {
-  return update(ctx, (d) => { const it = d.stash?.items?.[index]; if (it) it.qty = Math.max(1, Number(v) || 1); });
+  return update(ctx, (d) => {
+    const it = d.stash?.items?.[index];
+    if (it) it.qty = Math.max(1, Number(v) || 1);
+  });
 }
 
 export function setWarbandName(ctx: Ctx, name: string): WarbandState {
-  return update(ctx, (d) => { d.name = name; });
+  return update(ctx, (d) => {
+    d.name = name;
+  });
 }
 
 export function setDistrict(ctx: Ctx, id: string, hold: 'none' | 'foothold' | 'control'): WarbandState {

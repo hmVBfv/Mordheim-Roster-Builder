@@ -11,11 +11,13 @@ let loading: Promise<GameData> | null = null;
 export function loadGameData(): Promise<GameData> {
   loading ??= (async () => {
     const raw: RawGameData = {};
-    await Promise.all(DATA_FILES.map(async (f) => {
-      const load = files[`../../../data/${f}.json`];
-      if (!load) throw new Error(`Missing data file: ${f}.json`);
-      raw[f] = await load();
-    }));
+    await Promise.all(
+      DATA_FILES.map(async (f) => {
+        const load = files[`../../../data/${f}.json`];
+        if (!load) throw new Error(`Missing data file: ${f}.json`);
+        raw[f] = await load();
+      }),
+    );
     return createGameData(raw);
   })();
   return loading;

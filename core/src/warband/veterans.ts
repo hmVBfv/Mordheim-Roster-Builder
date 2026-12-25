@@ -24,7 +24,10 @@ import { findModel, update, type WarbandDraft } from './update.ts';
 
 /** The veterans roll of this round's post-battle sequence and how much of
     it new men have used. */
-export interface Veterans { roll: number; spent: number }
+export interface Veterans {
+  roll: number;
+  spent: number;
+}
 
 /** The roll of the current sequence, or null if none is entered yet. */
 export function veteransOf(ctx: Ctx): Veterans | null {
@@ -88,7 +91,9 @@ export function moreMenProblem(ctx: Ctx, uid: number, n: number): string {
   if (!v) return 'the veterans roll of this round';
   const bring = n * veteranExp(m);
   const left = v.roll - v.spent;
-  return bring > left ? `${n} m${n === 1 ? 'an brings' : 'en bring'} ${bring} experience; ${left} of the roll of ${v.roll} ${left === 1 ? 'is' : 'are'} left` : '';
+  return bring > left
+    ? `${n} m${n === 1 ? 'an brings' : 'en bring'} ${bring} experience; ${left} of the roll of ${v.roll} ${left === 1 ? 'is' : 'are'} left`
+    : '';
 }
 
 /** Adds `n` men to a henchman group, each with the group's experience and

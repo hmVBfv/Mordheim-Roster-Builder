@@ -28,8 +28,41 @@ function deepFreeze<T>(v: T): T {
    core works with is identical to what the legacy app works with, but for the
    Horned Hunters: legacy counts them as Chaos, they follow Taal (Rob,
    24.12.2026; docs/behaviour-changes.md). */
-const HUMAN_WARBANDS = ['merc', 'wh', 'sos', 'averland', 'kislev', 'ostlander', 'ostermark', 'bretonnian', 'bretchapel', 'hochland', 'gunnery', 'outriders', 'outlaws', 'pirates', 'tileans', 'norse', 'arabian', 'reavers', 'caravans', 'battlemonks', 'pitfighters', 'maraudersofchaos', 'cavalcade'];
-const CHAOS_WARBANDS = ['possessed', 'carnival', 'beastmen', 'maraudersofchaos', 'sonsofhashut', 'blackdwarfs', 'cppleasures', 'cavalcade'];
+const HUMAN_WARBANDS = [
+  'merc',
+  'wh',
+  'sos',
+  'averland',
+  'kislev',
+  'ostlander',
+  'ostermark',
+  'bretonnian',
+  'bretchapel',
+  'hochland',
+  'gunnery',
+  'outriders',
+  'outlaws',
+  'pirates',
+  'tileans',
+  'norse',
+  'arabian',
+  'reavers',
+  'caravans',
+  'battlemonks',
+  'pitfighters',
+  'maraudersofchaos',
+  'cavalcade',
+];
+const CHAOS_WARBANDS = [
+  'possessed',
+  'carnival',
+  'beastmen',
+  'maraudersofchaos',
+  'sonsofhashut',
+  'blackdwarfs',
+  'cppleasures',
+  'cavalcade',
+];
 
 /**
  * Turns the parsed data files into the game data the rules work with.
@@ -44,7 +77,13 @@ export function createGameData(raw: RawGameData): GameData {
     for (const [k, v] of Object.entries(file)) merged[k] = revive(v);
   }
   const data = merged as unknown as GameData;
-  for (const k of HUMAN_WARBANDS) { const w = data.WBHIRE[k]; if (w) w.human = true; }
-  for (const k of CHAOS_WARBANDS) { const w = data.WBHIRE[k]; if (w) w.chaos = true; }
+  for (const k of HUMAN_WARBANDS) {
+    const w = data.WBHIRE[k];
+    if (w) w.human = true;
+  }
+  for (const k of CHAOS_WARBANDS) {
+    const w = data.WBHIRE[k];
+    if (w) w.chaos = true;
+  }
   return deepFreeze(data);
 }

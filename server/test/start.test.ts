@@ -12,7 +12,9 @@ import { clock, dataDir, startServer, tmpDir } from './helpers.ts';
 describe('the marker file on the SSD', () => {
   it('without it the server does not start and creates no database', async () => {
     const empty = tmpDir();
-    await expect(start({ env: { DATA_DIR: empty, PORT: '0', HOST: '127.0.0.1', STATIC_DIR: '' } })).rejects.toBeInstanceOf(VolumeError);
+    await expect(
+      start({ env: { DATA_DIR: empty, PORT: '0', HOST: '127.0.0.1', STATIC_DIR: '' } }),
+    ).rejects.toBeInstanceOf(VolumeError);
     expect(readdirSync(empty)).toEqual([]);
   });
 
@@ -20,7 +22,9 @@ describe('the marker file on the SSD', () => {
     const dir = tmpDir();
     const { mkdirSync } = await import('node:fs');
     mkdirSync(join(dir, '.roster-volume'));
-    await expect(start({ env: { DATA_DIR: dir, PORT: '0', HOST: '127.0.0.1', STATIC_DIR: '' } })).rejects.toBeInstanceOf(VolumeError);
+    await expect(
+      start({ env: { DATA_DIR: dir, PORT: '0', HOST: '127.0.0.1', STATIC_DIR: '' } }),
+    ).rejects.toBeInstanceOf(VolumeError);
     expect(existsSync(join(dir, DB_FILE))).toBe(false);
   });
 });

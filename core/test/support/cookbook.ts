@@ -5,7 +5,6 @@
 import * as core from '../../src/index.ts';
 import type { Ctx } from '../../src/index.ts';
 
-
 /** The maximum as legacy answers it: without the cookbook's one. */
 export const legacyMax = (ctx: Ctx): number => core.warbandMax(ctx) - core.cookbookBonus(ctx);
 
@@ -20,7 +19,10 @@ export function withLegacyMaxWarning(ctx: Ctx, warnings: string[]): string[] {
   if (!legacy) return warnings;
   // where legacy has it: after the gold and the minimum, before the warnings about Heroes and the rest (a fixture with another warning after it showed this)
   let place = 0;
-  while (place < warnings.length && (warnings[place]!.startsWith('Not enough gold') || warnings[place]!.startsWith('At least '))) place++;
+  while (
+    place < warnings.length &&
+    (warnings[place]!.startsWith('Not enough gold') || warnings[place]!.startsWith('At least '))
+  )
+    place++;
   return [...warnings.slice(0, place), legacy, ...warnings.slice(place)];
 }
-

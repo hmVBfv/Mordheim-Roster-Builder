@@ -14,12 +14,16 @@ describe('the warband rules of the Slayer Cult', () => {
     expect(names).toContain('No Armour, No Toys!');
     expect(names.indexOf('No Armour, No Toys!')).toBe(names.indexOf('Damnable Luck') + 1);
     expect(rules.find((r) => r.name === 'Damnable Luck')!.text).not.toMatch(/No Armour/);
-    expect(rules.find((r) => r.name === 'No Armour, No Toys!')!.text).toMatch(/^Slayers may never use armour of any kind/);
+    expect(rules.find((r) => r.name === 'No Armour, No Toys!')!.text).toMatch(
+      /^Slayers may never use armour of any kind/,
+    );
   });
 
   it('give the Rite of Dragonslaying with its conditions, and without the text of the cloak', () => {
     const rites = rulesOf('slayercult').find((r) => r.name === 'SLAYER RITES')!.text;
-    expect(rites).toMatch(/THE RITE OF DRAGONSLAYING — If a slayer that takes out a model with all the following conditions: large or gigantic monster; scaled/);
+    expect(rites).toMatch(
+      /THE RITE OF DRAGONSLAYING — If a slayer that takes out a model with all the following conditions: large or gigantic monster; scaled/,
+    );
     expect(rites).toMatch(/it has Skull of Iron and\/or 4\+ ?wounds/);
     expect(rites).toMatch(/tan the hide and gain a Sea Dragon Cloak for free/);
     expect(rites).not.toMatch(/Acquiring: Special|SPECIAL RULES|Scales|see above/);

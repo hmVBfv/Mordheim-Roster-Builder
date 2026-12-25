@@ -14,7 +14,9 @@ function group(n: number, names?: string[], exp = 0): { s: WarbandState; uid: nu
   const uid = s.models[0]!.uid;
   s = core.setModelExp(ctx(s), uid, exp);
   s = core.setQty(ctx(s), uid, n);
-  names?.forEach((nm, i) => { s = core.setMemberName(ctx(s), uid, i, nm); });
+  names?.forEach((nm, i) => {
+    s = core.setMemberName(ctx(s), uid, i, nm);
+  });
   return { s, uid };
 }
 const model = (s: WarbandState, uid: number) => s.models.find((m) => m.uid === uid) as Model;

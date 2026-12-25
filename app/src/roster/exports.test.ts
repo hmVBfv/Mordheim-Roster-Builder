@@ -18,7 +18,11 @@ describe('Tabletop Simulator cards', () => {
     const ctx = exportCtx(data, s);
     const cards = ttsCards(ctx);
     expect(cards.map((c) => [c.label, c.group])).toEqual([
-      ['Mercenary Captain', null], ['Warrior', null], ['Otto', 'Warrior'], ['Warrior 2', 'Warrior'], ['Warlock', null],
+      ['Mercenary Captain', null],
+      ['Warrior', null],
+      ['Otto', 'Warrior'],
+      ['Warrior 2', 'Warrior'],
+      ['Warlock', null],
     ]);
     // the Heroes' darker gold, the rank and file's lighter one
     expect(cards[0]!.name).toBe('[B8860B]Mercenary Captain[-]');

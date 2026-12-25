@@ -13,25 +13,54 @@ import { stopSync } from '../sync/runner.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); vi.unstubAllGlobals(); await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  vi.unstubAllGlobals();
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
 
 /** The stand-in server behind fetch, signed in as Kai. */
 function server() {
   const me = { ...KAI };
   const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName } });
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (srv.state.down) throw new TypeError('Failed to fetch');
-    const url = new URL(String(input), 'http://localhost/');
-    const path = url.pathname.replace(/^\/api\/v1/, '');
-    if (path === '/auth/me') return new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } });
-    srv.state.calls.push(`${init?.method ?? 'GET'} ${path}`);
-    return srv.handle(init?.method ?? 'GET', path, url.searchParams, init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {});
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (srv.state.down) throw new TypeError('Failed to fetch');
+      const url = new URL(String(input), 'http://localhost/');
+      const path = url.pathname.replace(/^\/api\/v1/, '');
+      if (path === '/auth/me')
+        return new Response(JSON.stringify({ user: me, pending: false }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      srv.state.calls.push(`${init?.method ?? 'GET'} ${path}`);
+      return srv.handle(
+        init?.method ?? 'GET',
+        path,
+        url.searchParams,
+        init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+      );
+    }),
+  );
   signedIn({ stage: 'full', user: me });
   return srv;
 }
@@ -43,7 +72,11 @@ describe('the Library: ideas', () => {
     server();
     at('/library');
     expect(await screen.findByRole('heading', { level: 1, name: 'Library' })).toBeTruthy();
-    expect(within(screen.getByRole('navigation', { name: 'Library' })).getAllByRole('link').map((a) => a.textContent)).toEqual(['Ideas', 'Factions', 'NPCs', 'Groups', 'Scenarios', 'Locations', 'Lore']);
+    expect(
+      within(screen.getByRole('navigation', { name: 'Library' }))
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Ideas', 'Factions', 'NPCs', 'Groups', 'Scenarios', 'Locations', 'Lore']);
     expect(await screen.findByText(/No ideas yet/)).toBeTruthy();
   });
 
@@ -61,7 +94,13 @@ describe('the Library: ideas', () => {
     expect(within(list).getByText('The ferrymen')).toBeTruthy();
     expect(within(list).getByText('Warband')).toBeTruthy();
     expect(within(list).getByText(/knows every ford/)).toBeTruthy();
-    expect(ideas(srv)).toMatchObject([{ kind: 'idea', name: 'The ferrymen', body: { topic: 'warband', text: 'A war band that knows every ford of the Stir.' } }]);
+    expect(ideas(srv)).toMatchObject([
+      {
+        kind: 'idea',
+        name: 'The ferrymen',
+        body: { topic: 'warband', text: 'A war band that knows every ford of the Stir.' },
+      },
+    ]);
 
     // changed from the state it was seen in
     await user.click(within(list).getByRole('button', { name: 'Edit The ferrymen' }));
@@ -71,10 +110,14 @@ describe('the Library: ideas', () => {
     await user.type(text, 'They smuggle for the Countess.');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(ideas(srv)[0]!.body).toMatchObject({ text: 'They smuggle for the Countess.' }));
-    expect(await within(await screen.findByRole('list', { name: 'Ideas' })).findByText(/smuggle for the Countess/)).toBeTruthy();
+    expect(
+      await within(await screen.findByRole('list', { name: 'Ideas' })).findByText(/smuggle for the Countess/),
+    ).toBeTruthy();
 
     // taken out only after asking
-    await user.click(within(screen.getByRole('list', { name: 'Ideas' })).getByRole('button', { name: 'Edit The ferrymen' }));
+    await user.click(
+      within(screen.getByRole('list', { name: 'Ideas' })).getByRole('button', { name: 'Edit The ferrymen' }),
+    );
     sheet = screen.getByRole('dialog', { name: 'Edit idea' });
     await user.click(within(sheet).getByRole('button', { name: 'Remove this idea' }));
     expect(ideas(srv)).toHaveLength(1);
@@ -131,13 +174,26 @@ describe('the Library: factions', () => {
     await user.type(within(sheet).getByLabelText('Name (English)'), 'The Bell-ringers');
     await user.type(within(sheet).getByLabelText('Name (German)'), 'Die Glockenläuter');
     await user.type(within(sheet).getByLabelText('What the players may read'), 'Known in the drowned quarter');
-    await user.type(within(sheet).getByLabelText('The lore'), 'Monks who ring the bells and know what the water hides.');
+    await user.type(
+      within(sheet).getByLabelText('The lore'),
+      'Monks who ring the bells and know what the water hides.',
+    );
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
     const list = await screen.findByRole('list', { name: 'Factions' });
     expect(within(list).getByText('The Bell-ringers')).toBeTruthy();
     expect(within(list).getByText('Die Glockenläuter')).toBeTruthy();
     expect(within(list).getByText('Known in the drowned quarter')).toBeTruthy();
-    expect([...srv.state.library.values()].filter((i) => !i.deletedAt)).toMatchObject([{ kind: 'faction', name: 'The Bell-ringers', body: { de: 'Die Glockenläuter', status: 'Known in the drowned quarter', lore: expect.stringContaining('bells') } }]);
+    expect([...srv.state.library.values()].filter((i) => !i.deletedAt)).toMatchObject([
+      {
+        kind: 'faction',
+        name: 'The Bell-ringers',
+        body: {
+          de: 'Die Glockenläuter',
+          status: 'Known in the drowned quarter',
+          lore: expect.stringContaining('bells'),
+        },
+      },
+    ]);
 
     await user.click(within(list).getByRole('button', { name: 'Edit The Bell-ringers' }));
     sheet = screen.getByRole('dialog', { name: 'Edit faction' });
@@ -145,9 +201,13 @@ describe('the Library: factions', () => {
     await user.clear(status);
     await user.type(status, 'Feared in the drowned quarter');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-    expect(await within(await screen.findByRole('list', { name: 'Factions' })).findByText('Feared in the drowned quarter')).toBeTruthy();
+    expect(
+      await within(await screen.findByRole('list', { name: 'Factions' })).findByText('Feared in the drowned quarter'),
+    ).toBeTruthy();
 
-    await user.click(within(screen.getByRole('list', { name: 'Factions' })).getByRole('button', { name: 'Edit The Bell-ringers' }));
+    await user.click(
+      within(screen.getByRole('list', { name: 'Factions' })).getByRole('button', { name: 'Edit The Bell-ringers' }),
+    );
     sheet = screen.getByRole('dialog', { name: 'Edit faction' });
     await user.click(within(sheet).getByRole('button', { name: 'Remove this faction' }));
     await user.click(within(sheet).getByRole('button', { name: 'Yes, remove it' }));
@@ -172,7 +232,9 @@ describe('the Library: factions', () => {
 describe('the Library: lore', () => {
   /** An entry shows its name and one line; a tap on the line opens the rest. Gives the entry, opened. */
   const unfold = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
-    const entry = within(screen.getByRole('list', { name: 'Lore' })).getByText(name, { selector: 'strong' }).closest('li')!;
+    const entry = within(screen.getByRole('list', { name: 'Lore' }))
+      .getByText(name, { selector: 'strong' })
+      .closest('li')!;
     await user.click(entry.querySelector('summary')!);
     await within(entry).findByText('Source');
     return entry;
@@ -208,7 +270,9 @@ describe('the Library: lore', () => {
     expect(within(list).getByText('Ostermark')).toBeTruthy();
     expect(within(list).getByText('The Witch Hunters')).toBeTruthy();
     const source = within(await unfold(user, 'Ostermark')).getByRole('link', { name: /The League of Ostermark/ });
-    expect(source.getAttribute('href')).toBe('https://mordheimer.net/docs/introduction/additional-lore/league-of-ostermark');
+    expect(source.getAttribute('href')).toBe(
+      'https://mordheimer.net/docs/introduction/additional-lore/league-of-ostermark',
+    );
     await user.click(screen.getByRole('button', { name: 'Groups' }));
     expect(within(screen.getByRole('list', { name: 'Lore' })).queryByText('Ostermark')).toBeNull();
     expect(within(screen.getByRole('list', { name: 'Lore' })).getByText('The Witch Hunters')).toBeTruthy();
@@ -220,13 +284,18 @@ describe('the Library: lore', () => {
     const user = userEvent.setup();
     at('/library/lore');
     await screen.findByRole('list', { name: 'Lore' });
-    const names = () => within(screen.getByRole('list', { name: 'Lore' })).queryAllByRole('listitem').map((li) => li.querySelector('strong')!.textContent);
+    const names = () =>
+      within(screen.getByRole('list', { name: 'Lore' }))
+        .queryAllByRole('listitem')
+        .map((li) => li.querySelector('strong')!.textContent);
     expect(names().length).toBeGreaterThan(100);
     await user.click(screen.getByRole('button', { name: 'Groups' }));
     await user.type(screen.getByRole('searchbox', { name: 'Search the lore' }), 'Chaos');
     await waitFor(() => expect(names().length).toBeLessThan(40));
     // the Norse do not say "Chaos" in their name: their tag does
-    expect(names()).toEqual(expect.arrayContaining(['Norse Tribes', 'Kurgan Tribes', 'Beastmen of the Northern Wastes']));
+    expect(names()).toEqual(
+      expect.arrayContaining(['Norse Tribes', 'Kurgan Tribes', 'Beastmen of the Northern Wastes']),
+    );
     expect(names()).not.toContain('Wood Elves of Athel Loren');
     // only groups, as chosen
     expect(names()).not.toContain('The Chaos Wastes');
@@ -245,9 +314,14 @@ describe('the Library: lore', () => {
     const norse = await unfold(user, 'Norse Tribes');
     await user.click(within(norse).getByRole('button', { name: 'norse' }));
     expect((screen.getByRole('searchbox', { name: 'Search the lore' }) as HTMLInputElement).value).toBe('norse');
-    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Lore' })).queryAllByRole('listitem').length).toBeLessThan(30));
+    await waitFor(() =>
+      expect(within(screen.getByRole('list', { name: 'Lore' })).queryAllByRole('listitem').length).toBeLessThan(30),
+    );
     // what is named or tagged Norse comes first
-    const first = within(screen.getByRole('list', { name: 'Lore' })).getAllByRole('listitem').slice(0, 4).map((li) => li.querySelector('strong')!.textContent);
+    const first = within(screen.getByRole('list', { name: 'Lore' }))
+      .getAllByRole('listitem')
+      .slice(0, 4)
+      .map((li) => li.querySelector('strong')!.textContent);
     expect(first).toEqual(expect.arrayContaining(['Norse Tribes', 'Norsca']));
   });
 
@@ -265,8 +339,17 @@ describe('the Library: lore', () => {
     expect(within(sisters).getByText(/^From .*Mordheim/)).toBeTruthy();
     // a place: itself, what lies in it, and the groups from it
     await user.selectOptions(screen.getByRole('combobox', { name: 'Place' }), 'mordheim');
-    const names = within(screen.getByRole('list', { name: 'Lore' })).getAllByRole('listitem').map((li) => li.querySelector('strong')!.textContent);
-    expect(names).toEqual(expect.arrayContaining(['Mordheim', 'The Pit', 'The Sisters of Sigmar', 'The Shadowlord and the Cult of the Possessed']));
+    const names = within(screen.getByRole('list', { name: 'Lore' }))
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('strong')!.textContent);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'Mordheim',
+        'The Pit',
+        'The Sisters of Sigmar',
+        'The Shadowlord and the Cult of the Possessed',
+      ]),
+    );
     expect(names).not.toContain('Ostermark');
     expect(names).not.toContain('The Freetraders');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Place' }), '');
@@ -280,13 +363,22 @@ describe('the Library: lore', () => {
     const list = await screen.findByRole('list', { name: 'Lore' });
     await unfold(user, 'The Witch Hunters');
     await user.click(within(list).getByRole('button', { name: 'Add The Witch Hunters to the Library' }));
-    await waitFor(() => expect(within(list).getByRole('button', { name: 'The Witch Hunters is in the Library' }).hasAttribute('disabled')).toBe(true));
+    await waitFor(() =>
+      expect(
+        within(list).getByRole('button', { name: 'The Witch Hunters is in the Library' }).hasAttribute('disabled'),
+      ).toBe(true),
+    );
     await unfold(user, 'Ostermark');
     await user.click(within(list).getByRole('button', { name: 'Add Ostermark to the Library' }));
     await waitFor(() => expect(within(list).getByRole('button', { name: 'Ostermark is in the Library' })).toBeTruthy());
     const kept = [...srv.state.library.values()];
-    expect(kept.find((i) => i.name === 'The Witch Hunters')).toMatchObject({ kind: 'faction', body: { de: 'Die Hexenjäger' } });
-    expect((kept.find((i) => i.name === 'The Witch Hunters')!.body as { lore: string }).lore).toMatch(/Source: .*https:\/\/mordheimer\.net\//);
+    expect(kept.find((i) => i.name === 'The Witch Hunters')).toMatchObject({
+      kind: 'faction',
+      body: { de: 'Die Hexenjäger' },
+    });
+    expect((kept.find((i) => i.name === 'The Witch Hunters')!.body as { lore: string }).lore).toMatch(
+      /Source: .*https:\/\/mordheimer\.net\//,
+    );
     expect(kept.find((i) => i.name === 'Ostermark')).toMatchObject({ kind: 'idea', body: { topic: 'campaign' } });
   });
 
@@ -300,10 +392,16 @@ describe('the Library: lore', () => {
     await waitFor(() => expect(within(list).getByRole('button', { name: 'The Pit is in the Library' })).toBeTruthy());
     await unfold(user, 'The Sisters of Sigmar');
     await user.click(within(list).getByRole('button', { name: 'Add The Sisters of Sigmar to the Library' }));
-    await waitFor(() => expect(within(list).getByRole('button', { name: 'The Sisters of Sigmar is in the Library' })).toBeTruthy());
+    await waitFor(() =>
+      expect(within(list).getByRole('button', { name: 'The Sisters of Sigmar is in the Library' })).toBeTruthy(),
+    );
     const kept = [...srv.state.library.values()];
-    expect((kept.find((i) => i.name === 'The Pit')!.body as { text: string }).text).toMatch(/Place: .*Ostermark › Mordheim\n/);
-    expect((kept.find((i) => i.name === 'The Sisters of Sigmar')!.body as { lore: string }).lore).toMatch(/Comes from: Old World › The Empire › Ostermark › Mordheim · .*Temple of Sigmar's Rock\n/);
+    expect((kept.find((i) => i.name === 'The Pit')!.body as { text: string }).text).toMatch(
+      /Place: .*Ostermark › Mordheim\n/,
+    );
+    expect((kept.find((i) => i.name === 'The Sisters of Sigmar')!.body as { lore: string }).lore).toMatch(
+      /Comes from: Old World › The Empire › Ostermark › Mordheim · .*Temple of Sigmar's Rock\n/,
+    );
   });
 });
 
@@ -326,7 +424,18 @@ describe('the Library: NPCs', () => {
     expect(within(list).getByText('The Bell-ringers')).toBeTruthy();
     expect(within(list).getByText('Rings the bells at dusk')).toBeTruthy();
     const kept = () => [...srv.state.library.values()].filter((i) => !i.deletedAt);
-    expect(kept()).toMatchObject([{ kind: 'npc', name: 'Old Brother Anselm', body: { de: 'Der alte Bruder Anselm', faction: 'The Bell-ringers', status: 'Rings the bells at dusk', named: true } }]);
+    expect(kept()).toMatchObject([
+      {
+        kind: 'npc',
+        name: 'Old Brother Anselm',
+        body: {
+          de: 'Der alte Bruder Anselm',
+          faction: 'The Bell-ringers',
+          status: 'Rings the bells at dusk',
+          named: true,
+        },
+      },
+    ]);
 
     await user.click(within(list).getByRole('button', { name: 'Edit Old Brother Anselm' }));
     sheet = screen.getByRole('dialog', { name: 'Edit NPC' });
@@ -334,10 +443,14 @@ describe('the Library: NPCs', () => {
     await user.clear(status);
     await user.type(status, 'Gone to the Rock');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(within(screen.getByRole('list', { name: 'NPCs' })).getByText('Gone to the Rock')).toBeTruthy());
+    await waitFor(() =>
+      expect(within(screen.getByRole('list', { name: 'NPCs' })).getByText('Gone to the Rock')).toBeTruthy(),
+    );
     expect(kept()).toMatchObject([{ body: { status: 'Gone to the Rock' } }]);
 
-    await user.click(within(screen.getByRole('list', { name: 'NPCs' })).getByRole('button', { name: 'Edit Old Brother Anselm' }));
+    await user.click(
+      within(screen.getByRole('list', { name: 'NPCs' })).getByRole('button', { name: 'Edit Old Brother Anselm' }),
+    );
     sheet = screen.getByRole('dialog', { name: 'Edit NPC' });
     await user.click(within(sheet).getByRole('button', { name: 'Remove this NPC' }));
     await user.click(within(sheet).getByRole('button', { name: 'Yes, remove it' }));
@@ -364,7 +477,13 @@ describe('the Library: groups', () => {
     expect(within(list).getByText('Smugglers on the river.')).toBeTruthy();
     expect(within(list).getByText('Ferryman')).toBeTruthy();
     const kept = () => [...srv.state.library.values()].filter((i) => !i.deletedAt);
-    expect(kept()).toMatchObject([{ kind: 'group', name: 'The ferrymen of the Stir', body: { note: 'Smugglers on the river.', profiles: [{ name: 'Ferryman', count: 1 }] } }]);
+    expect(kept()).toMatchObject([
+      {
+        kind: 'group',
+        name: 'The ferrymen of the Stir',
+        body: { note: 'Smugglers on the river.', profiles: [{ name: 'Ferryman', count: 1 }] },
+      },
+    ]);
 
     await user.click(within(list).getByRole('button', { name: 'Edit The ferrymen of the Stir' }));
     sheet = screen.getByRole('dialog', { name: 'Edit The ferrymen of the Stir' });
@@ -372,10 +491,16 @@ describe('the Library: groups', () => {
     await user.clear(note);
     await user.type(note, 'Gone upriver.');
     await user.click(within(sheet).getByRole('button', { name: 'Save the group' }));
-    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Groups' })).getByText('Gone upriver.')).toBeTruthy());
+    await waitFor(() =>
+      expect(within(screen.getByRole('list', { name: 'Groups' })).getByText('Gone upriver.')).toBeTruthy(),
+    );
     expect(kept()).toMatchObject([{ body: { note: 'Gone upriver.' } }]);
 
-    await user.click(within(screen.getByRole('list', { name: 'Groups' })).getByRole('button', { name: 'Edit The ferrymen of the Stir' }));
+    await user.click(
+      within(screen.getByRole('list', { name: 'Groups' })).getByRole('button', {
+        name: 'Edit The ferrymen of the Stir',
+      }),
+    );
     sheet = screen.getByRole('dialog', { name: 'Edit The ferrymen of the Stir' });
     await user.click(within(sheet).getByRole('button', { name: 'Remove this group' }));
     await user.click(within(sheet).getByRole('button', { name: 'Yes, remove it' }));
@@ -385,11 +510,27 @@ describe('the Library: groups', () => {
 });
 
 describe('the Library: scenarios', () => {
-  const brandt = { id: '11111111-1111-4111-8111-111111111111', name: 'Captain Brandt', type: 'Hero', hidden: ['name'], profile: { M: '4' }, sv: '5+', skills: [], equipment: 'Sword', equipmentTips: [], rules: '', from: null };
+  const brandt = {
+    id: '11111111-1111-4111-8111-111111111111',
+    name: 'Captain Brandt',
+    type: 'Hero',
+    hidden: ['name'],
+    profile: { M: '4' },
+    sv: '5+',
+    skills: [],
+    equipment: 'Sword',
+    equipmentTips: [],
+    rules: '',
+    from: null,
+  };
 
   it('writes a scenario outside any campaign, reads it, changes it – its NPCs travel along untouched – and takes it out', async () => {
     const srv = server();
-    srv.libraryFrom({ name: 'The night at the ferry', kind: 'scenario', body: { body: 'The ferry is dark.', npcStatlines: '', npcs: [brandt] } });
+    srv.libraryFrom({
+      name: 'The night at the ferry',
+      kind: 'scenario',
+      body: { body: 'The ferry is dark.', npcStatlines: '', npcs: [brandt] },
+    });
     const user = userEvent.setup();
     at('/library/scenarios');
     const list = await screen.findByRole('list', { name: 'Scenarios' });
@@ -402,9 +543,13 @@ describe('the Library: scenarios', () => {
     await user.clear(rules);
     await user.type(rules, 'The ferry is lit.');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Scenarios' })).getByText(/The ferry is lit/)).toBeTruthy());
+    await waitFor(() =>
+      expect(within(screen.getByRole('list', { name: 'Scenarios' })).getByText(/The ferry is lit/)).toBeTruthy(),
+    );
     const kept = () => [...srv.state.library.values()].filter((i) => !i.deletedAt);
-    expect(kept()).toMatchObject([{ kind: 'scenario', body: { body: 'The ferry is lit.', npcs: [{ name: 'Captain Brandt', hidden: ['name'] }] } }]);
+    expect(kept()).toMatchObject([
+      { kind: 'scenario', body: { body: 'The ferry is lit.', npcs: [{ name: 'Captain Brandt', hidden: ['name'] }] } },
+    ]);
 
     await user.click(screen.getByRole('button', { name: 'New scenario' }));
     sheet = screen.getByRole('dialog', { name: 'A new scenario' });
@@ -412,7 +557,11 @@ describe('the Library: scenarios', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(kept()).toHaveLength(2));
 
-    await user.click(await within(screen.getByRole('list', { name: 'Scenarios' })).findByRole('button', { name: 'Edit Ambush at the bridge' }));
+    await user.click(
+      await within(screen.getByRole('list', { name: 'Scenarios' })).findByRole('button', {
+        name: 'Edit Ambush at the bridge',
+      }),
+    );
     sheet = screen.getByRole('dialog', { name: 'Edit Ambush at the bridge' });
     await user.click(within(sheet).getByRole('button', { name: 'Remove this scenario' }));
     await user.click(within(sheet).getByRole('button', { name: 'Yes, remove it' }));
@@ -437,7 +586,13 @@ describe('the Library: places and links', () => {
     const list = await screen.findByRole('list', { name: 'Places' });
     expect(within(list).getByText('Ostermark')).toBeTruthy();
     expect(within(list).getByText('Region')).toBeTruthy();
-    expect([...srv.state.library.values()]).toMatchObject([{ kind: 'location', name: 'Ostermark', body: { type: 'Region', lore: 'Forests, war and a long border.', links: [] } }]);
+    expect([...srv.state.library.values()]).toMatchObject([
+      {
+        kind: 'location',
+        name: 'Ostermark',
+        body: { type: 'Region', lore: 'Forests, war and a long border.', links: [] },
+      },
+    ]);
   });
 
   it('an entry is linked to another, and both show the link openly; a link is taken away again', async () => {
@@ -460,14 +615,18 @@ describe('the Library: places and links', () => {
     expect(within(sheet).getByRole('button', { name: 'Remove link to Captain Brandt' })).toBeTruthy();
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect((srv.state.library.get(watch.id)!.body as { links: string[] }).links).toHaveLength(1));
-    const card = within(await screen.findByRole('list', { name: 'Factions' })).getByText('The Watch').closest('li')!;
+    const card = within(await screen.findByRole('list', { name: 'Factions' }))
+      .getByText('The Watch')
+      .closest('li')!;
     // the list of the server follows the one the device kept: wait for it, as the card stays the same element
     expect(await within(card).findByRole('list', { name: 'Linked entries' })).toBeTruthy();
     expect(within(within(card).getByRole('list', { name: 'Linked entries' })).getByText('Captain Brandt')).toBeTruthy();
     // the other side reads the link too
     cleanup();
     at('/library/npcs');
-    const npcCard = within(await screen.findByRole('list', { name: 'NPCs' })).getByText('Captain Brandt').closest('li')!;
+    const npcCard = within(await screen.findByRole('list', { name: 'NPCs' }))
+      .getByText('Captain Brandt')
+      .closest('li')!;
     expect(await within(npcCard).findByRole('list', { name: 'Linked entries' })).toBeTruthy();
     expect(within(within(npcCard).getByRole('list', { name: 'Linked entries' })).getByText('The Watch')).toBeTruthy();
     // taken away
@@ -493,8 +652,12 @@ describe('the Library: places and links', () => {
     await user.click(await within(sheet).findByRole('button', { name: 'Link to Mordheim (Region)' }));
     expect(within(sheet).getByRole('button', { name: 'Remove link to Mordheim' })).toBeTruthy();
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect((srv.state.library.get(watch.id)!.body as { links: string[] }).links).toEqual(['lore:mordheim']));
-    const card = within(await screen.findByRole('list', { name: 'Factions' })).getByText('The Watch').closest('li')!;
+    await waitFor(() =>
+      expect((srv.state.library.get(watch.id)!.body as { links: string[] }).links).toEqual(['lore:mordheim']),
+    );
+    const card = within(await screen.findByRole('list', { name: 'Factions' }))
+      .getByText('The Watch')
+      .closest('li')!;
     expect(await within(card).findByText('Mordheim')).toBeTruthy();
   });
 
@@ -508,7 +671,10 @@ describe('the Library: places and links', () => {
     at('/library/factions');
     await user.click(await screen.findByRole('button', { name: 'Edit The Watch' }));
     const sheet = screen.getByRole('dialog', { name: 'Edit faction' });
-    const matches = () => within(sheet).queryAllByRole('button', { name: /^Link to / }).map((b) => b.getAttribute('aria-label'));
+    const matches = () =>
+      within(sheet)
+        .queryAllByRole('button', { name: /^Link to / })
+        .map((b) => b.getAttribute('aria-label'));
     await user.selectOptions(within(sheet).getByLabelText('Kind of entry to link'), 'Place');
     expect(matches()).toEqual(['Link to Ostermark docks (Place)']);
     await user.selectOptions(within(sheet).getByLabelText('Kind of entry to link'), 'Lore – Regions');
@@ -525,9 +691,15 @@ describe('the Library: places and links', () => {
 
   it('a link to an entry that is gone is not shown', async () => {
     const srv = server();
-    srv.libraryFrom({ kind: 'faction', name: 'The Watch', body: { de: '', status: '', lore: '', links: ['gone-for-good'] } });
+    srv.libraryFrom({
+      kind: 'faction',
+      name: 'The Watch',
+      body: { de: '', status: '', lore: '', links: ['gone-for-good'] },
+    });
     at('/library/factions');
-    const card = within(await screen.findByRole('list', { name: 'Factions' })).getByText('The Watch').closest('li')!;
+    const card = within(await screen.findByRole('list', { name: 'Factions' }))
+      .getByText('The Watch')
+      .closest('li')!;
     // let the server's list arrive before looking for what must not be there
     await waitFor(() => expect(srv.state.calls).toContain('GET /library'));
     expect(within(card).queryByRole('list', { name: 'Linked entries' })).toBeNull();
@@ -537,14 +709,23 @@ describe('the Library: places and links', () => {
      A save of the entry must not drop what it cannot see. */
   it('a save keeps a link to an entry this device does not know', async () => {
     const srv = server();
-    const watch = srv.libraryFrom({ kind: 'faction', name: 'The Watch', body: { de: '', status: '', lore: '', links: ['written-elsewhere'] } });
+    const watch = srv.libraryFrom({
+      kind: 'faction',
+      name: 'The Watch',
+      body: { de: '', status: '', lore: '', links: ['written-elsewhere'] },
+    });
     const user = userEvent.setup();
     at('/library/factions');
     await user.click(await screen.findByRole('button', { name: 'Edit The Watch' }));
     const sheet = screen.getByRole('dialog', { name: 'Edit faction' });
     await user.type(within(sheet).getByLabelText('What the players may read'), 'Known in the quarter');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(srv.state.library.get(watch.id)!.body).toMatchObject({ status: 'Known in the quarter', links: ['written-elsewhere'] }));
+    await waitFor(() =>
+      expect(srv.state.library.get(watch.id)!.body).toMatchObject({
+        status: 'Known in the quarter',
+        links: ['written-elsewhere'],
+      }),
+    );
   });
 });
 
@@ -565,10 +746,16 @@ describe('the Library: folders', () => {
     const sheet = screen.getByRole('dialog', { name: 'Edit faction' });
     const field = within(sheet).getByLabelText('Folder');
     // the folder of an entry in another tab is offered
-    await waitFor(() => expect([...document.querySelectorAll('#library-folders option')].map((o) => (o as HTMLOptionElement).value)).toEqual(['Mordheim campaign']));
+    await waitFor(() =>
+      expect(
+        [...document.querySelectorAll('#library-folders option')].map((o) => (o as HTMLOptionElement).value),
+      ).toEqual(['Mordheim campaign']),
+    );
     await user.type(field, 'Mordheim campaign');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect((srv.state.library.get(watch.id)!.body as { folder: string }).folder).toBe('Mordheim campaign'));
+    await waitFor(() =>
+      expect((srv.state.library.get(watch.id)!.body as { folder: string }).folder).toBe('Mordheim campaign'),
+    );
     const inFolder = await screen.findByRole('list', { name: 'Factions in Mordheim campaign' });
     expect(within(inFolder).getByText('The Watch')).toBeTruthy();
     const rest = screen.getByRole('list', { name: 'Factions in No folder' });
@@ -583,7 +770,11 @@ describe('the Library: folders', () => {
 
   it('an entry is taken out of its folder by emptying the field', async () => {
     const srv = server();
-    const watch = srv.libraryFrom({ kind: 'faction', name: 'The Watch', body: { de: '', status: '', lore: '', folder: 'Mordheim campaign' } });
+    const watch = srv.libraryFrom({
+      kind: 'faction',
+      name: 'The Watch',
+      body: { de: '', status: '', lore: '', folder: 'Mordheim campaign' },
+    });
     const user = userEvent.setup();
     at('/library/factions');
     await user.click(await screen.findByRole('button', { name: 'Edit The Watch' }));
@@ -598,14 +789,28 @@ describe('the Library: folders', () => {
 /* Wish #97 (Rob, 26.10.2026): a scenario has no free field for the statlines of its NPCs; its NPCs are added from the Library
    (a copy, linked to the original) or created there – and then stand under Library → NPCs. */
 describe('the Library: the NPCs of a scenario', () => {
-  const values = { type: 'Hero', profile: { M: '4', WS: '4' }, sv: '5+', skills: [], equipment: 'Sword', equipmentTips: [], rules: '', from: null };
+  const values = {
+    type: 'Hero',
+    profile: { M: '4', WS: '4' },
+    sv: '5+',
+    skills: [],
+    equipment: 'Sword',
+    equipmentTips: [],
+    rules: '',
+    from: null,
+  };
   const npcBody = { de: '', status: '', faction: '', named: true, statlineTts: 'M4 WS4 Sv 5+', profile: values };
-  const kept = (srv: ReturnType<typeof server>, kind: string) => [...srv.state.library.values()].filter((i) => !i.deletedAt && i.kind === kind);
+  const kept = (srv: ReturnType<typeof server>, kind: string) =>
+    [...srv.state.library.values()].filter((i) => !i.deletedAt && i.kind === kind);
 
   it('has no free field for statlines; an NPC of the Library is added as a copy, linked, and the NPC shows the scenario', async () => {
     const srv = server();
     const brandt = srv.libraryFrom({ kind: 'npc', name: 'Captain Brandt', body: npcBody });
-    srv.libraryFrom({ kind: 'scenario', name: 'The night at the ferry', body: { body: '', npcStatlines: '', npcs: [] } });
+    srv.libraryFrom({
+      kind: 'scenario',
+      name: 'The night at the ferry',
+      body: { body: '', npcStatlines: '', npcs: [] },
+    });
     const user = userEvent.setup();
     at('/library/scenarios');
     await user.click(await screen.findByRole('button', { name: 'Edit The night at the ferry' }));
@@ -615,21 +820,42 @@ describe('the Library: the NPCs of a scenario', () => {
     await waitFor(() => expect(within(pick).getByRole('option', { name: 'Captain Brandt' })).toBeTruthy());
     await user.selectOptions(pick, 'Captain Brandt');
     await user.click(within(sheet).getByRole('button', { name: 'Add this NPC' }));
-    expect(within(within(sheet).getByRole('list', { name: 'NPCs of this scenario' })).getByText('Captain Brandt')).toBeTruthy();
+    expect(
+      within(within(sheet).getByRole('list', { name: 'NPCs of this scenario' })).getByText('Captain Brandt'),
+    ).toBeTruthy();
     // once in, it is not offered again
-    expect(within(within(sheet).getByLabelText('Add an NPC from the Library')).queryByRole('option', { name: 'Captain Brandt' })).toBeNull();
+    expect(
+      within(within(sheet).getByLabelText('Add an NPC from the Library')).queryByRole('option', {
+        name: 'Captain Brandt',
+      }),
+    ).toBeNull();
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(kept(srv, 'scenario')).toMatchObject([{ body: { npcs: [{ id: brandt.id, name: 'Captain Brandt', hidden: [], sv: '5+', profile: { M: '4', WS: '4' } }], links: [brandt.id] } }]));
+    await waitFor(() =>
+      expect(kept(srv, 'scenario')).toMatchObject([
+        {
+          body: {
+            npcs: [{ id: brandt.id, name: 'Captain Brandt', hidden: [], sv: '5+', profile: { M: '4', WS: '4' } }],
+            links: [brandt.id],
+          },
+        },
+      ]),
+    );
     expect(await screen.findByText('1 NPC')).toBeTruthy();
     cleanup();
     at('/library/npcs');
-    const card = (await within(await screen.findByRole('list', { name: 'NPCs' })).findByText('Captain Brandt')).closest('li')!;
+    const card = (await within(await screen.findByRole('list', { name: 'NPCs' })).findByText('Captain Brandt')).closest(
+      'li',
+    )!;
     expect(await within(card).findByText('The night at the ferry')).toBeTruthy();
   });
 
   it('a new NPC is made in the scenario, kept under NPCs, and added', async () => {
     const srv = server();
-    srv.libraryFrom({ kind: 'scenario', name: 'The night at the ferry', body: { body: '', npcStatlines: '', npcs: [] } });
+    srv.libraryFrom({
+      kind: 'scenario',
+      name: 'The night at the ferry',
+      body: { body: '', npcStatlines: '', npcs: [] },
+    });
     const user = userEvent.setup();
     at('/library/scenarios');
     await user.click(await screen.findByRole('button', { name: 'Edit The night at the ferry' }));
@@ -638,16 +864,31 @@ describe('the Library: the NPCs of a scenario', () => {
     await user.type(within(sheet).getByLabelText('Name of the new NPC'), 'Old Tom');
     await user.click(within(sheet).getByRole('button', { name: 'Create and add' }));
     await waitFor(() => expect(kept(srv, 'npc')).toMatchObject([{ name: 'Old Tom' }]));
-    expect(within(await within(sheet).findByRole('list', { name: 'NPCs of this scenario' })).getByText('Old Tom')).toBeTruthy();
+    expect(
+      within(await within(sheet).findByRole('list', { name: 'NPCs of this scenario' })).getByText('Old Tom'),
+    ).toBeTruthy();
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
     const tom = kept(srv, 'npc')[0]!;
-    await waitFor(() => expect(kept(srv, 'scenario')).toMatchObject([{ body: { npcs: [{ id: tom.id, name: 'Old Tom' }], links: [tom.id] } }]));
+    await waitFor(() =>
+      expect(kept(srv, 'scenario')).toMatchObject([
+        { body: { npcs: [{ id: tom.id, name: 'Old Tom' }], links: [tom.id] } },
+      ]),
+    );
   });
 
   it('an NPC is taken out of the scenario again, with its link; the NPC itself stays in the Library', async () => {
     const srv = server();
     const brandt = srv.libraryFrom({ kind: 'npc', name: 'Captain Brandt', body: npcBody });
-    srv.libraryFrom({ kind: 'scenario', name: 'The night at the ferry', body: { body: '', npcStatlines: '', npcs: [{ id: brandt.id, name: 'Captain Brandt', hidden: [], ...values }], links: [brandt.id] } });
+    srv.libraryFrom({
+      kind: 'scenario',
+      name: 'The night at the ferry',
+      body: {
+        body: '',
+        npcStatlines: '',
+        npcs: [{ id: brandt.id, name: 'Captain Brandt', hidden: [], ...values }],
+        links: [brandt.id],
+      },
+    });
     const user = userEvent.setup();
     at('/library/scenarios');
     await user.click(await screen.findByRole('button', { name: 'Edit The night at the ferry' }));
@@ -660,7 +901,11 @@ describe('the Library: the NPCs of a scenario', () => {
 
   it('statlines written earlier stay readable and can be cleared', async () => {
     const srv = server();
-    srv.libraryFrom({ kind: 'scenario', name: 'The night at the ferry', body: { body: '', npcStatlines: 'Brandt M4 WS4', npcs: [] } });
+    srv.libraryFrom({
+      kind: 'scenario',
+      name: 'The night at the ferry',
+      body: { body: '', npcStatlines: 'Brandt M4 WS4', npcs: [] },
+    });
     const user = userEvent.setup();
     at('/library/scenarios');
     await user.click(await screen.findByRole('button', { name: 'Edit The night at the ferry' }));

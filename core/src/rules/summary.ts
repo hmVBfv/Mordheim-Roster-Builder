@@ -11,7 +11,12 @@ import { hsUpkeepFor } from './hire.ts';
 import { titleOf, unitDef, warbandDef } from './lookup.ts';
 import { statNum } from './saves.ts';
 
-export interface SummaryRow { name: string; n: number; gold: number | null; title?: string }
+export interface SummaryRow {
+  name: string;
+  n: number;
+  gold: number | null;
+  title?: string;
+}
 export interface UnitSummary {
   heroes: SummaryRow[];
   dramatis: SummaryRow[];
@@ -33,58 +38,135 @@ export function unitSummary(ctx: Ctx): UnitSummary {
     if (!d) continue;
     const promo = !!m.promoted && d.t === 'hen' && !d.vehicle;
     const key = (promo ? 'promo:' : '') + d.id;
-    if (!(key in counts)) { counts[key] = { id: d.id, name: promo ? ('Hero ' + d.name) : d.name, promo, n: 0 }; order.push(key); }
-    counts[key]!.n += (d.t === 'hen' && !promo ? (Number(m.qty) || 1) : 1);
+    if (!(key in counts)) {
+      counts[key] = { id: d.id, name: promo ? 'Hero ' + d.name : d.name, promo, n: 0 };
+      order.push(key);
+    }
+    counts[key]!.n += d.t === 'hen' && !promo ? Number(m.qty) || 1 : 1;
   }
   const udef = (k: string) => units.find((u) => u.id === counts[k]!.id);
-  const listIdx = (k: string) => { const i = units.findIndex((u) => u.id === counts[k]!.id); return i < 0 ? 999 : i; };
-  const isLead = (k: string) => { const d = udef(k); return !!(d && /\bLeader:/.test(d.sp || '')); };
-  const heroK = order.filter((k) => { const d = udef(k); return d && !d.vehicle && (d.t === 'hero' || counts[k]!.promo); })
-    .sort((a, b) => ((isLead(a) ? 0 : 1) - (isLead(b) ? 0 : 1)) || ((counts[a]!.promo ? 1 : 0) - (counts[b]!.promo ? 1 : 0)) || (listIdx(a) - listIdx(b)));
-  const henK = order.filter((k) => { const d = udef(k); return d && d.t === 'hen' && !d.vehicle && !counts[k]!.promo; }).sort((a, b) => listIdx(a) - listIdx(b));
-  const vehK = order.filter((k) => { const d = udef(k); return d && d.vehicle; }).sort((a, b) => listIdx(a) - listIdx(b));
-  const goldOf = (k: string) => s.models.filter((m) => titleOf(m) === counts[k]!.id && (!!m.promoted) === counts[k]!.promo).reduce((a, m) => a + modelTotalCost(ctx, m), 0);
+  const listIdx = (k: string) => {
+    const i = units.findIndex((u) => u.id === counts[k]!.id);
+    return i < 0 ? 999 : i;
+  };
+  const isLead = (k: string) => {
+    const d = udef(k);
+    return !!(d && /\bLeader:/.test(d.sp || ''));
+  };
+  const heroK = order
+    .filter((k) => {
+      const d = udef(k);
+      return d && !d.vehicle && (d.t === 'hero' || counts[k]!.promo);
+    })
+    .sort(
+      (a, b) =>
+        (isLead(a) ? 0 : 1) - (isLead(b) ? 0 : 1) ||
+        (counts[a]!.promo ? 1 : 0) - (counts[b]!.promo ? 1 : 0) ||
+        listIdx(a) - listIdx(b),
+    );
+  const henK = order
+    .filter((k) => {
+      const d = udef(k);
+      return d && d.t === 'hen' && !d.vehicle && !counts[k]!.promo;
+    })
+    .sort((a, b) => listIdx(a) - listIdx(b));
+  const vehK = order
+    .filter((k) => {
+      const d = udef(k);
+      return d && d.vehicle;
+    })
+    .sort((a, b) => listIdx(a) - listIdx(b));
+  const goldOf = (k: string) =>
+    s.models
+      .filter((m) => titleOf(m) === counts[k]!.id && !!m.promoted === counts[k]!.promo)
+      .reduce((a, m) => a + modelTotalCost(ctx, m), 0);
   const row = (k: string): SummaryRow => ({ name: counts[k]!.name, n: counts[k]!.n, gold: goldOf(k) });
-  const prof = (e: HireEntry) => { const p = e.profile ?? {}; return [p.M, p.WS, p.BS, p.S, p.T, p.W, p.I, p.A, p.Ld].join('/'); };
+  const prof = (e: HireEntry) => {
+    const p = e.profile ?? {};
+    return [p.M, p.WS, p.BS, p.S, p.T, p.W, p.I, p.A, p.Ld].join('/');
+  };
   const hired = (s.hired ?? []).flatMap((h) => {
     const hs = ctx.data.HIREDSWORDS[h.key];
     if (!hs) return [];
-    return [{ name: h.name ? h.name + ' (' + hs.name + ')' : hs.name, n: 1, gold: hsHireCost(ctx, h.key), title: `${hs.name} (${hs.grade}) — ${prof(hs)} · Hire ${hs.hire}, Upkeep ${hsUpkeepFor(ctx, h.key)}, Rating +${hs.rating}` }];
+    return [
+      {
+        name: h.name ? h.name + ' (' + hs.name + ')' : hs.name,
+        n: 1,
+        gold: hsHireCost(ctx, h.key),
+        title: `${hs.name} (${hs.grade}) — ${prof(hs)} · Hire ${hs.hire}, Upkeep ${hsUpkeepFor(ctx, h.key)}, Rating +${hs.rating}`,
+      },
+    ];
   });
   const dramatis = (s.dp ?? []).flatMap((d) => {
     const dp = ctx.data.DRAMATIS[d.key];
     if (!dp) return [];
-    return [{ name: d.name ? d.name : dp.name, n: 1, gold: dpHireCost(ctx, d.key), title: `${dp.name} (${dp.grade}) — ${prof(dp)} · Rating +${dp.rating}` }];
+    return [
+      {
+        name: d.name ? d.name : dp.name,
+        n: 1,
+        gold: dpHireCost(ctx, d.key),
+        title: `${dp.name} (${dp.grade}) — ${prof(dp)} · Rating +${dp.rating}`,
+      },
+    ];
   });
-  return { heroes: heroK.map(row), dramatis, hired, henchmen: henK.map(row), vehicles: vehK.map(row), totalSpent: totalSpent(ctx) };
+  return {
+    heroes: heroK.map(row),
+    dramatis,
+    hired,
+    henchmen: henK.map(row),
+    vehicles: vehK.map(row),
+    totalSpent: totalSpent(ctx),
+  };
 }
 
 /** The warband picker: grouped by grade, alphabetical within (leading
     articles ignored). */
-export function warbandPickerGroups(data: GameData): { grade: string; label: string; warbands: { key: string; name: string }[] }[] {
-  const groups: [string, string][] = [['core', 'Core — official'], ['1a', 'Grade 1a — official supplements'],
-    ['1b', 'Grade 1b — official magazines'], ['1c', 'Grade 1c — semi-official'], ['2a', 'Grade 2a — fan-made, reliable']];
-  const sortName = (n: string) => String(n).replace(/^(the|der|die|das)\s+/i, '').toLowerCase();
-  return groups.map(([grade, label]) => ({
-    grade, label,
-    warbands: Object.entries(data.WARBANDS).filter(([, wb]) => ((wb.grade as string) || 'core') === grade)
-      .sort((a, b) => sortName(a[1].name).localeCompare(sortName(b[1].name)))
-      .map(([key, wb]) => ({ key, name: wb.name })),
-  })).filter((g) => g.warbands.length);
+export function warbandPickerGroups(
+  data: GameData,
+): { grade: string; label: string; warbands: { key: string; name: string }[] }[] {
+  const groups: [string, string][] = [
+    ['core', 'Core — official'],
+    ['1a', 'Grade 1a — official supplements'],
+    ['1b', 'Grade 1b — official magazines'],
+    ['1c', 'Grade 1c — semi-official'],
+    ['2a', 'Grade 2a — fan-made, reliable'],
+  ];
+  const sortName = (n: string) =>
+    String(n)
+      .replace(/^(the|der|die|das)\s+/i, '')
+      .toLowerCase();
+  return groups
+    .map(([grade, label]) => ({
+      grade,
+      label,
+      warbands: Object.entries(data.WARBANDS)
+        .filter(([, wb]) => ((wb.grade as string) || 'core') === grade)
+        .sort((a, b) => sortName(a[1].name).localeCompare(sortName(b[1].name)))
+        .map(([key, wb]) => ({ key, name: wb.name })),
+    }))
+    .filter((g) => g.warbands.length);
 }
 
 /* ---- finding a warband to start (wish #116) ---- */
 
 const GRADES = ['core', '1a', '1b', '1c', '2a'];
-const sortName = (n: string) => String(n).replace(/^(the|der|die|das)\s+/i, '').toLowerCase();
+const sortName = (n: string) =>
+  String(n)
+    .replace(/^(the|der|die|das)\s+/i, '')
+    .toLowerCase();
 
 /** What the picker knows of a warband: where it stands, how it is made, what it starts with. */
 export interface WarbandFact {
-  key: string; name: string; grade: string; race: string;
+  key: string;
+  name: string;
+  grade: string;
+  race: string;
   /** The starting gold, lowest and highest over its variants. */
-  gold: number; goldMax: number;
+  gold: number;
+  goldMax: number;
   /** The fewest and the most models. */
-  min: number; max: number;
+  min: number;
+  max: number;
   /** The most Heroes it may start with: what its hero units allow together, six at the most. */
   heroes: number;
   /** A big creature among its units (Kroxigor, Minotaur …). */
@@ -100,17 +182,34 @@ export function warbandFacts(data: GameData): WarbandFact[] {
     const golds = [Number(wb.gold) || 0, ...(wb.subtypes ?? []).map((x) => Number(x.gold ?? wb.gold) || 0)];
     const heroes = wb.units.filter((u) => u.t === 'hero').reduce((n, u) => n + (u.max ?? 6), 0);
     return {
-      key, name: wb.name, grade: (wb.grade as string) || 'core', race: String(wb.siteRace ?? ''),
-      gold: Math.min(...golds), goldMax: Math.max(...golds), min: Number(wb.min) || 0, max: Number(wb.max) || 0,
-      heroes: Math.min(6, heroes), large: wb.units.some((u) => !!u.large),
-      ...(() => { const schools = ownSchoolKeys(ctxOf(data, newWarband(data, key))); return { schools, families: [...new Set(schools.map((k) => schoolRoot(data, k)))] }; })(),
+      key,
+      name: wb.name,
+      grade: (wb.grade as string) || 'core',
+      race: String(wb.siteRace ?? ''),
+      gold: Math.min(...golds),
+      goldMax: Math.max(...golds),
+      min: Number(wb.min) || 0,
+      max: Number(wb.max) || 0,
+      heroes: Math.min(6, heroes),
+      large: wb.units.some((u) => !!u.large),
+      ...(() => {
+        const schools = ownSchoolKeys(ctxOf(data, newWarband(data, key)));
+        return { schools, families: [...new Set(schools.map((k) => schoolRoot(data, k)))] };
+      })(),
     };
   });
 }
 
 export interface WarbandFilter {
-  q?: string; race?: string; grade?: string; heroes?: number | ''; large?: '' | 'with' | 'without';
-  goldFrom?: number | ''; goldTo?: number | ''; sizeFrom?: number | ''; sizeTo?: number | '';
+  q?: string;
+  race?: string;
+  grade?: string;
+  heroes?: number | '';
+  large?: '' | 'with' | 'without';
+  goldFrom?: number | '';
+  goldTo?: number | '';
+  sizeFrom?: number | '';
+  sizeTo?: number | '';
   /** A spell school's key, 'none' for a warband without a caster of its own, '' for any. */
   magic?: string;
 }
@@ -161,12 +260,21 @@ export function hireIsCaster(e: HireEntry): boolean {
 
 /* ---- filtering the Hired Sword and Dramatis Personae lists ---- */
 
-export interface HireFilter { q?: string; stat?: string; op?: '>=' | '>' | '=' | '<=' | '<'; val?: string | number }
+export interface HireFilter {
+  q?: string;
+  stat?: string;
+  op?: '>=' | '>' | '=' | '<=' | '<';
+  val?: string | number;
+}
 
 export function passNameFilter(entry: { name?: string }, f: HireFilter | null | undefined): boolean {
-  const q = String((f && f.q) || '').trim().toLowerCase();
+  const q = String((f && f.q) || '')
+    .trim()
+    .toLowerCase();
   if (!q) return true;
-  return String(entry.name || '').toLowerCase().includes(q);
+  return String(entry.name || '')
+    .toLowerCase()
+    .includes(q);
 }
 
 /** Name filter, then a characteristic compared (either profile of a pair). */
@@ -182,11 +290,16 @@ export function passStatFilter(entry: HireEntry, f: HireFilter): boolean {
     const n = statNum(p && p[f.stat as string]);
     if (n == null) return false;
     switch (f.op) {
-      case '>=': return n >= want;
-      case '>': return n > want;
-      case '=': return n === want;
-      case '<=': return n <= want;
-      case '<': return n < want;
+      case '>=':
+        return n >= want;
+      case '>':
+        return n > want;
+      case '=':
+        return n === want;
+      case '<=':
+        return n <= want;
+      case '<':
+        return n < want;
     }
     return true;
   });

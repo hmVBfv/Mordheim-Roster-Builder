@@ -27,11 +27,15 @@ export function catalogIn(data: Pick<GameData, 'CATALOG'>, played: readonly stri
   return data.CATALOG.filter((i) => itemInSettings(i, played));
 }
 
-const titled = (slug: string) => slug.split('-').map((w) => (w.length > 2 ? w[0]!.toUpperCase() + w.slice(1) : w)).join(' ');
+const titled = (slug: string) =>
+  slug
+    .split('-')
+    .map((w) => (w.length > 2 ? w[0]!.toUpperCase() + w.slice(1) : w))
+    .join(' ');
 
 /** What a source is called: a setting by its name, `warband` for a warband's own item, anything else by its slug made readable. */
 export function settingName(data: Pick<GameData, 'SETTINGS'>, key: string): string {
-  if (key === 'warband') return 'A warband\'s own item';
+  if (key === 'warband') return "A warband's own item";
   if (key === 'other') return 'Not from the rulebook';
   return data.SETTINGS.find((s) => s.id === key)?.name ?? titled(key);
 }
@@ -48,25 +52,36 @@ export function catalogForCampaign(data: Pick<GameData, 'CATALOG'>, options: { v
 }
 
 /** Is this skill list the rulebook's? Every skill of the five lists is. */
-export const isVanillaSkillList = (data: Pick<GameData, 'VANILLA'>, list: string): boolean => data.VANILLA.skillLists.includes(list);
+export const isVanillaSkillList = (data: Pick<GameData, 'VANILLA'>, list: string): boolean =>
+  data.VANILLA.skillLists.includes(list);
 
 /** Is this a warband of the rulebook (grade core)? Only these enter, and are made for, a campaign that plays Vanilla Mordheim (wish #167). */
-export const isVanillaWarband = (data: Pick<GameData, 'WARBANDS'>, wb: unknown): boolean => typeof wb === 'string' && data.WARBANDS[wb]?.grade === 'core';
+export const isVanillaWarband = (data: Pick<GameData, 'WARBANDS'>, wb: unknown): boolean =>
+  typeof wb === 'string' && data.WARBANDS[wb]?.grade === 'core';
 
 /** Does this warband play Vanilla Mordheim: only the rulebook's items and skills (wish #167, step 1)? */
 export const isVanillaOnly = (s: Pick<WarbandState, 'vanilla'>): boolean => s.vanilla === true;
 
 /** The warband as one that plays Vanilla Mordheim. Meant for a new one; only a warband of the rulebook (grade core) can, any other is left as it is. */
 export function asVanillaWarband(ctx: Ctx): WarbandState {
-  return isVanillaWarband(ctx.data, ctx.s.wb) ? update(ctx, (d) => { d.vanilla = true; }) : ctx.s;
+  return isVanillaWarband(ctx.data, ctx.s.wb)
+    ? update(ctx, (d) => {
+        d.vanilla = true;
+      })
+    : ctx.s;
 }
 
 /** Turns the option on or off; a warband that cannot play Vanilla stays as it is. Off, the key goes (an ordinary warband has none). */
 export function setVanillaWarband(ctx: Ctx, on: boolean): WarbandState {
   if (on) return asVanillaWarband(ctx);
-  return isVanillaOnly(ctx.s) ? update(ctx, (d) => { delete d.vanilla; }) : ctx.s;
+  return isVanillaOnly(ctx.s)
+    ? update(ctx, (d) => {
+        delete d.vanilla;
+      })
+    : ctx.s;
 }
 
 /** Is this Hired Sword or Dramatis Persona in the original rulebook (wish #173)? The data says so: a Hired Sword's source is "Rulebook",
     a Dramatis Persona's grade is core. */
-export const isVanillaHire = (e: Pick<HireEntry, 'src' | 'grade'>): boolean => e.src === 'Rulebook' || e.src === 'Mordheim Rulebook' || e.grade === 'core';
+export const isVanillaHire = (e: Pick<HireEntry, 'src' | 'grade'>): boolean =>
+  e.src === 'Rulebook' || e.src === 'Mordheim Rulebook' || e.grade === 'core';

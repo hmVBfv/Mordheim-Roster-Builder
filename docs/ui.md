@@ -53,6 +53,11 @@ unverändert auf Pages.
    ein versehentlicher Klick würde das Geschriebene wegwerfen. „What's new“ zeigt den neuesten Monat offen, jeden früheren
    eingeklappt unter seinem Namen (Rob, 25.12.2026).
 
+10. **Nichts scheitert still.** Was ein Spieler auslöst und was nicht gelingt, sagt ein Hinweis: was nicht ging und warum
+   (`attempt()` in `app/src/ui/attempt.tsx`, 10 Sekunden, wegtippbar). Ein offenes Formular sagt es selbst neben seinen Feldern. Was im
+   Hintergrund läuft und wofür der Bildschirm einen Ersatz hat, steht nur in der Spur einer Meldung (`inBackground()`). ESLint lässt ein
+   bloßes `void arbeit().then(…)` nicht mehr zu.
+
 ## 2. Navigation
 
 ```
@@ -289,6 +294,9 @@ Report a bug       überall erreichbar (Käfer mit dem Wort „Bug“ im Kopf je
   entfallen dann, weil die Seitenleiste sie trägt; eine archivierte oder noch
   nicht geladene Kampagne, die offen ist, steht trotzdem mit ihren
   Abschnitten da (aus dem Speicher des Geräts).
+- **Umbruchbreiten** haben Namen (`app/src/ui/widths.module.css`, seit 25.12.2026): `narrow` bis 419 px, `phone` bis 599 px,
+  `compact` bis 699 px (Tabellen als Karten), `mobile` bis 899 px, `desktop` ab 900 px. Eine Zahl in `@media` lässt ein Test nicht zu.
+  Was vom Platz des Elements abhängt, fragt seinen Behälter (`@container`).
 - **Desktop:** Seitenleiste links, Inhalt mit Liste und Detail
   nebeneinander (z. B. Roster links, gewählter Krieger rechts). Karten
   stehen nebeneinander, so viele die Breite fasst (Roster: ab 1440 px drei
@@ -815,7 +823,7 @@ Von der CI geprüft; ein Überschreiten lässt den Build fehlschlagen.
 
 | Grenze | Wert | Prüfung |
 | --- | --- | --- |
-| JavaScript beim ersten Laden | Kampagne ≤ 250 KB, Quick Build ≤ 250 KB (komprimiert, [ADR 0021](decisions/0021-first-load-budget-per-flavour.md), [ADR 0025](decisions/0025-quick-build-first-load-250-kb.md)) | `app/scripts/size.mjs`: der Einstieg aus `index.html`, alle Teile, die er vorlädt, und Workbox (bis 04.10.2026 `size-limit` über Dateinamen, das abgespaltene Teile übersah) |
+| JavaScript beim ersten Laden | Kampagne ≤ 250 KB, Quick Build ≤ 250 KB (komprimiert, [ADR 0021](decisions/0021-first-load-budget-per-flavour.md), [ADR 0025](decisions/0025-quick-build-first-load-250-kb.md)) | `app/scripts/size.mjs`: der Einstieg aus `index.html`, alle Teile, die er vorlädt, und seit 25.12.2026 auch die Teile, die Home ohne Zutun nachlädt: Workbox, die breiten Kopfbilder (`wings`) und das Changelog (`entries`, wächst mit jeder Änderung). Playwright sieht Home beim Laden zu und schlägt an, wenn ein Teil in der Messung fehlt (bis 04.10.2026 `size-limit` über Dateinamen, das abgespaltene Teile übersah) |
 | Reaktion auf eine Eingabe | < 100 ms auf einem Mittelklasse-Handy | Playwright mit CPU-Drosselung für Kernabläufe |
 | Erster Start online (4G) | < 3 s bis bedienbar | Playwright mit Netzwerkprofil |
 | Start aus Cache | < 1 s | Playwright |

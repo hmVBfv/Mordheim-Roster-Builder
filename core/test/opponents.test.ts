@@ -46,19 +46,33 @@ describe('opponentTemplates', () => {
   });
 
   it('copies a beast with its rules and its own save', () => {
-    expect(byKey('beast/templedog')).toMatchObject({ name: 'Temple Dog', type: 'Animal', sv: '5+', source: 'Bestiary · Border Town Burning' });
+    expect(byKey('beast/templedog')).toMatchObject({
+      name: 'Temple Dog',
+      type: 'Animal',
+      sv: '5+',
+      source: 'Bestiary · Border Town Burning',
+    });
     expect(byKey('beast/giantspider').profile.S).toBe('3(4)');
-    expect(byKey('beast/coldone').rules.split('\n')).toEqual(['Fear: Causes fear.', expect.stringMatching(/^Stupid: /), expect.stringMatching(/^Scaly: /)]);
+    expect(byKey('beast/coldone').rules.split('\n')).toEqual([
+      'Fear: Causes fear.',
+      expect.stringMatching(/^Stupid: /),
+      expect.stringMatching(/^Scaly: /),
+    ]);
   });
 
   it('tells at the table that a Wardog counts for Rout tests, as the Animal Bestiary notes (Tuomas Pirinen)', () => {
     const rules = byKey('beast/wardog').rules.split('\n');
-    expect(rules).toEqual([expect.stringMatching(/^Animal: /), expect.stringMatching(/^Counts as a warrior: .*Rout tests.*no upkeep/)]);
+    expect(rules).toEqual([
+      expect.stringMatching(/^Animal: /),
+      expect.stringMatching(/^Counts as a warrior: .*Rout tests.*no upkeep/),
+    ]);
   });
 });
 
 describe('warriorTemplates', () => {
-  const save = JSON.parse(readFileSync(new URL('../../app/e2e/fixtures/silver-caravan.json', import.meta.url), 'utf8')) as unknown;
+  const save = JSON.parse(
+    readFileSync(new URL('../../app/e2e/fixtures/silver-caravan.json', import.meta.url), 'utf8'),
+  ) as unknown;
   const r = core.loadSave(data, save);
   if (!r.ok) throw new Error(r.msg);
   const ctx = core.ctxOf(data, r.state);
@@ -87,7 +101,10 @@ describe('searching', () => {
     const ogres = core.searchTemplates(templates, 'ogre');
     expect(ogres[0]!.name.toLowerCase().startsWith('ogre')).toBe(true);
     expect(core.searchTemplates(templates, 'captain mercenaries').map((t) => t.key)).toContain('merc/capt');
-    expect(core.searchTemplates(templates, 'dog', ['beast']).map((t) => t.key)).toEqual(['beast/wardog', 'beast/templedog']);
+    expect(core.searchTemplates(templates, 'dog', ['beast']).map((t) => t.key)).toEqual([
+      'beast/wardog',
+      'beast/templedog',
+    ]);
     expect(core.searchTemplates(templates, '', ['beast'])).toHaveLength(data.BESTIARY.length);
     expect(core.searchTemplates(templates, 'zzzz')).toEqual([]);
   });
@@ -111,20 +128,39 @@ describe('profiles and TTS', () => {
     expect(t.profile.WS).toBe('4');
     expect(t.skills).toEqual([]);
     expect(p.from).toEqual({ kind: 'unit', key: 'merc/capt', label: 'Mercenary Captain (Mercenaries)' });
-    expect(core.profileFrom('p2', null)).toMatchObject({ id: 'p2', name: '', type: 'Henchman', count: 1, profile: {}, from: null });
+    expect(core.profileFrom('p2', null)).toMatchObject({
+      id: 'p2',
+      name: '',
+      type: 'Henchman',
+      count: 1,
+      profile: {},
+      from: null,
+    });
   });
 
   it('a card reads like a warband model’s: statline with the save, rules and skills, equipment', () => {
     const p: core.OpponentProfile = {
-      ...core.profileFrom('p1', null), name: 'Old Marek', type: 'Hero', profile: { M: '4', WS: '4', BS: '3', S: '3', T: '3', W: '2', I: '4', A: '2', Ld: '8' }, sv: '5+',
-      skills: [{ name: 'Step Aside', text: 'A 5+ save in close combat.' }, { name: 'Ferryman’s Luck', text: '' }], equipment: 'Boat hook, dagger', rules: '• Fear: causes fear\nKnows the Stir',
+      ...core.profileFrom('p1', null),
+      name: 'Old Marek',
+      type: 'Hero',
+      profile: { M: '4', WS: '4', BS: '3', S: '3', T: '3', W: '2', I: '4', A: '2', Ld: '8' },
+      sv: '5+',
+      skills: [
+        { name: 'Step Aside', text: 'A 5+ save in close combat.' },
+        { name: 'Ferryman’s Luck', text: '' },
+      ],
+      equipment: 'Boat hook, dagger',
+      rules: '• Fear: causes fear\nKnows the Stir',
     };
     expect(core.ttsOpponentName(p)).toBe('[B8860B]Old Marek[-]');
     expect(core.ttsOpponentName({ name: 'Ferryman', type: 'Henchman' })).toBe('[E8C26B]Ferryman[-]');
     expect(core.ttsOpponentText(p)).toBe(
-      '[7AD1A4]M 4   WS 4   BS 3   S 3   T 3   W 2   I 4   A 2   Ld 8   Sv 5+[-]\n'
-      + '[5ACFFF]Special Rules:[-]\n• Fear: causes fear\n• Knows the Stir\n• Step Aside: A 5+ save in close combat.\n• Ferryman’s Luck\n'
-      + '[5ACFFF]Equipment:[-] Boat hook, dagger');
-    expect(core.ttsOpponentText(core.profileFrom('p2', null))).toBe('[5ACFFF]Special Rules:[-]\nNone\n[5ACFFF]Equipment:[-] None');
+      '[7AD1A4]M 4   WS 4   BS 3   S 3   T 3   W 2   I 4   A 2   Ld 8   Sv 5+[-]\n' +
+        '[5ACFFF]Special Rules:[-]\n• Fear: causes fear\n• Knows the Stir\n• Step Aside: A 5+ save in close combat.\n• Ferryman’s Luck\n' +
+        '[5ACFFF]Equipment:[-] Boat hook, dagger',
+    );
+    expect(core.ttsOpponentText(core.profileFrom('p2', null))).toBe(
+      '[5ACFFF]Special Rules:[-]\nNone\n[5ACFFF]Equipment:[-] None',
+    );
   });
 });

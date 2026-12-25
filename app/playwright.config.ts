@@ -25,17 +25,45 @@ export default defineConfig({
     { name: 'campaign', testIgnore: /legacy|mockups|quickbuild\.spec/, use: { baseURL: 'http://localhost:4173/' } },
     // accounts are the campaign app's (account.spec.ts); app.spec.ts checks the Quick Build has none;
     // story.spec.ts takes its warband from the campaign server (the page itself is the same code in both); bugs.spec.ts reports to it
-    { name: 'quickbuild', testIgnore: /legacy|mockups|account|sync|campaigns|story|bugs|library/, use: { baseURL: 'http://localhost:4174/' } },
+    {
+      name: 'quickbuild',
+      testIgnore: /legacy|mockups|account|sync|campaigns|story|bugs|library/,
+      use: { baseURL: 'http://localhost:4174/' },
+    },
     // the legacy Roster Builder (repo root), still live until phase 3
     { name: 'legacy', testMatch: /legacy\.spec\.ts/, use: { baseURL: 'http://127.0.0.1:4175/' } },
     // the mockups of the new app (docs/mockups/), from the same server. They are frozen design sketches and take half of the run, so
     // they run on their own: `npm run e2e:mockups`, and in mockups.yml when something under docs/mockups/ changes
-    ...(process.env.E2E_MOCKUPS ? [{ name: 'mockups', testMatch: /mockups\.spec\.ts/, use: { baseURL: 'http://127.0.0.1:4175/docs/mockups/' } }] : []),
+    ...(process.env.E2E_MOCKUPS
+      ? [{ name: 'mockups', testMatch: /mockups\.spec\.ts/, use: { baseURL: 'http://127.0.0.1:4175/docs/mockups/' } }]
+      : []),
   ],
   // the mockups are static pages: no build, no preview servers
   webServer: [
-    ...(process.env.E2E_MOCKUPS ? [] : [{ command: 'npx vite preview --mode campaign --port 4173 --strictPort', url: 'http://localhost:4173/', reuseExistingServer: !process.env.CI }]),
-    ...(process.env.E2E_MOCKUPS ? [] : [{ command: 'npx vite preview --mode quickbuild --port 4174 --strictPort', url: 'http://localhost:4174/', reuseExistingServer: !process.env.CI }]),
-    { command: 'python3 -m http.server 4175 --bind 127.0.0.1 --directory ..', url: 'http://127.0.0.1:4175/index.html', reuseExistingServer: !process.env.CI, stdout: 'ignore', stderr: 'ignore' },
+    ...(process.env.E2E_MOCKUPS
+      ? []
+      : [
+          {
+            command: 'npx vite preview --mode campaign --port 4173 --strictPort',
+            url: 'http://localhost:4173/',
+            reuseExistingServer: !process.env.CI,
+          },
+        ]),
+    ...(process.env.E2E_MOCKUPS
+      ? []
+      : [
+          {
+            command: 'npx vite preview --mode quickbuild --port 4174 --strictPort',
+            url: 'http://localhost:4174/',
+            reuseExistingServer: !process.env.CI,
+          },
+        ]),
+    {
+      command: 'python3 -m http.server 4175 --bind 127.0.0.1 --directory ..',
+      url: 'http://127.0.0.1:4175/index.html',
+      reuseExistingServer: !process.env.CI,
+      stdout: 'ignore',
+      stderr: 'ignore',
+    },
   ],
 });

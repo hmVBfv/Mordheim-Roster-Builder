@@ -10,13 +10,17 @@ import { countContainers } from './json-limits.ts';
 export const MB = 1024 * 1024;
 
 /** What a stored text weighs: characters, and objects and arrays. */
-export interface Weight { chars: number; containers: number }
+export interface Weight {
+  chars: number;
+  containers: number;
+}
 export const weightOf = (json: string): Weight => ({ chars: json.length, containers: countContainers(json) });
 
 // `{` and `[` in a stored text, counted by SQLite
 const containers = (col: string) => `length(${col}) - length(replace(replace(${col}, '{', ''), '[', ''))`;
 /** The two sums of a `Weight` over a column (or an SQL expression of columns). */
-export const weightSql = (col: string) => `coalesce(sum(length(${col})), 0) AS chars, coalesce(sum(${containers(col)}), 0) AS containers`;
+export const weightSql = (col: string) =>
+  `coalesce(sum(length(${col})), 0) AS chars, coalesce(sum(${containers(col)}), 0) AS containers`;
 
 const ceiling = (mb: number): Weight => ({ chars: mb * MB, containers: 200_000 });
 
@@ -31,11 +35,19 @@ export const SHARES_VOLUME = ceiling(16);
 export const MAX_OPEN_SHARES = 50;
 
 /** One list: a table, the text that counts, and which of its rows belong together. */
-export interface List { table: string; text: string; where: string; args: unknown[] }
+export interface List {
+  table: string;
+  text: string;
+  where: string;
+  args: unknown[];
+}
 
 /** Whether writing `text` under `id` would take the list over its ceiling. */
 export function overVolume(db: DB, list: List, id: string, text: string, max: Weight): boolean {
-  const sum = (match: '=' | '!=') => db.prepare(`SELECT ${weightSql(list.text)} FROM ${list.table} WHERE ${list.where} AND id ${match} ?`).get(...list.args, id) as Weight;
+  const sum = (match: '=' | '!=') =>
+    db
+      .prepare(`SELECT ${weightSql(list.text)} FROM ${list.table} WHERE ${list.where} AND id ${match} ?`)
+      .get(...list.args, id) as Weight;
   const others = sum('!=');
   const add = weightOf(text);
   if (others.chars + add.chars <= max.chars && others.containers + add.containers <= max.containers) return false;
@@ -44,4 +56,5 @@ export function overVolume(db: DB, list: List, id: string, text: string, max: We
 }
 
 /** The reason told to whoever is refused. */
-export const overProblem = (what: string, max: Weight) => `${what} at most ${max.chars / MB} MB – remove or shorten some first`;
+export const overProblem = (what: string, max: Weight) =>
+  `${what} at most ${max.chars / MB} MB – remove or shorten some first`;

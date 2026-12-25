@@ -5,5 +5,10 @@ import { ArrowIcon } from './icons.tsx';
 import ui from './ui.module.css';
 
 export function BackLink({ to, children }: { to: string; children: string }) {
-  return <Link to={to} className={ui.back}><ArrowIcon to="left" />{children}</Link>;
+  return (
+    <Link to={to} className={ui.back}>
+      <ArrowIcon to="left" />
+      {children}
+    </Link>
+  );
 }

@@ -23,7 +23,7 @@ describe('the spell texts keep what the page says (bug 256)', () => {
     expect(t).toMatch(/control several models at once/);
   });
 
-  it('the Liche Priest\'s scrolls name their range, which the page gives in its italic line', () => {
+  it("the Liche Priest's scrolls name their range, which the page gives in its italic line", () => {
     expect(text('lichePriest', "Tawosret's Scroll of Tomb Dust")).toMatch(/12"/);
     expect(text('lichePriest', "Neferre's Scroll of Quaking Horror")).toMatch(/within 12"/);
   });
@@ -48,10 +48,14 @@ describe('the spell texts keep what the page says (bug 256)', () => {
     expect(text('chaosRituals', 'Word of Pain')).toMatch(/FAQ: .*never cause critical hits/);
   });
 
-  it('tables are worked into the text, so a result is not lost: Eye of Hashut, Eye of God, Sotec\'s Blessing', () => {
-    expect(text('chaosDwarfMagic', 'Eye of Hashut')).toMatch(/1 = .*out of action.*2-5 = .*one of its attributes.*6 = .*all attributes/);
+  it("tables are worked into the text, so a result is not lost: Eye of Hashut, Eye of God, Sotec's Blessing", () => {
+    expect(text('chaosDwarfMagic', 'Eye of Hashut')).toMatch(
+      /1 = .*out of action.*2-5 = .*one of its attributes.*6 = .*all attributes/,
+    );
     expect(text('chaosRituals', 'Eye of God')).toMatch(/D6: 1 = .*2-5 = .*6 = /);
-    expect(text('lizardmenMagic', "Sotec's Blessing")).toMatch(/1-2 = \+1 BS.*3-4 = Toughness \+1.*5-6 = Movement and Initiative \+1/);
+    expect(text('lizardmenMagic', "Sotec's Blessing")).toMatch(
+      /1-2 = \+1 BS.*3-4 = Toughness \+1.*5-6 = Movement and Initiative \+1/,
+    );
   });
 
   it('a note about the source of a page is not a spell rule', () => {
@@ -75,18 +79,29 @@ describe('the spell texts keep what the page says (bug 256)', () => {
     }
   });
 
-  it('Dark Elf Magic is the page\'s list: the names and difficulties, and the Doombolt with its range and its leap', () => {
-    expect(data.SPELLS.darkElfMagic!.spells.map(([n]) => n)).toEqual(['Doombolt (9)', 'Word of Pain (8)', 'Soul Stealer (9)', 'Flamesword (8)', 'Deathspasm (10)', 'Witch Flight (7)']);
-    expect(text('darkElfMagic', 'Doombolt')).toMatch(/18" range and causes a Strength 5 hit.*next closest model within 6" is also hit on a 4\+/);
+  it("Dark Elf Magic is the page's list: the names and difficulties, and the Doombolt with its range and its leap", () => {
+    expect(data.SPELLS.darkElfMagic!.spells.map(([n]) => n)).toEqual([
+      'Doombolt (9)',
+      'Word of Pain (8)',
+      'Soul Stealer (9)',
+      'Flamesword (8)',
+      'Deathspasm (10)',
+      'Witch Flight (7)',
+    ]);
+    expect(text('darkElfMagic', 'Doombolt')).toMatch(
+      /18" range and causes a Strength 5 hit.*next closest model within 6" is also hit on a 4\+/,
+    );
     expect(text('darkElfMagic', 'Flamesword')).toMatch(/\+2 bonus to the users Strength.*ignore armour saves/);
     expect(text('darkElfMagic', 'Deathspasm')).toMatch(/closest enemy model.*knocked down/);
     expect(data.SPELLS.darkElfMagic!.lore!.Flamesword).toMatch(/twisted black flames/);
   });
 
-  it('the Dwarf Rangers\' runes and the Wood Elves\' incantations carry the pages\' full words', () => {
+  it("the Dwarf Rangers' runes and the Wood Elves' incantations carry the pages' full words", () => {
     expect(text('dwarfRunes', 'Rune of Warding')).toMatch(/4\+ save vs\. spells.*belt, armband.*1 gc/);
     expect(data.SPELLS.dwarfRunes!.note).toMatch(/roll of 2.*destroyed/s);
-    expect(text('woodlandIncantations', 'Song of Thorns')).toMatch(/If no plants are present wooden chips fly.*2D6 S1 hits, range 8"/);
+    expect(text('woodlandIncantations', 'Song of Thorns')).toMatch(
+      /If no plants are present wooden chips fly.*2D6 S1 hits, range 8"/,
+    );
     expect(text('woodlandIncantations', 'Song of the Sun')).toMatch(/scorching desert.*within 18"/);
   });
 

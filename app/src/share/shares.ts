@@ -5,13 +5,35 @@
    rules, in take.ts. */
 import { api } from '../account/api.ts';
 
-export interface Person { id: string; username: string; displayName: string }
-export interface Share {
-  id: string; name: string; wbType: string; from: string; to: string | null; code: boolean;
-  createdAt: string; expiresAt: string; answeredAt: string | null; accepted: boolean | null; uses: number; revokedAt: string | null;
+export interface Person {
+  id: string;
+  username: string;
+  displayName: string;
 }
-export interface CodeLook { name: string; wbType: string; from: string; expiresAt: string }
-export interface Taken { warband: { id: string; createdAt: string }; head: { rev: number; data: unknown } }
+export interface Share {
+  id: string;
+  name: string;
+  wbType: string;
+  from: string;
+  to: string | null;
+  code: boolean;
+  createdAt: string;
+  expiresAt: string;
+  answeredAt: string | null;
+  accepted: boolean | null;
+  uses: number;
+  revokedAt: string | null;
+}
+export interface CodeLook {
+  name: string;
+  wbType: string;
+  from: string;
+  expiresAt: string;
+}
+export interface Taken {
+  warband: { id: string; createdAt: string };
+  head: { rev: number; data: unknown };
+}
 
 export const listPeople = () => api<{ people: Person[] }>('/people').then((r) => r.people);
 export const listShares = () => api<{ incoming: Share[]; outgoing: Share[] }>('/shares');

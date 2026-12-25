@@ -12,8 +12,11 @@ const vanilla = () => core.addUnit(ctx(core.asVanillaWarband(ctx(core.newWarband
 
 describe('what the rulebook has of Hired Swords and Dramatis Personae', () => {
   it('is seven Hired Swords and four Dramatis Personae', () => {
-    expect(Object.keys(data.HIREDSWORDS).filter((k) => core.isVanillaHire(data.HIREDSWORDS[k]!)).sort()).toEqual(
-      ['elfranger', 'freelancer', 'halfling', 'ogre', 'pitfighter', 'trollslayer', 'warlock']);
+    expect(
+      Object.keys(data.HIREDSWORDS)
+        .filter((k) => core.isVanillaHire(data.HIREDSWORDS[k]!))
+        .sort(),
+    ).toEqual(['elfranger', 'freelancer', 'halfling', 'ogre', 'pitfighter', 'trollslayer', 'warlock']);
     expect(Object.keys(data.DRAMATIS).filter((k) => core.isVanillaHire(data.DRAMATIS[k]!)).length).toBe(4);
   });
 });
@@ -35,8 +38,12 @@ describe('a vanilla warband hires', () => {
 
   it('refuses a Hired Sword from elsewhere and takes one of the rulebook', () => {
     const s = vanilla();
-    const other = core.hireEligibility(ctx(plain())).allowed.find((a) => !core.isVanillaHire(data.HIREDSWORDS[a.key]!))!;
-    const own = core.hireEligibility(ctx(plain())).allowed.find((a) => core.isVanillaHire(data.HIREDSWORDS[a.key]!) && !core.hireChoices(ctx(s), 'hs', a.key))!;
+    const other = core
+      .hireEligibility(ctx(plain()))
+      .allowed.find((a) => !core.isVanillaHire(data.HIREDSWORDS[a.key]!))!;
+    const own = core
+      .hireEligibility(ctx(plain()))
+      .allowed.find((a) => core.isVanillaHire(data.HIREDSWORDS[a.key]!) && !core.hireChoices(ctx(s), 'hs', a.key))!;
     expect(other, 'a Hired Sword from elsewhere that an ordinary Mercenary may hire').toBeTruthy();
     expect(own, 'a Hired Sword of the rulebook that needs no choice').toBeTruthy();
     expect(core.hireProblem(ctx(s), 'hs', other.key)).toMatch(/rulebook/i);

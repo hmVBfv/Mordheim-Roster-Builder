@@ -18,22 +18,53 @@ import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 import { flushReports, queueReport, waitingReports } from './queue.ts';
 import { resetTrail } from './trail.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); resetTrail(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); vi.restoreAllMocks(); vi.unstubAllGlobals(); await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+  resetTrail();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
 
 /** The stand-in server, with someone signed in: a player, or the admin. */
 function server(as: 'player' | 'admin' | 'nobody' = 'player') {
   const me = as === 'admin' ? ADMIN : { ...KAI, totp: true };
   const srv = createFakeSync({ me: { id: me.id, username: me.username, displayName: me.displayName } });
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), 'http://localhost/');
-    if (url.pathname === '/api/v1/auth/me') return new Response(JSON.stringify({ user: as === 'nobody' ? null : me, pending: false }), { headers: { 'content-type': 'application/json' } });
-    return srv.handle(init?.method ?? 'GET', url.pathname.replace(/^\/api\/v1/, ''), url.searchParams, init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {});
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost/');
+      if (url.pathname === '/api/v1/auth/me')
+        return new Response(JSON.stringify({ user: as === 'nobody' ? null : me, pending: false }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      return srv.handle(
+        init?.method ?? 'GET',
+        url.pathname.replace(/^\/api\/v1/, ''),
+        url.searchParams,
+        init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+      );
+    }),
+  );
   if (as !== 'nobody') signedIn({ stage: 'full', user: me });
   return { srv, me };
 }
@@ -60,10 +91,30 @@ describe('reporting a problem', () => {
     expect((within(form).getByRole('radio', { name: /Bug/ }) as HTMLInputElement).checked).toBe(true);
   });
 
+  it('opens when the device cannot read its store either: that is what there is to report', async () => {
+    server();
+    const broken = () => Promise.reject(new DOMException('blocked', 'UnknownError')) as never;
+    vi.spyOn(db.meta, 'get').mockImplementation(broken);
+    vi.spyOn(db.warbands, 'get').mockImplementation(broken);
+    const user = userEvent.setup();
+    for (const path of ['/warbands/w1', '/campaign/c1']) {
+      const { unmount } = at(path);
+      expect(await openForm(user)).toBeTruthy();
+      unmount();
+    }
+  });
+
   /* Wish #129: on a desktop the window can be pushed aside by its heading, to see what a report is about behind it. */
   it('can be moved by its heading on a desktop, and comes back in place when opened again', async () => {
     server();
-    vi.stubGlobal('matchMedia', (q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      matches: true,
+      media: q,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+    }));
     const user = userEvent.setup();
     at('/account');
     const form = await openForm(user);
@@ -77,7 +128,12 @@ describe('reporting a problem', () => {
     fireEvent.pointerMove(dialog, { clientX: 900, clientY: 900, pointerId: 1 });
     expect(dialog.style.translate).toBe('120px 40px');
     // a press outside the heading moves nothing
-    fireEvent.pointerDown(within(form).getByLabelText(/What did you want to do/), { clientX: 10, clientY: 10, button: 0, pointerId: 1 });
+    fireEvent.pointerDown(within(form).getByLabelText(/What did you want to do/), {
+      clientX: 10,
+      clientY: 10,
+      button: 0,
+      pointerId: 1,
+    });
     fireEvent.pointerMove(dialog, { clientX: 50, clientY: 50, pointerId: 1 });
     expect(dialog.style.translate).toBe('120px 40px');
     dialog.close();
@@ -86,12 +142,24 @@ describe('reporting a problem', () => {
 
   it('stays a bottom sheet on a phone: its heading does not move it', async () => {
     server();
-    vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      matches: false,
+      media: q,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+    }));
     const user = userEvent.setup();
     at('/account');
     const form = await openForm(user);
     const dialog = form.closest('dialog')!;
-    fireEvent.pointerDown(within(form).getByRole('heading', { name: 'Report a problem' }), { clientX: 400, clientY: 300, button: 0, pointerId: 1 });
+    fireEvent.pointerDown(within(form).getByRole('heading', { name: 'Report a problem' }), {
+      clientX: 400,
+      clientY: 300,
+      button: 0,
+      pointerId: 1,
+    });
     fireEvent.pointerMove(dialog, { clientX: 520, clientY: 340, pointerId: 1 });
     expect(dialog.style.translate).toBe('');
   });
@@ -105,7 +173,10 @@ describe('reporting a problem', () => {
     const send = within(form).getByRole('button', { name: 'Send' });
     expect((send as HTMLButtonElement).disabled).toBe(true);
     await user.click(within(form).getByRole('radio', { name: /Bug/ }));
-    await user.type(within(form).getByLabelText(/What did you want to do/), 'The trading post does not open.\nI tap Buy and nothing happens.');
+    await user.type(
+      within(form).getByLabelText(/What did you want to do/),
+      'The trading post does not open.\nI tap Buy and nothing happens.',
+    );
     // what goes along is readable before sending
     await user.click(within(form).getByText('What goes along'));
     const preview = within(form).getByText(/^# Problem report: The trading post does not open\./);
@@ -117,10 +188,21 @@ describe('reporting a problem', () => {
     const got = srv.state.bugs;
     expect(got).toHaveLength(1);
     expect(got[0]).toMatchObject({
-      reporterId: me.id, kind: 'bug', title: 'The trading post does not open.', text: 'The trading post does not open.\nI tap Buy and nothing happens.', status: 'new',
-      view: '/account', consent: false, attachment: null,
+      reporterId: me.id,
+      kind: 'bug',
+      title: 'The trading post does not open.',
+      text: 'The trading post does not open.\nI tap Buy and nothing happens.',
+      status: 'new',
+      view: '/account',
+      consent: false,
+      attachment: null,
     });
-    const ctx = got[0]!.context as { screen: string; settings: { flavour: string; online: boolean }; steps: { kind: string; what: string }[]; houseRules: unknown };
+    const ctx = got[0]!.context as {
+      screen: string;
+      settings: { flavour: string; online: boolean };
+      steps: { kind: string; what: string }[];
+      houseRules: unknown;
+    };
     expect(ctx.screen).toBe('/account');
     expect(ctx.settings).toMatchObject({ flavour: 'campaign', online: true });
     expect(ctx.steps.map((s) => `${s.kind}:${s.what}`)).toContain('screen:/account');
@@ -137,7 +219,13 @@ describe('reporting a problem', () => {
     await user.click(within(form).getByRole('checkbox', { name: /Send the technical details/ }));
     await user.click(within(form).getByRole('button', { name: 'Send' }));
     await screen.findByText('Sent');
-    expect(srv.state.bugs[0]).toMatchObject({ text: 'It does not work.', context: null, device: '', view: '', jsErrors: [] });
+    expect(srv.state.bugs[0]).toMatchObject({
+      text: 'It does not work.',
+      context: null,
+      device: '',
+      view: '',
+      jsErrors: [],
+    });
   });
 
   it('a wish needs no source; a rules issue asks where the rule stands and sends it', async () => {
@@ -157,13 +245,25 @@ describe('reporting a problem', () => {
   it('the warband in view goes along only when the player ticks it', async () => {
     const { srv } = server();
     const state = { ...sampleSave(), name: 'The Silver Caravan' };
-    await db.warbands.add({ id: 'w-1', name: 'The Silver Caravan', wb: state.wb as string, wbName: 'x', state, format: 2, createdAt: '2026-10-17T10:00:00.000Z', updatedAt: '2026-10-17T10:00:00.000Z', serverRev: 3 });
+    await db.warbands.add({
+      id: 'w-1',
+      name: 'The Silver Caravan',
+      wb: state.wb as string,
+      wbName: 'x',
+      state,
+      format: 2,
+      createdAt: '2026-10-17T10:00:00.000Z',
+      updatedAt: '2026-10-17T10:00:00.000Z',
+      serverRev: 3,
+    });
     const user = userEvent.setup();
     at('/warbands/w-1');
     await screen.findByRole('heading', { level: 1 });
     // not ticked: nothing of the warband travels
     let form = await openForm(user);
-    const box = within(form).getByRole('checkbox', { name: /Attach “The Silver Caravan” as it is on this device/ }) as HTMLInputElement;
+    const box = within(form).getByRole('checkbox', {
+      name: /Attach “The Silver Caravan” as it is on this device/,
+    }) as HTMLInputElement;
     expect(box.checked).toBe(false);
     await user.type(within(form).getByLabelText(/What did you want to do/), 'The roster is wrong.');
     await user.click(within(form).getByRole('button', { name: 'Send' }));
@@ -177,7 +277,12 @@ describe('reporting a problem', () => {
     await user.click(within(form).getByRole('button', { name: 'Send' }));
     await screen.findByText('Sent');
     expect(srv.state.bugs).toHaveLength(2);
-    expect(srv.state.bugs[1]).toMatchObject({ consent: true, warbandId: 'w-1', rev: 3, attachment: { name: 'The Silver Caravan', wb: state.wb } });
+    expect(srv.state.bugs[1]).toMatchObject({
+      consent: true,
+      warbandId: 'w-1',
+      rev: 3,
+      attachment: { name: 'The Silver Caravan', wb: state.wb },
+    });
     // the house rules of the warband in view travel as part of the context, the name does not
     expect(JSON.stringify(srv.state.bugs[1]!.context)).not.toMatch(/Silver Caravan/);
     expect((srv.state.bugs[1]!.context as { screen: string }).screen).toBe('/warbands/:id');
@@ -192,7 +297,9 @@ describe('reporting a problem', () => {
     at(`/campaign/${c.id}/manage`);
     await screen.findByRole('heading', { name: /Style guide/ }); // the campaign is read: this device knows its role now
     let form = await openForm(user);
-    const box = within(form).getByRole('checkbox', { name: /Attach the structure of “The Hel Fenn Campaign”/ }) as HTMLInputElement;
+    const box = within(form).getByRole('checkbox', {
+      name: /Attach the structure of “The Hel Fenn Campaign”/,
+    }) as HTMLInputElement;
     expect(box.checked).toBe(false); // nothing travels unless it is ticked
     await user.type(within(form).getByLabelText(/What did you want to do/), 'The round is wrong.');
     await user.click(within(form).getByRole('button', { name: 'Send' }));
@@ -211,7 +318,17 @@ describe('reporting a problem', () => {
 
   it('the admin sees that a campaign is attached, can download it, and closing says it lets go', async () => {
     const { srv } = server('admin');
-    srv.bugFrom({ title: 'Round is wrong', text: 'The round is off.', reporterName: 'Kai', campaignAttachment: { campaign: { id: 'c-1', name: 'The Hel Fenn Campaign', round: 3 }, members: [], warbands: [], battles: [] } });
+    srv.bugFrom({
+      title: 'Round is wrong',
+      text: 'The round is off.',
+      reporterName: 'Kai',
+      campaignAttachment: {
+        campaign: { id: 'c-1', name: 'The Hel Fenn Campaign', round: 3 },
+        members: [],
+        warbands: [],
+        battles: [],
+      },
+    });
     const user = userEvent.setup();
     at('/admin/bugs');
     const open = await screen.findByRole('button', { name: 'Open: Round is wrong' });
@@ -232,7 +349,9 @@ describe('reporting a problem', () => {
       const view = at(`/campaign/${c.id}`);
       await screen.findByRole('heading', { name: `Campaign of the ${role}` });
       const form = await openForm(user);
-      const box = within(form).getByRole('checkbox', { name: new RegExp(`Attach the structure of “Campaign of the ${role}”`) }) as HTMLInputElement;
+      const box = within(form).getByRole('checkbox', {
+        name: new RegExp(`Attach the structure of “Campaign of the ${role}”`),
+      }) as HTMLInputElement;
       expect(box.checked).toBe(false);
       expect(within(form).getByText(/as you see them/)).toBeTruthy();
       await user.click(within(form).getByRole('button', { name: 'Cancel' }));
@@ -296,7 +415,8 @@ describe('reporting a problem', () => {
     const f = vi.mocked(fetch);
     const inner = f.getMockImplementation()!;
     f.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (new URL(String(input), 'http://localhost/').pathname === '/api/v1/bugs' && init?.method === 'POST') throw new TypeError('Failed to fetch');
+      if (new URL(String(input), 'http://localhost/').pathname === '/api/v1/bugs' && init?.method === 'POST')
+        throw new TypeError('Failed to fetch');
       return inner(input, init);
     });
     const user = userEvent.setup();
@@ -315,10 +435,23 @@ describe('reporting a problem', () => {
     const f = vi.mocked(fetch);
     const inner = f.getMockImplementation()!;
     f.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (new URL(String(input), 'http://localhost/').pathname === '/api/v1/bugs' && init?.method === 'POST') throw new TypeError('Failed to fetch');
+      if (new URL(String(input), 'http://localhost/').pathname === '/api/v1/bugs' && init?.method === 'POST')
+        throw new TypeError('Failed to fetch');
       return inner(input, init);
     });
-    await queueReport(me.id, { id: '11111111-1111-4111-8111-111111111111', kind: 'bug', title: 'It hangs', text: 'It hangs.', sourceRef: '', appVersion: 'abc1234', device: '', view: '', context: null, jsErrors: [], attach: null });
+    await queueReport(me.id, {
+      id: '11111111-1111-4111-8111-111111111111',
+      kind: 'bug',
+      title: 'It hangs',
+      text: 'It hangs.',
+      sourceRef: '',
+      appVersion: 'abc1234',
+      device: '',
+      view: '',
+      context: null,
+      jsErrors: [],
+      attach: null,
+    });
     at('/account/reports');
     expect(await screen.findByText(/1 report waits on this device/)).toBeTruthy();
     expect(screen.getByText('It hangs')).toBeTruthy();
@@ -339,10 +472,17 @@ describe('reporting a problem', () => {
     const { srv } = server();
     let refuse = true;
     const inner = fetch as unknown as (i: RequestInfo | URL, n?: RequestInit) => Promise<Response>;
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (refuse && init?.method === 'POST' && String(input).endsWith('/bugs')) return new Response(JSON.stringify({ error: 'too_many' }), { status: 429, headers: { 'content-type': 'application/json' } });
-      return inner(input, init);
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (refuse && init?.method === 'POST' && String(input).endsWith('/bugs'))
+          return new Response(JSON.stringify({ error: 'too_many' }), {
+            status: 429,
+            headers: { 'content-type': 'application/json' },
+          });
+        return inner(input, init);
+      }),
+    );
     const user = userEvent.setup();
     at('/account');
     const form = await openForm(user);
@@ -360,10 +500,17 @@ describe('reporting a problem', () => {
   it('fails calls and screens end up in the steps of the report – as patterns', async () => {
     const { srv } = server();
     const inner = fetch as unknown as (i: RequestInfo | URL, n?: RequestInit) => Promise<Response>;
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (String(input).includes('/people')) return new Response(JSON.stringify({ error: 'forbidden' }), { status: 403, headers: { 'content-type': 'application/json' } });
-      return inner(input, init);
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).includes('/people'))
+          return new Response(JSON.stringify({ error: 'forbidden' }), {
+            status: 403,
+            headers: { 'content-type': 'application/json' },
+          });
+        return inner(input, init);
+      }),
+    );
     const { api } = await import('../account/api.ts');
     await expect(api('/people')).rejects.toThrow();
     await expect(api('/warbands/3f2a9c1e-5b7d-4f60-9a1c-2d8e7b6a5f40/versions/3?x=SECRET')).rejects.toThrow();
@@ -373,7 +520,9 @@ describe('reporting a problem', () => {
     await user.type(within(form).getByLabelText(/What did you want to do/), 'Nothing loads.');
     await user.click(within(form).getByRole('button', { name: 'Send' }));
     await screen.findByText('Sent');
-    const steps = (srv.state.bugs[0]!.context as { steps: { kind: string; what: string }[] }).steps.map((s) => `${s.kind}: ${s.what}`);
+    const steps = (srv.state.bugs[0]!.context as { steps: { kind: string; what: string }[] }).steps.map(
+      (s) => `${s.kind}: ${s.what}`,
+    );
     expect(steps).toContain('api: GET /people → 403 forbidden');
     expect(steps).toContain('api: GET /warbands/:id/versions/:id → 404 not_found');
     expect(JSON.stringify(steps)).not.toMatch(/SECRET|3f2a9c1e/);
@@ -383,12 +532,38 @@ describe('reporting a problem', () => {
 describe('following a report', () => {
   it('under Account → Your reports the reporter reads the words and the status of their own reports – never of others’, never the severity', async () => {
     const { srv, me } = server();
-    srv.bugFrom({ reporterId: me.id, reporterName: 'Kai', title: 'Gold drifts', text: 'After the battle the gold is off.', status: 'fixed', fixedIn: '0123456789abcdef0123456789abcdef01234567', severity: 'S1', area: 'gold ledger' });
-    srv.bugFrom({ reporterId: me.id, reporterName: 'Kai', title: 'Dark mode please', text: 'A darker theme.', kind: 'wish', status: 'new' });
-    srv.bugFrom({ reporterId: 'user-ben', reporterName: 'Ben', title: 'Ben’s secret problem', text: 'BEN-SECRET', status: 'new' });
+    srv.bugFrom({
+      reporterId: me.id,
+      reporterName: 'Kai',
+      title: 'Gold drifts',
+      text: 'After the battle the gold is off.',
+      status: 'fixed',
+      fixedIn: '0123456789abcdef0123456789abcdef01234567',
+      severity: 'S1',
+      area: 'gold ledger',
+    });
+    srv.bugFrom({
+      reporterId: me.id,
+      reporterName: 'Kai',
+      title: 'Dark mode please',
+      text: 'A darker theme.',
+      kind: 'wish',
+      status: 'new',
+    });
+    srv.bugFrom({
+      reporterId: 'user-ben',
+      reporterName: 'Ben',
+      title: 'Ben’s secret problem',
+      text: 'BEN-SECRET',
+      status: 'new',
+    });
     at('/account/reports');
     const table = await screen.findByRole('table', { name: 'Your reports' });
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['#', 'Report', 'Kind', 'Status', 'Sent', 'Last change', 'Open']);
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['#', 'Report', 'Kind', 'Status', 'Sent', 'Last change', 'Open']);
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(2);
     const gold = within(table).getByText('Gold drifts').closest('tr')!;
@@ -403,8 +578,23 @@ describe('following a report', () => {
   it('the list of one’s own reports shows a short heading, as the admin’s does, and Open reads the whole of it', async () => {
     const { srv, me } = server();
     const long = 'After the battle the gold is off. '.repeat(12);
-    srv.bugFrom({ reporterId: me.id, reporterName: 'Kai', title: 'After the battle the gold is off. After the battle…', text: long, headline: 'Gold drifts after a battle', status: 'confirmed', severity: 'S2', area: 'gold ledger' });
-    srv.bugFrom({ reporterId: me.id, reporterName: 'Kai', title: 'A darker theme please, if that is possible', text: 'A darker theme please, if that is possible at all.', kind: 'wish' });
+    srv.bugFrom({
+      reporterId: me.id,
+      reporterName: 'Kai',
+      title: 'After the battle the gold is off. After the battle…',
+      text: long,
+      headline: 'Gold drifts after a battle',
+      status: 'confirmed',
+      severity: 'S2',
+      area: 'gold ledger',
+    });
+    srv.bugFrom({
+      reporterId: me.id,
+      reporterName: 'Kai',
+      title: 'A darker theme please, if that is possible',
+      text: 'A darker theme please, if that is possible at all.',
+      kind: 'wish',
+    });
     const user = userEvent.setup();
     at('/account/reports');
     const table = await screen.findByRole('table', { name: 'Your reports' });
@@ -426,7 +616,12 @@ describe('following a report', () => {
     srv.bugFrom({ reporterId: KAI.id, reporterName: 'Kai', title: 'Gold drifts', text: 'x', status: 'new' });
     const real = globalThis.fetch;
     let hang = true;
-    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL, init?: RequestInit) => (hang && String(input).includes('/bugs/mine') ? new Promise<Response>(() => undefined) : real(input, init))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+        hang && String(input).includes('/bugs/mine') ? new Promise<Response>(() => undefined) : real(input, init),
+      ),
+    );
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
     at('/account/reports');
@@ -450,7 +645,11 @@ describe('following a report', () => {
     expect(screen.queryByRole('region', { name: 'Your reports' })).toBeNull();
     expect(screen.queryByText('Gold drifts')).toBeNull();
     const tabs = screen.getByRole('navigation', { name: 'Account' });
-    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual(['Settings', 'Your reports', "What's new"]);
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Settings', 'Your reports', "What's new"]);
     await user.click(within(tabs).getByRole('link', { name: 'Your reports' }));
     expect(await screen.findByRole('table', { name: 'Your reports' })).toBeTruthy();
     expect(screen.getByText('Gold drifts')).toBeTruthy();
@@ -459,14 +658,40 @@ describe('following a report', () => {
   it('nothing sent yet: the tab says so', async () => {
     server();
     at('/account/reports');
-    expect(await screen.findByText('You have not sent a report yet. The Bug button at the top of every screen opens the form.')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'You have not sent a report yet. The Bug button at the top of every screen opens the form.',
+      ),
+    ).toBeTruthy();
     expect(screen.queryByRole('table', { name: 'Your reports' })).toBeNull();
   });
 });
 
 describe('the admin’s reports', () => {
   const seed = (srv: ReturnType<typeof server>['srv']) => {
-    srv.bugFrom({ title: 'Gold drifts', text: 'After the battle the gold is off.', reporterName: 'Ben', context: { screen: '/warbands/:id/trade', steps: [{ at: '2026-10-17T11:59:00.000Z', kind: 'screen', what: '/warbands/:id', n: 1 }], settings: { theme: 'chronicle', flavour: 'campaign', online: true, sync: 'idle', role: null, viewport: '360×740', installed: false }, houseRules: { warband: {}, campaign: null } }, warbandId: 'w-9', rev: 2, consent: true, attachment: { name: 'Ben’s Reavers', models: [] } });
+    srv.bugFrom({
+      title: 'Gold drifts',
+      text: 'After the battle the gold is off.',
+      reporterName: 'Ben',
+      context: {
+        screen: '/warbands/:id/trade',
+        steps: [{ at: '2026-10-17T11:59:00.000Z', kind: 'screen', what: '/warbands/:id', n: 1 }],
+        settings: {
+          theme: 'chronicle',
+          flavour: 'campaign',
+          online: true,
+          sync: 'idle',
+          role: null,
+          viewport: '360×740',
+          installed: false,
+        },
+        houseRules: { warband: {}, campaign: null },
+      },
+      warbandId: 'w-9',
+      rev: 2,
+      consent: true,
+      attachment: { name: 'Ben’s Reavers', models: [] },
+    });
     srv.bugFrom({ title: 'Wrong tooltip', text: 'The tooltip says 5.', reporterName: 'Anna' });
     srv.bugFrom({ title: 'Old fix', text: 'Done long ago.', status: 'fixed', fixedIn: 'f00dbee' });
   };
@@ -491,20 +716,67 @@ describe('the admin’s reports', () => {
 
   it('a table with who and when, filtered by status, severity and kind', async () => {
     const { srv } = server('admin');
-    srv.bugFrom({ title: 'Gold drifts', text: 'x', reporterName: 'Ben', status: 'confirmed', severity: 'S1', area: 'gold ledger', createdAt: '2026-10-17T10:00:00.000Z', updatedAt: '2026-10-19T12:30:00.000Z' });
-    srv.bugFrom({ title: 'Wrong tooltip', text: 'x', reporterName: 'Anna', severity: 'S3', createdAt: '2026-10-18T10:00:00.000Z', updatedAt: '2026-10-18T10:00:00.000Z' });
-    srv.bugFrom({ title: 'Dark mode please', text: 'x', reporterName: 'Kai', kind: 'wish', status: 'confirmed', severity: 'S4', createdAt: '2026-10-19T10:00:00.000Z', updatedAt: '2026-10-19T10:00:00.000Z' });
-    srv.bugFrom({ title: 'Old fix', text: 'x', reporterName: 'Ben', status: 'fixed', fixedIn: 'f00dbee', severity: 'S2', createdAt: '2026-10-01T10:00:00.000Z', updatedAt: '2026-10-02T10:00:00.000Z' });
+    srv.bugFrom({
+      title: 'Gold drifts',
+      text: 'x',
+      reporterName: 'Ben',
+      status: 'confirmed',
+      severity: 'S1',
+      area: 'gold ledger',
+      createdAt: '2026-10-17T10:00:00.000Z',
+      updatedAt: '2026-10-19T12:30:00.000Z',
+    });
+    srv.bugFrom({
+      title: 'Wrong tooltip',
+      text: 'x',
+      reporterName: 'Anna',
+      severity: 'S3',
+      createdAt: '2026-10-18T10:00:00.000Z',
+      updatedAt: '2026-10-18T10:00:00.000Z',
+    });
+    srv.bugFrom({
+      title: 'Dark mode please',
+      text: 'x',
+      reporterName: 'Kai',
+      kind: 'wish',
+      status: 'confirmed',
+      severity: 'S4',
+      createdAt: '2026-10-19T10:00:00.000Z',
+      updatedAt: '2026-10-19T10:00:00.000Z',
+    });
+    srv.bugFrom({
+      title: 'Old fix',
+      text: 'x',
+      reporterName: 'Ben',
+      status: 'fixed',
+      fixedIn: 'f00dbee',
+      severity: 'S2',
+      createdAt: '2026-10-01T10:00:00.000Z',
+      updatedAt: '2026-10-02T10:00:00.000Z',
+    });
     const user = userEvent.setup();
     at('/admin/bugs');
     const table = await screen.findByRole('table', { name: 'Reports' });
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['#', 'Report', 'Kind', 'Status', 'Severity', 'Area', 'Reporter', 'Reported', 'Last change', 'Open']);
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['#', 'Report', 'Kind', 'Status', 'Severity', 'Area', 'Reporter', 'Reported', 'Last change', 'Open']);
     const rowOf = (title: string) => within(table).getByText(title).closest('tr')!;
     const gold = rowOf('Gold drifts');
-    for (const cell of ['1', 'Bug', 'Confirmed', 'S1', 'gold ledger', 'Ben']) expect(within(gold).getByText(cell)).toBeTruthy();
+    for (const cell of ['1', 'Bug', 'Confirmed', 'S1', 'gold ledger', 'Ben'])
+      expect(within(gold).getByText(cell)).toBeTruthy();
     // the dates are dates, not "2 days ago": the report's day and the day of the last change
-    expect(within(gold).getByText((_, el) => el?.tagName === 'TIME' && el.getAttribute('datetime') === '2026-10-17T10:00:00.000Z')).toBeTruthy();
-    expect(within(gold).getByText((_, el) => el?.tagName === 'TIME' && el.getAttribute('datetime') === '2026-10-19T12:30:00.000Z')).toBeTruthy();
+    expect(
+      within(gold).getByText(
+        (_, el) => el?.tagName === 'TIME' && el.getAttribute('datetime') === '2026-10-17T10:00:00.000Z',
+      ),
+    ).toBeTruthy();
+    expect(
+      within(gold).getByText(
+        (_, el) => el?.tagName === 'TIME' && el.getAttribute('datetime') === '2026-10-19T12:30:00.000Z',
+      ),
+    ).toBeTruthy();
 
     // severity
     await user.selectOptions(screen.getByLabelText('Severity'), 'S3');
@@ -538,7 +810,9 @@ describe('the admin’s reports', () => {
     await user.selectOptions(within(sheet).getByLabelText('Severity'), 'S1');
     await user.type(within(sheet).getByLabelText('Area'), 'gold ledger');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(srv.state.bugs[0]).toMatchObject({ status: 'confirmed', severity: 'S1', area: 'gold ledger' }));
+    await waitFor(() =>
+      expect(srv.state.bugs[0]).toMatchObject({ status: 'confirmed', severity: 'S1', area: 'gold ledger' }),
+    );
     expect(await screen.findByText('Saved.')).toBeTruthy();
     // fixed: the version is asked for (the running app's, to start from)
     await user.click(await screen.findByRole('button', { name: 'Open: Gold drifts' }));
@@ -571,7 +845,12 @@ describe('the admin’s reports', () => {
   it('a headline stands over the report in the list and the sheet; the words sit below it, folded to a few lines until opened up', async () => {
     const { srv } = server('admin');
     const long = `${'The gold on the sheet is off after the battle. '.repeat(12)}The end.`;
-    srv.bugFrom({ title: 'The gold on the sheet is off after the battle. The gold on…', text: long, headline: 'Gold drifts after a battle', reporterName: 'Ben' });
+    srv.bugFrom({
+      title: 'The gold on the sheet is off after the battle. The gold on…',
+      text: long,
+      headline: 'Gold drifts after a battle',
+      reporterName: 'Ben',
+    });
     srv.bugFrom({ title: 'Plain report', text: 'Short words.', reporterName: 'Ben' });
     const user = userEvent.setup();
     at('/admin/bugs');
@@ -608,10 +887,20 @@ describe('the admin’s reports', () => {
     seed(srv);
     const blobs: Blob[] = [];
     const names: string[] = [];
-    URL.createObjectURL = (b: Blob | MediaSource) => { blobs.push(b as Blob); return 'blob:x'; };
+    URL.createObjectURL = (b: Blob | MediaSource) => {
+      blobs.push(b as Blob);
+      return 'blob:x';
+    };
     URL.revokeObjectURL = () => undefined;
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
-    const read = (b: Blob) => new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsText(b); });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+    const read = (b: Blob) =>
+      new Promise<string>((ok) => {
+        const r = new FileReader();
+        r.onload = () => ok(String(r.result));
+        r.readAsText(b);
+      });
     const user = userEvent.setup();
     at('/admin/bugs');
     await user.click(await screen.findByRole('button', { name: 'Open: Gold drifts' }));

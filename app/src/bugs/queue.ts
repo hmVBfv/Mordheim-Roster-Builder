@@ -11,7 +11,10 @@ import { notifyReportSent } from './api.ts';
 const PREFIX = 'bug-outbox:';
 const keyOf = (userId: string, id: string) => `${PREFIX}${userId}:${id}`;
 
-interface Waiting { body: ReportBody; at: string }
+interface Waiting {
+  body: ReportBody;
+  at: string;
+}
 
 /** Keeps a report on the device until it can go. */
 export async function queueReport(userId: string, body: ReportBody): Promise<void> {
@@ -21,7 +24,10 @@ export async function queueReport(userId: string, body: ReportBody): Promise<voi
 /** What waits for this person, oldest first. */
 export async function waitingReports(userId: string): Promise<ReportBody[]> {
   const rows = await db.meta.where('key').startsWith(`${PREFIX}${userId}:`).toArray();
-  return rows.map((r) => r.value as Waiting).sort((a, b) => a.at.localeCompare(b.at)).map((w) => w.body);
+  return rows
+    .map((r) => r.value as Waiting)
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .map((w) => w.body);
 }
 
 /** What waits for this person, live: the reporter's own list says so. */

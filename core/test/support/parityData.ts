@@ -8,18 +8,37 @@ import { DATA_FILES, type GameData, type RawGameData } from '../../src/data/type
 import { DEFAULT_DATA_DIR } from '../../src/node.ts';
 
 /** A list as the parity data has it: legacy reads the files as they are, with the price for a brace it does not know. */
-export const withoutBrace = <T>(list: T): T => list && JSON.parse(JSON.stringify(list), (_k, v) => (Array.isArray(v) && (v[2] as { brace?: number } | undefined)?.brace ? v.slice(0, 2) : v)) as T;
+export const withoutBrace = <T>(list: T): T =>
+  list &&
+  (JSON.parse(JSON.stringify(list), (_k, v) =>
+    Array.isArray(v) && (v[2] as { brace?: number } | undefined)?.brace ? v.slice(0, 2) : v,
+  ) as T);
 
 export function loadParityData(): GameData {
   const raw: RawGameData = {};
-  for (const f of DATA_FILES) raw[f] = JSON.parse(readFileSync(`${DEFAULT_DATA_DIR}${f}.json`, 'utf8')) as Record<string, unknown>;
+  for (const f of DATA_FILES)
+    raw[f] = JSON.parse(readFileSync(`${DEFAULT_DATA_DIR}${f}.json`, 'utf8')) as Record<string, unknown>;
   const wbs = (raw.warbands as { WARBANDS: Record<string, { units?: Record<string, unknown>[] }> }).WARBANDS;
-  for (const w of Object.values(wbs)) for (const u of w.units ?? []) { delete u.beasts; delete u.beastMax; delete u.wizardOption; delete u.upgradeOption; delete u.maxWith; delete u.needsMark; delete u.svAlways; }
+  for (const w of Object.values(wbs))
+    for (const u of w.units ?? []) {
+      delete u.beasts;
+      delete u.beastMax;
+      delete u.wizardOption;
+      delete u.upgradeOption;
+      delete u.maxWith;
+      delete u.needsMark;
+      delete u.svAlways;
+    }
   // the hirelings' conditional saves (Rob, 25.12.2026): legacy takes the best number their text states
-  const hires = [(raw.hiredswords as { HIREDSWORDS: Record<string, { svAlways?: number | null }> }).HIREDSWORDS, (raw.dramatis as { DRAMATIS: Record<string, { svAlways?: number | null }> }).DRAMATIS];
+  const hires = [
+    (raw.hiredswords as { HIREDSWORDS: Record<string, { svAlways?: number | null }> }).HIREDSWORDS,
+    (raw.dramatis as { DRAMATIS: Record<string, { svAlways?: number | null }> }).DRAMATIS,
+  ];
   for (const t of hires) for (const e of Object.values(t)) delete e.svAlways;
   const lists = (raw.warbands as { LISTS: Record<string, Record<string, unknown[][]>> }).LISTS;
-  for (const l of Object.values(lists)) for (const rows of Object.values(l)) for (const r of rows) if ((r[2] as { brace?: number } | undefined)?.brace) r.length = 2;
+  for (const l of Object.values(lists))
+    for (const rows of Object.values(l))
+      for (const r of rows) if ((r[2] as { brace?: number } | undefined)?.brace) r.length = 2;
   // Legacy counts the Horned Hunters as Chaos in its code (js/app.js); core does not (Rob, 24.12.2026; docs/behaviour-changes.md).
   (raw.warbands as { WBHIRE: Record<string, { chaos?: boolean }> }).WBHIRE.hornedhunters!.chaos = true;
   return createGameData(raw);

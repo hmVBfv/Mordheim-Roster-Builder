@@ -22,18 +22,32 @@ describe('sparkGeometry', () => {
 });
 
 describe('Sparkline', () => {
-  const points = [{ label: 'Start', value: 107 }, { label: 'After battle 1', value: 121 }, { label: 'After battle 2', value: 118 }];
+  const points = [
+    { label: 'Start', value: 107 },
+    { label: 'After battle 1', value: 121 },
+    { label: 'After battle 2', value: 118 },
+  ];
 
   it('says in words what the picture shows, and has every number in a table', async () => {
     const user = userEvent.setup();
     render(<Sparkline title="Rating over the battles" unit="rating" points={points} />);
     const fig = screen.getByRole('figure', { name: /Rating over the battles/ });
     expect(fig.textContent).toContain('107 → 118 rating (+11)');
-    expect(within(fig).getByRole('img').getAttribute('aria-label')).toBe('Rating over the battles: Start 107, After battle 1 121, After battle 2 118.');
+    expect(within(fig).getByRole('img').getAttribute('aria-label')).toBe(
+      'Rating over the battles: Start 107, After battle 1 121, After battle 2 118.',
+    );
     // a tooltip on each point
-    expect([...fig.querySelectorAll('circle title')].map((t) => t.textContent)).toEqual(['Start: 107 rating', 'After battle 1: 121 rating', 'After battle 2: 118 rating']);
+    expect([...fig.querySelectorAll('circle title')].map((t) => t.textContent)).toEqual([
+      'Start: 107 rating',
+      'After battle 1: 121 rating',
+      'After battle 2: 118 rating',
+    ]);
     await user.click(within(fig).getByText('The numbers'));
-    expect(within(fig).getAllByRole('row').map((r) => r.textContent)).toEqual(['Whenrating', 'Start107', 'After battle 1121', 'After battle 2118']);
+    expect(
+      within(fig)
+        .getAllByRole('row')
+        .map((r) => r.textContent),
+    ).toEqual(['Whenrating', 'Start107', 'After battle 1121', 'After battle 2118']);
   });
 
   it('draws nothing for fewer than two points: there is no line to see', () => {
@@ -43,7 +57,11 @@ describe('Sparkline', () => {
 });
 
 describe('the x axis (#263)', () => {
-  const points = [{ label: 'Start', value: 107 }, { label: 'After battle 1', value: 121 }, { label: 'After battle 2', value: 118 }];
+  const points = [
+    { label: 'Start', value: 107 },
+    { label: 'After battle 1', value: 121 },
+    { label: 'After battle 2', value: 118 },
+  ];
   it('names the start Pre-game and each point after it by the battle it follows', () => {
     expect(axisTick('Start')).toBe('Pre-game');
     expect(axisTick('Start, round 3')).toBe('Pre-game');
@@ -66,7 +84,10 @@ describe('the x axis (#263)', () => {
   });
 
   it('keeps only every few ticks where a long run would crowd them, always the first and the last', () => {
-    const many = Array.from({ length: 13 }, (_, i) => ({ label: i === 0 ? 'Start' : `After battle ${i}`, value: 100 + i }));
+    const many = Array.from({ length: 13 }, (_, i) => ({
+      label: i === 0 ? 'Start' : `After battle ${i}`,
+      value: 100 + i,
+    }));
     const { container } = render(<Sparkline title="Rating" unit="rating" points={many} />);
     const ticks = [...container.querySelectorAll('text[data-axis]')].map((t) => t.textContent);
     expect(ticks[0]).toBe('Pre-game');
@@ -78,7 +99,15 @@ describe('the x axis (#263)', () => {
 describe('ratingSeries', () => {
   const mark = (kind: string, round: number, rating: number, at: string) => ({ kind, round, rating, at });
   it('orders the marks by round, names them, and keeps a round it sat out', () => {
-    const s = ratingSeries([mark('after_battle', 2, 130, '2026-10-03'), mark('start', 0, 107, '2026-10-01'), mark('sat_out', 1, 107, '2026-10-02')]);
-    expect(s).toEqual([{ label: 'Start', value: 107 }, { label: 'Round 1, sat out', value: 107 }, { label: 'After battle 2', value: 130 }]);
+    const s = ratingSeries([
+      mark('after_battle', 2, 130, '2026-10-03'),
+      mark('start', 0, 107, '2026-10-01'),
+      mark('sat_out', 1, 107, '2026-10-02'),
+    ]);
+    expect(s).toEqual([
+      { label: 'Start', value: 107 },
+      { label: 'Round 1, sat out', value: 107 },
+      { label: 'After battle 2', value: 130 },
+    ]);
   });
 });

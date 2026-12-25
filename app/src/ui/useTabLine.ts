@@ -8,24 +8,33 @@ import { useLocation } from 'react-router';
 
 export function useTabLine(): (nav: HTMLElement | null) => (() => void) | undefined {
   const { pathname } = useLocation();
-  return useCallback((nav: HTMLElement | null) => {
-    if (!nav) return undefined;
-    nav.dataset.at = pathname;
-    const more = () => { nav.toggleAttribute('data-more', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1); };
-    const show = () => {
-      const tab = nav.querySelector('[aria-current="page"]');
-      if (tab) {
-        const t = tab.getBoundingClientRect(), n = nav.getBoundingClientRect();
-        // the line only: scrollIntoView would move the page as well
-        nav.scrollLeft += t.left + t.width / 2 - (n.left + n.width / 2);
-      }
-      more();
-    };
-    show();
-    nav.addEventListener('scroll', more, { passive: true });
-    // the fonts arrive or the phone turns: the tabs change their width
-    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(show);
-    for (const el of [nav, ...nav.children]) sizes?.observe(el);
-    return () => { nav.removeEventListener('scroll', more); sizes?.disconnect(); };
-  }, [pathname]);
+  return useCallback(
+    (nav: HTMLElement | null) => {
+      if (!nav) return undefined;
+      nav.dataset.at = pathname;
+      const more = () => {
+        nav.toggleAttribute('data-more', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1);
+      };
+      const show = () => {
+        const tab = nav.querySelector('[aria-current="page"]');
+        if (tab) {
+          const t = tab.getBoundingClientRect(),
+            n = nav.getBoundingClientRect();
+          // the line only: scrollIntoView would move the page as well
+          nav.scrollLeft += t.left + t.width / 2 - (n.left + n.width / 2);
+        }
+        more();
+      };
+      show();
+      nav.addEventListener('scroll', more, { passive: true });
+      // the fonts arrive or the phone turns: the tabs change their width
+      const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(show);
+      for (const el of [nav, ...nav.children]) sizes?.observe(el);
+      return () => {
+        nav.removeEventListener('scroll', more);
+        sizes?.disconnect();
+      };
+    },
+    [pathname],
+  );
 }

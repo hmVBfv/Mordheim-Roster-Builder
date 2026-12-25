@@ -12,11 +12,15 @@ import type { Taken } from './shares.ts';
 const saveOf = (data: GameData, state: WarbandState) => core.writeSave(core.ctxOf(data, state), __APP_VERSION__);
 
 export function sendCopy(data: GameData, state: WarbandState, to: string, warbandId?: string) {
-  return api<{ id: string }>('/shares', { body: { data: saveOf(data, state), to, ...(warbandId ? { warbandId } : {}) } });
+  return api<{ id: string }>('/shares', {
+    body: { data: saveOf(data, state), to, ...(warbandId ? { warbandId } : {}) },
+  });
 }
 
 export function makeCode(data: GameData, state: WarbandState, warbandId?: string) {
-  return api<{ id: string; code: string; expiresAt: string }>('/shares', { body: { data: saveOf(data, state), ...(warbandId ? { warbandId } : {}) } });
+  return api<{ id: string; code: string; expiresAt: string }>('/shares', {
+    body: { data: saveOf(data, state), ...(warbandId ? { warbandId } : {}) },
+  });
 }
 
 /** The copy, kept on this device at once (the sync would bring it a moment later). */
@@ -26,9 +30,19 @@ async function keep(data: GameData, t: Taken): Promise<string> {
   const wb = data.WARBANDS[state.wb as string];
   const stamp = new Date().toISOString();
   await db.warbands.put({
-    id: t.warband.id, name: state.name || wb?.name || 'Warband', wb: state.wb as string, wbName: wb?.name ?? String(state.wb),
-    state, format: core.FORMAT, createdAt: t.warband.createdAt, updatedAt: stamp, syncedAt: stamp,
-    ownerId: currentUserId(), serverRev: t.head.rev, draftSeq: null, origin: 'import',
+    id: t.warband.id,
+    name: state.name || wb?.name || 'Warband',
+    wb: state.wb as string,
+    wbName: wb?.name ?? String(state.wb),
+    state,
+    format: core.FORMAT,
+    createdAt: t.warband.createdAt,
+    updatedAt: stamp,
+    syncedAt: stamp,
+    ownerId: currentUserId(),
+    serverRev: t.head.rev,
+    draftSeq: null,
+    origin: 'import',
   });
   return t.warband.id;
 }

@@ -13,6 +13,7 @@ import { useMovable } from '../ui/useMovable.ts';
 import { useSheet } from '../ui/useSheet.ts';
 import styles from './Bugs.module.css';
 import { takeSnapshot, type Snapshot } from './snapshot.ts';
+import { attempt } from '../ui/attempt.tsx';
 
 const ReportForm = lazy(() => import('./ReportForm.tsx').then((m) => ({ default: m.ReportForm })));
 
@@ -24,20 +25,50 @@ export function ReportProblem() {
   const { pathname } = useLocation();
   const session = useSession();
   // known on this device, the server in reach or not: the form must not start anew when the connection comes and goes
-  const who = session.status === 'in' ? session.user.id : session.status === 'unreachable' ? session.user?.id ?? '-' : '-';
+  const who =
+    session.status === 'in' ? session.user.id : session.status === 'unreachable' ? (session.user?.id ?? '-') : '-';
   // a report that went out is done with: the next one starts with an empty form and an id of its own
   const [round, setRound] = useState(0);
   const sent = useRef(false);
   const start = () => {
-    if (sent.current) { sent.current = false; setRound((r) => r + 1); }
-    void takeSnapshot(pathname).then((s) => { setSnap(s); open(); });
+    if (sent.current) {
+      sent.current = false;
+      setRound((r) => r + 1);
+    }
+    attempt(
+      takeSnapshot(pathname).then((s) => {
+        setSnap(s);
+        open();
+      }),
+      'The report form did not open.',
+    );
   };
   return (
     <>
-      <button type="button" className={styles.reportButton} onClick={start} aria-label="Report a bug" title="Report a bug – or a wish, or a wrong rule"><BugIcon /><span aria-hidden="true">Bug</span></button>
+      <button
+        type="button"
+        className={styles.reportButton}
+        onClick={start}
+        aria-label="Report a bug"
+        title="Report a bug – or a wish, or a wrong rule"
+      >
+        <BugIcon />
+        <span aria-hidden="true">Bug</span>
+      </button>
       <SheetDialog dialogRef={ref} labelledBy="report-title">
         {/* another account on this device starts with a clean form: a draft never goes out in somebody else's name */}
-        {snap && <Suspense fallback={null}><ReportForm key={`${who}:${round}`} snap={snap} close={() => close()} onSent={() => { sent.current = true; }} /></Suspense>}
+        {snap && (
+          <Suspense fallback={null}>
+            <ReportForm
+              key={`${who}:${round}`}
+              snap={snap}
+              close={() => close()}
+              onSent={() => {
+                sent.current = true;
+              }}
+            />
+          </Suspense>
+        )}
       </SheetDialog>
     </>
   );

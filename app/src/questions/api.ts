@@ -10,10 +10,24 @@ import { db } from '../db/db.ts';
 
 export type Status = 'open' | 'answered' | 'withdrawn';
 export interface Question {
-  id: string; battleId: string | null; askedBy: string; askedByName: string; to: string; toName: string; text: string;
-  status: Status; answerNoteId: string | null; createdAt: string; updatedAt: string; answeredAt: string | null; seq: number;
+  id: string;
+  battleId: string | null;
+  askedBy: string;
+  askedByName: string;
+  to: string;
+  toName: string;
+  text: string;
+  status: Status;
+  answerNoteId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  answeredAt: string | null;
+  seq: number;
 }
-export interface Kept { questions: Question[]; seq: number }
+export interface Kept {
+  questions: Question[];
+  seq: number;
+}
 export const MAX_QUESTION = 2000;
 export const STATUS_NAMES: Record<Status, string> = { open: 'Open', answered: 'Answered', withdrawn: 'Withdrawn' };
 
@@ -30,11 +44,20 @@ export async function getQuestions(cid: string): Promise<Kept> {
   return r;
 }
 
-export interface QuestionBody { to: string; text: string; battleId: string | null; status: 'open' | 'withdrawn' }
+export interface QuestionBody {
+  to: string;
+  text: string;
+  battleId: string | null;
+  status: 'open' | 'withdrawn';
+}
 export const putQuestion = (cid: string, id: string, body: QuestionBody) =>
   api<{ question: Question; seq: number }>(`/campaigns/${cid}/questions/${id}`, { method: 'PUT', body });
 
-export interface AnswerBody { noteId: string; text: string; visibility: 'public' | 'sealed' | 'leader' }
+export interface AnswerBody {
+  noteId: string;
+  text: string;
+  visibility: 'public' | 'sealed' | 'leader';
+}
 export const answerQuestion = (cid: string, id: string, body: AnswerBody) =>
   api<{ question: Question; note: unknown; seq: number }>(`/campaigns/${cid}/questions/${id}/answer`, { body });
 

@@ -16,22 +16,52 @@ import { fakeSyncServer } from './fakeServer.ts';
 import { ApiError } from '../account/api.ts';
 
 const ME = 'user-kai';
-const deps = (over: Partial<SyncDeps> = {}): SyncDeps => ({ userId: ME, data: async () => data, appVersion: 'test', device: 'Phone', undoMs: 0, ...over });
+const deps = (over: Partial<SyncDeps> = {}): SyncDeps => ({
+  userId: ME,
+  data: async () => data,
+  appVersion: 'test',
+  device: 'Phone',
+  undoMs: 0,
+  ...over,
+});
 const T0 = '2026-10-04T10:00:00.000Z';
 
 function record(over: Partial<StoredWarband> = {}): StoredWarband {
   const s = sampleSave();
-  return { id: newId(), name: s.name!, wb: s.wb as string, wbName: 'Mercenaries', state: s, format: FORMAT, createdAt: T0, updatedAt: T0, ownerId: ME, origin: 'save', ...over };
+  return {
+    id: newId(),
+    name: s.name!,
+    wb: s.wb as string,
+    wbName: 'Mercenaries',
+    state: s,
+    format: FORMAT,
+    createdAt: T0,
+    updatedAt: T0,
+    ownerId: ME,
+    origin: 'save',
+    ...over,
+  };
 }
 /** An edit on this device, as the editor makes it. */
 async function edit(id: string, name: string) {
   const w = (await db.warbands.get(id))!;
-  await db.warbands.update(id, { state: { ...w.state, name }, name, updatedAt: new Date(Date.parse(w.updatedAt) + 1000).toISOString() });
+  await db.warbands.update(id, {
+    state: { ...w.state, name },
+    name,
+    updatedAt: new Date(Date.parse(w.updatedAt) + 1000).toISOString(),
+  });
 }
 const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
 
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); });
-afterEach(async () => { vi.restoreAllMocks(); await db.warbands.clear(); await db.meta.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await db.warbands.clear();
+  await db.meta.clear();
+});
 
 describe('sending', () => {
   it('a new warband goes up once; then a change goes as the draft', async () => {
@@ -40,7 +70,7 @@ describe('sending', () => {
     await db.warbands.add(w);
     expect(await syncOnce(deps())).toMatchObject({ pushed: 1, waiting: 0, conflicts: 0 });
     expect(srv.state.warbands.get(w.id)).toMatchObject({ headRev: 1, versions: [{ source: 'save' }] });
-    expect((await db.warbands.get(w.id))).toMatchObject({ serverRev: 1, syncedAt: T0 });
+    expect(await db.warbands.get(w.id)).toMatchObject({ serverRev: 1, syncedAt: T0 });
     expect(await syncOnce(deps())).toMatchObject({ pushed: 0 });
 
     await edit(w.id, 'Renamed here');
@@ -55,7 +85,10 @@ describe('sending', () => {
 
   it('only the signed-in user’s warbands; the device’s own and other accounts’ stay', async () => {
     const srv = fakeSyncServer();
-    await db.warbands.bulkAdd([record({ id: newId(), ownerId: undefined }), record({ id: newId(), ownerId: 'user-ben' })]);
+    await db.warbands.bulkAdd([
+      record({ id: newId(), ownerId: undefined }),
+      record({ id: newId(), ownerId: 'user-ben' }),
+    ]);
     await syncOnce(deps());
     expect(srv.state.warbands.size).toBe(0);
   });
@@ -78,7 +111,19 @@ describe('taking', () => {
   it('a new device takes the account’s warbands, the draft where there is one', async () => {
     const srv = fakeSyncServer();
     const id = newId();
-    srv.state.warbands.set(id, { id, headRev: 2, versions: [{ rev: 1, data: saveOf('First'), createdAt: T0, source: 'save' }, { rev: 2, data: saveOf('Second'), createdAt: T0, source: 'save' }], archivedAt: null, seq: 3, draft: { baseRev: 2, data: saveOf('Drafted'), device: 'Laptop', updatedAt: T0, seq: 4 }, copiedFrom: null, createdAt: T0 });
+    srv.state.warbands.set(id, {
+      id,
+      headRev: 2,
+      versions: [
+        { rev: 1, data: saveOf('First'), createdAt: T0, source: 'save' },
+        { rev: 2, data: saveOf('Second'), createdAt: T0, source: 'save' },
+      ],
+      archivedAt: null,
+      seq: 3,
+      draft: { baseRev: 2, data: saveOf('Drafted'), device: 'Laptop', updatedAt: T0, seq: 4 },
+      copiedFrom: null,
+      createdAt: T0,
+    });
     srv.state.seq = 4;
     expect(await syncOnce(deps())).toMatchObject({ pulled: 1, pushed: 0, waiting: 0 });
     const local = (await db.warbands.get(id))!;
@@ -97,7 +142,7 @@ describe('taking', () => {
     expect((await db.warbands.get(w.id))!.name).toBe('From the laptop');
     srv.versionElsewhere(w.id, saveOf('Saved on the laptop'));
     await syncOnce(deps());
-    expect((await db.warbands.get(w.id))).toMatchObject({ name: 'Saved on the laptop', serverRev: 2, draftSeq: null });
+    expect(await db.warbands.get(w.id)).toMatchObject({ name: 'Saved on the laptop', serverRev: 2, draftSeq: null });
   });
 });
 
@@ -191,7 +236,11 @@ describe('removing', () => {
     const b = record({ id: newId() });
     await db.warbands.bulkAdd([a, b]);
     await syncOnce(deps());
-    for (const w of [a, b]) { const x = srv.state.warbands.get(w.id)!; x.archivedAt = T0; x.seq = ++srv.state.seq; }
+    for (const w of [a, b]) {
+      const x = srv.state.warbands.get(w.id)!;
+      x.archivedAt = T0;
+      x.seq = ++srv.state.seq;
+    }
     await edit(b.id, 'Still mine');
     await syncOnce(deps());
     expect(await db.warbands.get(a.id)).toBeUndefined();
@@ -225,6 +274,9 @@ describe('after the server was restored from a backup (a new epoch)', () => {
 
     expect(await syncOnce(deps())).toMatchObject({ restored: true, waiting: 0 });
     expect(srv.state.warbands.get(lost.id)).toMatchObject({ headRev: 1 });
-    expect(srv.state.warbands.get(older.id)).toMatchObject({ headRev: 2, versions: [{ rev: 1 }, { rev: 2, source: 'restore', data: { name: 'Version 2' } }] });
+    expect(srv.state.warbands.get(older.id)).toMatchObject({
+      headRev: 2,
+      versions: [{ rev: 1 }, { rev: 2, source: 'restore', data: { name: 'Version 2' } }],
+    });
   });
 });

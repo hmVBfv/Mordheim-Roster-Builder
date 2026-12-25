@@ -8,23 +8,45 @@ import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 import { findEntries, loadIndex, type Entry } from './index.ts';
 
 /* invented texts: the real ones are not in the repository */
-const entry = (id: string, term: string, group: Entry['group'], text: string, faq = false): Entry =>
-  ({ id, term, group, sources: [{ book: 'Living Rulebook: Rules', page: 11 }], blocks: [{ t: 'p', text }], ...(faq ? { faq: [{ q: `May ${term}?`, a: 'Yes.' }] } : {}) });
+const entry = (id: string, term: string, group: Entry['group'], text: string, faq = false): Entry => ({
+  id,
+  term,
+  group,
+  sources: [{ book: 'Living Rulebook: Rules', page: 11 }],
+  blocks: [{ t: 'p', text }],
+  ...(faq ? { faq: [{ q: `May ${term}?`, a: 'Yes.' }] } : {}),
+});
 const ENTRIES = [
   entry('fear', 'Fear', 'rules', 'A test for the frightened.', true),
   entry('hiding', 'Hiding', 'rules', 'Put a counter beside a hidden model.', true),
   entry('necromancy', 'Necromancy', 'magic', 'Spells of the dead.'),
 ];
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 beforeAll(loadScreens, SCREENS_MS);
-beforeAll(async () => { await import('./Rules.tsx'); }, SCREENS_MS);
+beforeAll(async () => {
+  await import('./Rules.tsx');
+}, SCREENS_MS);
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => String(url).endsWith('/rulebook')
-    ? new Response(JSON.stringify({ ENTRIES }), { headers: { 'content-type': 'application/json' } })
-    : new Response('{"error":"unauthorized"}', { status: 401, headers: { 'content-type': 'application/json' } })));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      String(url).endsWith('/rulebook')
+        ? new Response(JSON.stringify({ ENTRIES }), { headers: { 'content-type': 'application/json' } })
+        : new Response('{"error":"unauthorized"}', { status: 401, headers: { 'content-type': 'application/json' } }),
+    ),
+  );
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 describe('the rules index', () => {
   it('finds an entry by the start of its name, then by mention', () => {
@@ -43,29 +65,68 @@ describe('the rules index', () => {
   });
 
   it('keeps the answers of Tuomas Pirinen apart from the Ultimate FAQ, and names a source without a page', async () => {
-    const both: Entry = { id: 'net', term: 'Net', group: 'equipment', sources: [{ book: 'FAQ from Tuomas' }], blocks: [], faq: [{ q: 'Once?', a: 'No.' }, { q: 'Again?', a: 'Yes.', by: 'Tuomas Pirinen' }] };
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ENTRIES: [both] }), { headers: { 'content-type': 'application/json' } })));
+    const both: Entry = {
+      id: 'net',
+      term: 'Net',
+      group: 'equipment',
+      sources: [{ book: 'FAQ from Tuomas' }],
+      blocks: [],
+      faq: [
+        { q: 'Once?', a: 'No.' },
+        { q: 'Again?', a: 'Yes.', by: 'Tuomas Pirinen' },
+      ],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ ENTRIES: [both] }), { headers: { 'content-type': 'application/json' } }),
+      ),
+    );
     at('/rules?v=index&e=net');
     const faq = await screen.findByRole('region', { name: 'FAQ on Net' });
-    expect(within(faq).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Ultimate FAQ', 'FAQ from Tuomas Pirinen']);
+    expect(
+      within(faq)
+        .getAllByRole('heading')
+        .map((h) => h.textContent),
+    ).toEqual(['Ultimate FAQ', 'FAQ from Tuomas Pirinen']);
     expect(screen.getByText('Source: FAQ from Tuomas')).toBeTruthy();
   });
 
   it('keeps a copy for the table without a connection, outside localStorage, and drops it after signing out', async () => {
     const held = new Map<string, Response>();
     vi.stubGlobal('caches', {
-      open: async () => ({ put: async (k: string, r: Response) => { held.set(k, r); }, match: async (k: string) => held.get(k)?.clone() }),
-      delete: async () => { held.clear(); return true; },
+      open: async () => ({
+        put: async (k: string, r: Response) => {
+          held.set(k, r);
+        },
+        match: async (k: string) => held.get(k)?.clone(),
+      }),
+      delete: async () => {
+        held.clear();
+        return true;
+      },
     });
     localStorage.setItem('roster.rulebook', '[]');
     await loadIndex();
     await vi.waitFor(() => expect(held.size).toBe(1));
     expect(localStorage.getItem('roster.rulebook')).toBeNull();
 
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('offline');
+      }),
+    );
     expect((await loadIndex()).map((e) => e.term)).toEqual(['Fear', 'Hiding', 'Necromancy']);
 
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"unauthorized"}', { status: 401, headers: { 'content-type': 'application/json' } })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response('{"error":"unauthorized"}', { status: 401, headers: { 'content-type': 'application/json' } }),
+      ),
+    );
     expect(await loadIndex()).toEqual([]);
     expect(held.size).toBe(0);
   });

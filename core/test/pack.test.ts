@@ -8,17 +8,39 @@ import { loadGameData } from '../src/node.ts';
 
 const data = loadGameData();
 
-const change = (kind: core.ChangeKind, uid: number | null, name: string, payload: Record<string, unknown>, unexplained = false): core.PackChange =>
-  ({ kind, uid, name, payload, changeKey: `1:${uid ?? 'wb'}:${kind}:${Object.values(payload).join('/')}`, unexplained });
+const change = (
+  kind: core.ChangeKind,
+  uid: number | null,
+  name: string,
+  payload: Record<string, unknown>,
+  unexplained = false,
+): core.PackChange => ({
+  kind,
+  uid,
+  name,
+  payload,
+  changeKey: `1:${uid ?? 'wb'}:${kind}:${Object.values(payload).join('/')}`,
+  unexplained,
+});
 
 const wsKey = change('stat', 2, 'Ulrich the Grey', { stat: 'WS', before: 4, after: 5 }).changeKey;
 
 const INPUT: PackInput = {
   campaign: 'The Hel Fenn Campaign',
-  battle: { round: 5, title: 'The Old Mill', district: 'Merchants’ Quarter', playedAt: '2026-09-22', scenario: { title: 'Fog on the Stir', rules: 'Fog covers the table.\nNo shooting beyond 8".' } },
+  battle: {
+    round: 5,
+    title: 'The Old Mill',
+    district: 'Merchants’ Quarter',
+    playedAt: '2026-09-22',
+    scenario: { title: 'Fog on the Stir', rules: 'Fog covers the table.\nNo shooting beyond 8".' },
+  },
   warbands: [
     {
-      warbandId: 'w-silver', name: 'The Silver Caravan', type: 'Mercenaries', player: 'Anna', outcome: 'Victory',
+      warbandId: 'w-silver',
+      name: 'The Silver Caravan',
+      type: 'Mercenaries',
+      player: 'Anna',
+      outcome: 'Victory',
       changes: [
         change('died', 7, 'Hans', { hero: true }),
         change('injury', 5, 'Magda', { added: true, injury: 'Leg Wound' }, true),
@@ -31,19 +53,67 @@ const INPUT: PackInput = {
       explain: { [wsKey]: 'He learned it the hard way.' },
       interlude: 'They buried Hans by the river.',
     },
-    { warbandId: 'w-skrittle', name: 'Clan Skrittle', type: 'Skaven', player: 'Ben', outcome: 'Defeat', changes: [], explain: {}, interlude: '' },
+    {
+      warbandId: 'w-skrittle',
+      name: 'Clan Skrittle',
+      type: 'Skaven',
+      player: 'Ben',
+      outcome: 'Defeat',
+      changes: [],
+      explain: {},
+      interlude: '',
+    },
   ],
   casualties: [
-    { victim: { warbandId: 'w-skrittle', uid: 3, name: 'Grot' }, attacker: { warbandId: 'w-silver', uid: 2, name: 'Ulrich the Grey' } },
-    { victim: { warbandId: 'w-silver', uid: 7, name: 'Hans' }, attacker: { warbandId: 'w-skrittle', uid: 4, name: 'Skritch' } },
+    {
+      victim: { warbandId: 'w-skrittle', uid: 3, name: 'Grot' },
+      attacker: { warbandId: 'w-silver', uid: 2, name: 'Ulrich the Grey' },
+    },
+    {
+      victim: { warbandId: 'w-silver', uid: 7, name: 'Hans' },
+      attacker: { warbandId: 'w-skrittle', uid: 4, name: 'Skritch' },
+    },
   ],
   story: [
-    { segment: 'before', label: 'Scene', quote: false, turn: null, author: 'Ben', text: 'Skritch goes for the captain.', opened: true },
-    { segment: 'course', label: 'Protocol', quote: false, turn: 2, author: 'Anna', text: 'Grot was put out of action by Ulrich the Grey', opened: false },
-    { segment: 'course', label: 'Quote', quote: true, turn: 3, author: 'Ulrich the Grey', text: 'Hold the door.\nHold it.', opened: false },
+    {
+      segment: 'before',
+      label: 'Scene',
+      quote: false,
+      turn: null,
+      author: 'Ben',
+      text: 'Skritch goes for the captain.',
+      opened: true,
+    },
+    {
+      segment: 'course',
+      label: 'Protocol',
+      quote: false,
+      turn: 2,
+      author: 'Anna',
+      text: 'Grot was put out of action by Ulrich the Grey',
+      opened: false,
+    },
+    {
+      segment: 'course',
+      label: 'Quote',
+      quote: true,
+      turn: 3,
+      author: 'Ulrich the Grey',
+      text: 'Hold the door.\nHold it.',
+      opened: false,
+    },
   ],
   roundNotes: [{ label: 'Note', author: 'Ben', text: 'The rats drag Grot home on a door.', quote: false }],
-  canon: [{ name: 'Ulrich the Grey', warband: 'The Silver Caravan', de: 'Ulrich der Graue', en: 'Ulrich the Grey', voice: 'few words, all of them orders', origin: '' }],
+  canon: [
+    {
+      name: 'Ulrich the Grey',
+      warband: 'The Silver Caravan',
+      de: 'Ulrich der Graue',
+      en: 'Ulrich the Grey',
+      voice: 'few words, all of them orders',
+      origin: '',
+    },
+  ],
   world: {
     districts: [{ name: 'Merchants’ Quarter', heldBy: 'The Silver Caravan' }],
     factions: [{ name: 'The Ferrymen', other: 'Die Fährleute', status: 'hold the Stir crossing' }],
@@ -51,17 +121,51 @@ const INPUT: PackInput = {
     reputation: [{ warband: 'The Silver Caravan', faction: 'The Ferrymen', value: -2 }],
   },
   background: [
-    { kind: 'thread', title: 'The eel coin', truth: 'The Countess pays the ferrymen.', playersKnow: 'A coin with an eel on it.', rule: 'hint', hintLimits: 'a coin, an eel, wet money', revealedFrom: '' },
-    { kind: 'figure', title: 'The Pale Man', truth: 'He is the ferryman’s brother.', playersKnow: '', rule: 'hidden', hintLimits: '', revealedFrom: '' },
-    { kind: 'place', title: 'The Old Mill', truth: 'It was a smugglers’ cellar.', playersKnow: 'The mill burned.', rule: 'revealed', hintLimits: '', revealedFrom: 'Battle 4' },
+    {
+      kind: 'thread',
+      title: 'The eel coin',
+      truth: 'The Countess pays the ferrymen.',
+      playersKnow: 'A coin with an eel on it.',
+      rule: 'hint',
+      hintLimits: 'a coin, an eel, wet money',
+      revealedFrom: '',
+    },
+    {
+      kind: 'figure',
+      title: 'The Pale Man',
+      truth: 'He is the ferryman’s brother.',
+      playersKnow: '',
+      rule: 'hidden',
+      hintLimits: '',
+      revealedFrom: '',
+    },
+    {
+      kind: 'place',
+      title: 'The Old Mill',
+      truth: 'It was a smugglers’ cellar.',
+      playersKnow: 'The mill burned.',
+      rule: 'revealed',
+      hintLimits: '',
+      revealedFrom: 'Battle 4',
+    },
   ],
-  chapters: [{ label: 'Prolog', title: 'On Wings of Fire', icDate: '', place: '', victor: '' }, { label: 'Chapter 4', title: 'The Ferry', icDate: '3rd of Nachgeheim', place: 'Stir', victor: 'The Silver Caravan' }],
+  chapters: [
+    { label: 'Prolog', title: 'On Wings of Fire', icDate: '', place: '', victor: '' },
+    {
+      label: 'Chapter 4',
+      title: 'The Ferry',
+      icDate: '3rd of Nachgeheim',
+      place: 'Stir',
+      victor: 'The Silver Caravan',
+    },
+  ],
   lastChapter: { heading: 'Chapter 4 · The Ferry', text: 'The ferry came out of the fog.\n' },
   style: 'German, past tense, close third person.\nNo dice, no game terms.',
 };
 
 const ALL = core.PACK_PARTS as readonly PackPart[];
-const pack = (o: Partial<{ parts: readonly PackPart[]; lang: core.PackLang }> = {}, input: PackInput = INPUT) => core.buildPack(data, input, { parts: ALL, lang: 'de', ...o });
+const pack = (o: Partial<{ parts: readonly PackPart[]; lang: core.PackLang }> = {}, input: PackInput = INPUT) =>
+  core.buildPack(data, input, { parts: ALL, lang: 'de', ...o });
 
 describe('buildPack', () => {
   const md = pack();
@@ -106,21 +210,43 @@ describe('buildPack', () => {
     expect(md).toContain('## Aftermath\n\n### The Silver Caravan');
     expect(md).toContain('- **Hans** was slain.');
     expect(md).toContain('- **Magda** suffered Leg Wound. *(no recorded cause)*');
-    expect(md).toContain('- **Ulrich the Grey** +1 WS. In this battle: put Grot out of action. Explanation: He learned it the hard way.');
+    expect(md).toContain(
+      '- **Ulrich the Grey** +1 WS. In this battle: put Grot out of action. Explanation: He learned it the hard way.',
+    );
     expect(md).toContain('- **The Silver Caravan** joined the warband (Warrior).');
     expect(md).toContain('## Interludes\n\n### The Silver Caravan\n\nThey buried Hans by the river.');
   });
 
   it('counts the explanations still missing: only a change with no cause and no words', () => {
     expect(md).toContain('## Missing explanations\n\n- The Silver Caravan: 1 (Magda suffered Leg Wound)');
-    const told = pack({}, { ...INPUT, warbands: [{ ...INPUT.warbands[0]!, explain: { ...INPUT.warbands[0]!.explain, [change('injury', 5, 'Magda', { added: true, injury: 'Leg Wound' }).changeKey]: 'A rat bit her.' } }, INPUT.warbands[1]!] });
+    const told = pack(
+      {},
+      {
+        ...INPUT,
+        warbands: [
+          {
+            ...INPUT.warbands[0]!,
+            explain: {
+              ...INPUT.warbands[0]!.explain,
+              [change('injury', 5, 'Magda', { added: true, injury: 'Leg Wound' }).changeKey]: 'A rat bit her.',
+            },
+          },
+          INPUT.warbands[1]!,
+        ],
+      },
+    );
     expect(told).toContain('None — every change has its explanation or its cause.');
     expect(told).toContain('Explanation: A rat bit her. *(no recorded cause)*');
   });
 
   it('writes the canon as a table with both languages, voice and origin; a pipe cannot break the table', () => {
-    expect(md).toContain('| Ulrich the Grey | Ulrich der Graue | voice: few words, all of them orders | The Silver Caravan |');
-    const odd = pack({}, { ...INPUT, canon: [{ name: 'A|B', warband: 'X', de: '', en: '', voice: 'one\ntwo', origin: '' }] });
+    expect(md).toContain(
+      '| Ulrich the Grey | Ulrich der Graue | voice: few words, all of them orders | The Silver Caravan |',
+    );
+    const odd = pack(
+      {},
+      { ...INPUT, canon: [{ name: 'A|B', warband: 'X', de: '', en: '', voice: 'one\ntwo', origin: '' }] },
+    );
     expect(odd).toContain('| A/B | A/B | voice: one two | X |');
   });
 
@@ -133,11 +259,17 @@ describe('buildPack', () => {
 
   it('gives every piece of the background its rule as a hard rule, with the truth for the writer', () => {
     expect(md).toContain('## Background — hard rules ⚑');
-    expect(md).toContain('### The eel coin (thread)\n\nRule: HINT ONLY — never state the truth. May be hinted, within these limits: a coin, an eel, wet money.');
+    expect(md).toContain(
+      '### The eel coin (thread)\n\nRule: HINT ONLY — never state the truth. May be hinted, within these limits: a coin, an eel, wet money.',
+    );
     expect(md).toContain('The truth: The Countess pays the ferrymen.');
     expect(md).toContain('What the players know: A coin with an eel on it.');
-    expect(md).toContain('### The Pale Man (figure)\n\nRule: HIDDEN — the players know nothing of this. Do not state it and do not hint at it');
-    expect(md).toContain('### The Old Mill (place)\n\nRule: REVEALED — public since Battle 4; may be told as the players know it.');
+    expect(md).toContain(
+      '### The Pale Man (figure)\n\nRule: HIDDEN — the players know nothing of this. Do not state it and do not hint at it',
+    );
+    expect(md).toContain(
+      '### The Old Mill (place)\n\nRule: REVEALED — public since Battle 4; may be told as the players know it.',
+    );
   });
 
   it('names the chapters so far and gives the last one in full', () => {
@@ -147,7 +279,9 @@ describe('buildPack', () => {
   });
 
   it('ends with the style, and the notes of the round come before the background', () => {
-    expect(md.trimEnd().endsWith('## Style\n\nGerman, past tense, close third person.\nNo dice, no game terms.')).toBe(true);
+    expect(md.trimEnd().endsWith('## Style\n\nGerman, past tense, close third person.\nNo dice, no game terms.')).toBe(
+      true,
+    );
     expect(md.indexOf('## Notes of the round')).toBeLessThan(md.indexOf('## Background'));
     expect(md).toContain('- Note (Ben): The rats drag Grot home on a door.');
   });
@@ -192,7 +326,9 @@ describe('buildPack – the backstory', () => {
 
   it('leaves no heading for an empty backstory or sections without text', () => {
     expect(pack({}, { ...INPUT, backstory: [] })).not.toContain('Backstory');
-    expect(pack({}, { ...INPUT, backstory: [{ heading: 'Empty', battleNo: null, text: '  ' }] })).not.toContain('Backstory');
+    expect(pack({}, { ...INPUT, backstory: [{ heading: 'Empty', battleNo: null, text: '  ' }] })).not.toContain(
+      'Backstory',
+    );
   });
 });
 
@@ -210,7 +346,16 @@ describe('buildPack – what a leader chooses', () => {
     const bare = pack({ parts: [] });
     expect(bare).toContain('## The battle, in story order');
     expect(bare).toContain('## Who fought');
-    for (const h of ['## Aftermath', '## Canon', '## World', '## Notes of the round', '## Background', '## The story so far', '## Style']) expect(bare).not.toContain(h);
+    for (const h of [
+      '## Aftermath',
+      '## Canon',
+      '## World',
+      '## Notes of the round',
+      '## Background',
+      '## The story so far',
+      '## Style',
+    ])
+      expect(bare).not.toContain(h);
   });
 
   it('says in which language the chapter is to be written', () => {
@@ -220,8 +365,28 @@ describe('buildPack – what a leader chooses', () => {
   });
 
   it('leaves out a section that has nothing in it, instead of an empty heading', () => {
-    const empty = pack({}, { ...INPUT, canon: [], world: { districts: [], factions: [], people: [], reputation: [] }, roundNotes: [], background: [], chapters: [], lastChapter: null, style: '  ' });
-    for (const h of ['## Canon', '## World', '## Notes of the round', '## Background', '## The story so far', '## Style']) expect(empty).not.toContain(h);
+    const empty = pack(
+      {},
+      {
+        ...INPUT,
+        canon: [],
+        world: { districts: [], factions: [], people: [], reputation: [] },
+        roundNotes: [],
+        background: [],
+        chapters: [],
+        lastChapter: null,
+        style: '  ',
+      },
+    );
+    for (const h of [
+      '## Canon',
+      '## World',
+      '## Notes of the round',
+      '## Background',
+      '## The story so far',
+      '## Style',
+    ])
+      expect(empty).not.toContain(h);
   });
 
   it('says so when nothing was recorded of the battle', () => {
@@ -231,8 +396,12 @@ describe('buildPack – what a leader chooses', () => {
 
 describe('ruleText and packSize', () => {
   it('a hint without limits says it may be hinted only in passing', () => {
-    expect(core.ruleText({ rule: 'hint', hintLimits: '  ', revealedFrom: '' })).toBe('HINT ONLY — never state the truth. May be hinted in passing, so that a careful reader can guess.');
-    expect(core.ruleText({ rule: 'revealed', hintLimits: '', revealedFrom: '' })).toBe('REVEALED — public; may be told as the players know it.');
+    expect(core.ruleText({ rule: 'hint', hintLimits: '  ', revealedFrom: '' })).toBe(
+      'HINT ONLY — never state the truth. May be hinted in passing, so that a careful reader can guess.',
+    );
+    expect(core.ruleText({ rule: 'revealed', hintLimits: '', revealedFrom: '' })).toBe(
+      'REVEALED — public; may be told as the players know it.',
+    );
   });
   it('counts characters and about four to a token', () => {
     expect(core.packSize('x'.repeat(400))).toEqual({ chars: 400, tokens: 100 });

@@ -29,7 +29,8 @@ export function rng(seed: number): Rng {
     sample: (arr, n) => {
       const copy = arr.slice();
       const out: (typeof arr)[number][] = [];
-      while (copy.length && out.length < n) out.push(copy.splice(int(0, copy.length - 1), 1)[0] as (typeof arr)[number]);
+      while (copy.length && out.length < n)
+        out.push(copy.splice(int(0, copy.length - 1), 1)[0] as (typeof arr)[number]);
       return out;
     },
   };

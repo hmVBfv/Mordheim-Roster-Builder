@@ -23,13 +23,18 @@ export class MigrationError extends Error {
 }
 
 export function loadMigrations(dir: string = MIGRATIONS_DIR): Migration[] {
-  const files = readdirSync(dir).filter((f) => !f.startsWith('.')).sort();
+  const files = readdirSync(dir)
+    .filter((f) => !f.startsWith('.'))
+    .sort();
   const out: Migration[] = [];
   for (const f of files) {
     const m = FILE.exec(f);
     if (!m) throw new MigrationError(`${f}: a migration is named NNNN_name.sql`);
     const version = Number(m[1]);
-    if (version !== out.length + 1) throw new MigrationError(`${f}: expected number ${String(out.length + 1).padStart(4, '0')} (numbers start at 1, without gaps)`);
+    if (version !== out.length + 1)
+      throw new MigrationError(
+        `${f}: expected number ${String(out.length + 1).padStart(4, '0')} (numbers start at 1, without gaps)`,
+      );
     out.push({ version, name: m[2]!, sql: readFileSync(join(dir, f), 'utf8') });
   }
   return out;
@@ -69,7 +74,11 @@ export function migrate(db: DB, migrations: Migration[], now: () => Date): numbe
   for (const m of pending(db, migrations)) {
     db.transaction(() => {
       db.exec(m.sql);
-      db.prepare('INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)').run(m.version, m.name, now().toISOString());
+      db.prepare('INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)').run(
+        m.version,
+        m.name,
+        now().toISOString(),
+      );
     })();
     done.push(m.version);
   }

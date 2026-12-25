@@ -18,10 +18,6 @@
   overflow-wrap: anywhere;
 }
 
-.note p {
-  margin: 0;
-}
-
 .note small {
   color: var(--text-muted);
 }
@@ -100,49 +96,4 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.who {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.choice {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.choice input {
-  width: 22px;
-  height: 22px;
-  margin-top: 4px;
-}
-
-.choice span {
-  display: grid;
-}
-
-.choice small {
-  color: var(--text-muted);
-}
-
-.chosen {
-  border-color: var(--accent);
-}
-
-.section {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.section h2 {
-  margin: 0;
 }

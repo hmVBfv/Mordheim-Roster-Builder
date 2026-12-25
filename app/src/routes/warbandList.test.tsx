@@ -11,15 +11,30 @@ afterEach(cleanup);
 
 const warband = (id: string, createdAt: string, updatedAt: string): StoredWarband => {
   const s = sampleSave();
-  return { id, name: 'The Silver Caravan', wb: s.wb as string, wbName: 'Mercenaries', state: s, format: 1, createdAt, updatedAt };
+  return {
+    id,
+    name: 'The Silver Caravan',
+    wb: s.wb as string,
+    wbName: 'Mercenaries',
+    state: s,
+    format: 1,
+    createdAt,
+    updatedAt,
+  };
 };
 
 describe('the list of warbands', () => {
   it('names when each was made and when it last changed, so two of one name differ', () => {
-    render(<MemoryRouter><WarbandList warbands={[
-      warband('a', '2026-10-03T12:00:00.000Z', '2026-10-20T12:00:00.000Z'),
-      warband('b', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z'),
-    ]} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <WarbandList
+          warbands={[
+            warband('a', '2026-10-03T12:00:00.000Z', '2026-10-20T12:00:00.000Z'),
+            warband('b', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z'),
+          ]}
+        />
+      </MemoryRouter>,
+    );
     const [first, second] = screen.getAllByRole('link');
     expect(within(first!).getByText(/^Created 3 Oct, /)).toBeTruthy();
     expect(within(first!).getByText(/^Updated 20 Oct, /)).toBeTruthy();
@@ -30,7 +45,11 @@ describe('the list of warbands', () => {
   });
 
   it('each date has a line of its own (#55)', () => {
-    render(<MemoryRouter><WarbandList warbands={[warband('a', '2026-10-03T12:00:00.000Z', '2026-10-20T12:00:00.000Z')]} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <WarbandList warbands={[warband('a', '2026-10-03T12:00:00.000Z', '2026-10-20T12:00:00.000Z')]} />
+      </MemoryRouter>,
+    );
     const created = screen.getByText(/^Created 3 Oct, /).closest('small')!;
     const updated = screen.getByText(/^Updated 20 Oct, /).closest('small')!;
     expect(created).not.toBe(updated);
@@ -38,7 +57,11 @@ describe('the list of warbands', () => {
   });
 
   it('a warband never changed after it was made has no Updated line (B15)', () => {
-    render(<MemoryRouter><WarbandList warbands={[warband('b', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z')]} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <WarbandList warbands={[warband('b', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z')]} />
+      </MemoryRouter>,
+    );
     const link = screen.getByRole('link');
     expect(within(link).getByText(/^Created 5 Oct, /)).toBeTruthy();
     expect(within(link).queryByText(/Updated/)).toBeNull();
@@ -46,7 +69,16 @@ describe('the list of warbands', () => {
 
   it('a planner says so (#77)', () => {
     const w = warband('p', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z');
-    render(<MemoryRouter><WarbandList warbands={[{ ...w, state: { ...w.state, planner: true } }, warband('q', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z')]} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <WarbandList
+          warbands={[
+            { ...w, state: { ...w.state, planner: true } },
+            warband('q', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z'),
+          ]}
+        />
+      </MemoryRouter>,
+    );
     const [planner, plain] = screen.getAllByRole('link');
     expect(within(planner!).getByText(/Planner/)).toBeTruthy();
     expect(within(plain!).queryByText(/Planner/)).toBeNull();
@@ -54,7 +86,16 @@ describe('the list of warbands', () => {
 
   it('a planner wears a ribbon with a P over its corner (#87), a played warband none', () => {
     const w = warband('p', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z');
-    render(<MemoryRouter><WarbandList warbands={[{ ...w, state: { ...w.state, planner: true } }, warband('q', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z')]} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <WarbandList
+          warbands={[
+            { ...w, state: { ...w.state, planner: true } },
+            warband('q', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z'),
+          ]}
+        />
+      </MemoryRouter>,
+    );
     const [planner, plain] = screen.getAllByRole('link');
     expect(planner!.querySelector(`.${ui.ribbon}`)?.textContent).toBe('P');
     expect(plain!.querySelector(`.${ui.ribbon}`)).toBeNull();
@@ -65,8 +106,15 @@ describe('the list of warbands', () => {
    row of their own inside the box of the entry. */
 describe('the controls of a warband in the list', () => {
   it('stand side by side in one row inside the box of the warband', () => {
-    render(<MemoryRouter><WarbandList warbands={[warband('a', '2026-10-03T12:00:00.000Z', '2026-10-20T12:00:00.000Z')]}
-      favourites={{ has: () => false, toggle: () => {} }} groups={{ options: [{ id: 'g', name: 'Home games' }], of: () => '', assign: () => {}, disabled: false }} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <WarbandList
+          warbands={[warband('a', '2026-10-03T12:00:00.000Z', '2026-10-20T12:00:00.000Z')]}
+          favourites={{ has: () => false, toggle: () => {} }}
+          groups={{ options: [{ id: 'g', name: 'Home games' }], of: () => '', assign: () => {}, disabled: false }}
+        />
+      </MemoryRouter>,
+    );
     const entry = screen.getByRole('listitem');
     const button = within(entry).getByRole('button', { name: /Favourite/ });
     const select = within(entry).getByRole('combobox', { name: /Group of/ });
@@ -77,7 +125,11 @@ describe('the controls of a warband in the list', () => {
   });
 
   it('are no extra row where there are none (nobody signed in)', () => {
-    render(<MemoryRouter><WarbandList warbands={[warband('a', '2026-10-03T12:00:00.000Z', '2026-10-20T12:00:00.000Z')]} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <WarbandList warbands={[warband('a', '2026-10-03T12:00:00.000Z', '2026-10-20T12:00:00.000Z')]} />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole('listitem').children).toHaveLength(1);
   });
 });

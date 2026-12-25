@@ -2,7 +2,18 @@
 import * as core from '@mordheim/core';
 import { describe, expect, it } from 'vitest';
 import { data, fixtures } from '../test/data.ts';
-import { type FallenGroup, cardChips, CHIPS_IN_ROW, createWarband, editableState, newWarbandChoice, rosterView, STATS, unitChips, unitRow } from './view.ts';
+import {
+  type FallenGroup,
+  cardChips,
+  CHIPS_IN_ROW,
+  createWarband,
+  editableState,
+  newWarbandChoice,
+  rosterView,
+  STATS,
+  unitChips,
+  unitRow,
+} from './view.ts';
 
 describe('roster view', () => {
   it.each(fixtures.filter((_, i) => i % 4 === 0).map((f) => [f.label, f] as const))('%s', (_l, f) => {
@@ -32,8 +43,11 @@ describe('roster view', () => {
     s.models[1]!.exp = 6;
     s.hired![0]!.exp = 5;
     const v = rosterView(data, s);
-    const steps = (x: { steps: { at: number; state: string }[] } | null) => x?.steps.map((st) => `${st.at}:${st.state}`).join(' ');
-    expect(steps(v.heroes[0]!.xp)).toBe('2:base 4:base 6:base 8:base 11:base 14:base 17:base 20:base 24:on 28:next 32:open 36:open 41:open 46:open 51:open 57:open 63:open 69:open 76:open 83:open 90:open');
+    const steps = (x: { steps: { at: number; state: string }[] } | null) =>
+      x?.steps.map((st) => `${st.at}:${st.state}`).join(' ');
+    expect(steps(v.heroes[0]!.xp)).toBe(
+      '2:base 4:base 6:base 8:base 11:base 14:base 17:base 20:base 24:on 28:next 32:open 36:open 41:open 46:open 51:open 57:open 63:open 69:open 76:open 83:open 90:open',
+    );
     expect(v.heroes[0]!.xp?.next).toBe(28);
     expect(steps(v.henchmen[0]!.xp)).toBe('2:on 5:on 9:next 14:open');
     expect(steps(v.hires[0]!.xp)).toBe('2:on 5:on 9:next 14:open');
@@ -46,15 +60,22 @@ describe('roster view', () => {
       return f.state.models.filter((m) => core.unitDef(ctx, m.uid_def)?.noxp).map((m) => [f, m.uid] as const);
     })[0];
     expect(noxp).toBeDefined();
-    const w = [...rosterView(data, noxp![0].state).henchmen, ...rosterView(data, noxp![0].state).heroes].find((x) => x.key === String(noxp![1]));
+    const w = [...rosterView(data, noxp![0].state).henchmen, ...rosterView(data, noxp![0].state).heroes].find(
+      (x) => x.key === String(noxp![1]),
+    );
     expect(w?.xp).toBeNull();
-    const dp = fixtures.map((f) => rosterView(data, f.state).hires.find((h) => h.kind === 'Dramatis Personae')).find(Boolean);
+    const dp = fixtures
+      .map((f) => rosterView(data, f.state).hires.find((h) => h.kind === 'Dramatis Personae'))
+      .find(Boolean);
     expect(dp).toBeDefined();
     expect(dp!.xp).toBeNull();
   });
 
   it('marks what differs from the unit profile, and a group by its size', () => {
-    const f = fixtures.find((x) => x.state.models.some((m) => Object.keys(m.adv ?? {}).length || (m.inj ?? []).some((j) => j.mod))) ?? fixtures[0]!;
+    const f =
+      fixtures.find((x) =>
+        x.state.models.some((m) => Object.keys(m.adv ?? {}).length || (m.inj ?? []).some((j) => j.mod)),
+      ) ?? fixtures[0]!;
     const v = rosterView(data, f.state);
     expect([...v.heroes, ...v.henchmen].some((w) => w.stats.some((c) => c.changed))).toBe(true);
     const g = fixtures.flatMap((x) => rosterView(data, x.state).henchmen).find((w) => w.count > 1);
@@ -70,8 +91,14 @@ describe('the racial maximum under the profile (#96)', () => {
     for (const f of fixtures.filter((_, i) => i % 3 === 0)) {
       const ctx = core.ctxOf(data, core.normalizeState(core.ctxOf(data, f.state)));
       for (const w of [...rosterView(data, f.state).heroes, ...rosterView(data, f.state).henchmen]) {
-        const mi = core.maxInfo(ctx, ctx.s.models.find((m) => m.uid === w.uid)!);
-        if (!mi) { expect(w.max).toBeNull(); continue; }
+        const mi = core.maxInfo(
+          ctx,
+          ctx.s.models.find((m) => m.uid === w.uid)!,
+        );
+        if (!mi) {
+          expect(w.max).toBeNull();
+          continue;
+        }
         named++;
         // the race in English (B14); a Chosen of Chaos comes without a key and uses the Warrior of Chaos maxima
         expect(w.max).toEqual({ label: data.RACE_EN[mi.key ?? 'woc'], cells: STATS.map((k) => String(mi.prof[k])) });
@@ -109,9 +136,16 @@ describe('editing a roster', () => {
 
   it('lists the units to recruit, grouped, with limits, prices and why not', () => {
     let s = fresh();
-    const unit = (id: string) => rosterView(data, s).recruit.flatMap((g) => g.units).find((u) => u.id === id)!;
+    const unit = (id: string) =>
+      rosterView(data, s)
+        .recruit.flatMap((g) => g.units)
+        .find((u) => u.id === id)!;
     expect(rosterView(data, s).recruit.map((g) => g.label)).toEqual(['Heroes', 'Henchmen']);
-    expect(unit('capt')).toMatchObject({ limit: '=1', cost: core.unitBaseCost(ctx(s), core.unitDef(ctx(s), 'capt')!), why: null });
+    expect(unit('capt')).toMatchObject({
+      limit: '=1',
+      cost: core.unitBaseCost(ctx(s), core.unitDef(ctx(s), 'capt')!),
+      why: null,
+    });
     s = core.addUnit(ctx(s), 'capt');
     expect(unit('capt').why).toBe('the warband has its leader');
     s = core.addUnit(ctx(s), 'champ');
@@ -148,20 +182,34 @@ describe('editing a roster', () => {
     s = core.addUnit(ctx(s), 'boss');
     s = core.addUnit(ctx(s), 'goblin');
     s = core.setQty(ctx(s), s.models.find((m) => m.uid_def === 'goblin')!.uid, 2);
-    const unit = (w: core.WarbandState, id: string) => rosterView(data, w).recruit.flatMap((g) => g.units).find((u) => u.id === id)!;
-    expect(unit(s, 'goblin')).toMatchObject({ limit: '0–2', why: "the warband has all 2 it may have: at most 2 for each Orc Boss, Orc Shaman, Orc Big 'Un or Orc Boyz in the warband (1 now)" });
+    const unit = (w: core.WarbandState, id: string) =>
+      rosterView(data, w)
+        .recruit.flatMap((g) => g.units)
+        .find((u) => u.id === id)!;
+    expect(unit(s, 'goblin')).toMatchObject({
+      limit: '0–2',
+      why: "the warband has all 2 it may have: at most 2 for each Orc Boss, Orc Shaman, Orc Big 'Un or Orc Boyz in the warband (1 now)",
+    });
     expect(unit(s, 'squig')).toMatchObject({ limit: '0–2', why: null });
     const l = core.addUnit(ctx(createWarband(data, 'lizardmen', null, 'Test')), 'skinkpriest');
-    expect(unit(l, 'saurusbrave')).toMatchObject({ limit: '0–0', why: 'the warband has all 0 it may have: never more than the Skink Brave in the warband (0 now)' });
+    expect(unit(l, 'saurusbrave')).toMatchObject({
+      limit: '0–0',
+      why: 'the warband has all 0 it may have: never more than the Skink Brave in the warband (0 now)',
+    });
   });
 
   it('shows the recruit notes of every warband as plain text, without markup', () => {
     const marked = Object.keys(data.WARBANDS).flatMap((key) => {
       const s = createWarband(data, key, null, 'Test');
-      return rosterView(data, s).recruit.flatMap((g) => g.units).filter((u) => /<[^>]*>/.test(u.note)).map((u) => `${key}/${u.id}`);
+      return rosterView(data, s)
+        .recruit.flatMap((g) => g.units)
+        .filter((u) => /<[^>]*>/.test(u.note))
+        .map((u) => `${key}/${u.id}`);
     });
     expect(marked).toEqual([]);
-    const goblin = rosterView(data, createWarband(data, 'orcmob', null, 'Test')).recruit.flatMap((g) => g.units).find((u) => u.id === 'goblin')!;
+    const goblin = rosterView(data, createWarband(data, 'orcmob', null, 'Test'))
+      .recruit.flatMap((g) => g.units)
+      .find((u) => u.id === 'goblin')!;
     expect(goblin.note).toContain('Not Orcs: Orcs expect little');
   });
 
@@ -248,7 +296,15 @@ describe('the row of a warrior in the list', () => {
     const v = band();
     const [hero] = v.heroes;
     const row = unitRow(hero!);
-    expect(row).toMatchObject({ kind: 'hero', name: hero!.name, count: null, sub: null, exp: 20, ready: false, chipsMore: 0 });
+    expect(row).toMatchObject({
+      kind: 'hero',
+      name: hero!.name,
+      count: null,
+      sub: null,
+      exp: 20,
+      ready: false,
+      chipsMore: 0,
+    });
     expect(row.stats.map((c) => c.key)).toEqual([...STATS]);
     expect(row.save).toBe(hero!.save);
     expect(row.xp).toBe(hero!.xp);
@@ -271,7 +327,12 @@ describe('the row of a warrior in the list', () => {
     const hero = v.heroes[0]!;
     // that he leads is said by his chip, not again among what he carries (review of 25.12.2026, finding G3)
     expect(hero.rules.map((f) => f.label)).toContain('Leader');
-    expect(unitRow(hero).carries).toBe([...hero.equipment, ...hero.rules].map((f) => f.label).filter((l) => l !== 'Leader').join(' · '));
+    expect(unitRow(hero).carries).toBe(
+      [...hero.equipment, ...hero.rules]
+        .map((f) => f.label)
+        .filter((l) => l !== 'Leader')
+        .join(' · '),
+    );
     expect(unitRow({ ...hero, advanceDue: true }).ready).toBe(true);
     expect(unitRow(v.hires[0]!).carries).toBe(v.hires[0]!.rules.map((f) => f.label).join(' · '));
   });
@@ -287,19 +348,38 @@ describe('the row of a warrior in the list', () => {
 
   it('puts what sets him apart in chips, the danger ones marked, and counts those that do not fit', () => {
     const hero = band().heroes[0]!;
-    const all = { ...hero, leader: true, promoted: true, captive: 'Anna', missGames: 2, away: { text: 'Misses next 2 battles', own: true }, retire: true, injuries: [{ label: 'Leg Wound', tips: [] }] };
+    const all = {
+      ...hero,
+      leader: true,
+      promoted: true,
+      captive: 'Anna',
+      missGames: 2,
+      away: { text: 'Misses next 2 battles', own: true },
+      retire: true,
+      injuries: [{ label: 'Leg Wound', tips: [] }],
+    };
     expect(unitChips(all)).toEqual([
-      { label: 'Leader', tone: 'gold' }, { label: 'Promoted', tone: 'plain' }, { label: 'Captive of Anna', tone: 'danger' },
-      { label: 'Blind: must retire', tone: 'danger' }, { label: 'Misses next 2 battles', tone: 'danger' }, { label: 'Leg Wound', tone: 'danger' },
+      { label: 'Leader', tone: 'gold' },
+      { label: 'Promoted', tone: 'plain' },
+      { label: 'Captive of Anna', tone: 'danger' },
+      { label: 'Blind: must retire', tone: 'danger' },
+      { label: 'Misses next 2 battles', tone: 'danger' },
+      { label: 'Leg Wound', tone: 'danger' },
     ]);
     const row = unitRow(all);
     expect(row.chips).toHaveLength(CHIPS_IN_ROW);
     expect(row.chipsMore).toBe(2);
     expect(unitChips({ ...hero, leader: false, captive: '' }).map((c) => c.label)).toEqual(['Captive']);
     expect(unitChips({ ...hero, leader: false })).toEqual([]);
-    expect(unitChips({ ...hero, leader: false, missGames: 1, away: { text: 'Misses next battle', own: true } }).map((c) => c.label)).toEqual(['Misses next battle']);
+    expect(
+      unitChips({ ...hero, leader: false, missGames: 1, away: { text: 'Misses next battle', own: true } }).map(
+        (c) => c.label,
+      ),
+    ).toEqual(['Misses next battle']);
     // a unit that stays behind with its master is marked less sharply than one who is hurt
-    expect(unitChips({ ...hero, leader: false, away: { text: 'Stays behind: no Beastmaster in the warband', own: false } })).toEqual([{ label: 'Stays behind: no Beastmaster in the warband', tone: 'plain' }]);
+    expect(
+      unitChips({ ...hero, leader: false, away: { text: 'Stays behind: no Beastmaster in the warband', own: false } }),
+    ).toEqual([{ label: 'Stays behind: no Beastmaster in the warband', tone: 'plain' }]);
   });
 });
 
@@ -327,7 +407,8 @@ describe('the Fallen', () => {
 
   it('groups the dead by Hero and Henchman and unit, with experience, equipment and gold lost', () => {
     let s = band();
-    const champ = s.models[1]!.uid, warr = s.models[2]!.uid;
+    const champ = s.models[1]!.uid,
+      warr = s.models[2]!.uid;
     s = core.killHero(c(s), champ);
     s = core.killHenchMember(c(s), warr, 0);
     s = core.killHenchMember(c(s), warr, 0); // Otto, now first of the group
@@ -338,15 +419,39 @@ describe('the Fallen', () => {
     expect(v.goldLost).toBe(core.fallenGoldLost(ctx));
     expect(v.xpLost).toBe(core.fallenExpLost(ctx));
     expect(v.xpLost).toBe(9); // Magda earned 3 beyond her starting 8, each Warrior 2
-    expect(v.groups.map((g) => [g.kind, g.unit, g.count])).toEqual([['hero', 'Champion', 1], ['hench', 'Warrior', 3]]);
-    const [hero, hench] = v.groups as [typeof v.groups[0], typeof v.groups[0]];
-    expect(hero.entries).toEqual([{ name: 'Magda', count: 1, xp: 11, xpEarned: 3, fell: '', joined: '', battles: 0, equipment: core.fallenEqAgg(ctx, [ctx.s.fallen![0]!.m]), worth: core.fallenGoldOf(ctx, ctx.s.fallen![0]!), last: expect.any(Object) }]);
+    expect(v.groups.map((g) => [g.kind, g.unit, g.count])).toEqual([
+      ['hero', 'Champion', 1],
+      ['hench', 'Warrior', 3],
+    ]);
+    const [hero, hench] = v.groups as [(typeof v.groups)[0], (typeof v.groups)[0]];
+    expect(hero.entries).toEqual([
+      {
+        name: 'Magda',
+        count: 1,
+        xp: 11,
+        xpEarned: 3,
+        fell: '',
+        joined: '',
+        battles: 0,
+        equipment: core.fallenEqAgg(ctx, [ctx.s.fallen![0]!.m]),
+        worth: core.fallenGoldOf(ctx, ctx.s.fallen![0]!),
+        last: expect.any(Object),
+      },
+    ]);
     expect(hero.xpEarned).toBe(3);
     // a man with a name of his own is remembered by it; the nameless are counted together
-    expect(hench.entries.map((e) => [e.name, e.count, e.xp])).toEqual([['Otto', 1, 2], ['Warrior', 2, 2]]);
+    expect(hench.entries.map((e) => [e.name, e.count, e.xp])).toEqual([
+      ['Otto', 1, 2],
+      ['Warrior', 2, 2],
+    ]);
     expect(hench.goldLost).toBe(hench.entries.reduce((n, e) => n + e.worth, 0));
     expect(hench.xpTotal).toBe(6);
-    expect(hench.equipment).toEqual(core.fallenEqAgg(ctx, ctx.s.fallen!.slice(1).map((f) => f.m)));
+    expect(hench.equipment).toEqual(
+      core.fallenEqAgg(
+        ctx,
+        ctx.s.fallen!.slice(1).map((f) => f.m),
+      ),
+    );
   });
 
   /* Wish #77: a planner shows its value in place of the gold in hand, and what each model's advances would need. */
@@ -433,10 +538,10 @@ describe('a Prospect while a Hero has fallen (wish)', () => {
   it('can take a place only once a Hero has fallen, and says so in a chip of its own', () => {
     let s = reavers();
     expect(prospect(s).takePlace).toBe(false);
-    expect(unitChips(prospect(s)).map((x) => x.label)).not.toContain('Can take a fallen Hero\'s place');
+    expect(unitChips(prospect(s)).map((x) => x.label)).not.toContain("Can take a fallen Hero's place");
     s = core.killHero(c(s), s.models.find((m) => m.uid_def === 'conqueror')!.uid);
     expect(prospect(s).takePlace).toBe(true);
-    expect(unitChips(prospect(s))[0]).toEqual({ label: 'Can take a fallen Hero\'s place', tone: 'gold' });
+    expect(unitChips(prospect(s))[0]).toEqual({ label: "Can take a fallen Hero's place", tone: 'gold' });
   });
 
   it('is not offered to the others, and not once the place is taken', () => {
@@ -450,7 +555,7 @@ describe('a Prospect while a Hero has fallen (wish)', () => {
   });
 });
 
-describe('the Fallen when a Prospect took a Hero\'s place', () => {
+describe("the Fallen when a Prospect took a Hero's place", () => {
   const c = (s: core.WarbandState) => core.ctxOf(data, s);
   function band(): core.WarbandState {
     let s = createWarband(data, 'reavers', null, '');
@@ -499,14 +604,17 @@ describe('the last stats and skills of a fallen model (wish)', () => {
     const last = hero.entries[0]!.last!;
     const base = data.WARBANDS.merc!.units.find((u) => u.id === 'capt')!.profile!;
     expect(last.stats.map((x) => x.key)).toEqual(['M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Ld']);
-    expect(last.stats.find((x) => x.key === 'WS')).toMatchObject({ value: String((base.WS as number) + 1), changed: true });
+    expect(last.stats.find((x) => x.key === 'WS')).toMatchObject({
+      value: String((base.WS as number) + 1),
+      changed: true,
+    });
     expect(last.skills).toEqual([skill]);
     expect(hench.entries.find((e) => e.name === 'Otto')!.last).toBeDefined();
     expect(hench.entries.find((e) => e.name === 'Warrior')!.last).toBeUndefined();
   });
 });
 
-describe('a Prospect who took a fallen Hero\'s place (profile marks)', () => {
+describe("a Prospect who took a fallen Hero's place (profile marks)", () => {
   const ctx = (s: core.WarbandState) => core.ctxOf(data, s);
   /** A Conqueror falls and the Prospect takes his place; the Prospect had made one Strength advance as a henchman. */
   function promoted(adv: boolean): core.WarbandState {
@@ -516,20 +624,29 @@ describe('a Prospect who took a fallen Hero\'s place (profile marks)', () => {
     s = core.killHero(ctx(s), s.models.find((m) => m.uid_def === 'conqueror')!.uid);
     return core.promoteProspect(ctx(s), s.models.find((m) => m.uid_def === 'prospect')!.uid, s.fallen![0]!.id!);
   }
-  const changed = (s: core.WarbandState) => rosterView(data, s).heroes.find((h) => h.type === 'Conqueror')!.stats.filter((c) => c.changed).map((c) => c.key);
+  const changed = (s: core.WarbandState) =>
+    rosterView(data, s)
+      .heroes.find((h) => h.type === 'Conqueror')!
+      .stats.filter((c) => c.changed)
+      .map((c) => c.key);
 
-  it('marks nothing while his profile is the one he started with, though it differs from the Conqueror\'s', () => {
+  it("marks nothing while his profile is the one he started with, though it differs from the Conqueror's", () => {
     expect(changed(promoted(false))).toEqual([]);
   });
 
-  it('marks only what changed from the Prospect\'s starting profile', () => {
+  it("marks only what changed from the Prospect's starting profile", () => {
     expect(changed(promoted(true))).toEqual(['S']);
   });
 });
 
 describe('stats that differ from the starting profile are marked better or worse', () => {
   const c = (s: core.WarbandState) => core.ctxOf(data, s);
-  const tones = (s: core.WarbandState) => Object.fromEntries(rosterView(data, s).heroes[0]!.stats.filter((x) => x.changed).map((x) => [x.key, x.tone]));
+  const tones = (s: core.WarbandState) =>
+    Object.fromEntries(
+      rosterView(data, s)
+        .heroes[0]!.stats.filter((x) => x.changed)
+        .map((x) => [x.key, x.tone]),
+    );
 
   it('marks an advance as better', () => {
     let s = createWarband(data, 'merc', null, 'The Grey Company');
@@ -585,7 +702,8 @@ describe('who stays out of the next battle, in the view', () => {
     for (const u of ['highborn', 'beastmaster', 'coldone']) s = core.addUnit(core.ctxOf(data, s), u);
     return s;
   };
-  const named = (v: ReturnType<typeof rosterView>, type: string) => [...v.heroes, ...v.henchmen].find((w) => w.type === type)!;
+  const named = (v: ReturnType<typeof rosterView>, type: string) =>
+    [...v.heroes, ...v.henchmen].find((w) => w.type === type)!;
 
   it('says nothing of a unit that takes part', () => {
     const v = rosterView(data, dark());
@@ -595,21 +713,28 @@ describe('who stays out of the next battle, in the view', () => {
 
   it('marks the Beastmaster who misses a battle and the Beasthounds that stay behind with him', () => {
     const s0 = dark();
-    const s = core.setParticipation(core.ctxOf(data, s0), s0.models.find((m) => m.uid_def === 'beastmaster')!.uid, { miss: 1 });
+    const s = core.setParticipation(core.ctxOf(data, s0), s0.models.find((m) => m.uid_def === 'beastmaster')!.uid, {
+      miss: 1,
+    });
     const v = rosterView(data, s);
     expect(named(v, 'Beastmaster').away).toEqual({ text: 'Misses next battle', own: true });
-    expect(named(v, 'Cold One Beasthound').away).toEqual({ text: 'Stays behind: the Beastmaster misses the battle', own: false });
+    expect(named(v, 'Cold One Beasthound').away).toEqual({
+      text: 'Stays behind: the Beastmaster misses the battle',
+      own: false,
+    });
     expect(unitRow(named(v, 'Cold One Beasthound')).away).toBe(true);
     expect(unitChips(named(v, 'Beastmaster'))[0]).toEqual({ label: 'Misses next battle', tone: 'danger' });
   });
 
   it('shows a rating that does not change for it', () => {
     const s0 = dark();
-    const s = core.setParticipation(core.ctxOf(data, s0), s0.models.find((m) => m.uid_def === 'beastmaster')!.uid, { miss: 3, sitsOut: true });
+    const s = core.setParticipation(core.ctxOf(data, s0), s0.models.find((m) => m.uid_def === 'beastmaster')!.uid, {
+      miss: 3,
+      sitsOut: true,
+    });
     expect(rosterView(data, s).rating).toBe(rosterView(data, s0).rating);
   });
 });
-
 
 /* The English screens showed the race names of the old app, in German: "Racial maximum · Mensch" (B14). */
 describe('the race of the maximums is named in English (B14)', () => {

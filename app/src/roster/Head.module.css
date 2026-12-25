@@ -1,0 +1,190 @@
+/* The roster screen (docs/ui.md §3, mockup docs/mockups/roster-v2.html):
+   the header strip with its toolbar, one row per warrior, the opened warrior
+   in place or in a pane, the warband's own functions as a list. The layout
+   (data-layout) comes from the workspace's width (useLayout.ts); the table
+   line of a row from the width of the list itself (container query). */
+
+/* ---------- the page: header strip, tiles, toolbar ---------- */
+
+/* a flex column, not a grid: a sticky toolbar holds on in the whole page, not in its own cell */
+.page {
+  container: page / inline-size;
+  --bars: var(--header-height);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.page > * {
+  min-width: 0;
+}
+
+/* on a phone the head's parts are the page's own, so the toolbar can stay on top */
+.head {
+  display: contents;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.titleRow h1 {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--type-2xl);
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.campaignLine {
+  display: block;
+}
+
+.houseLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--gold);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+
+.tile {
+  min-width: 0;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.tile dt {
+  font-size: var(--type-xs);
+  color: var(--text-muted);
+}
+
+.tile dd {
+  margin: 0;
+  font-size: var(--type-l);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* the (+1) after the models: smaller, but level with the figures, not on their baseline a little low (report #163) */
+.tile dd small {
+  vertical-align: 0.12em;
+}
+
+/* the gold figures are enough: no frame of its own (report #42) */
+.tileGold dd {
+  color: var(--gold);
+}
+
+.meter {
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* the number of things waiting in the stash, on the Trade button */
+.badge {
+  min-width: 1.4em;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--gold);
+  color: var(--bg);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  text-align: center;
+}
+
+.warnings {
+  margin: 0;
+  padding-left: calc(var(--space-4) + 1em);
+  color: var(--danger);
+}
+
+/* title and tiles on the left, the toolbar on the right */
+@container page (min-width: 760px) {
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-5);
+    row-gap: var(--space-2);
+    align-items: end;
+    margin-bottom: var(--space-2);
+  }
+
+  .head > :not([role='group']) {
+    grid-column: 1;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(4, minmax(104px, 150px));
+  }
+}
+
+/* Beside a pane (SPLIT_AT and TRIPLE_AT in useLayout.ts) the head stands in the columns of the board under it: title and tiles over
+   the list, the buttons over the warrior, each group from edge to edge. The buttons keep the columns of the phone: four, or with
+   Share… three over two. */
+@container page (min-width: 860px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
+  }
+
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container page (min-width: 1560px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr) 420px 300px;
+  }
+}
+
+@media print {
+  .head {
+    display: block;
+  }
+}
+
+/* ---------- the shapes of the two themes of Mordheim (docs/ui.md §4; the same as in ui.module.css) ---------- */
+@media screen {
+  :where(:root[data-theme='ashes']) .tile {
+    padding: 15px 4px 7px;
+    border-width: 2px;
+    border-radius: 50% 50% 3px 3px / 32px 32px 3px 3px;
+    text-align: center;
+  }
+
+  :where(:root[data-theme='ashes']) .tile .meter {
+    margin-inline: 8px;
+  }
+
+  :where(:root[data-theme='codex']) .tile {
+    border: 0;
+    border-top: 6px double var(--text);
+    border-bottom: 1px solid var(--text);
+    background: none;
+  }
+}

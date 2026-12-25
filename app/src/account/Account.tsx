@@ -16,7 +16,13 @@ import { MIN_PASSWORD } from './LinkAccept.tsx';
 import { refreshSession, signedOut, useSession } from './session.ts';
 import { ago } from './time.ts';
 
-interface Device { id: string; device: string; createdAt: string; lastSeenAt: string; current: boolean }
+interface Device {
+  id: string;
+  device: string;
+  createdAt: string;
+  lastSeenAt: string;
+  current: boolean;
+}
 
 function PasswordRow({ onNotice }: { onNotice: (t: string) => void }) {
   const { ref, open, close } = useSheet();
@@ -26,14 +32,28 @@ function PasswordRow({ onNotice }: { onNotice: (t: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submit = async () => {
-    if ([...next].length < MIN_PASSWORD) { setError(`The new password needs at least ${MIN_PASSWORD} characters.`); return; }
-    if (next !== repeat) { setError('The two new passwords are not the same.'); return; }
+    if ([...next].length < MIN_PASSWORD) {
+      setError(`The new password needs at least ${MIN_PASSWORD} characters.`);
+      return;
+    }
+    if (next !== repeat) {
+      setError('The two new passwords are not the same.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const r = await api<{ signedOut: number }>('/account/password', { body: { current, next } });
-      setCurrent(''); setNext(''); setRepeat('');
-      close(() => onNotice(r.signedOut ? `Password changed; ${r.signedOut === 1 ? 'the other device is' : `${r.signedOut} other devices are`} signed out.` : 'Password changed.'));
+      setCurrent('');
+      setNext('');
+      setRepeat('');
+      close(() =>
+        onNotice(
+          r.signedOut
+            ? `Password changed; ${r.signedOut === 1 ? 'the other device is' : `${r.signedOut} other devices are`} signed out.`
+            : 'Password changed.',
+        ),
+      );
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -42,28 +62,75 @@ function PasswordRow({ onNotice }: { onNotice: (t: string) => void }) {
   };
   return (
     <li>
-      <span>Password<small>At least {MIN_PASSWORD} characters</small></span>
-      <button type="button" className={ui.buttonQuiet} onClick={() => { setError(null); open(); }}>Change</button>
+      <span>
+        Password<small>At least {MIN_PASSWORD} characters</small>
+      </span>
+      <button
+        type="button"
+        className={ui.buttonQuiet}
+        onClick={() => {
+          setError(null);
+          open();
+        }}
+      >
+        Change
+      </button>
       <SheetDialog dialogRef={ref} labelledBy="pass-title">
-        <form className={ui.page} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        <form
+          className={ui.page}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
           <h2 id="pass-title">Password</h2>
           <label className={ui.field}>
             <span>Current password</span>
-            <input className={ui.input} type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
+            <input
+              className={ui.input}
+              type="password"
+              autoComplete="current-password"
+              value={current}
+              onChange={(e) => setCurrent(e.target.value)}
+              required
+            />
           </label>
           <label className={ui.field}>
             <span>New password</span>
-            <input className={ui.input} type="password" autoComplete="new-password" minLength={MIN_PASSWORD} value={next} onChange={(e) => setNext(e.target.value)} required />
+            <input
+              className={ui.input}
+              type="password"
+              autoComplete="new-password"
+              minLength={MIN_PASSWORD}
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+              required
+            />
           </label>
           <label className={ui.field}>
             <span>The new password again</span>
-            <input className={ui.input} type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} required />
+            <input
+              className={ui.input}
+              type="password"
+              autoComplete="new-password"
+              value={repeat}
+              onChange={(e) => setRepeat(e.target.value)}
+              required
+            />
           </label>
           <p className={ui.muted}>Your other devices are signed out and sign in with the new one.</p>
-          {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+          {error && (
+            <p className={`${ui.message} ${ui.error}`} role="alert">
+              {error}
+            </p>
+          )}
           <div className={ui.actions}>
-            <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Cancel</button>
-            <button type="submit" className={ui.button} disabled={busy || !current || !next || !repeat}>Change the password</button>
+            <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
+              Cancel
+            </button>
+            <button type="submit" className={ui.button} disabled={busy || !current || !next || !repeat}>
+              Change the password
+            </button>
           </div>
         </form>
       </SheetDialog>
@@ -76,14 +143,23 @@ function Devices({ onNotice }: { onNotice: (t: string) => void }) {
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => {
     api<{ sessions: Device[] }>('/auth/sessions')
-      .then((r) => { setDevices(r.sessions); setError(null); })
+      .then((r) => {
+        setDevices(r.sessions);
+        setError(null);
+      })
       .catch((e: unknown) => setError(errorText(e)));
   }, []);
   useEffect(load, [load]);
   const signOut = async (id: string) => {
     try {
       const r = await api<{ revoked: number }>(`/auth/sessions/${id}`, { method: 'DELETE' });
-      onNotice(id === 'others' ? (r.revoked ? `Signed out on ${r.revoked === 1 ? 'one other device' : `${r.revoked} other devices`}.` : 'No other device was signed in.') : 'Signed out there.');
+      onNotice(
+        id === 'others'
+          ? r.revoked
+            ? `Signed out on ${r.revoked === 1 ? 'one other device' : `${r.revoked} other devices`}.`
+            : 'No other device was signed in.'
+          : 'Signed out there.',
+      );
       load();
     } catch (e) {
       setError(errorText(e));
@@ -91,20 +167,39 @@ function Devices({ onNotice }: { onNotice: (t: string) => void }) {
   };
   const others = devices?.filter((d) => !d.current).length ?? 0;
   return (
-    <section className={`${ui.card} ${styles.section}`} aria-labelledby="dev-h">
+    <section className={`${ui.card} ${ui.parts}`} aria-labelledby="dev-h">
       <h2 id="dev-h">Devices</h2>
-      {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+      {error && (
+        <p className={`${ui.message} ${ui.error}`} role="alert">
+          {error}
+        </p>
+      )}
       {devices && (
-        <ul className={styles.rows}>
+        <ul className={ui.lines}>
           {devices.map((d) => (
             <li key={d.id}>
-              <span>{d.device}<small>{d.current ? 'This device' : `Last used ${ago(d.lastSeenAt)}`} · signed in {ago(d.createdAt)}</small></span>
-              {!d.current && <button type="button" className={ui.buttonQuiet} onClick={() => void signOut(d.id)}>Sign out</button>}
+              <span>
+                {d.device}
+                <small>
+                  {d.current ? 'This device' : `Last used ${ago(d.lastSeenAt)}`} · signed in {ago(d.createdAt)}
+                </small>
+              </span>
+              {!d.current && (
+                <button type="button" className={ui.buttonQuiet} onClick={() => void signOut(d.id)}>
+                  Sign out
+                </button>
+              )}
             </li>
           ))}
         </ul>
       )}
-      {others > 0 && <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={() => void signOut('others')}>Sign out everywhere else</button></div>}
+      {others > 0 && (
+        <div className={ui.row}>
+          <button type="button" className={ui.buttonQuiet} onClick={() => void signOut('others')}>
+            Sign out everywhere else
+          </button>
+        </div>
+      )}
     </section>
   );
 }
@@ -134,8 +229,20 @@ export function AccountSection({ theme }: { theme?: ReactNode }) {
     case 'unreachable':
       body = (
         <>
-          <p>{session.user ? <>Last signed in as <strong>{session.user.displayName}</strong>. </> : null}The campaign server does not answer right now{navigator.onLine ? '' : ' – you are offline'}. Your warbands on this device work without it.</p>
-          <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={() => void refreshSession()}>Try again</button></div>
+          <p>
+            {session.user ? (
+              <>
+                Last signed in as <strong>{session.user.displayName}</strong>.{' '}
+              </>
+            ) : null}
+            The campaign server does not answer right now{navigator.onLine ? '' : ' – you are offline'}. Your warbands
+            on this device work without it.
+          </p>
+          <div className={ui.row}>
+            <button type="button" className={ui.buttonQuiet} onClick={() => void refreshSession()}>
+              Try again
+            </button>
+          </div>
         </>
       );
       break;
@@ -143,7 +250,11 @@ export function AccountSection({ theme }: { theme?: ReactNode }) {
       body = (
         <>
           <p>Not signed in. Accounts are by invitation: the campaign’s admin sends you a link.</p>
-          <div className={ui.row}><Link className={ui.button} to="/sign-in">Sign in</Link></div>
+          <div className={ui.row}>
+            <Link className={ui.button} to="/sign-in">
+              Sign in
+            </Link>
+          </div>
         </>
       );
       break;
@@ -151,7 +262,11 @@ export function AccountSection({ theme }: { theme?: ReactNode }) {
       body = (
         <>
           <p>Signing in is not finished: the code from your authenticator is still due.</p>
-          <div className={ui.row}><button type="button" className={ui.button} onClick={() => void navigate('/sign-in')}>Enter the code</button></div>
+          <div className={ui.row}>
+            <button type="button" className={ui.button} onClick={() => void navigate('/sign-in')}>
+              Enter the code
+            </button>
+          </div>
         </>
       );
       break;
@@ -160,15 +275,26 @@ export function AccountSection({ theme }: { theme?: ReactNode }) {
       body = (
         <>
           <p className={styles.head}>
-            <span><strong>{u.displayName}</strong>{u.displayName !== u.username && <span className={ui.muted}> · {u.username}</span>}</span>
+            <span>
+              <strong>{u.displayName}</strong>
+              {u.displayName !== u.username && <span className={ui.muted}> · {u.username}</span>}
+            </span>
             <span className={ui.muted}>{u.isAdmin ? 'Admin' : 'Player'}</span>
           </p>
-          {u.mustSetUpTotp && <p className={ui.message}>Admins sign in with a code from an authenticator app. Set it up to open the admin tools.</p>}
-          <ul className={styles.rows}>
+          {u.mustSetUpTotp && (
+            <p className={ui.message}>
+              Admins sign in with a code from an authenticator app. Set it up to open the admin tools.
+            </p>
+          )}
+          <ul className={ui.lines}>
             <AuthenticatorRow user={u} onNotice={notify} />
             <PasswordRow onNotice={notify} />
           </ul>
-          <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={() => void signOutHere()}>Sign out</button></div>
+          <div className={ui.row}>
+            <button type="button" className={ui.buttonQuiet} onClick={() => void signOutHere()}>
+              Sign out
+            </button>
+          </div>
         </>
       );
       break;
@@ -178,10 +304,14 @@ export function AccountSection({ theme }: { theme?: ReactNode }) {
   return (
     <>
       {session.status === 'in' && <AccountTabs />}
-      <section className={`${ui.card} ${styles.section}`} aria-labelledby="acc-h">
+      <section className={`${ui.card} ${ui.parts}`} aria-labelledby="acc-h">
         <h2 id="acc-h">Sign-in and security</h2>
         {body}
-        {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+        {error && (
+          <p className={`${ui.message} ${ui.error}`} role="alert">
+            {error}
+          </p>
+        )}
       </section>
       {theme}
       {session.status === 'in' && <Devices key={session.user.id} onNotice={notify} />}

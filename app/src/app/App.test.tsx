@@ -13,15 +13,32 @@ const NOW = '2026-09-28T10:00:00.000Z';
 
 async function seed() {
   const s = sampleSave();
-  await db.warbands.add({ id: 'w1', name: s.name ?? '', wb: s.wb as string, wbName: data.WARBANDS[s.wb as string]!.name, state: s, format: 1, createdAt: NOW, updatedAt: NOW });
+  await db.warbands.add({
+    id: 'w1',
+    name: s.name ?? '',
+    wb: s.wb as string,
+    wbName: data.WARBANDS[s.wb as string]!.name,
+    state: s,
+    format: 1,
+    createdAt: NOW,
+    updatedAt: NOW,
+  });
   return s;
 }
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); localStorage.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  localStorage.clear();
+});
 afterEach(() => cleanup());
 
 describe('the app', () => {
@@ -31,7 +48,11 @@ describe('the app', () => {
     expect(screen.getByRole('heading', { name: 'Open for you' })).toBeTruthy();
     expect(await screen.findByRole('link', { name: /The Silver Caravan/ })).toBeTruthy();
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Warbands', 'Campaign', 'Rules', 'Account']);
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Home', 'Warbands', 'Campaign', 'Rules', 'Account']);
     expect(screen.getByTitle('Saved on this device').textContent).toMatch(/Saved/);
   });
 
@@ -49,8 +70,17 @@ describe('the app', () => {
     await user.click(first);
     const card = await screen.findByRole('article');
     await user.click(screen.getByRole('tab', { name: 'Overview' }));
-    expect(within(card).getAllByRole('columnheader').map((h) => h.textContent).slice(0, 9)).toEqual(['M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Ld']);
-    expect(within(screen.getByRole('tablist', { name: 'Sections' })).getAllByRole('tab').map((x) => x.textContent)).toEqual(['Overview', 'Gear', 'Skills & injuries', 'Story & more']);
+    expect(
+      within(card)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent)
+        .slice(0, 9),
+    ).toEqual(['M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Ld']);
+    expect(
+      within(screen.getByRole('tablist', { name: 'Sections' }))
+        .getAllByRole('tab')
+        .map((x) => x.textContent),
+    ).toEqual(['Overview', 'Gear', 'Skills & injuries', 'Story & more']);
     // tapping him again closes him
     await user.click(screen.getByRole('button', { expanded: true }));
     expect(screen.queryAllByRole('article')).toHaveLength(0);
@@ -99,10 +129,19 @@ describe('the app', () => {
 
 describe('the addresses (#70)', () => {
   it('Home is /home and the account is /account; the old addresses lead on to them', async () => {
-    const nav = () => within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
+    const nav = () =>
+      within(screen.getByRole('navigation', { name: 'Main' }))
+        .getAllByRole('link')
+        .map((a) => [a.textContent, a.getAttribute('href')]);
     at('/home');
     expect(await screen.findByRole('heading', { name: 'Open for you' })).toBeTruthy();
-    expect(nav()).toEqual([['Home', '/home'], ['Warbands', '/warbands'], ['Campaign', '/campaign'], ['Rules', '/rules'], ['Account', '/account']]);
+    expect(nav()).toEqual([
+      ['Home', '/home'],
+      ['Warbands', '/warbands'],
+      ['Campaign', '/campaign'],
+      ['Rules', '/rules'],
+      ['Account', '/account'],
+    ]);
     expect(screen.getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
     cleanup();
     // the bare address and the old ones are redirects, not screens of their own
@@ -117,6 +156,13 @@ describe('the addresses (#70)', () => {
     }
     at('/more/reports');
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeTruthy();
-    await waitFor(() => expect(screen.getAllByRole('link').find((a) => a.getAttribute('aria-current') === 'page')?.getAttribute('href')).toBe('/account'));
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole('link')
+          .find((a) => a.getAttribute('aria-current') === 'page')
+          ?.getAttribute('href'),
+      ).toBe('/account'),
+    );
   });
 });

@@ -1,0 +1,134 @@
+/* The fallen under the list (Fallen.tsx). */
+
+/* "Fallen (n)": the summary is a touch target */
+.fallen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  min-height: var(--tap);
+  padding-block: 10px;
+  cursor: pointer;
+}
+
+.fallenBox {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.fallenTitle {
+  font-weight: 600;
+}
+
+.fallenTotals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  color: var(--danger);
+  font-size: var(--type-s);
+}
+
+/* each figure stays in one piece: a line breaks between them, never inside one (#161) */
+.fallenTotals > span,
+.fallenNote > span,
+.fallenNums > span,
+.fallenWhen > span {
+  white-space: nowrap;
+}
+
+/* the groups side by side where the list is wide */
+.fallenGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-3);
+}
+
+.fallenGroup {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-left: 3px solid color-mix(in srgb, var(--danger) 60%, var(--border));
+  border-radius: var(--radius);
+}
+
+.fallenGroup h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-m);
+}
+
+.fallenGroup h3 small {
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+  font-weight: 400;
+}
+
+.fallenNote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 2px 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--type-s);
+}
+
+.fallenRows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fallenRows li {
+  display: grid;
+  gap: 1px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.fallenRows li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.fallenName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fallenNums,
+.fallenWhen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--type-s);
+}
+
+.fallenGear {
+  color: var(--text-muted);
+  font-size: var(--type-s);
+}
+
+/* His last profile and skills (wish): a line that opens, with the profile strip under it */
+.fallenLast {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--type-s);
+}
+
+.fallenLast > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.fallenLast[open] > summary {
+  color: var(--text);
+}

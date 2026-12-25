@@ -13,7 +13,11 @@ function band(on: boolean) {
   s = core.addUnit(ctx(s), 'capt');
   s = core.addUnit(ctx(s), 'warr');
   if (on) s = core.setHouseBool(ctx(s), 'noRacialMax', true);
-  return { s, capt: s.models.find((m) => m.uid_def === 'capt')!.uid, warr: s.models.find((m) => m.uid_def === 'warr')!.uid };
+  return {
+    s,
+    capt: s.models.find((m) => m.uid_def === 'capt')!.uid,
+    warr: s.models.find((m) => m.uid_def === 'warr')!.uid,
+  };
 }
 
 /** Raises Strength until the race stops it (or ten times). */
@@ -27,14 +31,32 @@ describe('no racial maximums', () => {
     const { s, capt } = band(false);
     expect(core.houseRules(s).noRacialMax).toBe(false);
     const up = strengthUp(s, capt);
-    expect(core.effProfile(ctx(up), up.models.find((m) => m.uid === capt)!)!.S).toBe(4);
+    expect(
+      core.effProfile(
+        ctx(up),
+        up.models.find((m) => m.uid === capt)!,
+      )!.S,
+    ).toBe(4);
   });
 
   it('on, he goes past it', () => {
     const { s, capt } = band(true);
     const up = strengthUp(s, capt);
-    expect(Number(core.effProfile(ctx(up), up.models.find((m) => m.uid === capt)!)!.S)).toBeGreaterThan(4);
-    expect(core.canAdv(ctx(up), up.models.find((m) => m.uid === capt)!, 'S')).toBe(true);
+    expect(
+      Number(
+        core.effProfile(
+          ctx(up),
+          up.models.find((m) => m.uid === capt)!,
+        )!.S,
+      ),
+    ).toBeGreaterThan(4);
+    expect(
+      core.canAdv(
+        ctx(up),
+        up.models.find((m) => m.uid === capt)!,
+        'S',
+      ),
+    ).toBe(true);
   });
 
   it('a Henchman still raises each characteristic once', () => {

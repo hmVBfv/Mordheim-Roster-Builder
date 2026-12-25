@@ -15,7 +15,11 @@ describe('trusted proxies', () => {
 
   it('loopback and the gateway, unless configured', () => {
     expect(trustedProxies(null, () => ROUTES)).toEqual(['127.0.0.1', '::1', '172.18.0.1']);
-    expect(trustedProxies(null, () => { throw new Error('no /proc'); })).toEqual(['127.0.0.1', '::1']);
+    expect(
+      trustedProxies(null, () => {
+        throw new Error('no /proc');
+      }),
+    ).toEqual(['127.0.0.1', '::1']);
     expect(trustedProxies(['10.0.0.1'], () => ROUTES)).toEqual(['10.0.0.1']);
   });
 });

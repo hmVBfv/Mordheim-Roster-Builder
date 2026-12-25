@@ -17,24 +17,54 @@ export function useSaving(onSave: () => Promise<void>, close: () => void, explai
     e.preventDefault();
     setBusy(true);
     setError(null);
-    onSave().then(() => close(), (err: unknown) => setError(explain(err))).finally(() => setBusy(false));
+    onSave()
+      .then(
+        () => close(),
+        (err: unknown) => setError(explain(err)),
+      )
+      .finally(() => setBusy(false));
   };
   return { busy, error, submit };
 }
 
-export function Actions({ busy, ok, label, close, error }: { busy: boolean; ok: boolean; label: string; close: () => void; error: string | null }) {
+export function Actions({
+  busy,
+  ok,
+  label,
+  close,
+  error,
+}: {
+  busy: boolean;
+  ok: boolean;
+  label: string;
+  close: () => void;
+  error: string | null;
+}) {
   return (
     <>
-      {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+      {error && (
+        <p className={`${ui.message} ${ui.error}`} role="alert">
+          {error}
+        </p>
+      )}
       <div className={ui.actions}>
-        <button type="button" className={ui.buttonQuiet} onClick={close}>Cancel</button>
-        <button type="submit" className={ui.button} disabled={busy || !ok}>{label}</button>
+        <button type="button" className={ui.buttonQuiet} onClick={close}>
+          Cancel
+        </button>
+        <button type="submit" className={ui.button} disabled={busy || !ok}>
+          {label}
+        </button>
       </div>
     </>
   );
 }
 
-export interface Removing { key: number; title: string; text: string; run: () => Promise<void> }
+export interface Removing {
+  key: number;
+  title: string;
+  text: string;
+  run: () => Promise<void>;
+}
 
 export function RemoveForm({ r, close, titleId }: { r: Removing; close: () => void; titleId: string }) {
   const { busy, error, submit } = useSaving(r.run, close);
@@ -48,7 +78,19 @@ export function RemoveForm({ r, close, titleId }: { r: Removing; close: () => vo
 }
 
 /** `wide`: a form with many parts (an NPC's values, a scenario) – on a desktop it takes more of the screen. */
-export function FormSheet({ dialogRef, wide = false, children }: { dialogRef: Sheet['ref']; wide?: boolean; children: (titleId: string) => React.ReactNode }) {
+export function FormSheet({
+  dialogRef,
+  wide = false,
+  children,
+}: {
+  dialogRef: Sheet['ref'];
+  wide?: boolean;
+  children: (titleId: string) => React.ReactNode;
+}) {
   const id = useId();
-  return <SheetDialog dialogRef={dialogRef} wide={wide} labelledBy={id}>{children(id)}</SheetDialog>;
+  return (
+    <SheetDialog dialogRef={dialogRef} wide={wide} labelledBy={id}>
+      {children(id)}
+    </SheetDialog>
+  );
 }

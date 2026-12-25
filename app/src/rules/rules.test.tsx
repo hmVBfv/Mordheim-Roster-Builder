@@ -6,9 +6,16 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AppRoutes } from '../app/App.tsx';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 beforeAll(loadScreens, SCREENS_MS);
-beforeAll(async () => { await import('./Rules.tsx'); }, SCREENS_MS);
+beforeAll(async () => {
+  await import('./Rules.tsx');
+}, SCREENS_MS);
 afterEach(() => cleanup());
 
 describe('the rules page', () => {
@@ -17,11 +24,24 @@ describe('the rules page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Rules' })).toBeTruthy();
     expect(await screen.findByRole('heading', { level: 2, name: 'Characteristics' })).toBeTruthy();
     const nav = screen.getByRole('navigation', { name: 'Chapters' });
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Characteristics', 'The Turn', 'Movement', 'Shooting', 'Close Combat', 'Wounds and Injuries', 'Recovery', 'Leadership and Psychology',
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual([
+      'Characteristics',
+      'The Turn',
+      'Movement',
+      'Shooting',
+      'Close Combat',
+      'Wounds and Injuries',
+      'Recovery',
+      'Leadership and Psychology',
     ]);
     // the source is named, with a link to the original page
-    expect(screen.getByRole('link', { name: /mordheimer\.net/ }).getAttribute('href')).toBe('https://mordheimer.net/docs/rules/characteristics');
+    expect(screen.getByRole('link', { name: /mordheimer\.net/ }).getAttribute('href')).toBe(
+      'https://mordheimer.net/docs/rules/characteristics',
+    );
   });
 
   it('another chapter by its address', async () => {
@@ -33,7 +53,11 @@ describe('the rules page', () => {
     const user = userEvent.setup();
     at('/rules?c=movement');
     await screen.findByRole('heading', { level: 2, name: 'Movement' });
-    const current = () => within(screen.getByRole('navigation', { name: 'Chapters' })).getAllByRole('link').filter((a) => a.hasAttribute('aria-current')).map((a) => a.textContent);
+    const current = () =>
+      within(screen.getByRole('navigation', { name: 'Chapters' }))
+        .getAllByRole('link')
+        .filter((a) => a.hasAttribute('aria-current'))
+        .map((a) => a.textContent);
     expect(current()).toEqual(['Movement']);
     await user.type(screen.getByRole('searchbox', { name: 'Search the rules' }), 'hide');
     await screen.findByRole('region', { name: 'Search results' });
@@ -50,11 +74,15 @@ describe('the rules page', () => {
   });
 
   /* Finding B9 (25.12.2026): a place of their own in the navigation, without an account too; the Library's old address leads there. */
-  it('are a page of their own with its place in the navigation, and the Library\'s old address leads there', async () => {
+  it("are a page of their own with its place in the navigation, and the Library's old address leads there", async () => {
     at('/library/rules?c=movement');
     expect(await screen.findByRole('heading', { level: 2, name: 'Movement' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Rules' })).toBeTruthy();
-    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Rules' }).getAttribute('aria-current')).toBe('page');
+    expect(
+      within(screen.getByRole('navigation', { name: 'Main' }))
+        .getByRole('link', { name: 'Rules' })
+        .getAttribute('aria-current'),
+    ).toBe('page');
     // the navigation is the way: no second way back on the page
     expect(within(screen.getByRole('main')).queryByRole('link', { name: /Account|Settings/ })).toBeNull();
   });

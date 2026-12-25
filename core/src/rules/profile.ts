@@ -20,7 +20,9 @@ export function xpThresholds(hero: boolean): number[] {
 /** Summed stat changes from injuries. */
 export function injMods(m: Model): Partial<Record<StatKey, number>> {
   const o: Record<string, number> = {};
-  (m.inj || []).forEach((j) => { if (j.mod) for (const k of Object.keys(j.mod)) o[k] = (o[k] || 0) + (j.mod as Record<string, number>)[k]!; });
+  (m.inj || []).forEach((j) => {
+    if (j.mod) for (const k of Object.keys(j.mod)) o[k] = (o[k] || 0) + (j.mod as Record<string, number>)[k]!;
+  });
   return o;
 }
 
@@ -29,7 +31,10 @@ export function netMod(m: Model): Partial<Record<StatKey, number>> {
   const adv = m.adv || {};
   const inj = injMods(m);
   const o: Partial<Record<StatKey, number>> = {};
-  STATS.forEach((k) => { const v = (Number(adv[k]) || 0) + (Number(inj[k]) || 0); if (v) o[k] = v; });
+  STATS.forEach((k) => {
+    const v = (Number(adv[k]) || 0) + (Number(inj[k]) || 0);
+    if (v) o[k] = v;
+  });
   return o;
 }
 
@@ -55,7 +60,9 @@ export function dispMod(ctx: Ctx, m: Model): Record<StatKey, number> {
   const mod = netMod(m);
   const sub = (def && def.profSub && ctx.s.subtype != null && def.profSub[ctx.s.subtype]) || {};
   const o = {} as Record<StatKey, number>;
-  STATS.forEach((k) => { o[k] = (Number(mod[k]) || 0) + (Number((sub as Record<string, unknown>)[k]) || 0); });
+  STATS.forEach((k) => {
+    o[k] = (Number(mod[k]) || 0) + (Number((sub as Record<string, unknown>)[k]) || 0);
+  });
   return o;
 }
 
@@ -69,13 +76,18 @@ export function aDisp(ctx: Ctx, m: Model, p: Profile): string | number | undefin
 /** The house rule that lifts the racial maximums when advancing (wish #106). */
 export const noRacialMax = (ctx: Ctx): boolean => houseRules(ctx.s).noRacialMax === true;
 
-export interface MaxInfo { prof: Profile; label: string; key?: string }
+export interface MaxInfo {
+  prof: Profile;
+  label: string;
+  key?: string;
+}
 
 /** Racial maximum profile of a model (Chosen of Chaos use the Warrior of Chaos maxima). */
 export function maxInfo(ctx: Ctx, m: Model): MaxInfo | null {
   const def = unitDef(ctx, m.uid_def);
   if (!def) return null;
-  if (m.skills && m.skills.some((s) => /chosen of chaos/i.test(s))) return { prof: ctx.data.MAXPROF.woc as Profile, label: 'Chaoskrieger' };
+  if (m.skills && m.skills.some((s) => /chosen of chaos/i.test(s)))
+    return { prof: ctx.data.MAXPROF.woc as Profile, label: 'Chaoskrieger' };
   const key = ctx.s.wb + '/' + def.id;
   let r: string | null;
   if (Object.prototype.hasOwnProperty.call(ctx.data.UNITRACE, key)) r = ctx.data.UNITRACE[key] as string;
@@ -153,7 +165,11 @@ export function marauderStartSpells(ctx: Ctx, m: Model | null | undefined): numb
   const d = unitDef(ctx, m.uid_def);
   if (!d) return null;
   const mk = ctx.s.mark || '';
-  if (isMarauderSeer(ctx, d)) { if (mk === 'khorne') return 0; if (mk === 'eagle') return 2; return 1; }
+  if (isMarauderSeer(ctx, d)) {
+    if (mk === 'khorne') return 0;
+    if (mk === 'eagle') return 2;
+    return 1;
+  }
   if (isMarauderChief(ctx, d)) return mk === 'eagle' && m.caster ? 1 : 0;
   return null;
 }
@@ -164,8 +180,12 @@ export function spellStartCount(ctx: Ctx, defOrEntry: { sp?: string } | null | u
   if (mm !== null && mm !== undefined) return mm;
   const sp = (defOrEntry && defOrEntry.sp) || '';
   const w: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, all: 6 };
-  const mt = /\b(one|two|three|four|five|six|all|\d+)\s+(?:[A-Za-z'-]+\s+){0,3}(?:spells?|prayers?|runes?|rituals?)\b/i.exec(sp);
-  if (mt) { const v = String(mt[1]).toLowerCase(); return w[v] != null ? w[v] : Number(v) || 1; }
+  const mt =
+    /\b(one|two|three|four|five|six|all|\d+)\s+(?:[A-Za-z'-]+\s+){0,3}(?:spells?|prayers?|runes?|rituals?)\b/i.exec(sp);
+  if (mt) {
+    const v = String(mt[1]).toLowerCase();
+    return w[v] != null ? w[v] : Number(v) || 1;
+  }
   if (/\b(?:wizard|prayers?|priest|magician)\b/i.test(sp)) return 1;
   return 0;
 }
@@ -214,7 +234,8 @@ export function advanceStatus(ctx: Ctx, m: Model): AdvanceStatus | null {
   const start = Number(def.exp) || 0;
   const earned = th.filter((t) => t > start && t <= xp).length;
   const next = th.find((t) => t > xp) ?? null;
-  const adv = m.adv || {}, skills = m.skills || [];
+  const adv = m.adv || {},
+    skills = m.skills || [];
   const spellStart = spellStartCount(ctx, def, m);
   const sel = m.spells || [];
   const spellAdv = Math.max(0, sel.length - spellStart) + sel.reduce((a, sp) => a + (Number(sp.red) || 0), 0);
@@ -229,7 +250,8 @@ export type SkillGroup = [label: string, skills: [string, string][]];
 /** The skill lists a unit may learn from (house rule: all standard lists). */
 export function skillListsFor(ctx: Ctx, def: UnitDef): SkillGroup[] {
   const out: SkillGroup[] = [];
-  let cats = (def.skSub && ctx.s.subtype != null && def.skSub[ctx.s.subtype]) || def.sk || ['combat', 'shooting', 'academic', 'strength', 'speed'];
+  let cats = (def.skSub && ctx.s.subtype != null && def.skSub[ctx.s.subtype]) ||
+    def.sk || ['combat', 'shooting', 'academic', 'strength', 'speed'];
   if (houseRules(ctx.s).allSkills) cats = ['combat', 'shooting', 'academic', 'strength', 'speed'];
   cats.forEach((c) => {
     const L = ctx.data.SKILLLISTS[c] ?? ctx.data.SKILLSETS[c];
@@ -237,7 +259,8 @@ export function skillListsFor(ctx: Ctx, def: UnitDef): SkillGroup[] {
   });
   const ex = ctx.data.WBEXTRA[ctx.s.wb ?? ''] as { skills?: string } | undefined;
   const set = ex?.skills ? ctx.data.SKILLSETS[ex.skills] : undefined;
-  if (ex && ex.skills && set && !def.noWbSkills && !cats.includes(ex.skills)) out.push(['[' + set.name + ']', set.skills]);
+  if (ex && ex.skills && set && !def.noWbSkills && !cats.includes(ex.skills))
+    out.push(['[' + set.name + ']', set.skills]);
   // skills the warband may never learn (Dwarf Rangers: Arcane Lore)
   const no = warbandDef(ctx)?.noSkills ?? [];
   return no.length ? out.map(([lab, sk]): SkillGroup => [lab, sk.filter((s) => !no.includes(s[0]))]) : out;
@@ -252,7 +275,9 @@ export function availHeroCats(ctx: Ctx): string[] {
   (wb?.units || []).forEach((u) => {
     if (u.t === 'hero') {
       const c = (u.skSub && ctx.s.subtype != null && u.skSub[ctx.s.subtype]) || u.sk || std;
-      c.forEach((x) => { if (std.includes(x)) set.add(x); });
+      c.forEach((x) => {
+        if (std.includes(x)) set.add(x);
+      });
     }
   });
   if (!set.size) std.forEach((x) => set.add(x));
@@ -262,7 +287,10 @@ export function availHeroCats(ctx: Ctx): string[] {
 export function promotedSkillLists(ctx: Ctx, m: Model | null | undefined): SkillGroup[] {
   const cats = (m && m.promoCats) || [];
   const out: SkillGroup[] = [];
-  cats.forEach((c) => { const L = ctx.data.SKILLLISTS[c]; if (L) out.push(['[' + L.name + ']', L.skills]); });
+  cats.forEach((c) => {
+    const L = ctx.data.SKILLLISTS[c];
+    if (L) out.push(['[' + L.name + ']', L.skills]);
+  });
   const ex = ctx.data.WBEXTRA[ctx.s.wb ?? ''] as { skills?: string } | undefined;
   const set = ex?.skills ? ctx.data.SKILLSETS[ex.skills] : undefined;
   if (ex && ex.skills && set) out.push(['[' + set.name + ']', set.skills]);
@@ -317,7 +345,10 @@ function leadership(ctx: Ctx, m: Model): number {
     Necromancer; otherwise the eligible Hero with the best Leadership, then
     the most experience. */
 export function defaultLeaderUid(ctx: Ctx): number | null {
-  const nat = ctx.s.models.find((m) => { const d = unitDef(ctx, m.uid_def); return !!d && /\bLeader:/.test(d.sp || ''); });
+  const nat = ctx.s.models.find((m) => {
+    const d = unitDef(ctx, m.uid_def);
+    return !!d && /\bLeader:/.test(d.sp || '');
+  });
   if (nat) return nat.uid;
   if (ctx.s.wb === 'undead') {
     const necro = ctx.s.models.find((m) => m.uid_def === 'necro' && canBeLeader(ctx, m));
@@ -325,7 +356,9 @@ export function defaultLeaderUid(ctx: Ctx): number | null {
   }
   const cands = ctx.s.models.filter((m) => canBeLeader(ctx, m));
   if (!cands.length) return null;
-  cands.sort((a, b) => leadership(ctx, b) - leadership(ctx, a) || (Number(b.exp) || 0) - (Number(a.exp) || 0) || a.uid - b.uid);
+  cands.sort(
+    (a, b) => leadership(ctx, b) - leadership(ctx, a) || (Number(b.exp) || 0) - (Number(a.exp) || 0) || a.uid - b.uid,
+  );
   return cands[0]?.uid ?? null;
 }
 
@@ -371,15 +404,22 @@ export function hsEffProfile(rec: HireRecord | null | undefined, e: HireEntry | 
 export function hsCanAdv(ctx: Ctx, rec: HireRecord, e: HireEntry | null | undefined, stat: StatKey): boolean {
   const mx = noRacialMax(ctx) ? null : hsRaceMax(ctx, e);
   if (!mx) return true;
-  const cur = Number(hsEffProfile(rec, e)[stat]), lim = Number(mx[stat]);
+  const cur = Number(hsEffProfile(rec, e)[stat]),
+    lim = Number(mx[stat]);
   return isNaN(cur) || isNaN(lim) ? true : cur < lim;
 }
 
 /** Hired Swords advance on the henchman track (2/5/9/14) with Hero advances. */
-export function hsAdvanceStatus(ctx: Ctx, rec: HireRecord, e: HireEntry | null | undefined): { earned: number; applied: number; due: boolean } {
+export function hsAdvanceStatus(
+  ctx: Ctx,
+  rec: HireRecord,
+  e: HireEntry | null | undefined,
+): { earned: number; applied: number; due: boolean } {
   const th = [2, 5, 9, 14];
-  const xp = hsExp(rec), earned = th.filter((t) => t <= xp).length;
-  const adv = rec.adv || {}, skills = rec.skills || [];
+  const xp = hsExp(rec),
+    earned = th.filter((t) => t <= xp).length;
+  const adv = rec.adv || {},
+    skills = rec.skills || [];
   const sp = rec.spells || [];
   const spAdv = Math.max(0, sp.length - spellStartCount(ctx, e)) + sp.reduce((a, x) => a + (Number(x.red) || 0), 0);
   const applied = Object.values(adv).reduce((a: number, v) => a + (Number(v) || 0), 0) + skills.length + spAdv;

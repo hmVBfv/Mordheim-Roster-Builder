@@ -16,34 +16,62 @@ import { data } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const totals = (save: unknown) => stageTotals(ctxOf(data, readSave(data, save)!));
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); await db.warbands.clear(); await db.meta.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  await db.warbands.clear();
+  await db.meta.clear();
+});
 
 /** The stand-in server behind fetch, signed in as Kai (with or without the authenticator). */
 function server(o: { totp?: boolean } = {}) {
   const me = { ...KAI, totp: !!o.totp };
-  const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName }, totals, wbName: (wb) => data.WARBANDS[wb]?.name ?? wb });
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), 'http://localhost/');
-    const path = url.pathname.replace(/^\/api\/v1/, '');
-    if (path === '/auth/me') return new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } });
-    return srv.handle(init?.method ?? 'GET', path, url.searchParams, init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {});
-  }));
+  const srv = createFakeSync({
+    me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName },
+    totals,
+    wbName: (wb) => data.WARBANDS[wb]?.name ?? wb,
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost/');
+      const path = url.pathname.replace(/^\/api\/v1/, '');
+      if (path === '/auth/me')
+        return new Response(JSON.stringify({ user: me, pending: false }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      return srv.handle(
+        init?.method ?? 'GET',
+        path,
+        url.searchParams,
+        init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+      );
+    }),
+  );
   signedIn({ stage: 'full', user: me });
   return srv;
 }
 
-
-
 const KHEMRI = /A dead city at the heart of the Land of the Dead/;
 
 describe('the opening scene under World (#169)', () => {
-  it('shows the Lore\'s description of the place while nothing is written, and says where it is from', async () => {
+  it("shows the Lore's description of the place while nothing is written, and says where it is from", async () => {
     const srv = server();
     srv.addCampaign({ name: 'The Khemri Campaign', place: 'khemri', role: 'player' });
     at('/campaign/campaign-1/world');
@@ -55,7 +83,12 @@ describe('the opening scene under World (#169)', () => {
 
   it('shows what the leaders wrote instead, and the Lore no more', async () => {
     const srv = server();
-    srv.addCampaign({ name: 'The Khemri Campaign', place: 'khemri', opening: 'The caravan reaches the dunes at dusk.', role: 'player' });
+    srv.addCampaign({
+      name: 'The Khemri Campaign',
+      place: 'khemri',
+      opening: 'The caravan reaches the dunes at dusk.',
+      role: 'player',
+    });
     at('/campaign/campaign-1/world');
     const scene = await screen.findByRole('region', { name: 'Opening scene' });
     expect(within(scene).getByText('The caravan reaches the dunes at dusk.')).toBeTruthy();
@@ -63,7 +96,7 @@ describe('the opening scene under World (#169)', () => {
     expect(within(scene).queryByText(KHEMRI)).toBeNull();
   });
 
-  it('a leader writes their own, starting from the Lore\'s text, and goes back to the Lore\'s', async () => {
+  it("a leader writes their own, starting from the Lore's text, and goes back to the Lore's", async () => {
     const srv = server({ totp: true });
     srv.addCampaign({ name: 'The Khemri Campaign', place: 'khemri' });
     const user = userEvent.setup();
@@ -76,7 +109,9 @@ describe('the opening scene under World (#169)', () => {
     await user.clear(box);
     await user.type(box, 'The caravan reaches the dunes at dusk.');
     await user.click(within(sheet).getByRole('button', { name: 'Save', hidden: true }));
-    await waitFor(() => expect(srv.state.campaigns.get('campaign-1')!.opening).toBe('The caravan reaches the dunes at dusk.'));
+    await waitFor(() =>
+      expect(srv.state.campaigns.get('campaign-1')!.opening).toBe('The caravan reaches the dunes at dusk.'),
+    );
     expect(await within(scene).findByText('The caravan reaches the dunes at dusk.')).toBeTruthy();
     await user.click(within(scene).getByRole('button', { name: 'Use the Lore text' }));
     await waitFor(() => expect(srv.state.campaigns.get('campaign-1')!.opening).toBe(''));

@@ -14,31 +14,80 @@ export const GROUND = 24;
 /** colours of the night scenes; letters not listed here are never drawn */
 export const PALETTE: Readonly<Record<string, string>> = {
   // sky, from the top down to the haze at the horizon
-  K: '#0b0d12', k: '#10131a', j: '#151a24', J: '#1c2331', H: '#27324a',
+  K: '#0b0d12',
+  k: '#10131a',
+  j: '#151a24',
+  J: '#1c2331',
+  H: '#27324a',
   // ground
-  e: '#2d2830', d: '#1d1a20', D: '#141217',
+  e: '#2d2830',
+  d: '#1d1a20',
+  D: '#141217',
   // stars and the moon
-  s: '#7b8294', S: '#f2fbe6', a: '#cfd8e8',
+  s: '#7b8294',
+  S: '#f2fbe6',
+  a: '#cfd8e8',
   // stone and roofs
-  b: '#2a2630', B: '#3d3744', M: '#4f4d58', r: '#322a30', R: '#4a3038',
+  b: '#2a2630',
+  B: '#3d3744',
+  M: '#4f4d58',
+  r: '#322a30',
+  R: '#4a3038',
   // lit windows (two letters so they flicker one after the other), dim window
-  w: '#e0a642', v: '#e0a642', W: '#6e4f1f',
+  w: '#e0a642',
+  v: '#e0a642',
+  W: '#6e4f1f',
   // wyrdstone and the comet
-  g: '#6fe07a', G: '#2d6b36', l: '#d2ffb8', c: '#9be39b', t: '#3c6b46',
+  g: '#6fe07a',
+  G: '#2d6b36',
+  l: '#d2ffb8',
+  c: '#9be39b',
+  t: '#3c6b46',
   // fire and sparks, smoke (X: smoke that drifts up, E: an ember that rises; wings.ts)
-  o: '#f0a030', O: '#b0461e', y: '#ffe08a', m: '#3a3a43', x: '#55555f', X: '#4a4a55', E: '#f0a030',
+  o: '#f0a030',
+  O: '#b0461e',
+  y: '#ffe08a',
+  m: '#3a3a43',
+  x: '#55555f',
+  X: '#4a4a55',
+  E: '#f0a030',
   // bats (two flocks) and a bank of cloud that drifts across the haze
-  T: '#473b63', V: '#3a3254', C: '#222b3d',
+  T: '#473b63',
+  V: '#3a3254',
+  C: '#222b3d',
   // cloth: red, blue, cream
-  p: '#a8322a', u: '#2f5f9a', z: '#e8dcc0',
+  p: '#a8322a',
+  u: '#2f5f9a',
+  z: '#e8dcc0',
   // wood, parchment, ink, gold, steel
-  n: '#8a5a2b', N: '#5c3b1c', q: '#d9c9a0', Q: '#b09e72', i: '#1d1916', f: '#d6b46a', F: '#8f7536', h: '#aab4c4', Y: '#6c7686', U: '#22476f', P: '#7e2620'
+  n: '#8a5a2b',
+  N: '#5c3b1c',
+  q: '#d9c9a0',
+  Q: '#b09e72',
+  i: '#1d1916',
+  f: '#d6b46a',
+  F: '#8f7536',
+  h: '#aab4c4',
+  Y: '#6c7686',
+  U: '#22476f',
+  P: '#7e2620',
 };
 
 /** letters that move a little (docs/ui.md §4); reduced motion holds them still */
-export const LIVE: Readonly<Record<string, 'flicker' | 'flickerLate' | 'pulse' | 'twinkle' | 'rise' | 'ember' | 'flyA' | 'flyB' | 'drift'>> = {
-  w: 'flicker', v: 'flickerLate', g: 'pulse', a: 'twinkle', o: 'flicker', y: 'flickerLate',
-  X: 'rise', E: 'ember', T: 'flyA', V: 'flyB', C: 'drift'
+export const LIVE: Readonly<
+  Record<string, 'flicker' | 'flickerLate' | 'pulse' | 'twinkle' | 'rise' | 'ember' | 'flyA' | 'flyB' | 'drift'>
+> = {
+  w: 'flicker',
+  v: 'flickerLate',
+  g: 'pulse',
+  a: 'twinkle',
+  o: 'flicker',
+  y: 'flickerLate',
+  X: 'rise',
+  E: 'ember',
+  T: 'flyA',
+  V: 'flyB',
+  C: 'drift',
 };
 
 /** the generator behind the stars: mulberry32, seeded */
@@ -91,7 +140,10 @@ export class Grid {
   }
 
   line(x0: number, y0: number, x1: number, y1: number, c: string): void {
-    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    x0 = Math.round(x0);
+    y0 = Math.round(y0);
+    x1 = Math.round(x1);
+    y1 = Math.round(y1);
     const dx = Math.abs(x1 - x0);
     const dy = -Math.abs(y1 - y0);
     const sx = x0 < x1 ? 1 : -1;
@@ -101,13 +153,20 @@ export class Grid {
       this.px(x0, y0, c);
       if (x0 === x1 && y0 === y1) break;
       const e2 = 2 * err;
-      if (e2 >= dy) { err += dy; x0 += sx; }
-      if (e2 <= dx) { err += dx; y0 += sy; }
+      if (e2 >= dy) {
+        err += dy;
+        x0 += sx;
+      }
+      if (e2 <= dx) {
+        err += dx;
+        y0 += sy;
+      }
     }
   }
 
   disc(cx: number, cy: number, r: number, c: string): void {
-    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * 0.6) this.px(cx + x, cy + y, c);
+    for (let y = -r; y <= r; y++)
+      for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * 0.6) this.px(cx + x, cy + y, c);
   }
 
   /** an isosceles triangle: tip at (cx, top), widening by one on each side per `step` rows down to `base` */
@@ -120,7 +179,9 @@ export class Grid {
 
   /** a small hand-drawn picture: '.' is see-through */
   sprite(x: number, y: number, rows: readonly string[]): void {
-    rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) this.px(x + i, y + j, row[i] ?? '.'); });
+    rows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) this.px(x + i, y + j, row[i] ?? '.');
+    });
   }
 
   /** the picture as rows of letters */
@@ -179,7 +240,16 @@ export function comet(g: Grid, x: number, y: number, len = 18): void {
 }
 
 /** a house with a pitched roof; `lit` windows glow */
-export function house(g: Grid, x: number, base: number, w: number, h: number, roof: string, seed: number, lit = 0.45): void {
+export function house(
+  g: Grid,
+  x: number,
+  base: number,
+  w: number,
+  h: number,
+  roof: string,
+  seed: number,
+  lit = 0.45,
+): void {
   g.rect(x, base - h, w, h, 'b');
   g.rect(x, base - h, 1, h, 'B');
   g.tri(x + Math.floor(w / 2), base - h - Math.ceil(w / 2) - 1, base - h - 1, roof);
@@ -238,9 +308,10 @@ export function pole(g: Grid, x: number, base: number, h: number, flag: string, 
 export function fire(g: Grid, cx: number, base: number, size = 1): void {
   g.line(cx - 4, base, cx + 3, base - 1, 'N');
   g.line(cx - 3, base - 1, cx + 4, base, 'n');
-  const flame = size > 1
-    ? ['...y...', '..yoy..', '.yooOy.', '.ooOOo.', '.oOOOo.', '..OOO..']
-    : ['..y..', '.yoy.', '.ooO.', '.OOO.'];
+  const flame =
+    size > 1
+      ? ['...y...', '..yoy..', '.yooOy.', '.ooOOo.', '.oOOOo.', '..OOO..']
+      : ['..y..', '.yoy.', '.ooO.', '.OOO.'];
   g.sprite(cx - Math.floor(flame[0]!.length / 2), base - flame.length, flame);
 }
 

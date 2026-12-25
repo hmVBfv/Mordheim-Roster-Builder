@@ -55,7 +55,10 @@ describe('the Halfling cookbook raises the maximum size', () => {
   });
 
   it('but not for the Undead and the Carnival of Chaos', () => {
-    for (const [wb, unit] of [['undead', 'vamp'], ['carnival', 'master']] as const) {
+    for (const [wb, unit] of [
+      ['undead', 'vamp'],
+      ['carnival', 'master'],
+    ] as const) {
       let s = core.addUnit(ctx(core.newWarband(data, wb)), unit);
       const base = core.warbandMax(ctx(s));
       s = core.stashAddItem(ctx(s), 'Halfling cookbook', 1);
@@ -79,7 +82,10 @@ describe('the warbands the cookbook excludes are the Undead and the Demons (Rob,
 
   it('the item excludes exactly those whose race names Undead or Demon', () => {
     const book = data.CATALOG.find((x) => x.de === BOOK)!;
-    const expected = Object.entries(data.WARBANDS).filter(([, w]) => /undead|demon/i.test(w.siteRace ?? '')).map(([id]) => id).sort();
+    const expected = Object.entries(data.WARBANDS)
+      .filter(([, w]) => /undead|demon/i.test(w.siteRace ?? ''))
+      .map(([id]) => id)
+      .sort();
     expect([...(book.only?.notWb ?? [])].sort()).toEqual(expected);
   });
 });

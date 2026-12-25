@@ -17,7 +17,9 @@ describe('house rules of a campaign and of a warband', () => {
   it('names every rule that differs', () => {
     expect(houseDifferences({ priceArmour: 80, freeDagger: true }, { freeDagger: true })).toEqual(['priceArmour']);
     expect(houseDifferences({ hsGrades: { '2a': false } }, {})).toEqual(['hsGrades']);
-    expect(houseDifferences({ rangedCapOn: true, rangedCap: 50 }, { rangedCapOn: true, rangedCap: 40 })).toEqual(['rangedCap']);
+    expect(houseDifferences({ rangedCapOn: true, rangedCap: 50 }, { rangedCapOn: true, rangedCap: 40 })).toEqual([
+      'rangedCap',
+    ]);
     expect(houseDifferences({ startGold: 600, eqLimitOn: false }, {})).toEqual(['startGold', 'eqLimitOn']);
   });
 

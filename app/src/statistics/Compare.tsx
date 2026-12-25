@@ -13,7 +13,11 @@ export function Compare({ list }: { list: WarbandStatistics[] }) {
     <label className={ui.field}>
       <span>{label}</span>
       <select className={ui.input} value={value} onChange={(e) => set(e.target.value)}>
-        {list.map((w) => <option key={w.warbandId} value={w.warbandId}>{w.name}</option>)}
+        {list.map((w) => (
+          <option key={w.warbandId} value={w.warbandId}>
+            {w.name}
+          </option>
+        ))}
       </select>
     </label>
   );
@@ -21,26 +25,41 @@ export function Compare({ list }: { list: WarbandStatistics[] }) {
   return (
     <section className={styles.compare} aria-labelledby="st-compare">
       <h2 id="st-compare">Compare two warbands</h2>
-      <div className={styles.pair}>{pick(a, setA, 'First')}{pick(b, setB, 'Second')}</div>
+      <div className={styles.pair}>
+        {pick(a, setA, 'First')}
+        {pick(b, setB, 'Second')}
+      </div>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
-          <caption>Latest numbers of {nameOf(a)} and {nameOf(b)}</caption>
-          <thead><tr><th scope="col">Number</th><th scope="col">First</th><th scope="col">Second</th><th scope="col">Diff.</th></tr></thead>
+          <caption>
+            Latest numbers of {nameOf(a)} and {nameOf(b)}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Number</th>
+              <th scope="col">First</th>
+              <th scope="col">Second</th>
+              <th scope="col">Diff.</th>
+            </tr>
+          </thead>
           <tbody>
-            {GROUPS.flatMap((g) => METRICS.filter((m) => m.group === g).map((m) => {
-              const latest = latestOf(list, m.key);
-              const x = latest.get(a), y = latest.get(b);
-              if (x === undefined && y === undefined) return null;
-              const d = x !== undefined && y !== undefined ? x - y : undefined;
-              return (
-                <tr key={m.key}>
-                  <th scope="row">{m.label}</th>
-                  <td>{x === undefined ? '–' : fmt(x, m.unit)}</td>
-                  <td>{y === undefined ? '–' : fmt(y, m.unit)}</td>
-                  <td>{d === undefined ? '–' : `${d > 0 ? '+' : ''}${fmt(d, m.unit)}`}</td>
-                </tr>
-              );
-            }))}
+            {GROUPS.flatMap((g) =>
+              METRICS.filter((m) => m.group === g).map((m) => {
+                const latest = latestOf(list, m.key);
+                const x = latest.get(a),
+                  y = latest.get(b);
+                if (x === undefined && y === undefined) return null;
+                const d = x !== undefined && y !== undefined ? x - y : undefined;
+                return (
+                  <tr key={m.key}>
+                    <th scope="row">{m.label}</th>
+                    <td>{x === undefined ? '–' : fmt(x, m.unit)}</td>
+                    <td>{y === undefined ? '–' : fmt(y, m.unit)}</td>
+                    <td>{d === undefined ? '–' : `${d > 0 ? '+' : ''}${fmt(d, m.unit)}`}</td>
+                  </tr>
+                );
+              }),
+            )}
           </tbody>
         </table>
       </div>

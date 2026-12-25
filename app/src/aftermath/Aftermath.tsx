@@ -16,7 +16,15 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { errorText } from '../account/api.ts';
 import { useSession } from '../account/session.ts';
-import { battleTitle, cachedBattle, casualtyText, getBattle, OUTCOME_NAMES, type BattleView, type CasualtyPayload } from '../battle/api.ts';
+import {
+  battleTitle,
+  cachedBattle,
+  casualtyText,
+  getBattle,
+  OUTCOME_NAMES,
+  type BattleView,
+  type CasualtyPayload,
+} from '../battle/api.ts';
 import { useCampaignRules } from '../campaign/rules.ts';
 import type { StoredWarband } from '../db/db.ts';
 import { useGameData } from '../game/useGameData.ts';
@@ -38,6 +46,7 @@ import { takeOverBattle } from './takeover.ts';
 import { aftermathView, type CasualtyView } from './view.ts';
 import { useWarbandRecord } from '../sync/local.ts';
 import { BackLink } from '../ui/BackLink.tsx';
+import { inBackground } from '../ui/attempt.tsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -49,9 +58,24 @@ function useBattleView(cid: string | null | undefined, bid: string) {
   useEffect(() => {
     if (!cid) return;
     let live = true;
-    void cachedBattle(bid).then((v) => { if (live && v) setView((cur) => cur ?? v); });
-    getBattle(cid, bid).then((v) => { if (live && v) { setView(v); setError(null); } }).catch((e: unknown) => { if (live) setError(errorText(e)); });
-    return () => { live = false; };
+    inBackground(
+      cachedBattle(bid).then((v) => {
+        if (live && v) setView((cur) => cur ?? v);
+      }),
+    );
+    getBattle(cid, bid)
+      .then((v) => {
+        if (live && v) {
+          setView(v);
+          setError(null);
+        }
+      })
+      .catch((e: unknown) => {
+        if (live) setError(errorText(e));
+      });
+    return () => {
+      live = false;
+    };
   }, [cid, bid, n]);
   return { view, error, reload: () => setN((x) => x + 1) };
 }
@@ -60,7 +84,9 @@ function useBattleView(cid: string | null | undefined, bid: string) {
 function TakeOver({ view, wid, onTake }: { view: BattleView; wid: string; onTake: () => void }) {
   const names = Object.fromEntries(view.participants.map((p) => [p.warbandId, p.name]));
   const me = view.participants.find((p) => p.warbandId === wid);
-  const ours = view.entries.filter((e) => e.kind === 'casualty').map((e) => e.payload as CasualtyPayload)
+  const ours = view.entries
+    .filter((e) => e.kind === 'casualty')
+    .map((e) => e.payload as CasualtyPayload)
     .filter((c) => c.victim.warbandId === wid || (c.attacker && !c.attacker.env && c.attacker.warbandId === wid));
   const others = view.participants.filter((p) => p.warbandId !== wid).map((p) => p.name);
   return (
@@ -70,25 +96,33 @@ function TakeOver({ view, wid, onTake }: { view: BattleView; wid: string; onTake
         {battleTitle(view.battle)} against {others.length ? others.join(', ') : 'nobody'}
         {me?.outcome ? `: ${OUTCOME_NAMES[me.outcome]}` : ''}.
       </p>
-      {ours.length > 0
-        ? (
-          <ul className={styles.plain} aria-label="From the protocol">
-            {ours.map((c, i) => {
-              const t = casualtyText(c, names);
-              return <li key={i}>{t.victim} out of action{t.by ? ` – by ${t.by}` : ''}.</li>;
-            })}
-          </ul>
-        )
-        : <p className={ui.muted}>Nobody of yours went out of action, and yours put nobody out of action.</p>}
+      {ours.length > 0 ? (
+        <ul className={styles.plain} aria-label="From the protocol">
+          {ours.map((c, i) => {
+            const t = casualtyText(c, names);
+            return (
+              <li key={i}>
+                {t.victim} out of action{t.by ? ` – by ${t.by}` : ''}.
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className={ui.muted}>Nobody of yours went out of action, and yours put nobody out of action.</p>
+      )}
       <p className={ui.muted}>
-        This writes the battle into your roster’s chronicle: the campaign moves on to “After battle {view.battle.round}”,
-        the casualties wait for their injury roll, a Hero who put an enemy out of action holds +1 experience, and the map follows the outcome.
+        This writes the battle into your roster’s chronicle: the campaign moves on to “After battle {view.battle.round}
+        ”, the casualties wait for their injury roll, a Hero who put an enemy out of action holds +1 experience, and the
+        map follows the outcome.
       </p>
-      <div className={ui.row}><button type="button" className={ui.button} onClick={onTake}>Start the aftermath</button></div>
+      <div className={ui.row}>
+        <button type="button" className={ui.button} onClick={onTake}>
+          Start the aftermath
+        </button>
+      </div>
     </section>
   );
 }
-
 
 function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
   const data = useGameData();
@@ -107,11 +141,15 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
   const [saying, setSaying] = useState<FieldsEdit | null>(null);
   // a step gone past, opened again to enter what is missing
   const [opened, setOpened] = useState<string | null>(null);
-  const lookInto = (key: string) => { setOpened(key); requestAnimationFrame(() => goToStep(key)); };
+  const lookInto = (key: string) => {
+    setOpened(key);
+    requestAnimationFrame(() => goToStep(key));
+  };
   // what happened behind a change: one text, kept in the save under the change's key (4b2)
   const explain = (l: ChangeLine, who: string) => {
     setSaying((p) => ({
-      key: (p?.key ?? 0) + 1, title: `${who}: ${l.what} ${l.to}`.trim(),
+      key: (p?.key ?? 0) + 1,
+      title: `${who}: ${l.what} ${l.to}`.trim(),
       intro: 'Why did it happen? It joins the warrior’s story, and everyone in the campaign can read it.',
       fields: [{ key: 'text', label: 'What happened', kind: 'text', max: core.STORY_LIMITS.explanation, rows: 5 }],
       values: { text: l.said ?? '' },
@@ -133,7 +171,9 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
     if (!w) return;
     if (w.hero) {
       const env = injuryEnv(ctx, m);
-      const by = env.attacker ? [env.attacker.name, env.attacker.wb && `(${env.attacker.wb})`].filter(Boolean).join(' ') : null;
+      const by = env.attacker
+        ? [env.attacker.name, env.attacker.wb && `(${env.attacker.wb})`].filter(Boolean).join(' ')
+        : null;
       setInjFor((p) => ({ kind: 'hero', uid: w.uid, name: w.name, env, by, key: (p?.key ?? 0) + 1 }));
     } else setInjFor((p) => ({ kind: 'hench', uid: w.uid, name: w.name, men: w.men, key: (p?.key ?? 0) + 1 }));
     inj.open();
@@ -143,30 +183,96 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
       <div>
         <BackLink to={`/warbands/${rec.id}`}>{rec.name}</BackLink>
         <h1>{view ? `After battle ${view.battle.round}` : 'After the battle'}</h1>
-        {view && <p className={ui.muted}>{battleTitle(view.battle)}{view.battle.status === 'closed' ? ' · closed' : ' · still being fought'}</p>}
+        {view && (
+          <p className={ui.muted}>
+            {battleTitle(view.battle)}
+            {view.battle.status === 'closed' ? ' · closed' : ' · still being fought'}
+          </p>
+        )}
       </div>
-      {(!cid || session.status === 'out') && <p className={ui.message}>{!cid ? 'This warband is not in a campaign on the server.' : 'Sign in first: battles live on the campaign server.'}</p>}
-      {cid && signedIn && !view && (b.error ? <p className={ui.message} role="alert">{b.error}</p> : <p className={ui.muted}>Loading the battle…</p>)}
+      {(!cid || session.status === 'out') && (
+        <p className={ui.message}>
+          {!cid
+            ? 'This warband is not in a campaign on the server.'
+            : 'Sign in first: battles live on the campaign server.'}
+        </p>
+      )}
+      {cid &&
+        signedIn &&
+        !view &&
+        (b.error ? (
+          <p className={ui.message} role="alert">
+            {b.error}
+          </p>
+        ) : (
+          <p className={ui.muted}>Loading the battle…</p>
+        ))}
       {view && !fought && <p className={ui.message}>{rec.name} did not fight this battle.</p>}
-      {view && fought && view.battle.status === 'open' && <p className={ui.message}>The battle is still being fought. Once a leader closes it, its aftermath begins here.</p>}
-      {view && fought && view.battle.takenOver && <p className={ui.message}>Played before the app: this battle has no aftermath here.</p>}
+      {view && fought && view.battle.status === 'open' && (
+        <p className={ui.message}>
+          The battle is still being fought. Once a leader closes it, its aftermath begins here.
+        </p>
+      )}
+      {view && fought && view.battle.takenOver && (
+        <p className={ui.message}>Played before the app: this battle has no aftermath here.</p>
+      )}
       {view && fought && view.battle.status === 'closed' && !view.battle.takenOver && !a && (
-        <TakeOver view={view} wid={rec.id} onTake={() => ed.edit((c) => takeOverBattle(data, c.s, view, rec.id, today(), historyRound), `Aftermath of ${battleTitle(view.battle)} started.`, { gold: 'keep' })} />
+        <TakeOver
+          view={view}
+          wid={rec.id}
+          onTake={() =>
+            ed.edit(
+              (c) => takeOverBattle(data, c.s, view, rec.id, today(), historyRound),
+              `Aftermath of ${battleTitle(view.battle)} started.`,
+              { gold: 'keep' },
+            )
+          }
+        />
       )}
       {view && fought && view.battle.status === 'closed' && !view.battle.takenOver && a && (
         <div className={styles.columns}>
-          <Steps a={a} data={data} wid={rec.id} acts={{ ctx, underdog: underdogOf(data, view, rec.id), edit: ed.edit, roll }} opened={opened} onOpen={setOpened} />
-          <MarkSection data={data} rec={rec} state={ed.state} view={view} cid={cid!} round={a.round} steps={a.steps} onOpen={lookInto} onMarked={b.reload} notify={notify} onExplain={explain} />
+          <Steps
+            a={a}
+            data={data}
+            wid={rec.id}
+            acts={{ ctx, underdog: underdogOf(data, view, rec.id), edit: ed.edit, roll }}
+            opened={opened}
+            onOpen={setOpened}
+          />
+          <MarkSection
+            data={data}
+            rec={rec}
+            state={ed.state}
+            view={view}
+            cid={cid!}
+            round={a.round}
+            steps={a.steps}
+            onOpen={lookInto}
+            onMarked={b.reload}
+            notify={notify}
+            onExplain={explain}
+          />
         </div>
       )}
       {view && (
         <div className={ui.row}>
-          <Link to={`/campaign/${cid}/battles/${bid}`} className={ui.buttonQuiet}>The battle’s protocol</Link>
+          <Link to={`/campaign/${cid}/battles/${bid}`} className={ui.buttonQuiet}>
+            The battle’s protocol
+          </Link>
         </div>
       )}
       <FieldsSheet dialogRef={said.ref} close={said.close} edit={saying} />
-      <InjurySheet dialogRef={inj.ref} close={inj.close} who={injFor}
-        onApply={(r, text) => { if (injFor) { const uid = injFor.uid; ed.edit((c) => core.injure(c, uid as number, r), text, { gold: 'keep' }); } }} />
+      <InjurySheet
+        dialogRef={inj.ref}
+        close={inj.close}
+        who={injFor}
+        onApply={(r, text) => {
+          if (injFor) {
+            const uid = injFor.uid;
+            ed.edit((c) => core.injure(c, uid as number, r), text, { gold: 'keep' });
+          }
+        }}
+      />
       {ed.notice && <UndoToast key={ed.notice.id} text={ed.notice.text} onUndo={ed.undo} onDone={ed.dismiss} />}
       {!ed.notice && notice}
     </section>
@@ -182,7 +288,11 @@ export function Aftermath() {
       <section className={ui.page}>
         <h1>Not on this device</h1>
         <p className={ui.muted}>This warband is not stored here (any more).</p>
-        <p><Link to="/warbands" className={ui.buttonQuiet}>All warbands</Link></p>
+        <p>
+          <Link to="/warbands" className={ui.buttonQuiet}>
+            All warbands
+          </Link>
+        </p>
       </section>
     );
   }

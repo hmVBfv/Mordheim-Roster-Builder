@@ -17,30 +17,69 @@ import { data, sampleSave } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
 
 function server(o: { totp?: boolean } = {}) {
   const me = { ...KAI, totp: !!o.totp };
-  const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName }, wbName: (wb) => data.WARBANDS[wb]?.name ?? wb });
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), 'http://localhost/');
-    const path = url.pathname.replace(/^\/api\/v1/, '');
-    if (path === '/auth/me') return new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } });
-    return srv.handle(init?.method ?? 'GET', path, url.searchParams, init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {});
-  }));
+  const srv = createFakeSync({
+    me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName },
+    wbName: (wb) => data.WARBANDS[wb]?.name ?? wb,
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost/');
+      const path = url.pathname.replace(/^\/api\/v1/, '');
+      if (path === '/auth/me')
+        return new Response(JSON.stringify({ user: me, pending: false }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      return srv.handle(
+        init?.method ?? 'GET',
+        path,
+        url.searchParams,
+        init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+      );
+    }),
+  );
   signedIn({ stage: 'full', user: me });
   return srv;
 }
 
-const others = () => [{ player: 'Anna', data: saveOf('The Grey Penitents') }, { player: 'Ben', data: saveOf('Clan Skrittle') }];
+const others = () => [
+  { player: 'Anna', data: saveOf('The Grey Penitents') },
+  { player: 'Ben', data: saveOf('Clan Skrittle') },
+];
 /** Kai is a player; Anna leads. */
-const asPlayer = (srv: ReturnType<typeof server>) => srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: [{ player: 'Anna', role: 'leader', data: saveOf('The Grey Penitents') }] });
+const asPlayer = (srv: ReturnType<typeof server>) =>
+  srv.addCampaign({
+    name: 'The Hel Fenn Campaign',
+    role: 'player',
+    others: [{ player: 'Anna', role: 'leader', data: saveOf('The Grey Penitents') }],
+  });
 
 describe('asking', () => {
   it('a leader asks a player, changes the question, withdraws it and asks again', async () => {
@@ -69,7 +108,12 @@ describe('asking', () => {
     expect(within(list).getByText(/About Battle 1 · Hel Fenn ferry/)).toBeTruthy();
     expect(await screen.findByText('Question asked.')).toBeTruthy();
     const id = [...srv.state.questions.keys()][0]!;
-    expect(srv.state.questions.get(id)).toMatchObject({ to: 'user-anna', battleId: b.id, status: 'open', text: 'How did Robba spend the night after the ferry?' });
+    expect(srv.state.questions.get(id)).toMatchObject({
+      to: 'user-anna',
+      battleId: b.id,
+      status: 'open',
+      text: 'How did Robba spend the night after the ferry?',
+    });
 
     await user.click(within(list).getByRole('button', { name: 'Change' }));
     const edit = screen.getByRole('dialog', { name: 'Change the question' });
@@ -77,9 +121,13 @@ describe('asking', () => {
     await user.click(within(edit).getByLabelText('Question'));
     await user.paste(' And who paid?');
     await user.click(within(edit).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(srv.state.questions.get(id)!.text).toBe('How did Robba spend the night after the ferry? And who paid?'));
+    await waitFor(() =>
+      expect(srv.state.questions.get(id)!.text).toBe('How did Robba spend the night after the ferry? And who paid?'),
+    );
 
-    await user.click(await within(await screen.findByRole('list', { name: 'Questions' })).findByRole('button', { name: 'Withdraw' }));
+    await user.click(
+      await within(await screen.findByRole('list', { name: 'Questions' })).findByRole('button', { name: 'Withdraw' }),
+    );
     await waitFor(() => expect(srv.state.questions.get(id)!.status).toBe('withdrawn'));
     await user.click(await screen.findByRole('button', { name: 'Ask again' }));
     await waitFor(() => expect(srv.state.questions.get(id)!.status).toBe('open'));
@@ -133,7 +181,9 @@ describe('answering', () => {
     const after = await screen.findByRole('list', { name: 'Questions' });
     expect(await within(after).findByText('Answered')).toBeTruthy();
     expect(within(after).queryByRole('button', { name: 'Answer' })).toBeNull();
-    expect(within(after).getByRole('link', { name: 'Read the notes' }).getAttribute('href')).toBe(`/campaign/${c.id}/notes`);
+    expect(within(after).getByRole('link', { name: 'Read the notes' }).getAttribute('href')).toBe(
+      `/campaign/${c.id}/notes`,
+    );
   });
 
   it('about a battle that is still open the answer may be sealed until it closes', async () => {
@@ -150,7 +200,12 @@ describe('answering', () => {
     await user.click(within(sheet).getByLabelText('Your answer'));
     await user.paste('“Cross, and say nothing.”');
     await user.click(within(sheet).getByRole('button', { name: 'Answer' }));
-    await waitFor(() => expect([...srv.state.notes.values()].find((n) => n.authorId === KAI.id)).toMatchObject({ visibility: 'sealed', battleId: b.id }));
+    await waitFor(() =>
+      expect([...srv.state.notes.values()].find((n) => n.authorId === KAI.id)).toMatchObject({
+        visibility: 'sealed',
+        battleId: b.id,
+      }),
+    );
   });
 
   it('a question about a closed battle cannot be answered sealed – and a leader may answer for leaders only', async () => {
@@ -204,7 +259,11 @@ describe('Open for you', () => {
   it('Home gathers what waits in every campaign, with its name', async () => {
     const srv = server();
     const c = asPlayer(srv);
-    srv.addCampaign({ name: 'The Marienburg Feud', role: 'player', others: [{ player: 'Ben', role: 'leader', data: saveOf('Clan Skrittle') }] });
+    srv.addCampaign({
+      name: 'The Marienburg Feud',
+      role: 'player',
+      others: [{ player: 'Ben', role: 'leader', data: saveOf('Clan Skrittle') }],
+    });
     srv.questionFrom(c.id, { text: 'How did Robba spend the night?' });
     at('/');
     const link = await screen.findByRole('link', { name: /Question from Anna/ });
@@ -229,4 +288,3 @@ describe('Open for you', () => {
     expect(await screen.findByText(/will appear here once you are part of a campaign/)).toBeTruthy();
   });
 });
-

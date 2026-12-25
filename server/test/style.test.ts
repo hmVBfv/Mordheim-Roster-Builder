@@ -9,13 +9,31 @@ type Style = { text: string; updatedBy: string | null; updatedAt: string | null;
 /** Anna leads (authenticator), Ben leads without one, Kai and Lea play, Vic watches, Rob (admin) is outside. */
 async function table() {
   const s = await startAccounts();
-  const u = { rob: await s.user('rob', { admin: true, totp: true }), anna: await s.user('anna', { totp: true }), ben: await s.user('ben'), kai: await s.user('kai'), lea: await s.user('lea'), vic: await s.user('vic') };
+  const u = {
+    rob: await s.user('rob', { admin: true, totp: true }),
+    anna: await s.user('anna', { totp: true }),
+    ben: await s.user('ben'),
+    kai: await s.user('kai'),
+    lea: await s.user('lea'),
+    vic: await s.user('vic'),
+  };
   const as = (x: { session: () => string }) => {
     const token = x.session();
-    return (method: 'GET' | 'PUT', url: string, body?: unknown) => s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token });
+    return (method: 'GET' | 'PUT', url: string, body?: unknown) =>
+      s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token });
   };
-  const anna = as(u.anna), ben = as(u.ben), kai = as(u.kai), lea = as(u.lea), vic = as(u.vic), rob = as(u.rob);
-  const created = await s.call({ method: 'POST', url: '/api/v1/campaigns', body: { name: 'The Hel Fenn Campaign' }, token: u.anna.session() });
+  const anna = as(u.anna),
+    ben = as(u.ben),
+    kai = as(u.kai),
+    lea = as(u.lea),
+    vic = as(u.vic),
+    rob = as(u.rob);
+  const created = await s.call({
+    method: 'POST',
+    url: '/api/v1/campaigns',
+    body: { name: 'The Hel Fenn Campaign' },
+    token: u.anna.session(),
+  });
   const cid = (created.json() as { campaign: { id: string } }).campaign.id;
   await anna('PUT', `/campaigns/${cid}/members/${u.ben.id}`, { role: 'leader' });
   await anna('PUT', `/campaigns/${cid}/members/${u.kai.id}`, { role: 'player' });
@@ -28,10 +46,16 @@ describe('the style guide', () => {
   it('is empty at first, and a leader writes it; the first write starts from 0', async () => {
     const { anna, url } = await table();
     expect((await anna('GET', url)).json()).toEqual({ style: { text: '', updatedBy: null, updatedAt: null, seq: 0 } });
-    const r = await anna('PUT', url, { text: 'German, past tense, close third person. No dice, no game terms.', baseSeq: 0 });
+    const r = await anna('PUT', url, {
+      text: 'German, past tense, close third person. No dice, no game terms.',
+      baseSeq: 0,
+    });
     expect(r.statusCode).toBe(200);
     const { style } = r.json() as { style: Style };
-    expect(style).toMatchObject({ text: 'German, past tense, close third person. No dice, no game terms.', updatedBy: expect.any(String) });
+    expect(style).toMatchObject({
+      text: 'German, past tense, close third person. No dice, no game terms.',
+      updatedBy: expect.any(String),
+    });
     expect(style.seq).toBeGreaterThan(0);
     expect(((await anna('GET', url)).json() as { style: Style }).style).toEqual(style);
   });
@@ -78,14 +102,26 @@ describe('the style guide', () => {
   it('keeps to its limits and its shape', async () => {
     const { anna, url } = await table();
     expect((await anna('PUT', url, { text: 'x'.repeat(10_001), baseSeq: 0 })).statusCode).toBe(400);
-    expect((await anna('PUT', url, { baseSeq: 0 })).json()).toMatchObject({ error: 'invalid', problem: expect.stringMatching(/not a style guide/) });
+    expect((await anna('PUT', url, { baseSeq: 0 })).json()).toMatchObject({
+      error: 'invalid',
+      problem: expect.stringMatching(/not a style guide/),
+    });
     expect((await anna('PUT', url, { text: 'x', extra: 1 })).statusCode).toBe(400);
     expect((await anna('PUT', url, { text: 'x'.repeat(10_000), baseSeq: 0 })).statusCode).toBe(200);
   });
 
   it('is one text per campaign, and the log says that it changed, never what it says', async () => {
     const { s, u, anna, url } = await table();
-    const other = ((await s.call({ method: 'POST', url: '/api/v1/campaigns', body: { name: 'Summer in Sylvania' }, token: u.anna.session() })).json() as { campaign: { id: string } }).campaign.id;
+    const other = (
+      (
+        await s.call({
+          method: 'POST',
+          url: '/api/v1/campaigns',
+          body: { name: 'Summer in Sylvania' },
+          token: u.anna.session(),
+        })
+      ).json() as { campaign: { id: string } }
+    ).campaign.id;
     await anna('PUT', url, { text: 'ZEBRA text', baseSeq: 0 });
     expect(((await anna('GET', `/campaigns/${other}/style`)).json() as { style: Style }).style.text).toBe('');
     const rows = s.db.prepare("SELECT action, visibility FROM audit_log WHERE action = 'style.edit'").all();

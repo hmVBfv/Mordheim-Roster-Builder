@@ -26,7 +26,9 @@ function set(next: Session) {
   try {
     if (next.status === 'in') localStorage.setItem(KEY, JSON.stringify(next.user));
     else if (next.status === 'out') localStorage.removeItem(KEY);
-  } catch { /* storage may be unavailable; the session still works */ }
+  } catch {
+    /* storage may be unavailable; the session still works */
+  }
   // signed out: the campaign data kept here goes; signed in: everybody else's (security review CLIENT-1)
   if (next.status === 'out' || next.status === 'in') {
     const keep = next.status === 'in' ? next.user.id : null;
@@ -63,11 +65,19 @@ export function accountOf(s: Session): string | null {
 }
 
 // every request says whose it is; the server's "another account" means the session changed elsewhere: ask again
-bindAccount(accountId, () => { void refreshSession(); });
+bindAccount(accountId, () => {
+  void refreshSession();
+});
 // somebody at the app (changing section, working on a roster) is what "Last seen" is: one quiet request now and then says so (activity.ts)
-if (typeof window !== 'undefined') startActivity(() => { if (accountId()) void api('/auth/me').catch(() => undefined); });
+if (typeof window !== 'undefined')
+  startActivity(() => {
+    if (accountId()) void api('/auth/me').catch(() => undefined);
+  });
 // another tab signed in or out (it keeps the last user under KEY): ask again
-if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === KEY) void refreshSession(); });
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', (e) => {
+    if (e.key === KEY) void refreshSession();
+  });
 
 export function subscribeSession(cb: () => void): () => void {
   listeners.add(cb);
@@ -85,7 +95,11 @@ export async function refreshSession(): Promise<Session> {
     set(me.user ? { status: 'in', user: me.user } : me.pending ? { status: 'pending' } : { status: 'out' });
   } catch (e) {
     // a refusal means nobody signed in; anything else, that the server is not there
-    set(e instanceof ApiError && !e.unreachable && e.status >= 400 && e.status < 500 ? { status: 'out' } : { status: 'unreachable', user: cached() });
+    set(
+      e instanceof ApiError && !e.unreachable && e.status >= 400 && e.status < 500
+        ? { status: 'out' }
+        : { status: 'unreachable', user: cached() },
+    );
   }
   return state;
 }

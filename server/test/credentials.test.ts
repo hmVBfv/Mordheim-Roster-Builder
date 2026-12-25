@@ -5,7 +5,20 @@ import { brakeWait } from '../src/routes-accounts.ts';
 import { COMMON_PASSWORDS } from '../src/common-passwords.ts';
 import { readConfig, ConfigError } from '../src/config.ts';
 import { DEFAULT_COST, hashPassword, MAX_PARALLEL, passwordProblem, verifyPassword } from '../src/passwords.ts';
-import { base32, decryptSecret, encryptSecret, fromBase32, hashCode, hotp, newRecoveryCodes, newSecret, otpauthUri, parseKey, totpAt, verifyTotp } from '../src/totp.ts';
+import {
+  base32,
+  decryptSecret,
+  encryptSecret,
+  fromBase32,
+  hashCode,
+  hotp,
+  newRecoveryCodes,
+  newSecret,
+  otpauthUri,
+  parseKey,
+  totpAt,
+  verifyTotp,
+} from '../src/totp.ts';
 import { FAST } from './accounts-helpers.ts';
 
 describe('passwords', () => {
@@ -55,7 +68,12 @@ describe('TOTP (RFC 6238)', () => {
   // the RFC's SHA-1 test secret, "12345678901234567890"; its codes, last six digits
   const secret = base32(Buffer.from('12345678901234567890'));
   it.each([
-    [59, '287082'], [1111111109, '081804'], [1111111111, '050471'], [1234567890, '005924'], [2000000000, '279037'], [20000000000, '353130'],
+    [59, '287082'],
+    [1111111109, '081804'],
+    [1111111111, '050471'],
+    [1234567890, '005924'],
+    [2000000000, '279037'],
+    [20000000000, '353130'],
   ])('at %i: %s', (t, code) => {
     expect(totpAt(secret, new Date(t * 1000))).toBe(code);
   });
@@ -81,7 +99,9 @@ describe('TOTP (RFC 6238)', () => {
   });
 
   it('the otpauth link names the issuer and the account', () => {
-    expect(otpauthUri('ABC', 'rob')).toBe('otpauth://totp/Mordheim%20Campaign%3Arob?secret=ABC&issuer=Mordheim%20Campaign&algorithm=SHA1&digits=6&period=30');
+    expect(otpauthUri('ABC', 'rob')).toBe(
+      'otpauth://totp/Mordheim%20Campaign%3Arob?secret=ABC&issuer=Mordheim%20Campaign&algorithm=SHA1&digits=6&period=30',
+    );
   });
 
   it('keeps the secret encrypted; another key cannot read it', () => {

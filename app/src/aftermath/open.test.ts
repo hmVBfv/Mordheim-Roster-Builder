@@ -7,19 +7,76 @@ import { data, sampleSave } from '../test/data.ts';
 import { takeOverBattle } from './takeover.ts';
 import { aftermathView, grantBattleXp, stepStateOf } from './view.ts';
 
-const ME = 'w-me', T = '2026-12-25T20:00:00.000Z';
+const ME = 'w-me',
+  T = '2026-12-25T20:00:00.000Z';
 const battle = {
-  battle: { id: 'b-1', campaignId: 'c-1', round: 1, title: 'Ferry', scenario: '', district: '', status: 'closed', turn: 3, createdAt: T, updatedAt: T, closedAt: T },
-  seq: 1, proposals: [],
-  entries: [2, 3].map((uid, i) => ({ id: `e${i}`, seq: i, turn: 1, kind: 'casualty', payload: { victim: { warbandId: ME, uid, idx: 0, name: `W${uid}`, grade: 'hero', wb: 'merc' }, attacker: null, note: '' } })),
-  participants: [{ warbandId: ME, name: 'Us', wbType: 'merc', wbName: 'Mercenaries', playerId: 'u1', player: 'Kai', outcome: 'victory', revBefore: 1 }],
+  battle: {
+    id: 'b-1',
+    campaignId: 'c-1',
+    round: 1,
+    title: 'Ferry',
+    scenario: '',
+    district: '',
+    status: 'closed',
+    turn: 3,
+    createdAt: T,
+    updatedAt: T,
+    closedAt: T,
+  },
+  seq: 1,
+  proposals: [],
+  entries: [2, 3].map((uid, i) => ({
+    id: `e${i}`,
+    seq: i,
+    turn: 1,
+    kind: 'casualty',
+    payload: {
+      victim: { warbandId: ME, uid, idx: 0, name: `W${uid}`, grade: 'hero', wb: 'merc' },
+      attacker: null,
+      note: '',
+    },
+  })),
+  participants: [
+    {
+      warbandId: ME,
+      name: 'Us',
+      wbType: 'merc',
+      wbName: 'Mercenaries',
+      playerId: 'u1',
+      player: 'Kai',
+      outcome: 'victory',
+      revBefore: 1,
+    },
+  ],
 } as unknown as BattleView;
 const ctx = (s: WarbandState) => core.ctxOf(data, s);
-const start = (hired: string[] = [], add: Partial<WarbandState> = {}) => takeOverBattle(data, { ...sampleSave(), hired: hired.map((key, i) => ({ key, uid: `hs${i + 1}` })), ...add } as WarbandState, battle, ME, '2026-12-25');
+const start = (hired: string[] = [], add: Partial<WarbandState> = {}) =>
+  takeOverBattle(
+    data,
+    { ...sampleSave(), hired: hired.map((key, i) => ({ key, uid: `hs${i + 1}` })), ...add } as WarbandState,
+    battle,
+    ME,
+    '2026-12-25',
+  );
 const view = (s: WarbandState) => aftermathView(data, s, 'b-1')!;
-const open = (s: WarbandState) => Object.fromEntries(view(s).steps.filter((x) => x.open).map((x) => [x.key, x.open]));
-const stateOf = (s: WarbandState, key: string) => { const x = view(s).steps.find((y) => y.key === key); return x && stepStateOf(x); };
-const doneAll = (s: WarbandState) => core.PB_ORDER.reduce((x, k) => (k === 'veterans' ? core.setPostBattleStep(ctx(core.setDutiesDone(ctx(x), 1, true)), k, true, 1) : core.setPostBattleStep(ctx(x), k, true, 1)), s);
+const open = (s: WarbandState) =>
+  Object.fromEntries(
+    view(s)
+      .steps.filter((x) => x.open)
+      .map((x) => [x.key, x.open]),
+  );
+const stateOf = (s: WarbandState, key: string) => {
+  const x = view(s).steps.find((y) => y.key === key);
+  return x && stepStateOf(x);
+};
+const doneAll = (s: WarbandState) =>
+  core.PB_ORDER.reduce(
+    (x, k) =>
+      k === 'veterans'
+        ? core.setPostBattleStep(ctx(core.setDutiesDone(ctx(x), 1, true)), k, true, 1)
+        : core.setPostBattleStep(ctx(x), k, true, 1),
+    s,
+  );
 
 describe('what a step still waits for', () => {
   it('nothing entered: injuries, experience, exploration and upkeep are open; to sell, search or buy nothing is a choice', () => {
@@ -35,7 +92,11 @@ describe('what a step still waits for', () => {
     const s = start(['elfranger']);
     expect(stateOf(s, 'exploration')).toBe('');
     const past = doneAll(s);
-    expect(['injuries', 'experience', 'exploration', 'duties', 'wyrdstone', 'recruits', 'rating'].map((k) => stateOf(past, k))).toEqual(['skipped', 'skipped', 'skipped', 'skipped', 'done', 'done', 'done']);
+    expect(
+      ['injuries', 'experience', 'exploration', 'duties', 'wyrdstone', 'recruits', 'rating'].map((k) =>
+        stateOf(past, k),
+      ),
+    ).toEqual(['skipped', 'skipped', 'skipped', 'skipped', 'done', 'done', 'done']);
     expect(Object.keys(core.postbattleState(ctx(past), 1)).sort()).toEqual(['done', 'duties', 'wyrd']);
   });
 
@@ -43,7 +104,10 @@ describe('what a step still waits for', () => {
     let s = start(['elfranger', 'beggar']);
     s = core.injure(ctx(s), 2, { hero: { code: '41-55' } });
     s = doneAll(core.payUpkeep(ctx(s), 1, ['hs1']));
-    expect(open(s)).toMatchObject({ injuries: { text: '1 injury to roll', begun: true }, duties: { text: '1 not paid', begun: true } });
+    expect(open(s)).toMatchObject({
+      injuries: { text: '1 injury to roll', begun: true },
+      duties: { text: '1 not paid', begun: true },
+    });
     expect(stateOf(s, 'duties')).toBe('not finished');
   });
 
@@ -65,13 +129,20 @@ describe('what a step still waits for', () => {
     let s = start();
     s = core.applyBattleResults(ctx(grantBattleXp(data, ctx(s), view(s).local.id)));
     expect(open(s).experience).toBeUndefined();
-    s = { ...s, campaign: { ...s.campaign, xp: [...(s.campaign?.xp ?? []), { id: 999, uid: 1, amount: 2, reason: 'a place', applied: false, round: 1 }] } } as WarbandState;
+    s = {
+      ...s,
+      campaign: {
+        ...s.campaign,
+        xp: [...(s.campaign?.xp ?? []), { id: 999, uid: 1, amount: 2, reason: 'a place', applied: false, round: 1 }],
+      },
+    } as WarbandState;
     expect(open(s).experience).toEqual({ text: '2 points of experience not on the roster yet', begun: true });
   });
 
   it('hiring after the battle does not send the sequence back to an upkeep nobody owes', () => {
     let s = start();
-    for (const k of ['injuries', 'experience', 'exploration', 'wyrdstone', 'veterans', 'rare', 'dramatis']) s = core.setPostBattleStep(ctx(s), k, true, 1);
+    for (const k of ['injuries', 'experience', 'exploration', 'wyrdstone', 'veterans', 'rare', 'dramatis'])
+      s = core.setPostBattleStep(ctx(s), k, true, 1);
     const keys = (x: WarbandState) => view(x).steps.map((y) => (y.active ? `${y.key}*` : y.key));
     const before = keys(s);
     expect(before).toContain('recruits*');

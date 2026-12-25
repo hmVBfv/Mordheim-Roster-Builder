@@ -4,7 +4,13 @@ import { stem, words } from '../rules/search.ts';
 
 export type LoreKind = 'region' | 'faction' | 'group';
 export interface LoreEntry {
-  id: string; kind: LoreKind; name: string; de: string; status: string; text: string; source: string[];
+  id: string;
+  kind: LoreKind;
+  name: string;
+  de: string;
+  status: string;
+  text: string;
+  source: string[];
   /** A region: the region that contains it (the Pit lies in Mordheim, Mordheim in Ostermark …); none for a realm. */
   parent?: string | null;
   /** A faction or group: the regions it comes from or is based in. */
@@ -12,7 +18,11 @@ export interface LoreEntry {
   /** What it belongs with (data/lore.json `TAGS`): a search for "chaos" finds the Norse by it. */
   tags?: string[];
 }
-export interface Lore { sources: Record<string, { title: string; url: string }>; /** the tags and what each stands for */ tags: Record<string, string>; entries: LoreEntry[] }
+export interface Lore {
+  sources: Record<string, { title: string; url: string }>;
+  /** the tags and what each stands for */ tags: Record<string, string>;
+  entries: LoreEntry[];
+}
 
 export const LORE_KINDS: { kind: LoreKind; label: string }[] = [
   { kind: 'region', label: 'Regions' },
@@ -20,7 +30,10 @@ export const LORE_KINDS: { kind: LoreKind; label: string }[] = [
   { kind: 'group', label: 'Groups' },
 ];
 
-const file = import.meta.glob<{ SOURCES: Lore['sources']; TAGS: Lore['tags']; LORE: LoreEntry[] }>('../../../data/lore.json', { import: 'default' });
+const file = import.meta.glob<{ SOURCES: Lore['sources']; TAGS: Lore['tags']; LORE: LoreEntry[] }>(
+  '../../../data/lore.json',
+  { import: 'default' },
+);
 
 let loading: Promise<Lore> | null = null;
 export function loadLore(): Promise<Lore> {
@@ -43,15 +56,26 @@ export function ancestors(lore: Lore, id: string): LoreEntry[] {
   const by = regionById(lore);
   const out: LoreEntry[] = [];
   const seen = new Set([id]);
-  for (let p = by.get(id)?.parent; p && by.has(p) && !seen.has(p); p = by.get(p)?.parent) { seen.add(p); out.unshift(by.get(p)!); }
+  for (let p = by.get(id)?.parent; p && by.has(p) && !seen.has(p); p = by.get(p)?.parent) {
+    seen.add(p);
+    out.unshift(by.get(p)!);
+  }
   return out;
 }
 
 /** Every place for a choice, each directly under what contains it, the depth to indent by. */
-export function placeOptions(lore: Lore): { id: string; name: string; depth: number; /** What a picker shows: the place, after the one it lies in – "Ostermark › Mordheim" – never with blanks before it. */ label: string }[] {
+export function placeOptions(lore: Lore): {
+  id: string;
+  name: string;
+  depth: number;
+  /** What a picker shows: the place, after the one it lies in – "Ostermark › Mordheim" – never with blanks before it. */ label: string;
+}[] {
   const regions = lore.entries.filter((e) => e.kind === 'region');
   const known = new Set(regions.map((r) => r.id));
-  const kids = (parent: string | null) => regions.filter((r) => (r.parent && known.has(r.parent) ? r.parent : null) === parent).sort((a, b) => a.name.localeCompare(b.name));
+  const kids = (parent: string | null) =>
+    regions
+      .filter((r) => (r.parent && known.has(r.parent) ? r.parent : null) === parent)
+      .sort((a, b) => a.name.localeCompare(b.name));
   const out: { id: string; name: string; depth: number; label: string }[] = [];
   const byId = new Map(regions.map((r) => [r.id, r]));
   const walk = (parent: string | null, depth: number, seen: Set<string>) => {
@@ -77,8 +101,17 @@ export function inPlace(lore: Lore, e: LoreEntry, place: string): boolean {
     where it comes from, each place with everything around it (Old World › The Empire › Ostermark). Empty without one. */
 export function placeLine(e: LoreEntry, lore: Lore): string {
   const by = regionById(lore);
-  const chain = (id: string) => [...ancestors(lore, id), by.get(id)].filter((x): x is LoreEntry => !!x).map((x) => x.name).join(' › ');
-  if (e.kind === 'region') { const up = ancestors(lore, e.id).map((x) => x.name).join(' › '); return up ? `Place: ${up}` : ''; }
+  const chain = (id: string) =>
+    [...ancestors(lore, id), by.get(id)]
+      .filter((x): x is LoreEntry => !!x)
+      .map((x) => x.name)
+      .join(' › ');
+  if (e.kind === 'region') {
+    const up = ancestors(lore, e.id)
+      .map((x) => x.name)
+      .join(' › ');
+    return up ? `Place: ${up}` : '';
+  }
   const from = (e.regions ?? []).map(chain).filter(Boolean).join(' · ');
   return from ? `Comes from: ${from}` : '';
 }
@@ -86,9 +119,15 @@ export function placeLine(e: LoreEntry, lore: Lore): string {
 /** Does an entry answer a search? Every word of the query is among the words of its name, German name, status, text or tags, in any form
     (the stems of the Rules search); the entries whose name or tags hold them come first. */
 export function searchLore(entries: LoreEntry[], query: string): LoreEntry[] {
-  const q = words(query).filter((w) => w.length >= 2).map(stem);
+  const q = words(query)
+    .filter((w) => w.length >= 2)
+    .map(stem);
   if (!q.length) return entries;
-  const has = (text: string) => { const w = words(text).map(stem); return (s: string) => w.some((x) => x === s || (Math.min(x.length, s.length) >= 3 && (x.startsWith(s) || s.startsWith(x)))); };
+  const has = (text: string) => {
+    const w = words(text).map(stem);
+    return (s: string) =>
+      w.some((x) => x === s || (Math.min(x.length, s.length) >= 3 && (x.startsWith(s) || s.startsWith(x))));
+  };
   const ranked: { e: LoreEntry; first: boolean }[] = [];
   for (const e of entries) {
     const head = has(`${e.name} ${e.de} ${(e.tags ?? []).join(' ')}`);

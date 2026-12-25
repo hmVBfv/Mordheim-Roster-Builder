@@ -39,10 +39,24 @@ async function moreMen(user: ReturnType<typeof userEvent.setup>, group: HTMLElem
 }
 
 async function seed(s: core.WarbandState) {
-  await db.warbands.add({ id: 'w1', name: s.name ?? '', wb: s.wb as string, wbName: data.WARBANDS[s.wb as string]!.name, state: s, format: core.FORMAT, createdAt: NOW, updatedAt: NOW });
+  await db.warbands.add({
+    id: 'w1',
+    name: s.name ?? '',
+    wb: s.wb as string,
+    wbName: data.WARBANDS[s.wb as string]!.name,
+    state: s,
+    format: core.FORMAT,
+    createdAt: NOW,
+    updatedAt: NOW,
+  });
 }
 const stored = async () => (await db.warbands.get('w1'))!;
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 
 /** A Reikland warband with a Captain and a group of two Warriors. */
 function band(): core.WarbandState {
@@ -53,7 +67,9 @@ function band(): core.WarbandState {
   return core.setQty(c(s), s.models[1]!.uid, 2);
 }
 
-beforeEach(async () => { await db.warbands.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+});
 afterEach(() => cleanup());
 
 describe('save stamps', () => {
@@ -95,7 +111,9 @@ describe('the roster', () => {
     await moreMen(user, group);
     await waitFor(async () => expect((await stored()).state.models[1]!.qty).toBe(3));
     expect(core.goldCurrent(core.ctxOf(data, (await stored()).state))).toBeLessThan(before);
-    expect(within(within(group).getByRole('list', { name: 'Men of Warrior' })).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(within(group).getByRole('list', { name: 'Men of Warrior' })).getAllByRole('listitem')).toHaveLength(
+      3,
+    );
     const notice = (await screen.findByText(/Warrior 3 joins Warrior/)).closest<HTMLElement>('[role=status]')!;
     await user.click(within(notice).getByRole('button', { name: 'Undo' }));
     await waitFor(async () => expect((await stored()).state.models[1]!.qty).toBe(2));
@@ -175,7 +193,12 @@ describe('a new warband', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Sons of Trantio' })).toBeTruthy();
     const all = await db.warbands.toArray();
     expect(all).toHaveLength(1);
-    expect(all[0]).toMatchObject({ name: 'Sons of Trantio', wb: 'tileans', wbName: data.WARBANDS.tileans!.name, format: core.FORMAT });
+    expect(all[0]).toMatchObject({
+      name: 'Sons of Trantio',
+      wb: 'tileans',
+      wbName: data.WARBANDS.tileans!.name,
+      format: core.FORMAT,
+    });
     expect(all[0]!.state.subtype).toBe('trantio');
   });
 
@@ -252,7 +275,10 @@ describe('a new warband', () => {
     for (const name of [/A planner/, /Open the Trading Post/, /Vanilla Mordheim/]) {
       const label = screen.getByRole('checkbox', { name }).closest('label')!;
       expect(label.className, String(name)).toMatch(/option/);
-      expect(label.querySelector('strong')!.parentElement!.querySelector('small')!.textContent!.length, String(name)).toBeGreaterThan(40);
+      expect(
+        label.querySelector('strong')!.parentElement!.querySelector('small')!.textContent!.length,
+        String(name),
+      ).toBeGreaterThan(40);
     }
   });
 
@@ -316,13 +342,20 @@ describe('a new warband', () => {
     expect(within(rowOf('Sisters of Sigmar')).getByText('Prayers of Sigmar')).toBeTruthy();
     expect(within(rowOf('Ostlanders')).getByText('Prayers of Taal')).toBeTruthy();
     const filter = screen.getByRole('combobox', { name: 'School of magic' });
-    const options = within(filter).getAllByRole('option').map((o) => o.textContent);
+    const options = within(filter)
+      .getAllByRole('option')
+      .map((o) => o.textContent);
     expect(options).toContain('Necromancy');
     expect(options).not.toContain('Necromancy (Restless Dead)');
     expect(options).toContain('Prayers of Sigmar');
     expect(options).toContain('Prayers of Taal');
     await user.selectOptions(filter, 'necromancy');
-    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label')).sort()).toEqual(['The Restless Dead', 'Undead']);
+    expect(
+      screen
+        .getAllByRole('radio')
+        .map((r) => r.getAttribute('aria-label'))
+        .sort(),
+    ).toEqual(['The Restless Dead', 'Undead']);
   });
 
   it('opens the spells of a school on a tap, with their effects and without lore, and does not choose the warband', async () => {
@@ -330,7 +363,11 @@ describe('a new warband', () => {
     const user = userEvent.setup();
     await unfoldGrades(user);
     await screen.findByRole('radio', { name: 'Night Goblins' });
-    await user.click(within(screen.getByRole('radio', { name: 'Night Goblins' }).closest('tr')!).getByRole('button', { name: 'Waaagh! Magic' }));
+    await user.click(
+      within(screen.getByRole('radio', { name: 'Night Goblins' }).closest('tr')!).getByRole('button', {
+        name: 'Waaagh! Magic',
+      }),
+    );
     const bubble = await screen.findByRole('tooltip');
     expect(bubble.textContent).toMatch(/Led'z go/);
     expect(bubble.textContent).toMatch(/Difficulty 9/);

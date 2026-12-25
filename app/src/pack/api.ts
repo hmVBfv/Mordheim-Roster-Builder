@@ -7,7 +7,12 @@ import { api, ApiError } from '../account/api.ts';
 import { asker, ownKey } from '../account/owner.ts';
 import { db } from '../db/db.ts';
 
-export interface Style { text: string; updatedBy: string | null; updatedAt: string | null; seq: number }
+export interface Style {
+  text: string;
+  updatedBy: string | null;
+  updatedAt: string | null;
+  seq: number;
+}
 
 /** The limit the server holds to (server/src/style.ts). */
 export const MAX_STYLE = 10_000;
@@ -35,5 +40,7 @@ export async function putStyle(cid: string, text: string, baseSeq: number): Prom
 
 /** The style as it stands now, when another leader changed it first (the server's 409 `stale`). */
 export function staleStyle(e: unknown): Style | null {
-  return e instanceof ApiError && e.status === 409 && e.code === 'stale' ? ((e.body as { current?: Style } | undefined)?.current ?? null) : null;
+  return e instanceof ApiError && e.status === 409 && e.code === 'stale'
+    ? ((e.body as { current?: Style } | undefined)?.current ?? null)
+    : null;
 }

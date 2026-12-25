@@ -24,15 +24,27 @@ function ledger(d: WarbandDraft): XpEntry[] {
 }
 
 /** Holds `amount` experience for a model (draft level). */
-export function grantXpOn(d: WarbandDraft, c: Ctx, uid: unknown, amount: unknown, reason: unknown, round?: unknown): XpEntry | null {
+export function grantXpOn(
+  d: WarbandDraft,
+  c: Ctx,
+  uid: unknown,
+  amount: unknown,
+  reason: unknown,
+  round?: unknown,
+): XpEntry | null {
   const camp = campState(d);
   if (!camp.on) return null;
   const m = (d.models as Model[]).find((x) => x.uid === Number(uid));
   if (!m) return null;
   if (!canEarnXp(c, m)) return null;
   const rec: XpEntry = {
-    id: nextLogId(d), round: round == null ? (camp.round ?? 0) : Number(round) || 0, uid: Number(uid),
-    name: modelLabel(c, m), amount: Number(amount) || 0, reason: String(reason || ''), applied: false,
+    id: nextLogId(d),
+    round: round == null ? (camp.round ?? 0) : Number(round) || 0,
+    uid: Number(uid),
+    name: modelLabel(c, m),
+    amount: Number(amount) || 0,
+    reason: String(reason || ''),
+    applied: false,
   };
   ledger(d).push(rec);
   return rec;
@@ -61,11 +73,15 @@ export function applyPendingXpOn(d: WarbandDraft, c: Ctx): number {
 }
 
 export function grantXp(ctx: Ctx, uid: number, amount: number, reason: string, round?: number): WarbandState {
-  return update(ctx, (d, c) => { grantXpOn(d, c, uid, amount, reason, round); });
+  return update(ctx, (d, c) => {
+    grantXpOn(d, c, uid, amount, reason, round);
+  });
 }
 
 export function applyPendingXp(ctx: Ctx): WarbandState {
-  return update(ctx, (d, c) => { applyPendingXpOn(d, c); });
+  return update(ctx, (d, c) => {
+    applyPendingXpOn(d, c);
+  });
 }
 
 /** Discards the experience not yet applied. The interface asks first. */
@@ -96,14 +112,17 @@ export function awardBattleXp(ctx: Ctx, battleId: number | null, opts?: BattleXp
     const camp = campState(d);
     if (!camp.on) return;
     const o = { survives: 1, winningLeader: 1, won: null as boolean | null, ...(opts ?? {}) };
-    const bat = (camp.battles ?? []).find((b) => b.id === Number(battleId)) as { round?: number; outcome?: string } | undefined;
+    const bat = (camp.battles ?? []).find((b) => b.id === Number(battleId)) as
+      { round?: number; outcome?: string } | undefined;
     const round = bat ? bat.round : camp.round;
-    const won = o.won != null ? !!o.won : (bat ? /victor/i.test(bat.outcome || '') : false);
+    const won = o.won != null ? !!o.won : bat ? /victor/i.test(bat.outcome || '') : false;
     // A warrior sitting the battle out did not survive it; nor did one carried
     // off dead, even if the roster has not caught up yet.
-    const slain = new Set(((camp.casualties ?? []) as Casualty[])
-      .filter((r) => r.round === round && r.result === 'dead' && r.victim.uid != null)
-      .map((r) => r.victim.uid));
+    const slain = new Set(
+      ((camp.casualties ?? []) as Casualty[])
+        .filter((r) => r.round === round && r.result === 'dead' && r.victim.uid != null)
+        .map((r) => r.victim.uid),
+    );
     for (const m of d.models as Model[]) {
       if ((Number(m.miss) || 0) > 0) continue;
       if (slain.has(m.uid) && (Number(m.qty) || 1) <= 1) continue;
@@ -127,15 +146,25 @@ export function awardBattleXp(ctx: Ctx, battleId: number | null, opts?: BattleXp
     for (const x of scen) grantXpOn(d, c, x.uid, x.amount, x.reason, round);
     if (under > 0 || scen.length) {
       const rec = postbattleOn(d, c, Number(round) || 0);
-      rec.xp = { underdog: under, scenario: scen.map((x) => ({ uid: x.uid, amount: Number(x.amount), reason: String(x.reason) })) };
+      rec.xp = {
+        underdog: under,
+        scenario: scen.map((x) => ({ uid: x.uid, amount: Number(x.amount), reason: String(x.reason) })),
+      };
     }
   });
 }
 
 /** One warrior's line of the experience table. */
 export interface XpPlanRow {
-  uid: number; name: string; hero: boolean;
-  survives: number; leader: number; kills: number; underdog: number; scenario: number; total: number;
+  uid: number;
+  name: string;
+  hero: boolean;
+  survives: number;
+  leader: number;
+  kills: number;
+  underdog: number;
+  scenario: number;
+  total: number;
   /** Sits the battle out (games to miss): no points. */
   sitsOut: boolean;
   /** Slain in the battle: no points. */
@@ -147,12 +176,15 @@ export interface XpPlanRow {
 export function battleXpPlan(ctx: Ctx, battleId: number | null, opts: BattleXpOptions = {}): XpPlanRow[] {
   const camp = ctx.s.campaign ?? {};
   const o = { survives: 1, winningLeader: 1, won: null as boolean | null, ...opts };
-  const bat = (camp.battles ?? []).find((b) => b.id === Number(battleId)) as { round?: number; outcome?: string } | undefined;
+  const bat = (camp.battles ?? []).find((b) => b.id === Number(battleId)) as
+    { round?: number; outcome?: string } | undefined;
   const round = bat ? bat.round : camp.round;
-  const won = o.won != null ? !!o.won : (bat ? /victor/i.test(bat.outcome || '') : false);
-  const slain = new Set(((camp.casualties ?? []) as Casualty[])
-    .filter((r) => r.round === round && r.result === 'dead' && r.victim.uid != null)
-    .map((r) => r.victim.uid));
+  const won = o.won != null ? !!o.won : bat ? /victor/i.test(bat.outcome || '') : false;
+  const slain = new Set(
+    ((camp.casualties ?? []) as Casualty[])
+      .filter((r) => r.round === round && r.result === 'dead' && r.victim.uid != null)
+      .map((r) => r.victim.uid),
+  );
   const lu = leaderUid(ctx);
   const under = Math.max(0, Math.floor(Number(o.underdog) || 0));
   const heldNow = (camp.xp ?? []).filter((x) => !x.applied && x.round === round);
@@ -164,9 +196,27 @@ export function battleXpPlan(ctx: Ctx, battleId: number | null, opts: BattleXpOp
     const survives = fights ? o.survives : 0;
     const leader = earns && won && lu === m.uid && !sitsOut ? o.winningLeader : 0;
     const underdog = fights ? under : 0;
-    const scenario = earns ? (o.scenario ?? []).filter((x) => Number(x.uid) === m.uid && Number(x.amount) > 0 && String(x.reason ?? '').trim()).reduce((n, x) => n + Number(x.amount), 0) : 0;
-    const kills = heldNow.filter((x) => x.uid === m.uid && /^put .* out of action/.test(x.reason)).reduce((n, x) => n + x.amount, 0);
-    return { uid: m.uid, name: modelLabel(ctx, m), hero: isHeroModel(ctx, m), survives, leader, kills, underdog, scenario, total: survives + leader + kills + underdog + scenario, sitsOut, dead };
+    const scenario = earns
+      ? (o.scenario ?? [])
+          .filter((x) => Number(x.uid) === m.uid && Number(x.amount) > 0 && String(x.reason ?? '').trim())
+          .reduce((n, x) => n + Number(x.amount), 0)
+      : 0;
+    const kills = heldNow
+      .filter((x) => x.uid === m.uid && /^put .* out of action/.test(x.reason))
+      .reduce((n, x) => n + x.amount, 0);
+    return {
+      uid: m.uid,
+      name: modelLabel(ctx, m),
+      hero: isHeroModel(ctx, m),
+      survives,
+      leader,
+      kills,
+      underdog,
+      scenario,
+      total: survives + leader + kills + underdog + scenario,
+      sitsOut,
+      dead,
+    };
   });
 }
 
@@ -179,15 +229,24 @@ export function countBattle(ctx: Ctx, battleId: number | null): WarbandState {
     if (!camp.on) return;
     const bat = (camp.battles ?? []).find((b) => b.id === Number(battleId)) as { round?: number } | undefined;
     const round = bat ? bat.round : camp.round;
-    const bump = (x: { battles?: number }) => { x.battles = (Number(x.battles) || 0) + 1; };
+    const bump = (x: { battles?: number }) => {
+      x.battles = (Number(x.battles) || 0) + 1;
+    };
     for (const m of d.models as Model[]) if ((Number(m.miss) || 0) <= 0) bump(m);
     for (const h of d.hired ?? []) bump(h);
-    const slain = new Set(((camp.casualties ?? []) as Casualty[]).filter((r) => r.round === round && r.result === 'dead' && r.fallenRef != null).map((r) => r.fallenRef));
+    const slain = new Set(
+      ((camp.casualties ?? []) as Casualty[])
+        .filter((r) => r.round === round && r.result === 'dead' && r.fallenRef != null)
+        .map((r) => r.fallenRef),
+    );
     for (const f of d.fallen ?? []) if (f.id != null && slain.has(f.id)) bump(f.m);
   });
 }
 
 /** Sets how many battles a model has taken part in, by hand (a warband that played before the counter existed). */
 export function setModelBattles(ctx: Ctx, uid: number, n: unknown): WarbandState {
-  return update(ctx, (d) => { const m = (d.models as Model[]).find((x) => x.uid === uid); if (m) m.battles = Math.max(0, Math.round(Number(n) || 0)); });
+  return update(ctx, (d) => {
+    const m = (d.models as Model[]).find((x) => x.uid === uid);
+    if (m) m.battles = Math.max(0, Math.round(Number(n) || 0));
+  });
 }

@@ -14,7 +14,11 @@ export const BUG_STEPS: Step[] = [
   { name: 'send a report', url: '/bugs', body: REPORT, capture: { b: 'bug.id' } },
   { name: 'send it again', url: '/bugs', body: REPORT },
   { name: 'send another under the same id', url: '/bugs', body: { ...REPORT, text: 'Something else.' } },
-  { name: 'send a wish', url: '/bugs', body: { id: B2, kind: 'wish', title: 'A chart', text: 'I would like a chart.' } },
+  {
+    name: 'send a wish',
+    url: '/bugs',
+    body: { id: B2, kind: 'wish', title: 'A chart', text: 'I would like a chart.' },
+  },
   { name: 'send a kind there is not', url: '/bugs', body: { id: GONE, kind: 'nonsense', title: 'x', text: 'x' } },
   { name: 'send without text', url: '/bugs', body: { id: GONE, kind: 'bug', title: 'x', text: ' ' } },
   { name: 'mine', url: '/bugs/mine' },
@@ -22,7 +26,12 @@ export const BUG_STEPS: Step[] = [
   { name: 'all reports', url: '/bugs?status=all' },
   { name: 'read one', url: '/bugs/{b}' },
   { name: 'read one there is not', url: `/bugs/${GONE}` },
-  { name: 'sort one', method: 'PATCH', url: '/bugs/{b}', body: { status: 'confirmed', severity: 'S3', area: 'roster', headline: 'The roster stops scrolling' } },
+  {
+    name: 'sort one',
+    method: 'PATCH',
+    url: '/bugs/{b}',
+    body: { status: 'confirmed', severity: 'S3', area: 'roster', headline: 'The roster stops scrolling' },
+  },
   { name: 'sort one with a severity there is not', method: 'PATCH', url: '/bugs/{b}', body: { severity: 'S9' } },
   { name: 'sort one with a status there is not', method: 'PATCH', url: '/bugs/{b}', body: { status: 'nonsense' } },
   { name: 'call one fixed without a version', method: 'PATCH', url: '/bugs/{b}', body: { status: 'fixed' } },
@@ -37,7 +46,12 @@ describe('contract: problem reports', () => {
     const s = await startAccounts();
     const kai = await s.user('kai', { admin: true, totp: true });
     s.db.prepare('UPDATE users SET display_name = ? WHERE username = ?').run('Kai', 'kai');
-    const server = serverSide((r) => s.call(r), kai.session(), { me: kai.id }, () => s.clock.advance(1000));
+    const server = serverSide(
+      (r) => s.call(r),
+      kai.session(),
+      { me: kai.id },
+      () => s.clock.advance(1000),
+    );
     const fake = fakeSide({ me: { id: 'u1', username: 'kai', displayName: 'Kai' } }, { me: 'u1' });
     const { found, unused } = await compare(BUG_STEPS, server, fake);
     expect(found).toEqual([]);

@@ -28,7 +28,7 @@ describe('a rule with several headings in capitals', () => {
   });
 
   it('shows the line breaks', () => {
-    const css = readFileSync('src/roster/Board.module.css', 'utf8');
+    const css = readFileSync('src/roster/WarbandRules.module.css', 'utf8');
     const dd = /(?:^|\n)\.wbRuleList dd\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(dd).toMatch(/white-space:\s*pre-line/);
   });

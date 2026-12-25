@@ -7,7 +7,10 @@ export async function shot(page: Page, name: string) {
 
 /* docs/ui.md checklist: usable at 360 px without horizontal scrolling. */
 export async function noSideScroll(page: Page) {
-  const [scroll, client] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  const [scroll, client] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    document.documentElement.clientWidth,
+  ]);
   expect(scroll, 'the page scrolls sideways').toBeLessThanOrEqual(client);
 }
 
@@ -18,10 +21,15 @@ export async function tapTargets(page: Page) {
   const small = await page.evaluate(() => {
     const min = matchMedia('(pointer: coarse)').matches ? 44 : 32;
     const out: string[] = [];
-    for (const el of document.querySelectorAll<HTMLElement>('a, button:not([data-tip]), summary, label:has(input[type=radio]), input[type=file]')) {
+    for (const el of document.querySelectorAll<HTMLElement>(
+      'a, button:not([data-tip]), summary, label:has(input[type=radio]), input[type=file]',
+    )) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || getComputedStyle(el).visibility === 'hidden') continue;
-      if (r.height < min || r.width < min) out.push(`${el.tagName} "${(el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(r.width)}×${Math.round(r.height)}`);
+      if (r.height < min || r.width < min)
+        out.push(
+          `${el.tagName} "${(el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(r.width)}×${Math.round(r.height)}`,
+        );
     }
     return out;
   });
@@ -29,7 +37,9 @@ export async function tapTargets(page: Page) {
 }
 
 export async function useTheme(page: Page, theme: string) {
-  await page.addInitScript((t) => { localStorage.setItem('mordheim-theme', t); }, theme);
+  await page.addInitScript((t) => {
+    localStorage.setItem('mordheim-theme', t);
+  }, theme);
 }
 
 export type Tab = 'Overview' | 'Gear' | 'Skills & injuries' | 'Story & more';
@@ -41,18 +51,25 @@ export type Tab = 'Overview' | 'Gear' | 'Skills & injuries' | 'Story & more';
    gear. Gives his card. */
 export async function unit(page: Page, name: string, tab?: Tab): Promise<Locator> {
   const row = page.getByRole('button', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(,|$)`) });
-  const open = (await row.getAttribute('aria-expanded')) === 'true' || (await row.getAttribute('aria-pressed')) === 'true';
+  const open =
+    (await row.getAttribute('aria-expanded')) === 'true' || (await row.getAttribute('aria-pressed')) === 'true';
   if (!open) await row.click();
   const wanted = tab ?? (open ? undefined : 'Overview');
   if (wanted) {
     const card = page.getByRole('article', { name, exact: true });
     await expect(card).toBeVisible();
-    if (await page.getByRole('tablist', { name: 'Sections' }).count()) await page.getByRole('tab', { name: wanted }).click();
+    if (await page.getByRole('tablist', { name: 'Sections' }).count())
+      await page.getByRole('tab', { name: wanted }).click();
   }
   return page.getByRole('article', { name, exact: true });
 }
 
-export interface Box { x: number; y: number; width: number; height: number }
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 /* The box of an element, read at once; if it is not there at that moment (null while a board lays itself out again once the window width is
    known – CI of 7.11.2026: "Cannot read properties of null (reading 'y')") read again, for about a second. The first read that has a box is

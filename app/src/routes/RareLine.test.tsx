@@ -9,7 +9,19 @@ import { RareLine } from './RareLine.tsx';
 afterEach(() => cleanup());
 
 const item = (over: Partial<RareItem>): RareItem => ({
-  de: 'x', name: 'Test item', kind: 'misc', rarity: 7, price: '20+1D6 gc', avg: 23.5, range: [21, 26], fixed: null, text: '', usable: true, settings: [], grade: null, ...over,
+  de: 'x',
+  name: 'Test item',
+  kind: 'misc',
+  rarity: 7,
+  price: '20+1D6 gc',
+  avg: 23.5,
+  range: [21, 26],
+  fixed: null,
+  text: '',
+  usable: true,
+  settings: [],
+  grade: null,
+  ...over,
 });
 
 describe('the price cell of a rare line', () => {

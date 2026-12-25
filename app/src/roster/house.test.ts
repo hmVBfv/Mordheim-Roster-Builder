@@ -5,10 +5,23 @@ import * as core from '@mordheim/core';
 import type { WarbandState } from '@mordheim/core';
 import { describe, expect, it } from 'vitest';
 import { data } from '../test/data.ts';
-import { adoptHouse, campaignHouseState, declaration, differingRules, houseView, setBodyOnly, setGrade, setRule, stepRule } from './house.ts';
+import {
+  adoptHouse,
+  campaignHouseState,
+  declaration,
+  differingRules,
+  houseView,
+  setBodyOnly,
+  setGrade,
+  setRule,
+  stepRule,
+} from './house.ts';
 
 const ctx = (s: WarbandState) => core.ctxOf(data, s);
-const rule = (s: WarbandState, key: string) => houseView(data, s).groups.flatMap((g) => g.rules).find((r) => r.key === key)!;
+const rule = (s: WarbandState, key: string) =>
+  houseView(data, s)
+    .groups.flatMap((g) => g.rules)
+    .find((r) => r.key === key)!;
 
 describe('house rules', () => {
   it('a new warband plays everything as written', () => {
@@ -96,7 +109,7 @@ describe('house rules', () => {
     expect(core.houseRules(s).startGoldPlus).toBe(125);
   });
 
-  it('a campaign\'s starting gold in the new forms is taken over like any rule', () => {
+  it("a campaign's starting gold in the new forms is taken over like any rule", () => {
     const s = adoptHouse(ctx(core.newWarband(data, 'merc')), { startGoldPct: 10 });
     expect(core.houseRules(s).startGoldPct).toBe(10);
     expect(core.startGold(ctx(s))).toBe(550);
@@ -122,7 +135,15 @@ describe('house rules', () => {
 });
 
 describe('a campaign’s house rules (phase 4a4)', () => {
-  const CAMPAIGN = { freeDagger: true, priceArmour: 80, armourBodyOnly: true, hsGrades: { '2a': false }, rangedCapOn: true, rangedCap: 40, notes: 'Daggers are on the house.' };
+  const CAMPAIGN = {
+    freeDagger: true,
+    priceArmour: 80,
+    armourBodyOnly: true,
+    hsGrades: { '2a': false },
+    rangedCapOn: true,
+    rangedCap: 40,
+    notes: 'Daggers are on the house.',
+  };
 
   it('shown for every warband: as written is each warband’s own; the display setting is the player’s', () => {
     const v = houseView(data, campaignHouseState(data, CAMPAIGN), { campaign: true });
@@ -136,10 +157,26 @@ describe('a campaign’s house rules (phase 4a4)', () => {
     let s: WarbandState = core.newWarband(data, 'merc');
     s = setRule(ctx(s), 'priceAll', true);
     s = core.setHouseBool(ctx(s), 'showRarity', true);
-    expect(differingRules(CAMPAIGN, s.house)).toEqual(['All equipment', 'Armour', 'Armour: body armour only', 'All daggers free', 'Limit models with ranged weapons', 'Hired Sword grades played']);
+    expect(differingRules(CAMPAIGN, s.house)).toEqual([
+      'All equipment',
+      'Armour',
+      'Armour: body armour only',
+      'All daggers free',
+      'Limit models with ranged weapons',
+      'Hired Sword grades played',
+    ]);
     s = adoptHouse(ctx(s), CAMPAIGN);
     expect(differingRules(CAMPAIGN, s.house)).toEqual([]);
-    expect(core.houseRules(s)).toMatchObject({ priceAll: 100, priceArmour: 80, armourBodyOnly: true, freeDagger: true, rangedCapOn: true, rangedCap: 40, notes: 'Daggers are on the house.', showRarity: true });
+    expect(core.houseRules(s)).toMatchObject({
+      priceAll: 100,
+      priceArmour: 80,
+      armourBodyOnly: true,
+      freeDagger: true,
+      rangedCapOn: true,
+      rangedCap: 40,
+      notes: 'Daggers are on the house.',
+      showRarity: true,
+    });
     expect(core.houseRules(s).hsGrades).toMatchObject({ '1a': true, '2a': false });
     // nothing to take over: the same warband
     expect(adoptHouse(ctx(s), CAMPAIGN)).toBe(s);

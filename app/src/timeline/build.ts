@@ -10,7 +10,15 @@
 import type { BattleSummary } from '../battle/api.ts';
 import { isSealed, type Note } from '../notes/api.ts';
 import type { ShownPicture } from '../pictures/api.ts';
-import type { ChapterSummary, ItemType, Position, TimelineData, TimelineEntry, TimelineMark, TimelineOutcome } from './api.ts';
+import type {
+  ChapterSummary,
+  ItemType,
+  Position,
+  TimelineData,
+  TimelineEntry,
+  TimelineMark,
+  TimelineOutcome,
+} from './api.ts';
 import { defaultKey } from './order.ts';
 
 export type Block =
@@ -28,7 +36,8 @@ export interface Segment {
   blocks: Block[];
 }
 
-const ordered = (bs: BattleSummary[]) => [...bs].sort((a, b) => a.round - b.round || a.createdAt.localeCompare(b.createdAt));
+const ordered = (bs: BattleSummary[]) =>
+  [...bs].sort((a, b) => a.round - b.round || a.createdAt.localeCompare(b.createdAt));
 
 /** Where a block stands that was never moved. */
 function defaultSegment(battles: BattleSummary[], battleId: string | null, at: string, sealed: boolean): string {
@@ -39,12 +48,19 @@ function defaultSegment(battles: BattleSummary[], battleId: string | null, at: s
     return `b${b.id}:battle`;
   }
   // about the campaign in general: after the last battle begun before it
-  const last = ordered(battles).filter((x) => x.createdAt <= at).at(-1);
+  const last = ordered(battles)
+    .filter((x) => x.createdAt <= at)
+    .at(-1);
   if (!last) return 'pre';
   return last.closedAt && last.closedAt <= at ? `i${last.round}` : `b${last.id}:battle`;
 }
 
-export function buildTimeline(battles: BattleSummary[], notes: (Note & { pending?: boolean })[], pictures: ShownPicture[], data: TimelineData): Segment[] {
+export function buildTimeline(
+  battles: BattleSummary[],
+  notes: (Note & { pending?: boolean })[],
+  pictures: ShownPicture[],
+  data: TimelineData,
+): Segment[] {
   const list = ordered(battles);
   const segs: Segment[] = [{ key: 'pre', title: 'Before the campaign', report: null, marks: [], blocks: [] }];
   // a battle of the history (4a5), played before the app, is one segment: its before and aftermath are that too
@@ -63,28 +79,54 @@ export function buildTimeline(battles: BattleSummary[], notes: (Note & { pending
       );
     }
     // the interlude after the round's last battle
-    if (list[i + 1]?.round !== b.round) segs.push({ key: `i${b.round}`, title: `Interlude ${b.round}`, report: null, marks: [], blocks: [] });
+    if (list[i + 1]?.round !== b.round)
+      segs.push({ key: `i${b.round}`, title: `Interlude ${b.round}`, report: null, marks: [], blocks: [] });
   });
   const by = new Map(segs.map((s) => [s.key, s]));
   for (const [from, to] of alias) by.set(from, by.get(to)!);
   for (const m of data.marks) {
     // a warband entered after a battle – or at the takeover, after the history – starts in that round's interlude
-    const seg = m.kind === 'start' ? (m.round > 0 && by.has(`i${m.round}`) ? `i${m.round}` : 'pre') : m.kind === 'after_battle' && m.battleId ? `b${m.battleId}:after` : `i${m.round}`;
+    const seg =
+      m.kind === 'start'
+        ? m.round > 0 && by.has(`i${m.round}`)
+          ? `i${m.round}`
+          : 'pre'
+        : m.kind === 'after_battle' && m.battleId
+          ? `b${m.battleId}:after`
+          : `i${m.round}`;
     by.get(seg)?.marks.push(m);
   }
   const moved = new Map(data.positions.map((p) => [`${p.itemType}:${p.itemId}`, p]));
-  const place = (type: ItemType, id: string, fallback: string, at: string, turn: number | null): { seg: Segment; key: string } => {
+  const place = (
+    type: ItemType,
+    id: string,
+    fallback: string,
+    at: string,
+    turn: number | null,
+  ): { seg: Segment; key: string } => {
     const p: Position | undefined = moved.get(`${type}:${id}`);
     const seg = (p && by.get(p.segment)) ?? by.get(fallback) ?? by.get('pre')!;
     return { seg, key: p && by.get(p.segment) ? p.pos : defaultKey(at, turn) };
   };
   for (const n of notes) {
     const turn = isSealed(n) ? null : n.turn;
-    const { seg, key } = place('note', n.id, defaultSegment(list, n.battleId, n.createdAt, n.visibility === 'sealed'), n.createdAt, turn);
+    const { seg, key } = place(
+      'note',
+      n.id,
+      defaultSegment(list, n.battleId, n.createdAt, n.visibility === 'sealed'),
+      n.createdAt,
+      turn,
+    );
     seg.blocks.push({ type: 'note', id: n.id, key, at: n.createdAt, note: n });
   }
   for (const p of pictures) {
-    const { seg, key } = place('picture', p.id, defaultSegment(list, p.battleId, p.createdAt, false), p.createdAt, p.turn);
+    const { seg, key } = place(
+      'picture',
+      p.id,
+      defaultSegment(list, p.battleId, p.createdAt, false),
+      p.createdAt,
+      p.turn,
+    );
     seg.blocks.push({ type: 'picture', id: p.id, key, at: p.createdAt, picture: p });
   }
   for (const e of data.entries) {
@@ -102,14 +144,19 @@ export function buildTimeline(battles: BattleSummary[], notes: (Note & { pending
 }
 
 /** Where a block goes one step up or down: the place between its new neighbours (crossing into the next segment at an edge), or null at the very start or end. */
-export function stepPlace(segs: Segment[], id: string, dir: -1 | 1): { segment: string; before: string | null; after: string | null } | null {
+export function stepPlace(
+  segs: Segment[],
+  id: string,
+  dir: -1 | 1,
+): { segment: string; before: string | null; after: string | null } | null {
   const si = segs.findIndex((s) => s.blocks.some((b) => b.id === id));
   if (si < 0) return null;
   const seg = segs[si]!;
   const i = seg.blocks.findIndex((b) => b.id === id);
   const others = seg.blocks.filter((b) => b.id !== id);
   if (dir === -1 && i > 0) return { segment: seg.key, before: others[i - 2]?.key ?? null, after: others[i - 1]!.key };
-  if (dir === 1 && i < seg.blocks.length - 1) return { segment: seg.key, before: others[i]!.key, after: others[i + 1]?.key ?? null };
+  if (dir === 1 && i < seg.blocks.length - 1)
+    return { segment: seg.key, before: others[i]!.key, after: others[i + 1]?.key ?? null };
   // across the edge: to the end of the segment before, the start of the one after
   const next = segs[si + dir];
   if (!next) return null;

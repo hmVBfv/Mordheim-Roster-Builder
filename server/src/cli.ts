@@ -84,7 +84,20 @@ export function runCli(argv: string[], env: NodeJS.ProcessEnv, io: CliIO, now: (
     io.out(USAGE);
     return cmd ? 0 : 2;
   }
-  const known = ['backup', 'schema-version', 'info', 'epoch', 'invite', 'reset', 'totp-reset', 'sign-out', 'users', 'bug-token', 'bugs', 'campaign'];
+  const known = [
+    'backup',
+    'schema-version',
+    'info',
+    'epoch',
+    'invite',
+    'reset',
+    'totp-reset',
+    'sign-out',
+    'users',
+    'bug-token',
+    'bugs',
+    'campaign',
+  ];
   if (!known.includes(cmd)) {
     io.err(`roster-cli: unknown command "${cmd}"\n${USAGE}`);
     return 2;
@@ -121,11 +134,13 @@ export function runCli(argv: string[], env: NodeJS.ProcessEnv, io: CliIO, now: (
             db.close();
           }
         }
-        io.out(JSON.stringify({
-          version: config.version,
-          database: exists ? { bytes: statSync(file).size, schema, expected, epoch } : null,
-          snapshots: listSnapshots(config.dataDir),
-        }));
+        io.out(
+          JSON.stringify({
+            version: config.version,
+            database: exists ? { bytes: statSync(file).size, schema, expected, epoch } : null,
+            snapshots: listSnapshots(config.dataDir),
+          }),
+        );
         return 0;
       }
       case 'backup': {
@@ -190,7 +205,9 @@ export function runCli(argv: string[], env: NodeJS.ProcessEnv, io: CliIO, now: (
           }
           if (cmd === 'campaign') {
             if (currentVersion(db) < CAMPAIGN_DELETE_SCHEMA) {
-              io.err(`roster-cli campaign: the database is not at schema ${CAMPAIGN_DELETE_SCHEMA} yet – start the new version of the server first`);
+              io.err(
+                `roster-cli campaign: the database is not at schema ${CAMPAIGN_DELETE_SCHEMA} yet – start the new version of the server first`,
+              );
               return 3;
             }
             return campaignCmd(rest, db, io, now());
@@ -198,7 +215,9 @@ export function runCli(argv: string[], env: NodeJS.ProcessEnv, io: CliIO, now: (
           if (cmd === 'bug-token' || cmd === 'bugs') {
             const need = cmd === 'bug-token' ? BUG_TOKENS_SCHEMA : BUG_NUMBERS_SCHEMA;
             if (currentVersion(db) < need) {
-              io.err(`roster-cli ${cmd}: the database is not at schema ${need} yet – start the new version of the server first`);
+              io.err(
+                `roster-cli ${cmd}: the database is not at schema ${need} yet – start the new version of the server first`,
+              );
               return 3;
             }
             return cmd === 'bug-token' ? bugToken(rest, db, io, now()) : bugs(rest, db, io);
@@ -216,7 +235,14 @@ export function runCli(argv: string[], env: NodeJS.ProcessEnv, io: CliIO, now: (
   }
 }
 
-function accounts(cmd: 'invite' | 'reset' | 'totp-reset' | 'sign-out' | 'users', rest: string[], db: DB, origin: string | null, io: CliIO, now: Date): number {
+function accounts(
+  cmd: 'invite' | 'reset' | 'totp-reset' | 'sign-out' | 'users',
+  rest: string[],
+  db: DB,
+  origin: string | null,
+  io: CliIO,
+  now: Date,
+): number {
   // the token rides in the fragment, which never reaches a server's log
   const link = (path: string, token: string) => `${origin ?? '<PUBLIC_ORIGIN>'}/${path}#${token}`;
   const via = { via: 'roster-cli' };
@@ -233,7 +259,17 @@ function accounts(cmd: 'invite' | 'reset' | 'totp-reset' | 'sign-out' | 'users',
         }
       }
       const inv = createInvite(db, { kind: 'register', createdBy: null, isAdmin: admin, note }, now);
-      audit(db, { actorId: null, action: 'invite.create', targetType: 'invite', targetId: inv.id, payload: { ...via, admin, note } }, now);
+      audit(
+        db,
+        {
+          actorId: null,
+          action: 'invite.create',
+          targetType: 'invite',
+          targetId: inv.id,
+          payload: { ...via, admin, note },
+        },
+        now,
+      );
       io.out(link('invite', inv.token));
       return 0;
     }
@@ -251,22 +287,50 @@ function accounts(cmd: 'invite' | 'reset' | 'totp-reset' | 'sign-out' | 'users',
       }
       if (cmd === 'reset') {
         const inv = createInvite(db, { kind: 'reset', createdBy: null, forUserId: u.id }, now);
-        audit(db, { actorId: null, action: 'invite.reset', targetType: 'user', targetId: u.id, payload: { ...via, invite: inv.id } }, now);
+        audit(
+          db,
+          {
+            actorId: null,
+            action: 'invite.reset',
+            targetType: 'user',
+            targetId: u.id,
+            payload: { ...via, invite: inv.id },
+          },
+          now,
+        );
         io.out(link('reset', inv.token));
         return 0;
       }
       if (cmd === 'sign-out') {
         const n = revokeUserSessions(db, u.id, now);
-        audit(db, { actorId: null, action: 'sessions.revoke_all', targetType: 'user', targetId: u.id, payload: { ...via, n } }, now);
+        audit(
+          db,
+          { actorId: null, action: 'sessions.revoke_all', targetType: 'user', targetId: u.id, payload: { ...via, n } },
+          now,
+        );
         io.out(`${u.username}: ${n} session${n === 1 ? '' : 's'} ended`);
         return 0;
       }
       db.transaction(() => {
-        db.prepare('UPDATE users SET totp_secret_enc = NULL, totp_pending_enc = NULL, totp_enabled_at = NULL, totp_recovery = NULL WHERE id = ?').run(u.id);
+        db.prepare(
+          'UPDATE users SET totp_secret_enc = NULL, totp_pending_enc = NULL, totp_enabled_at = NULL, totp_recovery = NULL WHERE id = ?',
+        ).run(u.id);
         const n = revokeUserSessions(db, u.id, now);
-        audit(db, { actorId: null, action: 'totp.reset', targetType: 'user', targetId: u.id, payload: { ...via, signedOut: n } }, now);
+        audit(
+          db,
+          {
+            actorId: null,
+            action: 'totp.reset',
+            targetType: 'user',
+            targetId: u.id,
+            payload: { ...via, signedOut: n },
+          },
+          now,
+        );
       })();
-      io.out(`${u.username}: authenticator removed, signed out everywhere${u.is_admin ? ' – set it up again after signing in' : ''}`);
+      io.out(
+        `${u.username}: authenticator removed, signed out everywhere${u.is_admin ? ' – set it up again after signing in' : ''}`,
+      );
       return 0;
     }
     case 'users': {
@@ -275,7 +339,8 @@ function accounts(cmd: 'invite' | 'reset' | 'totp-reset' | 'sign-out' | 'users',
         return 2;
       }
       for (const u of listUsers(db, now)) {
-        const flags = [u.isAdmin && 'admin', u.totp && 'totp', u.disabledAt && 'disabled'].filter(Boolean).join(',') || '-';
+        const flags =
+          [u.isAdmin && 'admin', u.totp && 'totp', u.disabledAt && 'disabled'].filter(Boolean).join(',') || '-';
         io.out(`${u.username}\t${flags}\t${u.sessions} devices\tlast seen ${u.lastSeenAt ?? 'never'}`);
       }
       return 0;
@@ -303,9 +368,21 @@ function bugToken(rest: string[], db: DB, io: CliIO, now: Date): number {
         io.err(`roster-cli bug-token create: ${t.problem}`);
         return 2;
       }
-      audit(db, { actorId: null, action: 'bugtoken.create', targetType: 'bug_token', targetId: t.id, payload: { ...via, days, label: label.slice(0, 60) } }, now);
+      audit(
+        db,
+        {
+          actorId: null,
+          action: 'bugtoken.create',
+          targetType: 'bug_token',
+          targetId: t.id,
+          payload: { ...via, days, label: label.slice(0, 60) },
+        },
+        now,
+      );
       io.out(t.token);
-      io.out(`(id ${t.id.slice(0, 8)}, good until ${t.expiresAt.slice(0, 10)} – the token is shown only now; it opens GET/PATCH /bugs and nothing else)`);
+      io.out(
+        `(id ${t.id.slice(0, 8)}, good until ${t.expiresAt.slice(0, 10)} – the token is shown only now; it opens GET/PATCH /bugs and nothing else)`,
+      );
       return 0;
     }
     case 'list': {
@@ -314,7 +391,9 @@ function bugToken(rest: string[], db: DB, io: CliIO, now: Date): number {
         return 2;
       }
       for (const t of listBugTokens(db, now)) {
-        io.out(`${t.id.slice(0, 8)}\t${t.state}\t${t.label || '-'}\tuntil ${t.expiresAt.slice(0, 10)}\tlast used ${t.lastUsedAt ?? 'never'}`);
+        io.out(
+          `${t.id.slice(0, 8)}\t${t.state}\t${t.label || '-'}\tuntil ${t.expiresAt.slice(0, 10)}\tlast used ${t.lastUsedAt ?? 'never'}`,
+        );
       }
       return 0;
     }
@@ -328,7 +407,12 @@ function bugToken(rest: string[], db: DB, io: CliIO, now: Date): number {
         io.err(`roster-cli bug-token revoke: ${r.problem}`);
         return 3;
       }
-      if (!r.already) audit(db, { actorId: null, action: 'bugtoken.revoke', targetType: 'bug_token', targetId: r.id, payload: via }, now);
+      if (!r.already)
+        audit(
+          db,
+          { actorId: null, action: 'bugtoken.revoke', targetType: 'bug_token', targetId: r.id, payload: via },
+          now,
+        );
       io.out(`${r.id.slice(0, 8)}: ${r.already ? 'was revoked already' : 'revoked'}`);
       return 0;
     }
@@ -348,7 +432,9 @@ function campaignCmd(rest: string[], db: DB, io: CliIO, now: Date): number {
   if (sub === 'restore' && args.length === 1) {
     const found = deletedCampaigns(db).filter((c) => c.id.startsWith(args[0]!));
     if (found.length !== 1) {
-      io.err(`roster-cli campaign restore: ${found.length ? 'more than one deleted campaign starts so – give more of the id' : 'no deleted campaign has that id'}`);
+      io.err(
+        `roster-cli campaign restore: ${found.length ? 'more than one deleted campaign starts so – give more of the id' : 'no deleted campaign has that id'}`,
+      );
       return 3;
     }
     const r = restoreCampaign(db, found[0]!.id, now);
@@ -356,7 +442,9 @@ function campaignCmd(rest: string[], db: DB, io: CliIO, now: Date): number {
       io.err('roster-cli campaign restore: no deleted campaign has that id');
       return 3;
     }
-    io.out(`${found[0]!.name}: back${r.warbands ? `, ${r.warbands} warband${r.warbands === 1 ? '' : 's'} in it again` : ''}${r.elsewhere ? `; ${r.elsewhere} entered elsewhere since, left there` : ''}`);
+    io.out(
+      `${found[0]!.name}: back${r.warbands ? `, ${r.warbands} warband${r.warbands === 1 ? '' : 's'} in it again` : ''}${r.elsewhere ? `; ${r.elsewhere} entered elsewhere since, left there` : ''}`,
+    );
     return 0;
   }
   io.err('usage: roster-cli campaign deleted | restore <id>');
@@ -376,7 +464,19 @@ function bugs(rest: string[], db: DB, io: CliIO): number {
       return 3;
     }
     // the copy of a warband is for the admin's screen and the bug token, not for a terminal's scrollback
-    io.out(JSON.stringify({ ...bug, attachment: bug.attachment === null ? null : `warband copy, ${Math.round(JSON.stringify(bug.attachment).length / 1024)} KB (not printed)` }, null, 2));
+    io.out(
+      JSON.stringify(
+        {
+          ...bug,
+          attachment:
+            bug.attachment === null
+              ? null
+              : `warband copy, ${Math.round(JSON.stringify(bug.attachment).length / 1024)} KB (not printed)`,
+        },
+        null,
+        2,
+      ),
+    );
     return 0;
   }
   let status = 'open';
@@ -398,4 +498,10 @@ function bugs(rest: string[], db: DB, io: CliIO): number {
 }
 
 /** Somebody's text on a terminal: no control codes (an escape sequence could write on the screen), one line. */
-const plain = (text: string, max: number) => [...text].map((c) => (c.codePointAt(0)! < 32 || (c.codePointAt(0)! >= 127 && c.codePointAt(0)! < 160) ? ' ' : c)).join('').replace(/\s+/g, ' ').trim().slice(0, max);
+const plain = (text: string, max: number) =>
+  [...text]
+    .map((c) => (c.codePointAt(0)! < 32 || (c.codePointAt(0)! >= 127 && c.codePointAt(0)! < 160) ? ' ' : c))
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);

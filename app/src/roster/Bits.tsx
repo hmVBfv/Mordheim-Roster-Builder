@@ -2,7 +2,7 @@
    segment per step of the track), the profile strip and the chips. */
 import type { CSSProperties } from 'react';
 import type { Chip, StatCell, XpView } from './view.ts';
-import styles from './Board.module.css';
+import bitsCss from './Bits.module.css';
 
 /** How far he is on the way from the step he last reached to the next one, in percent. */
 export function progress(xp: XpView): number {
@@ -30,12 +30,30 @@ export function XpBar({ xp }: { xp: XpView }) {
   let seen = 0;
   const p = progress(xp);
   return (
-    <span className={styles.xpBar} style={{ '--steps': xp.steps.length } as CSSProperties} role="img" aria-label={xpWords(xp)}>
+    <span
+      className={bitsCss.xpBar}
+      style={{ '--steps': xp.steps.length } as CSSProperties}
+      role="img"
+      aria-label={xpWords(xp)}
+    >
       {xp.steps.map((s) => {
         if (s.state === 'on') seen++;
         const due = s.state === 'on' && seen > reached - xp.owed;
-        const cls = s.state === 'next' ? styles.next : due ? styles.due : s.state === 'on' || s.state === 'base' ? styles.on : undefined;
-        return <i key={s.at} className={cls} style={s.state === 'next' ? { '--p': `${p}%` } as CSSProperties : undefined} />;
+        const cls =
+          s.state === 'next'
+            ? bitsCss.next
+            : due
+              ? bitsCss.due
+              : s.state === 'on' || s.state === 'base'
+                ? bitsCss.on
+                : undefined;
+        return (
+          <i
+            key={s.at}
+            className={cls}
+            style={s.state === 'next' ? ({ '--p': `${p}%` } as CSSProperties) : undefined}
+          />
+        );
       })}
     </span>
   );
@@ -43,14 +61,27 @@ export function XpBar({ xp }: { xp: XpView }) {
 
 /** Experience in words beside the bar: "Exp 26 / 28", or that an advance waits. */
 export function XpLabel({ xp, ready }: { xp: XpView; ready: boolean }) {
-  if (ready) return <span className={styles.ready}>◆ Advance ready</span>;
-  return <span>Exp <b>{xp.value}</b>{xp.next != null ? ` / ${xp.next}` : ''}</span>;
+  if (ready) return <span className={bitsCss.ready}>◆ Advance ready</span>;
+  return (
+    <span>
+      Exp <b>{xp.value}</b>
+      {xp.next != null ? ` / ${xp.next}` : ''}
+    </span>
+  );
 }
 
 /** The class of a profile value: green where it is better than the start, red where it is worse, bold where it only differs; a dash,
     where there is none, stands back. */
 export function statClass(c: Pick<StatCell, 'value' | 'tone'> & { changed?: boolean }): string | undefined {
-  return c.value === '—' ? styles.none : c.tone === 'better' ? styles.better : c.tone === 'worse' ? styles.worse : c.changed ? styles.changed : undefined;
+  return c.value === '—'
+    ? bitsCss.none
+    : c.tone === 'better'
+      ? bitsCss.better
+      : c.tone === 'worse'
+        ? bitsCss.worse
+        : c.changed
+          ? bitsCss.changed
+          : undefined;
 }
 
 /** All nine values of the profile and the save in one line. The Sv column is there for every warrior, so that the columns of one row
@@ -59,15 +90,28 @@ export function Strip({ cells, save }: { cells: StatCell[]; save: string | null 
   const all = [...cells, { key: 'Sv', value: save ?? '\u00a0', changed: false }];
   const said = save != null ? all : cells;
   return (
-    <span className={styles.strip} style={{ '--n': all.length } as CSSProperties} role="img" aria-label={said.map((c) => `${c.key} ${c.value}`).join(', ')}>
+    <span
+      className={bitsCss.strip}
+      style={{ '--n': all.length } as CSSProperties}
+      role="img"
+      aria-label={said.map((c) => `${c.key} ${c.value}`).join(', ')}
+    >
       {all.map((c) => (
-        <span key={c.key} aria-hidden="true" className={statClass(c)}>{c.value}<small>{c.key}</small></span>
+        <span key={c.key} aria-hidden="true" className={statClass(c)}>
+          {c.value}
+          <small>{c.key}</small>
+        </span>
       ))}
     </span>
   );
 }
 
 export function ChipView({ chip }: { chip: Chip }) {
-  return <span className={`${styles.chip} ${chip.tone === 'gold' ? styles.gold : chip.tone === 'danger' ? styles.danger : ''}`}>{chip.label}</span>;
+  return (
+    <span
+      className={`${bitsCss.chip} ${chip.tone === 'gold' ? bitsCss.gold : chip.tone === 'danger' ? bitsCss.danger : ''}`}
+    >
+      {chip.label}
+    </span>
+  );
 }
-

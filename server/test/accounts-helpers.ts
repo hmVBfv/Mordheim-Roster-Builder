@@ -27,9 +27,25 @@ export interface Req {
   headers?: Record<string, string>;
 }
 
-export async function startAccounts(opts: { env?: NodeJS.ProcessEnv; live?: Partial<LiveOptions>; closeGraceMs?: number; geo?: (ip: string) => string; notify?: Notify } = {}) {
+export async function startAccounts(
+  opts: {
+    env?: NodeJS.ProcessEnv;
+    live?: Partial<LiveOptions>;
+    closeGraceMs?: number;
+    geo?: (ip: string) => string;
+    notify?: Notify;
+  } = {},
+) {
   const c = clock();
-  const s = await startServer({ now: c.now, hashCost: FAST, env: { TOTP_KEY, PUBLIC_ORIGIN: ORIGIN, ...opts.env }, ...(opts.live ? { live: opts.live } : {}), ...(opts.geo ? { geo: opts.geo } : {}), ...(opts.notify ? { notify: opts.notify } : {}), ...(opts.closeGraceMs ? { closeGraceMs: opts.closeGraceMs } : {}) });
+  const s = await startServer({
+    now: c.now,
+    hashCost: FAST,
+    env: { TOTP_KEY, PUBLIC_ORIGIN: ORIGIN, ...opts.env },
+    ...(opts.live ? { live: opts.live } : {}),
+    ...(opts.geo ? { geo: opts.geo } : {}),
+    ...(opts.notify ? { notify: opts.notify } : {}),
+    ...(opts.closeGraceMs ? { closeGraceMs: opts.closeGraceMs } : {}),
+  });
   const key = parseKey(TOTP_KEY)!;
 
   async function call(r: Req): Promise<LightMyRequestResponse> {
@@ -37,27 +53,42 @@ export async function startAccounts(opts: { env?: NodeJS.ProcessEnv; live?: Part
     const headers: Record<string, string> = { ...r.headers };
     if (r.origin !== null) headers.origin = r.origin ?? ORIGIN;
     if (r.token) headers.cookie = `${COOKIE}=${r.token}`;
-    return s.app.inject({ method, url: r.url, headers, ...(r.body !== undefined ? { payload: r.body as object } : {}) });
+    return s.app.inject({
+      method,
+      url: r.url,
+      headers,
+      ...(r.body !== undefined ? { payload: r.body as object } : {}),
+    });
   }
 
   /** An account; with `totp`, the authenticator is set up with a known secret. */
   async function user(username: string, o: { admin?: boolean; totp?: boolean; password?: string } = {}) {
-    const id = createUser(s.db, { username, displayName: username, pwHash: await hashPassword(o.password ?? PASSWORD, FAST), isAdmin: !!o.admin }, c.now());
+    const id = createUser(
+      s.db,
+      { username, displayName: username, pwHash: await hashPassword(o.password ?? PASSWORD, FAST), isAdmin: !!o.admin },
+      c.now(),
+    );
     let secret: string | null = null;
     if (o.totp) {
       secret = newSecret();
-      s.db.prepare('UPDATE users SET totp_secret_enc = ?, totp_enabled_at = ? WHERE id = ?').run(encryptSecret(secret, key), c.now().toISOString(), id);
+      s.db
+        .prepare('UPDATE users SET totp_secret_enc = ?, totp_enabled_at = ? WHERE id = ?')
+        .run(encryptSecret(secret, key), c.now().toISOString(), id);
     }
     return {
-      id, username, secret,
+      id,
+      username,
+      secret,
       /** A session made straight in the database. */
-      session: (stage: 'full' | 'totp' = 'full') => createSession(s.db, { userId: id, stage, device: 'test', ip: '127.0.0.1' }, c.now()).token,
+      session: (stage: 'full' | 'totp' = 'full') =>
+        createSession(s.db, { userId: id, stage, device: 'test', ip: '127.0.0.1' }, c.now()).token,
       code: () => totpAt(secret!, c.now()),
       row: () => userByName(s.db, username)!,
     };
   }
 
-  const invite = (o: { admin?: boolean } = {}) => createInvite(s.db, { kind: 'register', createdBy: null, isAdmin: !!o.admin }, c.now());
+  const invite = (o: { admin?: boolean } = {}) =>
+    createInvite(s.db, { kind: 'register', createdBy: null, isAdmin: !!o.admin }, c.now());
 
   return { ...s, clock: c, key, call, user, invite };
 }

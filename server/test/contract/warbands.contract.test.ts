@@ -19,25 +19,70 @@ export const WARBAND_STEPS: Step[] = [
   { name: 'versions', url: `/warbands/${A}/versions` },
   { name: 'version 1', url: `/warbands/${A}/versions/1` },
   { name: 'version 9', url: `/warbands/${A}/versions/9` },
-  { name: 'new version', url: `/warbands/${A}/versions`, body: { baseRev: 1, data: SAVE2, source: 'save', note: 'second' } },
-  { name: 'new version on a stale base', url: `/warbands/${A}/versions`, body: { baseRev: 1, data: SAVE2, source: 'save' } },
+  {
+    name: 'new version',
+    url: `/warbands/${A}/versions`,
+    body: { baseRev: 1, data: SAVE2, source: 'save', note: 'second' },
+  },
+  {
+    name: 'new version on a stale base',
+    url: `/warbands/${A}/versions`,
+    body: { baseRev: 1, data: SAVE2, source: 'save' },
+  },
   { name: 'versions after two', url: `/warbands/${A}/versions` },
-  { name: 'autosave', method: 'PUT', url: `/warbands/${A}/autosave`, body: { baseRev: 2, data: SAVE, device: 'phone' } },
-  { name: 'autosave from another device', method: 'PUT', url: `/warbands/${A}/autosave`, body: { baseRev: 2, data: SAVE2, device: 'laptop', afterSeq: 0 } },
-  { name: 'autosave forced', method: 'PUT', url: `/warbands/${A}/autosave`, body: { baseRev: 2, data: SAVE2, device: 'laptop', force: true } },
-  { name: 'autosave on a version there is not', method: 'PUT', url: `/warbands/${A}/autosave`, body: { baseRev: 9, data: SAVE } },
+  {
+    name: 'autosave',
+    method: 'PUT',
+    url: `/warbands/${A}/autosave`,
+    body: { baseRev: 2, data: SAVE, device: 'phone' },
+  },
+  {
+    name: 'autosave from another device',
+    method: 'PUT',
+    url: `/warbands/${A}/autosave`,
+    body: { baseRev: 2, data: SAVE2, device: 'laptop', afterSeq: 0 },
+  },
+  {
+    name: 'autosave forced',
+    method: 'PUT',
+    url: `/warbands/${A}/autosave`,
+    body: { baseRev: 2, data: SAVE2, device: 'laptop', force: true },
+  },
+  {
+    name: 'autosave on a version there is not',
+    method: 'PUT',
+    url: `/warbands/${A}/autosave`,
+    body: { baseRev: 9, data: SAVE },
+  },
   { name: 'read with a draft', url: `/warbands/${A}` },
   { name: 'sync with a draft', url: '/sync?cursor=0' },
   { name: 'drop the draft', method: 'DELETE', url: `/warbands/${A}/autosave` },
   { name: 'read without it', url: `/warbands/${A}` },
   { name: 'create a second', url: '/warbands', body: { id: B, data: SAVE, source: 'import', note: 'from a file' } },
-  { name: 'create a copy', url: '/warbands', body: { id: '33333333-3333-4333-8333-333333333333', data: SAVE, source: 'copy', copiedFrom: { id: A, rev: 1 } } },
-  { name: 'create a copy of a version there is not', url: '/warbands', body: { id: '44444444-4444-4444-8444-444444444444', data: SAVE, source: 'copy', copiedFrom: { id: A, rev: 9 } } },
-  { name: 'create without data', url: '/warbands', body: { id: '55555555-5555-4555-8555-555555555555', source: 'save' } },
+  {
+    name: 'create a copy',
+    url: '/warbands',
+    body: { id: '33333333-3333-4333-8333-333333333333', data: SAVE, source: 'copy', copiedFrom: { id: A, rev: 1 } },
+  },
+  {
+    name: 'create a copy of a version there is not',
+    url: '/warbands',
+    body: { id: '44444444-4444-4444-8444-444444444444', data: SAVE, source: 'copy', copiedFrom: { id: A, rev: 9 } },
+  },
+  {
+    name: 'create without data',
+    url: '/warbands',
+    body: { id: '55555555-5555-4555-8555-555555555555', source: 'save' },
+  },
   { name: 'remove', method: 'DELETE', url: `/warbands/${A}` },
   { name: 'remove again', method: 'DELETE', url: `/warbands/${A}` },
   { name: 'new version of a removed one', url: `/warbands/${A}/versions`, body: { baseRev: 2, data: SAVE } },
-  { name: 'autosave of a removed one', method: 'PUT', url: `/warbands/${A}/autosave`, body: { baseRev: 2, data: SAVE } },
+  {
+    name: 'autosave of a removed one',
+    method: 'PUT',
+    url: `/warbands/${A}/autosave`,
+    body: { baseRev: 2, data: SAVE },
+  },
   { name: 'list without the removed', url: '/warbands' },
   { name: 'list of the removed', url: '/warbands?archived=1' },
   { name: 'sync after removing', url: '/sync?cursor=0' },
@@ -52,7 +97,12 @@ describe('contract: warbands and sync', () => {
     const me = await s.user('kai');
     const token = me.session();
     // a second between requests: the server orders by the time of the last change, the fake by its counter
-    const server = serverSide((r) => s.call(r), token, {}, () => s.clock.advance(1000));
+    const server = serverSide(
+      (r) => s.call(r),
+      token,
+      {},
+      () => s.clock.advance(1000),
+    );
     const { found, unused } = await compare(WARBAND_STEPS, server, fakeSide());
     expect(found).toEqual([]);
     expect(unused).toEqual([]);

@@ -3,11 +3,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync('src/roster/Board.module.css', 'utf8');
-const rule = (sel: string) => new RegExp(`(?:^|\\n)${sel.replace(/[.\s]/g, (c) => (c === '.' ? '\\.' : '\\s+'))}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+const css = readFileSync('src/roster/Detail.module.css', 'utf8');
+const rule = (sel: string) =>
+  new RegExp(`(?:^|\\n)${sel.replace(/[.\s]/g, (c) => (c === '.' ? '\\.' : '\\s+'))}\\s*\\{([^}]*)\\}`).exec(
+    css,
+  )?.[1] ?? '';
 
-describe('the lines of a unit\'s gear', () => {
-  it('are set in the size of the card\'s other texts, not the page\'s full size', () => {
+describe("the lines of a unit's gear", () => {
+  it("are set in the size of the card's other texts, not the page's full size", () => {
     expect(rule('.lines li')).toContain('font-size: var(--type-s)');
   });
 });

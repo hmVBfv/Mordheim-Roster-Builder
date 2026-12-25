@@ -5,7 +5,16 @@ const group = (key: string) => CHIP_GROUPS.find((g) => g.key === key)!;
 
 describe('the style chips', () => {
   it('offers several kinds, each with a few options', () => {
-    expect(CHIP_GROUPS.map((g) => g.key)).toEqual(['language', 'tense', 'voice', 'tone', 'focus', 'violence', 'length', 'out']);
+    expect(CHIP_GROUPS.map((g) => g.key)).toEqual([
+      'language',
+      'tense',
+      'voice',
+      'tone',
+      'focus',
+      'violence',
+      'length',
+      'out',
+    ]);
     for (const g of CHIP_GROUPS) expect(g.options.length).toBeGreaterThanOrEqual(2);
   });
 

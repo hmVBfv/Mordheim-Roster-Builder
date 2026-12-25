@@ -26,22 +26,34 @@ export function useSheet(name?: string | false, opts: { outside?: boolean } = {}
     const d = ref.current;
     if (!d) return;
     const onPop = () => {
-      if (leaving.current) { // our own step back after closing
+      if (leaving.current) {
+        // our own step back after closing
         leaving.current = false;
         // run it once every sheet has seen this step back: a sheet opened by
         // it would otherwise take the same event for Back and close again
-        const f = after.current; after.current = null;
+        const f = after.current;
+        after.current = null;
         if (f) setTimeout(f, 0);
-      } else if (d.open) { // Back while the sheet is open
+      } else if (d.open) {
+        // Back while the sheet is open
         d.dataset.byBack = '1';
         d.close();
       }
     };
     const onClose = () => {
       if (label) note('sheet', `closed ${label}`);
-      if (d.dataset.byBack) { delete d.dataset.byBack; return; }
-      if (marked()) { leaving.current = true; history.back(); return; }
-      const f = after.current; after.current = null; f?.();
+      if (d.dataset.byBack) {
+        delete d.dataset.byBack;
+        return;
+      }
+      if (marked()) {
+        leaving.current = true;
+        history.back();
+        return;
+      }
+      const f = after.current;
+      after.current = null;
+      f?.();
     };
     // a click on the backdrop reaches the dialog itself; one on what it holds, or on its own padding, lies inside its box
     const onClick = (e: MouseEvent) => {
@@ -52,7 +64,11 @@ export function useSheet(name?: string | false, opts: { outside?: boolean } = {}
     window.addEventListener('popstate', onPop);
     d.addEventListener('close', onClose);
     if (outside) d.addEventListener('click', onClick);
-    return () => { window.removeEventListener('popstate', onPop); d.removeEventListener('close', onClose); d.removeEventListener('click', onClick); };
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      d.removeEventListener('close', onClose);
+      d.removeEventListener('click', onClick);
+    };
   }, [label, outside]);
 
   const open = useCallback(() => {

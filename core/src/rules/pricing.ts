@@ -9,7 +9,15 @@ import { itemFamily } from './lookup.ts';
 
 const BLACKPOWDER = ['pistol', 'longgun', 'swivel'];
 const MISSILE = ['bow', 'crossbow', 'sling', 'thrown', 'blowpipe', 'sunweapon'];
-const BODY_ARMOUR = ['lightarmour', 'heavyarmour', 'toughenedleathers', 'gromrilarmour', 'ithilmararmour', 'chaosarmour', 'barding'];
+const BODY_ARMOUR = [
+  'lightarmour',
+  'heavyarmour',
+  'toughenedleathers',
+  'gromrilarmour',
+  'ithilmararmour',
+  'chaosarmour',
+  'barding',
+];
 const OTHER_ARMOUR = ['shield', 'buckler', 'helmet'];
 
 /** Price of an equipment-list item after the house-rule price adjustments,
@@ -61,7 +69,10 @@ export function catalogDefaultPaid(ctx: Ctx, item: CatalogItem | undefined): num
   else {
     const s = String(item.cost);
     if (/×|x\s*Preis|Preis/i.test(s)) v = 0;
-    else { const mt = s.match(/\d+/); v = mt ? Number(mt[0]) : 0; }
+    else {
+      const mt = s.match(/\d+/);
+      v = mt ? Number(mt[0]) : 0;
+    }
   }
   if (v > 0 && itemHalfActive(ctx, item.en)) v = Math.floor(v * 0.5);
   return v;
@@ -74,12 +85,15 @@ export function marketRarePrice(ctx: Ctx, de: string, entry: RareHolding | undef
   const fallback = Number(entry && entry.paid) || 0;
   if (!it) return fallback;
   if (typeof it.cost === 'number') return it.cost;
-  const s = String(it.cost).replace(/\([^)]*\)/g, '').trim();
+  const s = String(it.cost)
+    .replace(/\([^)]*\)/g, '')
+    .trim();
   const mt = s.match(/^(\d+)(?:\s*\+\s*(\d*)\s*[dD](\d+))?$/);
   if (mt) {
     const base = Number(mt[1]);
     if (!mt[3]) return base;
-    const n = Number(mt[2] || 1), faces = Number(mt[3]);
+    const n = Number(mt[2] || 1),
+      faces = Number(mt[3]);
     return Math.round(base + (n * (faces + 1)) / 2);
   }
   return fallback;

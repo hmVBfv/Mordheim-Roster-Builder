@@ -12,7 +12,9 @@ const read = (p: string) => readFileSync(root(p), 'utf8');
 function frontmatter(text: string): Record<string, string> {
   const m = /^---\n([\s\S]*?)\n---\n/.exec(text);
   expect(m, 'front matter').not.toBeNull();
-  return Object.fromEntries(m![1]!.split('\n').map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1).trim()]));
+  return Object.fromEntries(
+    m![1]!.split('\n').map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1).trim()]),
+  );
 }
 
 describe('/bugs', () => {
@@ -47,7 +49,8 @@ describe('/bugs', () => {
   });
 
   it('points at documents that exist', () => {
-    for (const p of [...text.matchAll(/`(docs\/[\w./-]+\.md)`/g)].map((m) => m[1]!)) expect(existsSync(root(p)), p).toBe(true);
+    for (const p of [...text.matchAll(/`(docs\/[\w./-]+\.md)`/g)].map((m) => m[1]!))
+      expect(existsSync(root(p)), p).toBe(true);
     expect(text).toContain('docs/operations.md');
     expect(read('docs/operations.md')).toContain('Bug-Token für eine Cloud-Sitzung');
   });

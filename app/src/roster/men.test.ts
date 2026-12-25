@@ -20,10 +20,18 @@ function band(round: number, exp = 3) {
 }
 
 describe('more men', () => {
-  it('price: the unit with the group\'s gear, and 2 gc per point of experience', () => {
+  it("price: the unit with the group's gear, and 2 gc per point of experience", () => {
     const { s, warr } = band(0);
     const v = moreMenView(ctx(s), warr)!;
-    expect(v).toMatchObject({ max: 3, exp: 3, perExp: 2, surcharge: 6, each: v.base + 6, veterans: null, goldBinds: false });
+    expect(v).toMatchObject({
+      max: 3,
+      exp: 3,
+      perExp: 2,
+      surcharge: 6,
+      each: v.base + 6,
+      veterans: null,
+      goldBinds: false,
+    });
     expect(v.fallbacks).toEqual(['Warrior 3', 'Warrior 4', 'Warrior 5']);
     expect(moreMenVerdict(v, 3, null)).toBe('');
   });
@@ -49,7 +57,7 @@ describe('more men', () => {
   });
 });
 
-it('names the new men of a lone man\'s group as they will be called', () => {
+it("names the new men of a lone man's group as they will be called", () => {
   let s = createWarband(data, 'merc', null, '');
   s = core.addUnit(ctx(s), 'warr');
   expect(moreMenView(ctx(s), s.models[0]!.uid)!.fallbacks.slice(0, 2)).toEqual(['Warrior 2', 'Warrior 3']);

@@ -118,10 +118,19 @@ describe('a new skill or a spell is one choice between two equal kinds (#147)', 
     await user.type(q(d).getByRole('textbox', { name: '2D6 as rolled', hidden: true }), '3');
     expect(q(d).getByRole('heading', { level: 3, name: '3 · New skill or random spell', hidden: true })).toBeTruthy();
     expect(q(d).queryByRole('button', { name: 'Draw a spell at random', hidden: true })).toBeNull();
-    await user.click(within(q(d).getByRole('group', { name: 'What he learns', hidden: true })).getByRole('button', { name: /^Spell/, hidden: true }));
+    await user.click(
+      within(q(d).getByRole('group', { name: 'What he learns', hidden: true })).getByRole('button', {
+        name: /^Spell/,
+        hidden: true,
+      }),
+    );
     await user.click(q(d).getByRole('button', { name: 'Draw a spell at random', hidden: true }));
     const group = q(d).getByRole('group', { name: lore, hidden: true });
-    expect(within(group).getAllByRole('button', { hidden: true }).filter((b) => b.getAttribute('aria-pressed') === 'true')).toHaveLength(1);
+    expect(
+      within(group)
+        .getAllByRole('button', { hidden: true })
+        .filter((b) => b.getAttribute('aria-pressed') === 'true'),
+    ).toHaveLength(1);
     await user.click(q(d).getByRole('button', { name: /^(Take|Learn|Apply|Add)/, hidden: true }));
     expect(onApply).toHaveBeenCalledTimes(1);
   });
@@ -138,11 +147,22 @@ describe('the skills and the spells are lists in columns, not a heap of buttons 
     const { d, lore } = caster();
     const user = userEvent.setup();
     await user.type(q(d).getByRole('textbox', { name: '2D6 as rolled', hidden: true }), '3');
-    const skills = q(d).getAllByRole('list', { hidden: true }).filter((l) => l.closest('[role=group]'));
+    const skills = q(d)
+      .getAllByRole('list', { hidden: true })
+      .filter((l) => l.closest('[role=group]'));
     expect(skills.length).toBeGreaterThan(0);
-    for (const l of skills) for (const li of within(l).getAllByRole('listitem', { hidden: true })) expect(within(li).getAllByRole('button', { hidden: true })).toHaveLength(1);
-    await user.click(within(q(d).getByRole('group', { name: 'What he learns', hidden: true })).getByRole('button', { name: /^Spell/, hidden: true }));
-    const items = within(q(d).getByRole('group', { name: lore, hidden: true })).getAllByRole('listitem', { hidden: true });
+    for (const l of skills)
+      for (const li of within(l).getAllByRole('listitem', { hidden: true }))
+        expect(within(li).getAllByRole('button', { hidden: true })).toHaveLength(1);
+    await user.click(
+      within(q(d).getByRole('group', { name: 'What he learns', hidden: true })).getByRole('button', {
+        name: /^Spell/,
+        hidden: true,
+      }),
+    );
+    const items = within(q(d).getByRole('group', { name: lore, hidden: true })).getAllByRole('listitem', {
+      hidden: true,
+    });
     expect(items.length).toBeGreaterThan(2);
     for (const li of items) expect(li.textContent).toMatch(/cast on (\d+|auto)\+?/);
   });
@@ -157,18 +177,31 @@ describe('a Prospect takes the place of a fallen Hero', () => {
     const uid = s.models.find((m) => m.uid_def === 'prospect')!.uid;
     const onApply = vi.fn();
     const ref = { current: null } as React.RefObject<HTMLDialogElement | null>;
-    render(<AdvanceSheet dialogRef={ref} close={(after) => after?.()} view={{ ...advanceView(c(s), uid)!, key: 1 }} onApply={onApply} />);
+    render(
+      <AdvanceSheet
+        dialogRef={ref}
+        close={(after) => after?.()}
+        view={{ ...advanceView(c(s), uid)!, key: 1 }}
+        onApply={onApply}
+      />,
+    );
     const d = document.querySelector('dialog')!;
     const user = userEvent.setup();
     const take = q(d).getByRole('button', { name: 'Take his place', hidden: true }) as HTMLButtonElement;
     expect(take.disabled).toBe(true);
     await user.selectOptions(q(d).getByRole('combobox', { name: /Takes the place of/, hidden: true }), 'Conqueror');
-    const buttons = within(q(d).getByRole('group', { name: 'Skill lists for the Hero', hidden: true })).getAllByRole('button', { hidden: true });
+    const buttons = within(q(d).getByRole('group', { name: 'Skill lists for the Hero', hidden: true })).getAllByRole(
+      'button',
+      { hidden: true },
+    );
     await user.click(buttons[0]!);
     expect(take.disabled).toBe(true);
     await user.click(buttons[1]!);
     await user.click(take);
-    expect(onApply).toHaveBeenLastCalledWith({ kind: 'place', place: s.fallen![0]!.id, man: 0, lists: expect.any(Array) }, expect.stringMatching(/took the place of Conqueror/));
+    expect(onApply).toHaveBeenLastCalledWith(
+      { kind: 'place', place: s.fallen![0]!.id, man: 0, lists: expect.any(Array) },
+      expect.stringMatching(/took the place of Conqueror/),
+    );
   });
 
   it('says that the result 11 cannot make a Prospect a Hero', async () => {
@@ -176,7 +209,14 @@ describe('a Prospect takes the place of a fallen Hero', () => {
     let s = createWarband(data, 'reavers', null, '');
     s = core.addUnit(c(s), 'prospect');
     const ref = { current: null } as React.RefObject<HTMLDialogElement | null>;
-    render(<AdvanceSheet dialogRef={ref} close={(after) => after?.()} view={{ ...advanceView(c(s), s.models[0]!.uid)!, key: 1 }} onApply={vi.fn()} />);
+    render(
+      <AdvanceSheet
+        dialogRef={ref}
+        close={(after) => after?.()}
+        view={{ ...advanceView(c(s), s.models[0]!.uid)!, key: 1 }}
+        onApply={vi.fn()}
+      />,
+    );
     const d = document.querySelector('dialog')!;
     await userEvent.setup().type(q(d).getByRole('textbox', { name: '2D6 as rolled', hidden: true }), '11');
     expect(q(d).getByText(/only by taking the place of a fallen Hero/, { hidden: true } as never)).toBeTruthy();

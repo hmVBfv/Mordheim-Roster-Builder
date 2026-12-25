@@ -9,20 +9,35 @@ import type { DB } from './db.ts';
 
 export const MAX_STYLE = 10_000;
 
-export const StyleBody = z.object({
-  text: z.string().max(MAX_STYLE),
-  /** The `seq` the device edited from; 0 while there is no style yet. Another leader got in first: 409 `stale`. */
-  baseSeq: z.number().int().min(0).default(0),
-}).strict();
+export const StyleBody = z
+  .object({
+    text: z.string().max(MAX_STYLE),
+    /** The `seq` the device edited from; 0 while there is no style yet. Another leader got in first: 409 `stale`. */
+    baseSeq: z.number().int().min(0).default(0),
+  })
+  .strict();
 export type StyleInput = z.infer<typeof StyleBody>;
 
-interface Row { text: string; updated_by: string; updated_at: string; seq: number }
-export interface Style { text: string; updatedBy: string | null; updatedAt: string | null; seq: number }
+interface Row {
+  text: string;
+  updated_by: string;
+  updated_at: string;
+  seq: number;
+}
+export interface Style {
+  text: string;
+  updatedBy: string | null;
+  updatedAt: string | null;
+  seq: number;
+}
 
 const EMPTY: Style = { text: '', updatedBy: null, updatedAt: null, seq: 0 };
 
 export function getStyle(db: DB, campaignId: string): Style {
-  const r = db.prepare("SELECT d.text, d.updated_at, d.seq, u.display_name AS by FROM campaign_docs d JOIN users u ON u.id = d.updated_by WHERE d.campaign_id = ? AND d.kind = 'style'")
+  const r = db
+    .prepare(
+      "SELECT d.text, d.updated_at, d.seq, u.display_name AS by FROM campaign_docs d JOIN users u ON u.id = d.updated_by WHERE d.campaign_id = ? AND d.kind = 'style'",
+    )
     .get(campaignId) as (Omit<Row, 'updated_by'> & { by: string }) | undefined;
   return r ? { text: r.text, updatedBy: r.by, updatedAt: r.updated_at, seq: r.seq } : EMPTY;
 }
@@ -35,10 +50,22 @@ export function putStyle(db: DB, campaignId: string, input: StyleInput, by: stri
     const cur = getStyle(db, campaignId);
     if (cur.text === input.text && cur.seq !== 0) return { ok: true, style: cur };
     if (cur.seq !== input.baseSeq) return { ok: false, status: 409, error: 'stale', current: cur };
-    const seq = audit(db, { actorId: by, action: 'style.edit', targetType: 'campaign', targetId: campaignId, campaignId, visibility: 'leader' }, now);
-    db.prepare(`INSERT INTO campaign_docs (campaign_id, kind, text, updated_by, updated_at, seq) VALUES (?, 'style', ?, ?, ?, ?)
-      ON CONFLICT (campaign_id, kind) DO UPDATE SET text = excluded.text, updated_by = excluded.updated_by, updated_at = excluded.updated_at, seq = excluded.seq`)
-      .run(campaignId, input.text, by, now.toISOString(), seq);
+    const seq = audit(
+      db,
+      {
+        actorId: by,
+        action: 'style.edit',
+        targetType: 'campaign',
+        targetId: campaignId,
+        campaignId,
+        visibility: 'leader',
+      },
+      now,
+    );
+    db.prepare(
+      `INSERT INTO campaign_docs (campaign_id, kind, text, updated_by, updated_at, seq) VALUES (?, 'style', ?, ?, ?, ?)
+      ON CONFLICT (campaign_id, kind) DO UPDATE SET text = excluded.text, updated_by = excluded.updated_by, updated_at = excluded.updated_at, seq = excluded.seq`,
+    ).run(campaignId, input.text, by, now.toISOString(), seq);
     return { ok: true, style: getStyle(db, campaignId) };
   })();
 }

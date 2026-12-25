@@ -22,7 +22,12 @@ import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 import { previewChanges } from './changes.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const T0 = '2026-10-05T10:00:00.000Z';
 const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
 const totals = (save: unknown) => stageTotals(ctxOf(data, readSave(data, save)!));
@@ -31,20 +36,49 @@ const changes = (before: unknown, after: unknown, b: { id: string; round: number
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
 
 /** The stand-in server behind fetch, signed in as Kai, who leads with the authenticator. */
 function server() {
   const me = { ...KAI, totp: true };
-  const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName }, totals, changes, summary: (save, round) => postBattleSummary(ctxOf(data, readSave(data, save)!), round), wbName: (wb) => data.WARBANDS[wb]?.name ?? wb });
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), 'http://localhost/');
-    const path = url.pathname.replace(/^\/api\/v1/, '');
-    if (path === '/auth/me') return new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } });
-    srv.state.calls.push(`${init?.method ?? 'GET'} ${path}`);
-    return srv.handle(init?.method ?? 'GET', path, url.searchParams, init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {});
-  }));
+  const srv = createFakeSync({
+    me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName },
+    totals,
+    changes,
+    summary: (save, round) => postBattleSummary(ctxOf(data, readSave(data, save)!), round),
+    wbName: (wb) => data.WARBANDS[wb]?.name ?? wb,
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost/');
+      const path = url.pathname.replace(/^\/api\/v1/, '');
+      if (path === '/auth/me')
+        return new Response(JSON.stringify({ user: me, pending: false }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      srv.state.calls.push(`${init?.method ?? 'GET'} ${path}`);
+      return srv.handle(
+        init?.method ?? 'GET',
+        path,
+        url.searchParams,
+        init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+      );
+    }),
+  );
   signedIn({ stage: 'full', user: me });
   return srv;
 }
@@ -52,17 +86,49 @@ function server() {
 /** A campaign with Anna's and Ben's warbands (sample Mercenaries, renamed) and Kai's Silver Caravan (entered, its start marked, on this device too); one battle of the Caravan against Clan Skrittle. */
 async function world() {
   const srv = server();
-  const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }, { player: 'Ben', data: saveOf('Clan Skrittle') }] });
+  const c = srv.addCampaign({
+    name: 'The Hel Fenn Campaign',
+    others: [
+      { player: 'Anna', data: saveOf('The Grey Penitents') },
+      { player: 'Ben', data: saveOf('Clan Skrittle') },
+    ],
+  });
   const mine = newId();
   const save = saveOf('The Silver Caravan');
-  await srv.handle('POST', `/campaigns/${c.id}/enrolments`, new URLSearchParams(), { warbandId: mine, data: save }).json();
-  await db.warbands.add({ id: mine, name: 'The Silver Caravan', wb: 'merc', wbName: 'Mercenaries', state: readSave(data, save)!, format: FORMAT, createdAt: T0, updatedAt: T0, syncedAt: T0, serverRev: 1, draftSeq: null, ownerId: KAI.id, origin: 'save', campaignId: c.id });
+  await srv
+    .handle('POST', `/campaigns/${c.id}/enrolments`, new URLSearchParams(), { warbandId: mine, data: save })
+    .json();
+  await db.warbands.add({
+    id: mine,
+    name: 'The Silver Caravan',
+    wb: 'merc',
+    wbName: 'Mercenaries',
+    state: readSave(data, save)!,
+    format: FORMAT,
+    createdAt: T0,
+    updatedAt: T0,
+    syncedAt: T0,
+    serverRev: 1,
+    draftSeq: null,
+    ownerId: KAI.id,
+    origin: 'save',
+    campaignId: c.id,
+  });
   const [penitents, skrittle] = c.enrolments.map((e) => e.warbandId) as [string, string];
   const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry', warbandIds: [mine, skrittle] });
   b.participants[0]!.outcome = 'victory';
   b.participants[1]!.outcome = 'defeat';
-  srv.entryElsewhere(b.id, { id: '11111111-1111-4111-8111-111111111111', turn: 2, kind: 'casualty', author: 'Kai',
-    payload: { victim: { warbandId: mine, uid: 2, idx: 0, name: 'Champion', grade: 'hero', wb: 'merc' }, attacker: { warbandId: skrittle, uid: null, name: 'Clan Skrittle' }, note: 'at the ferry' } });
+  srv.entryElsewhere(b.id, {
+    id: '11111111-1111-4111-8111-111111111111',
+    turn: 2,
+    kind: 'casualty',
+    author: 'Kai',
+    payload: {
+      victim: { warbandId: mine, uid: 2, idx: 0, name: 'Champion', grade: 'hero', wb: 'merc' },
+      attacker: { warbandId: skrittle, uid: null, name: 'Clan Skrittle' },
+      note: 'at the ferry',
+    },
+  });
   return { srv, c, b, mine, penitents, skrittle };
 }
 
@@ -97,7 +163,9 @@ describe('the aftermath of one’s warband', () => {
     at(`/warbands/${mine}/aftermath/${b.id}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'After battle 1' })).toBeTruthy();
     // what goes into the roster, shown first
-    expect((await screen.findByRole('list', { name: 'From the protocol' })).textContent).toBe('Champion (The Silver Caravan) out of action – by someone of Clan Skrittle.');
+    expect((await screen.findByRole('list', { name: 'From the protocol' })).textContent).toBe(
+      'Champion (The Silver Caravan) out of action – by someone of Clan Skrittle.',
+    );
     // K7: plain words for the step, what it writes into the roster, and no other program's name
     const start = screen.getByRole('region', { name: 'Start the aftermath' });
     expect(start.textContent).toContain('writes the battle into your roster');
@@ -105,7 +173,10 @@ describe('the aftermath of one’s warband', () => {
     await user.click(screen.getByRole('button', { name: 'Start the aftermath' }));
     const casualties = await screen.findByRole('table', { name: 'Your casualties' });
     expect(casualties.textContent).toMatch(/Champion.*out of action by Clan Skrittle \(Mercenaries\)/);
-    expect((await db.warbands.get(mine))!.state.campaign).toMatchObject({ round: 1, battles: [{ serverId: b.id, outcome: 'Victory' }] });
+    expect((await db.warbands.get(mine))!.state.campaign).toMatchObject({
+      round: 1,
+      battles: [{ serverId: b.id, outcome: 'Victory' }],
+    });
 
     // 1. injuries: the Champion rolls on the chart
     await user.click(within(casualties).getByRole('button', { name: 'Roll for Champion' }));
@@ -129,33 +200,59 @@ describe('the aftermath of one’s warband', () => {
     // the table of the battle's points is read before anything is granted
     const xp = await screen.findByRole('table', { name: 'Experience of the battle' });
     const captain = within(xp).getByRole('row', { name: /Mercenary Captain/ });
-    expect(within(captain).getAllByRole('cell').map((c) => c.textContent)).toContain('42 → 43');
+    expect(
+      within(captain)
+        .getAllByRole('cell')
+        .map((c) => c.textContent),
+    ).toContain('42 → 43');
     await user.click(screen.getByRole('button', { name: 'Grant and write onto the roster' }));
     expect(await screen.findByText('✓ Battle experience granted.')).toBeTruthy();
-    await waitFor(async () => expect((await db.warbands.get(mine))!.state.models.find((m) => m.uid === 1)!.exp).toBe(43));
+    await waitFor(async () =>
+      expect((await db.warbands.get(mine))!.state.models.find((m) => m.uid === 1)!.exp).toBe(43),
+    );
 
     // a step that sends you elsewhere carries the way back: veterans lead to Hire and return to this aftermath (N2)
     for (const step of ['experience', 'exploration', 'wyrdstone']) {
-      await user.click(within(document.getElementById(`am-step-${step}`)!).getByRole('button', { name: step === 'exploration' ? 'Skip – next step' : 'Done – next step' }));
+      await user.click(
+        within(document.getElementById(`am-step-${step}`)!).getByRole('button', {
+          name: step === 'exploration' ? 'Skip – next step' : 'Done – next step',
+        }),
+      );
     }
     // a warband with Hired Swords has the upkeep phase between the sale and the veterans
-    if (screen.queryByText(/Step \d+ of 11: Upkeep/)) await user.click(within(document.getElementById('am-step-duties')!).getByRole('button', { name: 'Skip – next step' }));
+    if (screen.queryByText(/Step \d+ of 11: Upkeep/))
+      await user.click(
+        within(document.getElementById('am-step-duties')!).getByRole('button', { name: 'Skip – next step' }),
+      );
     expect(screen.getByText(/Step \d+ of \d+: Available veterans/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Add men on the roster' }).getAttribute('href')).toBe(`/warbands/${mine}?from=${b.id}`);
+    expect(screen.getByRole('link', { name: 'Add men on the roster' }).getAttribute('href')).toBe(
+      `/warbands/${mine}?from=${b.id}`,
+    );
 
     // what changed since the start, and the mark
     const list = await screen.findByRole('list', { name: 'Changes' });
-    expect(within(list).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toContain('Mercenary Captain');
+    expect(
+      within(list)
+        .getAllByRole('heading', { level: 3 })
+        .map((h) => h.textContent),
+    ).toContain('Mercenary Captain');
     expect(screen.getByText(/^Since its start \(version 1\)\./)).toBeTruthy();
     // the note that it is a preview is a line of its own, not run on behind a dot
     expect(screen.getByText('A preview; nothing is marked yet.').tagName).toBe('SMALL');
     await user.click(screen.getByRole('button', { name: 'Looks right – mark after battle 1' }));
     expect(await screen.findByText(/✓ Marked after battle 1 – version 2/)).toBeTruthy();
     // the balance of the round is frozen with the mark and read beside the before and after (N13)
-    expect(srv.state.campaigns.get(c.id)!.enrolments.find((x) => x.warbandId === mine)!.tag!.summary).toMatchObject({ round: 1, income: { total: expect.any(Number) } });
+    expect(srv.state.campaigns.get(c.id)!.enrolments.find((x) => x.warbandId === mine)!.tag!.summary).toMatchObject({
+      round: 1,
+      income: { total: expect.any(Number) },
+    });
     const e = srv.state.campaigns.get(c.id)!.enrolments.find((x) => x.warbandId === mine)!;
     expect(e.tag).toMatchObject({ kind: 'after_battle', rev: 2, round: 1, battleId: b.id });
-    expect(e.tag!.changes).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'experience', name: 'Mercenary Captain', unexplained: false })]));
+    expect(e.tag!.changes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: 'experience', name: 'Mercenary Captain', unexplained: false }),
+      ]),
+    );
     expect(srv.state.warbands.get(mine)!.versions.at(-1)).toMatchObject({ rev: 2, note: 'after battle 1' });
     // marked again, the newer mark corrects the earlier
     expect(screen.getByRole('button', { name: 'Mark after battle 1 again' })).toBeTruthy();
@@ -170,16 +267,30 @@ describe('the aftermath of one’s warband', () => {
     await screen.findByRole('table', { name: 'Your casualties' });
     const dots = () => within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('button');
     const steps = dots().length;
-    for (let i = 0; i < steps; i++) await user.click(await screen.findByRole('button', { name: /^(Done|Skip) – next step$/ }));
+    for (let i = 0; i < steps; i++)
+      await user.click(await screen.findByRole('button', { name: /^(Done|Skip) – next step$/ }));
     // at the end nothing claims to be done that is not; selling, searching, hiring and buying nothing is a choice
     expect(await screen.findByText(`At the end of ${steps} steps, 4 still open`)).toBeTruthy();
     expect(screen.queryByText(/The sequence is done/)).toBeNull();
-    expect(dots().filter((d) => d.getAttribute('aria-label')!.endsWith(', skipped')).map((d) => d.getAttribute('aria-label'))).toEqual(['1. Injuries, skipped', '2. Experience, skipped', '3. Exploration, skipped', '5. Upkeep, skipped']);
+    expect(
+      dots()
+        .filter((d) => d.getAttribute('aria-label')!.endsWith(', skipped'))
+        .map((d) => d.getAttribute('aria-label')),
+    ).toEqual(['1. Injuries, skipped', '2. Experience, skipped', '3. Exploration, skipped', '5. Upkeep, skipped']);
     expect(dots()[3]!.getAttribute('aria-label')).toBe('4. Sell wyrdstone, done');
     // the numbers stay in the circles
     expect(dots().map((d) => d.textContent)).toEqual(Array.from({ length: steps }, (_, i) => String(i + 1)));
     const open = () => screen.getByRole('list', { name: 'Still open' });
-    expect(within(open()).getAllByRole('listitem').map((x) => x.querySelector('span')!.textContent)).toEqual(['Injuries: 1 injury to roll', 'Experience: not granted', 'Exploration: not rolled', 'Upkeep: 1 not paid']);
+    expect(
+      within(open())
+        .getAllByRole('listitem')
+        .map((x) => x.querySelector('span')!.textContent),
+    ).toEqual([
+      'Injuries: 1 injury to roll',
+      'Experience: not granted',
+      'Exploration: not rolled',
+      'Upkeep: 1 not paid',
+    ]);
     // it blocks nothing
     expect(screen.getByRole('button', { name: 'Looks right – mark after battle 1' })).toHaveProperty('disabled', false);
 
@@ -198,7 +309,8 @@ describe('the aftermath of one’s warband', () => {
     await user.click(screen.getByRole('button', { name: 'Close Experience' }));
     expect(screen.queryByText('✓ Battle experience granted.')).toBeNull();
     await user.click(within(open()).getByRole('button', { name: 'Go to Exploration' }));
-    for (const [i, die] of screen.getAllByRole('textbox', { name: /^Die \d+$/ }).entries()) await user.type(die, String((i % 6) + 1));
+    for (const [i, die] of screen.getAllByRole('textbox', { name: /^Die \d+$/ }).entries())
+      await user.type(die, String((i % 6) + 1));
     await user.click(screen.getByRole('button', { name: /^Record: \d+ shards? into the stash$/ }));
     await user.click(within(open()).getByRole('button', { name: 'Go to Upkeep' }));
     await user.click(screen.getByRole('button', { name: /^Pay / }));
@@ -219,14 +331,23 @@ describe('the aftermath of one’s warband', () => {
     // (written as if from another tab: a change newer than the screen's own wins)
     await db.warbands.update(mine, {
       updatedAt: new Date(Date.now() + 60_000).toISOString(),
-      state: { ...rec.state, models: rec.state.models.map((m) => (m.uid === 2 ? { ...m, adv: { ...(m.adv ?? {}), WS: (Number(m.adv?.WS) || 0) + 1 } } : m)) },
+      state: {
+        ...rec.state,
+        models: rec.state.models.map((m) =>
+          m.uid === 2 ? { ...m, adv: { ...(m.adv ?? {}), WS: (Number(m.adv?.WS) || 0) + 1 } } : m,
+        ),
+      },
     });
     const list = await screen.findByRole('list', { name: 'Changes' });
-    const champion = (await within(list).findAllByRole('listitem')).find((x) => within(x).queryByRole('heading', { name: 'Champion' }))!;
+    const champion = (await within(list).findAllByRole('listitem')).find((x) =>
+      within(x).queryByRole('heading', { name: 'Champion' }),
+    )!;
     expect(within(champion).getByText('⚠ no cause found')).toBeTruthy();
     expect(screen.getByText('Not told yet')).toBeTruthy();
     // K12: the two counts say what they count
-    expect(screen.getByText('Without a cause').closest('div')!.textContent).toContain('nothing in the chronicle explains them');
+    expect(screen.getByText('Without a cause').closest('div')!.textContent).toContain(
+      'nothing in the chronicle explains them',
+    );
     expect(screen.getByText('Not told yet').closest('div')!.textContent).toContain('no “what happened” written yet');
 
     await user.click(within(champion).getByRole('button', { name: 'Say what happened' }));
@@ -263,7 +384,9 @@ describe('the campaign after the battle', () => {
     at(`/campaign/${c.id}`);
     // the device may still hold the battle as it was fought (then it asks for the version to confirm): wait for what the server says now
     const open = await screen.findByRole('region', { name: 'Open for you' });
-    await waitFor(() => expect(within(open).getByRole('link').getAttribute('href')).toBe(`/warbands/${mine}/aftermath/${b.id}`));
+    await waitFor(() =>
+      expect(within(open).getByRole('link').getAttribute('href')).toBe(`/warbands/${mine}/aftermath/${b.id}`),
+    );
     expect(within(open).getByRole('link').textContent).toMatch(/Battle 1 · Hel Fenn ferry · The Silver Caravan/);
     expect(screen.getByRole('list', { name: 'Battles' }).textContent).toMatch(/closed · 0\/2 marked/);
     cleanup();
@@ -297,7 +420,9 @@ describe('before the battle: the version that goes in', () => {
     // a leader confirms for Ben what stands on the server
     await user.click(within(clan).getByRole('button', { name: 'Confirm for Ben' }));
     expect(await within(clan).findByText(/✓ Version 1 goes in/)).toBeTruthy();
-    expect(srv.state.battles.get(b.id)!.participants.find((p) => p.warbandId === skrittle)).toMatchObject({ confirm: { rev: 1 } });
+    expect(srv.state.battles.get(b.id)!.participants.find((p) => p.warbandId === skrittle)).toMatchObject({
+      confirm: { rev: 1 },
+    });
     cleanup();
     at(`/campaign/${c.id}`);
     const battles = await screen.findByRole('list', { name: 'Battles' });
@@ -313,7 +438,10 @@ describe('before the battle: the version that goes in', () => {
     expect(link.textContent).toMatch(/Confirm your version.*Battle 1 · Hel Fenn ferry · The Silver Caravan/);
     expect(within(open).getByText('to confirm')).toBeTruthy();
     cleanup();
-    await srv.handle('POST', `/campaigns/${c.id}/battles/${b.id}/confirm`, new URLSearchParams(), { warbandId: mine, rev: 1 });
+    await srv.handle('POST', `/campaigns/${c.id}/battles/${b.id}/confirm`, new URLSearchParams(), {
+      warbandId: mine,
+      rev: 1,
+    });
     at(`/campaign/${c.id}`);
     const battles = await screen.findByRole('list', { name: 'Battles' });
     await waitFor(() => expect(battles.textContent).toMatch(/live · 1\/2 confirmed/));
@@ -323,7 +451,10 @@ describe('before the battle: the version that goes in', () => {
   it('a leader sees what went in beside what came out; the player sees their own in the aftermath', async () => {
     const { srv, c, b, mine } = await world();
     const user = userEvent.setup();
-    await srv.handle('POST', `/campaigns/${c.id}/battles/${b.id}/confirm`, new URLSearchParams(), { warbandId: mine, rev: 1 });
+    await srv.handle('POST', `/campaigns/${c.id}/battles/${b.id}/confirm`, new URLSearchParams(), {
+      warbandId: mine,
+      rev: 1,
+    });
     at(`/campaign/${c.id}/battles/${b.id}`);
     const compare = await screen.findByRole('list', { name: 'Before and after' });
     const caravan = within(compare).getByText('The Silver Caravan').closest('li')!;
@@ -340,7 +471,9 @@ describe('before the battle: the version that goes in', () => {
     expect(own.textContent).toMatch(/before: version 1/);
     expect(own.textContent).toMatch(/after: not marked yet/);
     await user.click(await screen.findByRole('button', { name: /Looks right – mark after battle 1/ }));
-    await waitFor(() => expect(screen.getByRole('list', { name: 'Before and after' }).textContent).toMatch(/after: version 2/));
+    await waitFor(() =>
+      expect(screen.getByRole('list', { name: 'Before and after' }).textContent).toMatch(/after: version 2/),
+    );
   });
 
   it('a version older than the confirmed one cannot be the one after the battle', async () => {
@@ -348,9 +481,15 @@ describe('before the battle: the version that goes in', () => {
     const w = srv.state.warbands.get(mine)!;
     w.headRev = 2;
     w.versions.push({ rev: 2, data: w.versions[0]!.data, createdAt: '2026-10-05T10:00:00.000Z', source: 'save' });
-    await srv.handle('POST', `/campaigns/${c.id}/battles/${b.id}/confirm`, new URLSearchParams(), { warbandId: mine, rev: 2 });
+    await srv.handle('POST', `/campaigns/${c.id}/battles/${b.id}/confirm`, new URLSearchParams(), {
+      warbandId: mine,
+      rev: 2,
+    });
     b.status = 'closed';
-    const r = await srv.handle('POST', `/campaigns/${c.id}/battles/${b.id}/marks`, new URLSearchParams(), { warbandId: mine, rev: 1 });
+    const r = await srv.handle('POST', `/campaigns/${c.id}/battles/${b.id}/marks`, new URLSearchParams(), {
+      warbandId: mine,
+      rev: 1,
+    });
     expect(r.status).toBe(409);
   });
 });

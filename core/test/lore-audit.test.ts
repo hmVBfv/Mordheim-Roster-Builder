@@ -3,8 +3,23 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-interface Entry { id: string; kind: string; name: string; de: string; status: string; text: string; source: string[]; parent?: string | null; regions?: string[]; tags?: string[] }
-const lore = JSON.parse(readFileSync(new URL('../../data/lore.json', import.meta.url), 'utf8')) as { SOURCES: Record<string, { title: string; url: string }>; TAGS: Record<string, string>; LORE: Entry[] };
+interface Entry {
+  id: string;
+  kind: string;
+  name: string;
+  de: string;
+  status: string;
+  text: string;
+  source: string[];
+  parent?: string | null;
+  regions?: string[];
+  tags?: string[];
+}
+const lore = JSON.parse(readFileSync(new URL('../../data/lore.json', import.meta.url), 'utf8')) as {
+  SOURCES: Record<string, { title: string; url: string }>;
+  TAGS: Record<string, string>;
+  LORE: Entry[];
+};
 const byId = new Map(lore.LORE.map((e) => [e.id, e]));
 
 describe('the lore catalogue', () => {
@@ -39,7 +54,10 @@ describe('the lore catalogue', () => {
       expect(e.kind, `${e.id}: only a region has a parent`).toBe('region');
       expect(byId.get(e.parent!)?.kind, `${e.id} → ${e.parent}`).toBe('region');
       const seen = new Set([e.id]);
-      for (let p = e.parent; p; p = byId.get(p)?.parent) { expect(seen.has(p), `${e.id}: a loop through ${p}`).toBe(false); seen.add(p); }
+      for (let p = e.parent; p; p = byId.get(p)?.parent) {
+        expect(seen.has(p), `${e.id}: a loop through ${p}`).toBe(false);
+        seen.add(p);
+      }
     }
   });
 
@@ -52,10 +70,27 @@ describe('the lore catalogue', () => {
 
   /* #38: places far from Mordheim, for the warbands that travelled from far away, each in the place that holds it. */
   it('covers the world, not only the ruins: realms and lands far from Mordheim, nested the way the setting has them', () => {
-    const chain = (id: string) => { const out: string[] = []; for (let p: string | null | undefined = id; p; p = byId.get(p)?.parent) out.unshift(p); return out; };
+    const chain = (id: string) => {
+      const out: string[] = [];
+      for (let p: string | null | undefined = id; p; p = byId.get(p)?.parent) out.unshift(p);
+      return out;
+    };
     expect(chain('the-pit')).toEqual(['old-world', 'the-empire', 'ostermark', 'mordheim', 'the-pit']);
     expect(chain('middenheim')).toEqual(['old-world', 'the-empire', 'middenland', 'middenheim']);
-    for (const id of ['kislev', 'bretonnia', 'tilea', 'norsca', 'the-chaos-wastes', 'lustria', 'khemri', 'araby', 'cathay-and-the-east', 'ulthuan', 'naggaroth', 'albion']) {
+    for (const id of [
+      'kislev',
+      'bretonnia',
+      'tilea',
+      'norsca',
+      'the-chaos-wastes',
+      'lustria',
+      'khemri',
+      'araby',
+      'cathay-and-the-east',
+      'ulthuan',
+      'naggaroth',
+      'albion',
+    ]) {
       expect(byId.get(id)?.kind, id).toBe('region');
     }
     expect(chain('skeggi')).toEqual(['lustria', 'skeggi']);
@@ -72,25 +107,45 @@ describe('the lore catalogue', () => {
     expect(groups.length).toBeGreaterThan(60);
     expect(byId.get('norse-tribes')?.regions).toEqual(['norsca']);
     expect(byId.get('kurgan-tribes')?.regions).toEqual(['the-chaos-wastes']);
-    expect(byId.get('hung-tribes')?.regions).toEqual(expect.arrayContaining(['the-chaos-wastes', 'cathay-and-the-east']));
+    expect(byId.get('hung-tribes')?.regions).toEqual(
+      expect.arrayContaining(['the-chaos-wastes', 'cathay-and-the-east']),
+    );
     // from far away: a group of Lustria, of Cathay, of Naggaroth, of Tilea
-    for (const [id, region] of [['amazons-of-lustria', 'lustria'], ['battle-monks-of-cathay', 'cathay-and-the-east'], ['dark-elf-corsairs', 'naggaroth'], ['mazzalupo-companies', 'tilea']] as const) {
+    for (const [id, region] of [
+      ['amazons-of-lustria', 'lustria'],
+      ['battle-monks-of-cathay', 'cathay-and-the-east'],
+      ['dark-elf-corsairs', 'naggaroth'],
+      ['mazzalupo-companies', 'tilea'],
+    ] as const) {
       expect(byId.get(id)?.regions, id).toContain(region);
     }
     // most groups say where they come from
     expect(groups.filter((g) => g.regions?.length).length / groups.length).toBeGreaterThan(0.9);
     // the groups of the first catalogue are tied to places as well
-    for (const id of ['reikland-court', 'middenheim-court', 'lady-magritta', 'count-von-carstein', 'sisters-of-sigmar', 'master-of-the-possessed']) expect(byId.get(id)?.regions?.length, id).toBeGreaterThan(0);
+    for (const id of [
+      'reikland-court',
+      'middenheim-court',
+      'lady-magritta',
+      'count-von-carstein',
+      'sisters-of-sigmar',
+      'master-of-the-possessed',
+    ])
+      expect(byId.get(id)?.regions?.length, id).toBeGreaterThan(0);
   });
   /* #98 (Rob, 26.10.2026): more of the Warhammer world, only where there is lore enough behind each; each tied to the place that holds it. */
   it('has the kingdoms, cities, holds, Powers and orders added for report #98, each tied to its place', () => {
-    const chain = (id: string) => { const out: string[] = []; for (let p: string | null | undefined = id; p; p = byId.get(p)?.parent) out.unshift(p); return out; };
+    const chain = (id: string) => {
+      const out: string[] = [];
+      for (let p: string | null | undefined = id; p; p = byId.get(p)?.parent) out.unshift(p);
+      return out;
+    };
     expect(chain('lothern')).toEqual(['ulthuan', 'eataine', 'lothern']);
     expect(chain('averheim')).toEqual(['old-world', 'the-empire', 'averland', 'averheim']);
     expect(chain('mousillon')).toEqual(['old-world', 'bretonnia', 'mousillon']);
     expect(chain('zhufbar')).toEqual(['old-world', 'worlds-edge-mountains', 'zhufbar']);
     expect(chain('hexoatl')).toEqual(['lustria', 'hexoatl']);
-    for (const id of ['khorne', 'tzeentch', 'nurgle', 'slaanesh']) expect(byId.get(id)?.regions, id).toEqual(['the-chaos-wastes']);
+    for (const id of ['khorne', 'tzeentch', 'nurgle', 'slaanesh'])
+      expect(byId.get(id)?.regions, id).toEqual(['the-chaos-wastes']);
     expect(byId.get('council-of-thirteen')?.kind).toBe('faction');
     expect(byId.get('teutogen-guard')?.regions).toEqual(['middenheim']);
   });
@@ -113,14 +168,27 @@ describe('the tags of the lore', () => {
       const tags = e.tags ?? [];
       expect(new Set(tags).size, `${e.id}: a tag twice`).toBe(tags.length);
       expect(tags, `${e.id}: in order`).toEqual([...tags].sort());
-      for (const t of tags) { expect(lore.TAGS[t], `${e.id}: ${t}`).toBeTruthy(); used.add(t); }
+      for (const t of tags) {
+        expect(lore.TAGS[t], `${e.id}: ${t}`).toBeTruthy();
+        used.add(t);
+      }
     }
     for (const t of Object.keys(lore.TAGS)) expect(used.has(t), `${t} is used`).toBe(true);
   });
 
   it('put the Norse and the other groups of Chaos under "chaos"', () => {
     const chaos = new Set(lore.LORE.filter((e) => e.tags?.includes('chaos')).map((e) => e.id));
-    for (const id of ['norse-tribes', 'kurgan-tribes', 'beastmen-herds-of-the-wastes', 'chaos-cultists-of-cathay', 'master-of-the-possessed', 'khorne', 'the-chaos-wastes', 'norsca']) expect(chaos.has(id), id).toBe(true);
+    for (const id of [
+      'norse-tribes',
+      'kurgan-tribes',
+      'beastmen-herds-of-the-wastes',
+      'chaos-cultists-of-cathay',
+      'master-of-the-possessed',
+      'khorne',
+      'the-chaos-wastes',
+      'norsca',
+    ])
+      expect(chaos.has(id), id).toBe(true);
     expect(chaos.has('wood-elves-of-athel-loren')).toBe(false);
   });
 });

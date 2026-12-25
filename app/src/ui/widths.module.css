@@ -1,0 +1,20 @@
+/* The widths at which the layout changes, by name: these seven and no others (theme/widths.test.ts). A sheet takes the ones it needs
+
+     @value desktop, phone from '../ui/widths.module.css';
+     @media desktop { … }
+
+   What depends on the room an element has, not on the screen, asks its container instead (`@container`). */
+
+/* a small phone: what stands in two columns elsewhere may need one */
+@value narrow: (max-width: 419px);
+
+@value phone: (max-width: 599px);
+@value notPhone: (min-width: 600px);
+
+/* a table is a card per row below this, and has its columns from here on */
+@value compact: (max-width: 699px);
+@value roomy: (min-width: 700px);
+
+/* from here on the navigation stands at the side (ui/widths.ts has the same width for scripts) */
+@value mobile: (max-width: 899px);
+@value desktop: (min-width: 900px);

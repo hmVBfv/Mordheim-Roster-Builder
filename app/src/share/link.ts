@@ -9,10 +9,16 @@ const toB64url = (bytes: Uint8Array) => {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
-const fromB64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const fromB64url = (s: string) =>
+  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
-  const source = new ReadableStream<Uint8Array>({ start(c) { c.enqueue(bytes); c.close(); } });
+  const source = new ReadableStream<Uint8Array>({
+    start(c) {
+      c.enqueue(bytes);
+      c.close();
+    },
+  });
   const out = new Response(source.pipeThrough(stream as unknown as ReadableWritablePair<Uint8Array, Uint8Array>));
   return new Uint8Array(await out.arrayBuffer());
 }
@@ -30,8 +36,15 @@ export const MAX_INFLATED = 4 * 1024 * 1024;
 
 /** Inflates, stopping as soon as more than `max` bytes come out. */
 async function inflate(bytes: Uint8Array, max: number): Promise<Uint8Array | null> {
-  const source = new ReadableStream<Uint8Array>({ start(c) { c.enqueue(bytes); c.close(); } });
-  const reader = source.pipeThrough(new DecompressionStream('deflate-raw') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>).getReader();
+  const source = new ReadableStream<Uint8Array>({
+    start(c) {
+      c.enqueue(bytes);
+      c.close();
+    },
+  });
+  const reader = source
+    .pipeThrough(new DecompressionStream('deflate-raw') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>)
+    .getReader();
   const parts: Uint8Array[] = [];
   let size = 0;
   for (;;) {
@@ -46,7 +59,10 @@ async function inflate(bytes: Uint8Array, max: number): Promise<Uint8Array | nul
   }
   const out = new Uint8Array(size);
   let at = 0;
-  for (const p of parts) { out.set(p, at); at += p.length; }
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
   return out;
 }
 
@@ -56,7 +72,7 @@ export async function decodeSave(fragment: string): Promise<unknown> {
   if (!f.startsWith('v1.') || f.length > MAX_FRAGMENT) return null;
   try {
     const json = await inflate(fromB64url(f.slice(3)), MAX_INFLATED);
-    return json ? JSON.parse(new TextDecoder().decode(json)) as unknown : null;
+    return json ? (JSON.parse(new TextDecoder().decode(json)) as unknown) : null;
   } catch {
     return null;
   }
@@ -95,11 +111,20 @@ export function cleanServer(raw: string): string {
 
 export function getServer(): string {
   // an address kept before the check above is checked again
-  try { return cleanServer(localStorage.getItem(KEY) ?? ''); } catch { return ''; }
+  try {
+    return cleanServer(localStorage.getItem(KEY) ?? '');
+  } catch {
+    return '';
+  }
 }
 
 export function setServer(origin: string): void {
-  try { if (origin) localStorage.setItem(KEY, origin); else localStorage.removeItem(KEY); } catch { /* a setting of this device only */ }
+  try {
+    if (origin) localStorage.setItem(KEY, origin);
+    else localStorage.removeItem(KEY);
+  } catch {
+    /* a setting of this device only */
+  }
 }
 
 export const importLink = (server: string, fragment: string) => `${server}/import#${fragment}`;

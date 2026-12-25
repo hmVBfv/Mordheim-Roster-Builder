@@ -18,9 +18,13 @@ import { useWarbandGroups } from '../routes/useWarbandGroups.ts';
 import type { StoredWarband } from '../db/db.ts';
 import type { LibraryWarbandGroup } from '../library/api.ts';
 import { useWarbands } from '../sync/local.ts';
+import { DESKTOP } from '../ui/widths.ts';
 
 export interface NavChild {
-  to: string; label: string; end?: boolean; children?: NavChild[];
+  to: string;
+  label: string;
+  end?: boolean;
+  children?: NavChild[];
   /** A place to jump to inside a page, not a page of its own: never marked as the one one is on. */
   jump?: boolean;
   /** A heading over the entries below it (#92): drawn apart, so it is not taken for a warband. */
@@ -32,8 +36,8 @@ export interface NavChild {
 /** How many warbands stand under Warbands; the rest are a click on Warbands away. */
 export const WARBANDS_IN_NAV = 6;
 
-const SIDE_NAV = '(min-width: 900px)';
-const sideQuery = () => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(SIDE_NAV) : null);
+const sideQuery = () =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(DESKTOP) : null;
 
 /** Whether the screen is wide enough for the side navigation (the same width as Shell.module.css). */
 export function useSideNav(): boolean {
@@ -64,17 +68,41 @@ export function warbandEntries(all: StoredWarband[], groups: LibraryWarbandGroup
   const planners = all.filter((w) => w.state.planner);
   const inCampaigns = all.filter((w) => !w.state.planner && w.campaignId);
   const free = all.filter((w) => !w.state.planner && !w.campaignId && !inGroup.has(w.id));
-  const head = (to: string, label: string, list: StoredWarband[]): NavChild => ({ to, label, jump: true, head: true, childrenLabel: 'warbands', ...(list.length ? { children: list.slice(0, WARBANDS_IN_NAV).map(page) } : {}) });
+  const head = (to: string, label: string, list: StoredWarband[]): NavChild => ({
+    to,
+    label,
+    jump: true,
+    head: true,
+    childrenLabel: 'warbands',
+    ...(list.length ? { children: list.slice(0, WARBANDS_IN_NAV).map(page) } : {}),
+  });
   const heads: NavChild[] = [
     ...(planners.length ? [head('/warbands?show=planners', 'Planners', planners)] : []),
     ...(inCampaigns.length ? [head('/warbands?show=campaigns', 'In campaigns', inCampaigns)] : []),
-    ...groups.map((g) => head(`/warbands?show=group-${g.id}`, g.name, all.filter((w) => g.body.warbands.includes(w.id)))),
+    ...groups.map((g) =>
+      head(
+        `/warbands?show=group-${g.id}`,
+        g.name,
+        all.filter((w) => g.body.warbands.includes(w.id)),
+      ),
+    ),
   ];
-  const rest = heads.length === 0 ? free.slice(0, WARBANDS_IN_NAV).map(page) : free.length ? [head('/warbands', 'Free warbands', free)] : [];
+  const rest =
+    heads.length === 0
+      ? free.slice(0, WARBANDS_IN_NAV).map(page)
+      : free.length
+        ? [head('/warbands', 'Free warbands', free)]
+        : [];
   return [...heads, ...rest, { to: '/warbands/new', label: '+ New warband' }];
 }
 
-export function useNavChildren(enabled: boolean): { warbands: NavChild[]; campaign: NavChild[]; admin: NavChild[]; library: NavChild[]; account: NavChild[] } {
+export function useNavChildren(enabled: boolean): {
+  warbands: NavChild[];
+  campaign: NavChild[];
+  admin: NavChild[];
+  library: NavChild[];
+  account: NavChild[];
+} {
   const session = useSession();
   const all = useWarbands();
   // the groups of one's own warbands (a signed-in person's), as the device kept them
@@ -86,15 +114,23 @@ export function useNavChildren(enabled: boolean): { warbands: NavChild[]; campai
   const open = useLiveQuery(() => (enabled && here ? cachedCampaign(here) : Promise.resolve(null)), [enabled, here]);
   if (!enabled) return { warbands: [], campaign: [], admin: [], library: [], account: [] };
   const entries = campaigns.map((c) => ({ id: c.id, name: c.name, role: c.role }));
-  if (here && open && !entries.some((c) => c.id === here)) entries.push({ id: here, name: open.campaign.name, role: open.role });
+  if (here && open && !entries.some((c) => c.id === here))
+    entries.push({ id: here, name: open.campaign.name, role: open.role });
   return {
     warbands: warbandEntries(all ?? [], groups),
     admin: TABS.map((t) => ({ to: `/admin/${t.key}`, label: t.label })),
-    library: FLAVOUR === 'campaign' && session.status === 'in' ? LIBRARY_TABS.map((t) => ({ to: `/library/${t.key}`, label: t.label })) : [],
+    library:
+      FLAVOUR === 'campaign' && session.status === 'in'
+        ? LIBRARY_TABS.map((t) => ({ to: `/library/${t.key}`, label: t.label }))
+        : [],
     // the player's own reports are for the signed-in; the settings alone are no group
-    account: FLAVOUR === 'campaign' && session.status === 'in' ? ACCOUNT_TABS.map((t) => ({ to: t.to, label: t.label, end: t.end })) : [],
+    account:
+      FLAVOUR === 'campaign' && session.status === 'in'
+        ? ACCOUNT_TABS.map((t) => ({ to: t.to, label: t.label, end: t.end }))
+        : [],
     campaign: entries.map((c) => ({
-      to: `/campaign/${c.id}`, label: c.name,
+      to: `/campaign/${c.id}`,
+      label: c.name,
       ...(c.id === here ? { children: campaignTabs(c.id, open?.role ?? c.role) } : {}),
     })),
   };

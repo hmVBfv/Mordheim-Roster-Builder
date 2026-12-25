@@ -17,30 +17,67 @@ import { stopSync } from '../sync/runner.ts';
 import { data, sampleSave } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
+import type { FullNote, NoteBody } from './api.ts';
+import { bodyFor } from './Notes.tsx';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
 const totals = (save: unknown) => stageTotals(ctxOf(data, readSave(data, save)!));
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
 
 function server(o: { totp?: boolean } = {}) {
   const me = { ...KAI, totp: !!o.totp };
-  const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName }, totals, wbName: (wb) => data.WARBANDS[wb]?.name ?? wb });
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), 'http://localhost/');
-    const path = url.pathname.replace(/^\/api\/v1/, '');
-    if (path === '/auth/me') return new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } });
-    return srv.handle(init?.method ?? 'GET', path, url.searchParams, init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {});
-  }));
+  const srv = createFakeSync({
+    me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName },
+    totals,
+    wbName: (wb) => data.WARBANDS[wb]?.name ?? wb,
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost/');
+      const path = url.pathname.replace(/^\/api\/v1/, '');
+      if (path === '/auth/me')
+        return new Response(JSON.stringify({ user: me, pending: false }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      return srv.handle(
+        init?.method ?? 'GET',
+        path,
+        url.searchParams,
+        init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+      );
+    }),
+  );
   signedIn({ stage: 'full', user: me });
   return srv;
 }
 
-const others = () => [{ player: 'Anna', data: saveOf('The Grey Penitents') }, { player: 'Ben', data: saveOf('Clan Skrittle') }];
+const others = () => [
+  { player: 'Anna', data: saveOf('The Grey Penitents') },
+  { player: 'Ben', data: saveOf('Clan Skrittle') },
+];
 
 describe('the Notes tab', () => {
   it('a note sealed until the battle is closed: its author reads it, the others see that it is there', async () => {
@@ -66,7 +103,13 @@ describe('the Notes tab', () => {
     await user.click(within(sheet).getByRole('radio', { name: /Sealed until Battle 1 · Hel Fenn ferry is closed/ }));
     await user.click(within(sheet).getByRole('button', { name: 'Save the note' }));
     expect(await within(group).findByText(/Ulrich means to cut the ferry rope/)).toBeTruthy();
-    await waitFor(() => expect([...srv.state.notes.values()].find((n) => n.author === 'Kai')).toMatchObject({ kind: 'scene', visibility: 'sealed', battleId: b.id }));
+    await waitFor(() =>
+      expect([...srv.state.notes.values()].find((n) => n.author === 'Kai')).toMatchObject({
+        kind: 'scene',
+        visibility: 'sealed',
+        battleId: b.id,
+      }),
+    );
     // Ben's still a placeholder, Kai's own with its words – both marked sealed
     expect(within(group).getAllByText(/🔒 Sealed until battle 1 is closed/)).toHaveLength(2);
   });
@@ -88,7 +131,12 @@ describe('the Notes tab', () => {
     const list = await screen.findByRole('region', { name: 'The campaign in general' });
     expect(await within(list).findByText('“Bolt the doors.”')).toBeTruthy();
     expect(within(list).getByText(`— ${speaker.textContent!.replace(/ \(.*\)$/, '')}`)).toBeTruthy();
-    await waitFor(() => expect([...srv.state.notes.values()][0]).toMatchObject({ kind: 'quote', mentions: [{ name: speaker.textContent!.replace(/ \(.*\)$/, '') }] }));
+    await waitFor(() =>
+      expect([...srv.state.notes.values()][0]).toMatchObject({
+        kind: 'quote',
+        mentions: [{ name: speaker.textContent!.replace(/ \(.*\)$/, '') }],
+      }),
+    );
 
     await user.click(within(list).getByRole('button', { name: 'Edit' }));
     const edit = screen.getByRole('dialog', { name: 'Edit the note' });
@@ -108,9 +156,13 @@ describe('the Notes tab', () => {
     const user = userEvent.setup();
     at(`/campaign/${c.id}/notes`);
     expect(await screen.findByText('The ferryman is in the Countess’s pay.')).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'The campaign in general' })).getByText('⚑ Leaders only')).toBeTruthy();
+    expect(
+      within(screen.getByRole('region', { name: 'The campaign in general' })).getByText('⚑ Leaders only'),
+    ).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'New note' }));
-    expect(within(screen.getByRole('dialog', { name: 'A note' })).getByRole('radio', { name: /Leaders only/ })).toBeTruthy();
+    expect(
+      within(screen.getByRole('dialog', { name: 'A note' })).getByRole('radio', { name: /Leaders only/ }),
+    ).toBeTruthy();
     cleanup();
     srv.addCampaign({ name: 'Watching', role: 'viewer' });
     const watched = [...srv.state.campaigns.values()].find((x) => x.name === 'Watching')!;
@@ -128,7 +180,9 @@ describe('the Notes tab', () => {
     cleanup();
     // inside the campaign they are one of its sections
     at(`/campaign/${c.id}/notes`);
-    expect((await screen.findAllByRole('link', { name: 'Notes' })).some((a) => a.getAttribute('aria-current') === 'page')).toBe(true);
+    expect(
+      (await screen.findAllByRole('link', { name: 'Notes' })).some((a) => a.getAttribute('aria-current') === 'page'),
+    ).toBe(true);
   });
 });
 
@@ -138,7 +192,13 @@ describe('at the game night', () => {
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: others() });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
     b.turn = 4;
-    srv.entryElsewhere(b.id, { id: '11111111-1111-4111-8111-111111111111', turn: 3, kind: 'event', payload: { text: 'Rain.' }, author: 'Anna' });
+    srv.entryElsewhere(b.id, {
+      id: '11111111-1111-4111-8111-111111111111',
+      turn: 3,
+      kind: 'event',
+      payload: { text: 'Rain.' },
+      author: 'Anna',
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/battles/${b.id}`);
     await user.click(await screen.findByRole('button', { name: '+ Quote' }));
@@ -147,8 +207,53 @@ describe('at the game night', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Save the note' }));
     const protocol = screen.getByRole('list', { name: 'Protocol' });
     expect(await within(protocol).findByText('“Whatever knocks tonight is not a customer.”')).toBeTruthy();
-    await waitFor(() => expect([...srv.state.notes.values()]).toMatchObject([{ battleId: b.id, turn: 4, kind: 'quote', author: 'Kai' }]));
+    await waitFor(() =>
+      expect([...srv.state.notes.values()]).toMatchObject([{ battleId: b.id, turn: 4, kind: 'quote', author: 'Kai' }]),
+    );
     // newest turn on top: the quote of turn 4 before the event of turn 3
-    expect(within(protocol).getAllByRole('listitem').map((li) => li.textContent)[0]).toMatch(/Whatever knocks/);
+    expect(
+      within(protocol)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent)[0],
+    ).toMatch(/Whatever knocks/);
+  });
+});
+
+describe('what is saved of an edited note', () => {
+  const body: NoteBody = {
+    battleId: null,
+    turn: null,
+    kind: 'general',
+    text: 'New words',
+    visibility: 'public',
+    mentions: [],
+  };
+  const note = (authorId: string): FullNote =>
+    ({
+      ...body,
+      id: 'n1',
+      authorId,
+      text: 'Old words',
+      kind: 'quote',
+      visibility: 'leader',
+      battleId: 'b1',
+      turn: 3,
+      mentions: [{ warbandId: 'w1', uid: 1, name: 'Ulrich' }],
+    }) as Partial<FullNote> as FullNote;
+
+  it('is everything for its author and for a new one', () => {
+    expect(bodyFor(body, null, KAI)).toEqual(body);
+    expect(bodyFor(body, note(KAI.id), KAI)).toEqual(body);
+  });
+
+  it('is the words alone for a leader: who may read it stays as its author chose', () => {
+    expect(bodyFor(body, note('someone else'), KAI)).toEqual({
+      battleId: 'b1',
+      turn: 3,
+      kind: 'quote',
+      text: 'New words',
+      visibility: 'leader',
+      mentions: [{ warbandId: 'w1', uid: 1, name: 'Ulrich' }],
+    });
   });
 });

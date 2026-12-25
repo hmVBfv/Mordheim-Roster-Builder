@@ -4,7 +4,9 @@ import { beforeAll, describe, it } from 'vitest';
 import { loadLegacy } from '../legacy/loadLegacy.ts';
 import { fixtureWalks, half, runSequence, useLegacy } from './walk.ts';
 
-beforeAll(async () => { useLegacy(await loadLegacy()); });
+beforeAll(async () => {
+  useLegacy(await loadLegacy());
+});
 
 describe('action parity: legacy app vs core (generated states, part 2)', () => {
   it.each(half(fixtureWalks(), 1).map((w) => [w.label, w] as const))('%s', (_l, w) => {

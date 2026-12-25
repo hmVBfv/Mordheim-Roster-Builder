@@ -6,7 +6,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { startAccounts } from './accounts-helpers.ts';
 
-const SAVE = JSON.parse(readFileSync(new URL('../../app/e2e/fixtures/silver-caravan.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+const SAVE = JSON.parse(
+  readFileSync(new URL('../../app/e2e/fixtures/silver-caravan.json', import.meta.url), 'utf8'),
+) as Record<string, unknown>;
 
 async function world() {
   const s = await startAccounts();
@@ -14,15 +16,25 @@ async function world() {
   const kai = await s.user('kai');
   const as = (x: { session: () => string }) => {
     const token = x.session();
-    return (method: 'GET' | 'POST' | 'PUT', url: string, body?: unknown) => s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token });
+    return (method: 'GET' | 'POST' | 'PUT', url: string, body?: unknown) =>
+      s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token });
   };
-  const lead = as(anna), kaiCall = as(kai);
-  const id = ((await lead('POST', '/campaigns', { name: 'The Hel Fenn Campaign' })).json() as { campaign: { id: string } }).campaign.id;
+  const lead = as(anna),
+    kaiCall = as(kai);
+  const id = (
+    (await lead('POST', '/campaigns', { name: 'The Hel Fenn Campaign' })).json() as { campaign: { id: string } }
+  ).campaign.id;
   await lead('PUT', `/campaigns/${id}/members/${kai.id}`, { role: 'player' });
   const w = randomUUID();
-  const e = (await kaiCall('POST', `/campaigns/${id}/enrolments`, { warbandId: w, data: { ...SAVE, name: 'The Silver Caravan' } })).json() as { enrolmentId: string };
+  const e = (
+    await kaiCall('POST', `/campaigns/${id}/enrolments`, {
+      warbandId: w,
+      data: { ...SAVE, name: 'The Silver Caravan' },
+    })
+  ).json() as { enrolmentId: string };
   await lead('POST', `/campaigns/${id}/enrolments/${e.enrolmentId}/confirm`);
-  const round = async () => ((await lead('GET', `/campaigns/${id}`)).json() as { campaign: { round: number } }).campaign.round;
+  const round = async () =>
+    ((await lead('GET', `/campaigns/${id}`)).json() as { campaign: { round: number } }).campaign.round;
   return { id, lead, w, round };
 }
 
@@ -53,7 +65,9 @@ describe('the number of a battle', () => {
     await lead('POST', `/campaigns/${id}/battles`, { id: randomUUID(), round: 4, warbandIds: [w] });
     await lead('POST', `/campaigns/${id}/battles`, { id: randomUUID(), round: 4, warbandIds: [w] });
     expect(await round()).toBe(3);
-    expect((await lead('POST', `/campaigns/${id}/battles`, { id: randomUUID(), round: 2, warbandIds: [w] })).statusCode).toBe(201);
+    expect(
+      (await lead('POST', `/campaigns/${id}/battles`, { id: randomUUID(), round: 2, warbandIds: [w] })).statusCode,
+    ).toBe(201);
     expect(await round()).toBe(3);
   });
 });

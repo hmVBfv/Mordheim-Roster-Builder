@@ -9,7 +9,12 @@ import { db, type StoredWarband } from './db.ts';
 
 export type SavedFields = Pick<StoredWarband, 'state' | 'name' | 'updatedAt'>;
 /** `rec`: the record the change was made on, for a store that cannot even be read any more. */
-export interface Unsaved { id: string; ownerId?: string; fields: SavedFields; rec: StoredWarband }
+export interface Unsaved {
+  id: string;
+  ownerId?: string;
+  fields: SavedFields;
+  rec: StoredWarband;
+}
 type Held = ReadonlyMap<string, Unsaved>;
 
 let held: Held = new Map();
@@ -38,7 +43,9 @@ export function settleUnsaved(id: string, stamp: string): void {
 
 function subscribe(cb: () => void) {
   listeners.add(cb);
-  return () => { listeners.delete(cb); };
+  return () => {
+    listeners.delete(cb);
+  };
 }
 
 /** All that is held, whoever it belongs to; screens ask `useUnsaved` of sync/local.ts. */
@@ -54,7 +61,9 @@ export const isHeld = (id: string): boolean => held.has(id);
 
 /** Reads a record; one with a held change is still there when the store cannot be read. */
 export async function readRecord(id: string): Promise<StoredWarband | undefined> {
-  try { return await db.warbands.get(id); } catch (e) {
+  try {
+    return await db.warbands.get(id);
+  } catch (e) {
     const u = held.get(id);
     if (u) return u.rec;
     throw e;
@@ -82,7 +91,9 @@ export async function retryUnsaved(): Promise<boolean> {
         if (rec && rec.updatedAt < u.fields.updatedAt) await db.warbands.update(u.id, u.fields);
       });
       settleUnsaved(u.id, u.fields.updatedAt);
-    } catch { ok = false; }
+    } catch {
+      ok = false;
+    }
   }
   return ok;
 }
@@ -93,7 +104,8 @@ export class NotSavedHere extends Error {}
 /** Before the store and the server are compared or a state goes there: the store must have the newest one. Otherwise the sync would
     take the warband for unchanged and lay another device's state over it, or an older state would follow a version as a draft. */
 export async function requireSaved(): Promise<void> {
-  if (!(await retryUnsaved())) throw new NotSavedHere('The last change is not saved on this device yet. Free some space and try again.');
+  if (!(await retryUnsaved()))
+    throw new NotSavedHere('The last change is not saved on this device yet. Free some space and try again.');
 }
 
 /** Why making a warband failed, in words for the player. */

@@ -19,26 +19,43 @@ import { TABLE } from './table.ts';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const REGISTER = fileURLToPath(new URL('./register.mjs', import.meta.url));
-const FILES = readdirSync(path.join(ROOT, 'test')).filter((f) => f.endsWith('.mjs') && f !== 'run.mjs').sort();
+const FILES = readdirSync(path.join(ROOT, 'test'))
+  .filter((f) => f.endsWith('.mjs') && f !== 'run.mjs')
+  .sort();
 
 /* Tests of the rules data alone (core reads the same files) or of the legacy
    source itself (inline handlers, which core does not have): there is no
    call into the app to mirror. */
 const DATA_ONLY = ['blessings.mjs', 'catalogue-complete.mjs', 'data-integrity.mjs', 'inline-handlers.mjs'];
 
-interface Run { code: number | null; out: string; report: MirrorReport | null }
+interface Run {
+  code: number | null;
+  out: string;
+  report: MirrorReport | null;
+}
 const runs = new Map<string, Run>();
 
 function runOne(file: string, dir: string): Promise<void> {
   const reportFile = path.join(dir, `${file}.json`);
   return new Promise((done) => {
-    const p = spawn(process.execPath, ['--import', REGISTER, path.join('test', file)], { cwd: ROOT, env: { ...process.env, MIRROR_REPORT: reportFile } });
+    const p = spawn(process.execPath, ['--import', REGISTER, path.join('test', file)], {
+      cwd: ROOT,
+      env: { ...process.env, MIRROR_REPORT: reportFile },
+    });
     let out = '';
-    p.stdout.on('data', (d) => { out += String(d); });
-    p.stderr.on('data', (d) => { out += String(d); });
+    p.stdout.on('data', (d) => {
+      out += String(d);
+    });
+    p.stderr.on('data', (d) => {
+      out += String(d);
+    });
     p.on('close', (code) => {
       let report: MirrorReport | null = null;
-      try { report = JSON.parse(readFileSync(reportFile, 'utf8')) as MirrorReport; } catch { /* the mirror never loaded */ }
+      try {
+        report = JSON.parse(readFileSync(reportFile, 'utf8')) as MirrorReport;
+      } catch {
+        /* the mirror never loaded */
+      }
       runs.set(file, { code, out, report });
       done();
     });
@@ -46,14 +63,21 @@ function runOne(file: string, dir: string): Promise<void> {
 }
 
 beforeAll(async () => {
-  expect(process.features.typescript, 'Node must run TypeScript (type stripping) for the mirror to load core').toBeTruthy();
+  expect(
+    process.features.typescript,
+    'Node must run TypeScript (type stripping) for the mirror to load core',
+  ).toBeTruthy();
   // parity.mjs compares the single-file build with the modules
   const b = spawnSync(process.execPath, [path.join(ROOT, 'build.js')], { cwd: ROOT, encoding: 'utf8' });
   expect(b.status, b.stderr || b.stdout).toBe(0);
   const dir = mkdtempSync(path.join(tmpdir(), 'mirror-'));
   const queue = [...FILES];
   const lanes = Math.max(2, Math.floor(availableParallelism() / 2));
-  await Promise.all(Array.from({ length: lanes }, async () => { while (queue.length) await runOne(queue.shift() as string, dir); }));
+  await Promise.all(
+    Array.from({ length: lanes }, async () => {
+      while (queue.length) await runOne(queue.shift() as string, dir);
+    }),
+  );
 }, 900_000);
 
 describe('the legacy tests, mirrored onto core', () => {
@@ -77,7 +101,8 @@ describe('the legacy tests, mirrored onto core', () => {
   });
 
   it('the mirror compared the bulk of the legacy tests', () => {
-    let total = 0, actions = 0;
+    let total = 0,
+      actions = 0;
     for (const r of runs.values()) {
       for (const [k, n] of Object.entries(r.report?.calls ?? {})) {
         total += n;

@@ -11,7 +11,10 @@ import { recentErrors, recentSteps, type CapturedError } from './trail.ts';
 
 /** The warband in view that may be attached, if the reporter wants. */
 export interface AttachableWarband {
-  id: string; name: string; rev: number | null; kb: number;
+  id: string;
+  name: string;
+  rev: number | null;
+  kb: number;
   /** A warband seen in a campaign is not on this device: its save is what the campaign showed, read when the form opened (#158). */
   save?: Record<string, unknown>;
 }
@@ -35,7 +38,13 @@ async function campaignWarband(pathname: string): Promise<AttachableWarband | nu
     const { readWarband } = await import('../campaign/api.ts');
     const read = await readWarband(m[1]!, m[2]!);
     const save = (read.draft?.data ?? read.head.data) as Record<string, unknown>;
-    return { id: read.warband.id, name: read.warband.name, rev: read.head.rev, kb: Math.max(1, Math.round(JSON.stringify(save).length / 1024)), save };
+    return {
+      id: read.warband.id,
+      name: read.warband.name,
+      rev: read.head.rev,
+      kb: Math.max(1, Math.round(JSON.stringify(save).length / 1024)),
+      save,
+    };
   } catch {
     return null; // offline or not allowed: the report goes without one
   }
@@ -55,14 +64,16 @@ const asSeen = async (id: string) => {
 export async function takeSnapshot(pathname: string, now: Date = new Date()): Promise<Snapshot> {
   const warbandId = inView(pathname, 'warbands');
   const campaignId = FLAVOUR === 'campaign' ? inView(pathname, 'campaign') : null;
-  const rec = warbandId ? await asSeen(warbandId) : undefined;
+  // a store that cannot be read is something to report: the form opens without what stands in it
+  const rec = warbandId ? await asSeen(warbandId).catch(() => undefined) : undefined;
   const seen = rec ? null : await campaignWarband(pathname);
   let role: string | null = null;
   let campaignHouse: unknown = null;
   let campaign: Snapshot['campaign'] = null;
   if (campaignId) {
     const { campaignKey } = await import('../campaign/api.ts');
-    const view = (await db.meta.get(campaignKey(campaignId)))?.value as { role?: string; campaign?: { name?: string; houseRules?: unknown } } | undefined;
+    const view = (await db.meta.get(campaignKey(campaignId)).catch(() => undefined))?.value as
+      { role?: string; campaign?: { name?: string; houseRules?: unknown } } | undefined;
     role = view?.role ?? null;
     campaignHouse = view?.campaign?.houseRules ?? null;
     if (role && view?.campaign?.name) campaign = { id: campaignId, name: view.campaign.name };
@@ -81,15 +92,28 @@ export async function takeSnapshot(pathname: string, now: Date = new Date()): Pr
     }),
     errors: recentErrors(),
     device: deviceLabel(),
-    warband: rec ? { id: rec.id, name: rec.name, rev: rec.serverRev ?? null, kb: Math.max(1, Math.round(JSON.stringify(rec.state).length / 1024)) } : seen,
+    warband: rec
+      ? {
+          id: rec.id,
+          name: rec.name,
+          rev: rec.serverRev ?? null,
+          kb: Math.max(1, Math.round(JSON.stringify(rec.state).length / 1024)),
+        }
+      : seen,
     campaign,
   };
 }
 
 /** The save of the warband as it is on this device now, to travel along with a report. */
-export async function warbandCopy(id: string): Promise<{ warbandId: string; rev: number | null; save: Record<string, unknown> } | null> {
+export async function warbandCopy(
+  id: string,
+): Promise<{ warbandId: string; rev: number | null; save: Record<string, unknown> } | null> {
   const rec = await asSeen(id);
   if (!rec) return null;
   const { loadGameData } = await import('../game/gameData.ts');
-  return { warbandId: rec.id, rev: rec.serverRev ?? null, save: writeSave(ctxOf(await loadGameData(), rec.state), __APP_VERSION__) };
+  return {
+    warbandId: rec.id,
+    rev: rec.serverRev ?? null,
+    save: writeSave(ctxOf(await loadGameData(), rec.state), __APP_VERSION__),
+  };
 }

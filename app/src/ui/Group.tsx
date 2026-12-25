@@ -6,7 +6,9 @@ import ui from './ui.module.css';
 export function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section className={ui.group} aria-labelledby={id}>
-      <h2 id={id} className={ui.groupTitle}>{title}</h2>
+      <h2 id={id} className={ui.groupTitle}>
+        {title}
+      </h2>
       {children}
     </section>
   );

@@ -61,13 +61,23 @@ export interface TestServerOptions extends Omit<StartOptions, 'env'> {
 }
 
 /** Starts the real server on a free port of 127.0.0.1. */
-export async function startServer(opts: TestServerOptions = {}): Promise<Omit<Started, 'db'> & { db: DB; url: string; data: string; log: LogCapture }> {
+export async function startServer(
+  opts: TestServerOptions = {},
+): Promise<Omit<Started, 'db'> & { db: DB; url: string; data: string; log: LogCapture }> {
   const data = opts.data ?? dataDir();
   const log = captureLog();
   const s = await start({
     logger: log.logger,
     ...opts,
-    env: { DATA_DIR: data, UPLOAD_DIR: join(data, 'uploads'), PORT: '0', HOST: '127.0.0.1', STATIC_DIR: '', ROSTER_VERSION: 'test-version', ...opts.env },
+    env: {
+      DATA_DIR: data,
+      UPLOAD_DIR: join(data, 'uploads'),
+      PORT: '0',
+      HOST: '127.0.0.1',
+      STATIC_DIR: '',
+      ROSTER_VERSION: 'test-version',
+      ...opts.env,
+    },
   });
   cleanup.push(() => s.close());
   const addr = s.app.server.address();

@@ -4,19 +4,38 @@ import { describe, expect, it } from 'vitest';
 import { KEEP_SIGNINS } from '../src/signins.ts';
 import { PASSWORD, startAccounts } from './accounts-helpers.ts';
 
-interface Row { at: string; kind: string; device: string; place: string; ip: string; firstTime: boolean }
-interface Reply { signins: Row[]; devices: { device: string; firstAt: string; firstIp: string; firstPlace: string }[]; located: boolean }
+interface Row {
+  at: string;
+  kind: string;
+  device: string;
+  place: string;
+  ip: string;
+  firstTime: boolean;
+}
+interface Reply {
+  signins: Row[];
+  devices: { device: string; firstAt: string; firstIp: string; firstPlace: string }[];
+  located: boolean;
+}
 
 /** A tiny stand-in for the database on the Pi: the first number of the address says where it is. */
-const geo = (ip: string) => (ip.startsWith('81.') ? 'Berlin, Germany' : ip.startsWith('203.') ? 'Sydney, Australia' : '');
+const geo = (ip: string) =>
+  ip.startsWith('81.') ? 'Berlin, Germany' : ip.startsWith('203.') ? 'Sydney, Australia' : '';
 
 async function table() {
   const s = await startAccounts({ geo });
   const rob = await s.user('rob', { admin: true, totp: true });
   const kai = await s.user('kai');
   const anna = await s.user('anna', { totp: true });
-  const login = (username: string, device: string, ip: string) => s.call({ method: 'POST', url: '/api/v1/auth/login', body: { username, password: PASSWORD, device }, headers: { 'x-forwarded-for': ip } });
-  const seen = async (who: string) => (await s.call({ url: `/api/v1/admin/users/${who}/signins`, token: rob.session() })).json() as Reply;
+  const login = (username: string, device: string, ip: string) =>
+    s.call({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      body: { username, password: PASSWORD, device },
+      headers: { 'x-forwarded-for': ip },
+    });
+  const seen = async (who: string) =>
+    (await s.call({ url: `/api/v1/admin/users/${who}/signins`, token: rob.session() })).json() as Reply;
   return { s, rob, kai, anna, login, seen };
 }
 
@@ -35,14 +54,20 @@ describe('the admin sees where and with what someone signed in', () => {
       ['Firefox on Linux', 'Berlin, Germany', false],
       ['Firefox on Linux', 'Berlin, Germany', true],
     ]);
-    expect(r.devices.map((d) => [d.device, d.firstPlace])).toEqual([['Firefox on Linux', 'Berlin, Germany'], ['Safari on iPhone', 'Sydney, Australia']]);
+    expect(r.devices.map((d) => [d.device, d.firstPlace])).toEqual([
+      ['Firefox on Linux', 'Berlin, Germany'],
+      ['Safari on iPhone', 'Sydney, Australia'],
+    ]);
     expect(r.located).toBe(true);
   });
 
   it('keeps only the last few sign-ins, but every device’s first time', async () => {
     const { s, kai, login, seen } = await table();
     await login('kai', 'Opera on Windows', '81.2.69.142');
-    for (let i = 0; i < KEEP_SIGNINS + 5; i++) { s.clock.advance(1000); await login('kai', 'Firefox on Linux', '81.2.69.142'); }
+    for (let i = 0; i < KEEP_SIGNINS + 5; i++) {
+      s.clock.advance(1000);
+      await login('kai', 'Firefox on Linux', '81.2.69.142');
+    }
     const r = await seen(kai.id);
     expect(r.signins).toHaveLength(KEEP_SIGNINS);
     expect(r.signins.some((x) => x.device === 'Opera on Windows')).toBe(false);
@@ -63,7 +88,13 @@ describe('the admin sees where and with what someone signed in', () => {
     const { s, anna, seen } = await table();
     const step = anna.session('totp');
     expect((await seen(anna.id)).signins).toEqual([]);
-    const ok = await s.call({ method: 'POST', url: '/api/v1/auth/totp', token: step, body: { code: anna.code() }, headers: { 'x-forwarded-for': '203.0.113.7' } });
+    const ok = await s.call({
+      method: 'POST',
+      url: '/api/v1/auth/totp',
+      token: step,
+      body: { code: anna.code() },
+      headers: { 'x-forwarded-for': '203.0.113.7' },
+    });
     expect(ok.statusCode).toBe(200);
     expect((await seen(anna.id)).signins.map((x) => [x.device, x.firstTime])).toEqual([['test', true]]);
   });
@@ -78,7 +109,12 @@ describe('the admin sees where and with what someone signed in', () => {
     const s = await startAccounts();
     const rob = await s.user('rob', { admin: true, totp: true });
     const kai = await s.user('kai');
-    await s.call({ method: 'POST', url: '/api/v1/auth/login', body: { username: 'kai', password: PASSWORD, device: 'Firefox on Linux' }, headers: { 'x-forwarded-for': '81.2.69.142' } });
+    await s.call({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      body: { username: 'kai', password: PASSWORD, device: 'Firefox on Linux' },
+      headers: { 'x-forwarded-for': '81.2.69.142' },
+    });
     const r = (await s.call({ url: `/api/v1/admin/users/${kai.id}/signins`, token: rob.session() })).json() as Reply;
     expect(r.located).toBe(false);
     expect(r.signins[0]).toMatchObject({ device: 'Firefox on Linux', place: '' });
@@ -104,7 +140,9 @@ describe('nobody but the admin reads it', () => {
   it('is not a way to read someone who does not exist, and takes no query to widen it', async () => {
     const { s, rob } = await table();
     expect((await s.call({ url: '/api/v1/admin/users/nobody/signins', token: rob.session() })).statusCode).toBe(404);
-    expect((await s.call({ url: '/api/v1/admin/users/nobody/signins?limit=9999', token: rob.session() })).statusCode).toBe(404);
+    expect(
+      (await s.call({ url: '/api/v1/admin/users/nobody/signins?limit=9999', token: rob.session() })).statusCode,
+    ).toBe(404);
   });
 });
 
@@ -115,7 +153,10 @@ describe('the database of places on the Pi', () => {
     const { writeFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const said: string[] = [];
-    const log = { info: (o: { event: string }) => void said.push(o.event), warn: (o: { event: string }) => void said.push(o.event) } as never;
+    const log = {
+      info: (o: { event: string }) => void said.push(o.event),
+      warn: (o: { event: string }) => void said.push(o.event),
+    } as never;
     const dir = tmpDir();
     expect(await openGeo(join(dir, 'none.mmdb'), log)).toBeNull();
     writeFileSync(join(dir, 'garbage.mmdb'), 'this is not a database');
@@ -134,21 +175,34 @@ describe('the database of places on the Pi', () => {
 
 describe('a session used from another place (#69, Rob: "Wechsel erfassen")', () => {
   /** Signs kai in and gives back his session token. */
-  async function signedIn(s: Awaited<ReturnType<typeof table>>['s'], login: Awaited<ReturnType<typeof table>>['login'], ip: string) {
+  async function signedIn(
+    s: Awaited<ReturnType<typeof table>>['s'],
+    login: Awaited<ReturnType<typeof table>>['login'],
+    ip: string,
+  ) {
     const r = await login('kai', 'Firefox on Linux', ip);
-    const cookie = String(([] as string[]).concat(r.headers['set-cookie'] ?? []).find((c) => c.startsWith('mh_session=')) ?? '');
+    const cookie = String(
+      ([] as string[]).concat(r.headers['set-cookie'] ?? []).find((c) => c.startsWith('mh_session=')) ?? '',
+    );
     const token = /mh_session=([^;]+)/.exec(cookie)?.[1] ?? '';
     expect(token).not.toBe('');
-    return { token, use: (from: string) => s.call({ url: '/api/v1/auth/me', token, headers: { 'x-forwarded-for': from } }) };
+    return {
+      token,
+      use: (from: string) => s.call({ url: '/api/v1/auth/me', token, headers: { 'x-forwarded-for': from } }),
+    };
   }
-  const kinds = async (seen: (id: string) => Promise<Reply & { signins: (Row & { kind: string })[] }>, id: string) => (await seen(id)).signins.map((x) => [x.kind, x.place]);
+  const kinds = async (seen: (id: string) => Promise<Reply & { signins: (Row & { kind: string })[] }>, id: string) =>
+    (await seen(id)).signins.map((x) => [x.kind, x.place]);
 
   it('is noted once the session is used from a different place, as a move and not as a sign-in', async () => {
     const { s, kai, login, seen } = await table();
     const { use } = await signedIn(s, login, '81.2.69.142');
     s.clock.advance(2 * 3600_000);
     expect((await use('203.0.113.7')).statusCode).toBe(200);
-    expect(await kinds(seen as never, kai.id)).toEqual([['moved', 'Sydney, Australia'], ['signin', 'Berlin, Germany']]);
+    expect(await kinds(seen as never, kai.id)).toEqual([
+      ['moved', 'Sydney, Australia'],
+      ['signin', 'Berlin, Germany'],
+    ]);
     // the first time of a device is a matter of sign-ins only
     expect((await seen(kai.id)).signins.map((x) => x.firstTime)).toEqual([false, true]);
   });
@@ -167,18 +221,28 @@ describe('a session used from another place (#69, Rob: "Wechsel erfassen")', () 
     const s = await startAccounts();
     const rob = await s.user('rob', { admin: true, totp: true });
     const kai = await s.user('kai');
-    const r = await s.call({ method: 'POST', url: '/api/v1/auth/login', body: { username: 'kai', password: PASSWORD, device: 'Firefox on Linux' }, headers: { 'x-forwarded-for': '81.2.69.142' } });
+    const r = await s.call({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      body: { username: 'kai', password: PASSWORD, device: 'Firefox on Linux' },
+      headers: { 'x-forwarded-for': '81.2.69.142' },
+    });
     const token = /mh_session=([^;]+)/.exec(String(([] as string[]).concat(r.headers['set-cookie'] ?? [])[0]))![1]!;
     s.clock.advance(2 * 3600_000);
     await s.call({ url: '/api/v1/auth/me', token, headers: { 'x-forwarded-for': '81.2.69.143' } });
-    const seen = (await s.call({ url: `/api/v1/admin/users/${kai.id}/signins`, token: rob.session() })).json() as Reply & { signins: { kind: string }[] };
+    const seen = (
+      await s.call({ url: `/api/v1/admin/users/${kai.id}/signins`, token: rob.session() })
+    ).json() as Reply & { signins: { kind: string }[] };
     expect(seen.signins.map((x) => x.kind)).toEqual(['moved', 'signin']);
   });
 
   it('keeps the last few moves apart from the sign-ins', async () => {
     const { s, kai, login, seen } = await table();
     const { use } = await signedIn(s, login, '81.2.69.142');
-    for (let i = 0; i < KEEP_SIGNINS + 4; i++) { s.clock.advance(2 * 3600_000); await use(i % 2 ? '81.2.69.142' : '203.0.113.7'); }
+    for (let i = 0; i < KEEP_SIGNINS + 4; i++) {
+      s.clock.advance(2 * 3600_000);
+      await use(i % 2 ? '81.2.69.142' : '203.0.113.7');
+    }
     const all = (await seen(kai.id)).signins as (Row & { kind: string })[];
     expect(all.filter((x) => x.kind === 'moved')).toHaveLength(KEEP_SIGNINS);
     expect(all.filter((x) => x.kind === 'signin')).toHaveLength(1);

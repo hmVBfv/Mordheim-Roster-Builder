@@ -24,15 +24,22 @@ function cornerAlphas(file: string): number[] {
     const filter = raw[y * (width + 1)]!;
     const row = new Uint8Array(width);
     for (let x = 0; x < width; x++) {
-      const a = x ? row[x - 1]! : 0, b = y ? rows[y - 1]![x]! : 0, c = x && y ? rows[y - 1]![x - 1]! : 0;
-      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      const a = x ? row[x - 1]! : 0,
+        b = y ? rows[y - 1]![x]! : 0,
+        c = x && y ? rows[y - 1]![x - 1]! : 0;
+      const p = a + b - c,
+        pa = Math.abs(p - a),
+        pb = Math.abs(p - b),
+        pc = Math.abs(p - c);
       const paeth = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
       row[x] = raw[y * (width + 1) + 1 + x]! + [0, a, b, (a + b) >> 1, paeth][filter]!;
     }
     rows.push(row);
   }
   const alpha = chunks.tRNS?.[0];
-  return [rows[0]![0]!, rows[0]![width - 1]!, rows[height - 1]![0]!, rows[height - 1]![width - 1]!].map((i) => alpha?.[i] ?? 255);
+  return [rows[0]![0]!, rows[0]![width - 1]!, rows[height - 1]![0]!, rows[height - 1]![width - 1]!].map(
+    (i) => alpha?.[i] ?? 255,
+  );
 }
 
 describe('the warband crests', () => {
@@ -61,9 +68,17 @@ describe('the warband crests', () => {
   });
 
   it('points only at files that exist, and leaves no file unused', () => {
-    const used = new Set([...Object.values(CRESTS), ...Object.values(SUBTYPE_CRESTS).flatMap((s) => Object.values(s)), ...SPARE_CRESTS]);
+    const used = new Set([
+      ...Object.values(CRESTS),
+      ...Object.values(SUBTYPE_CRESTS).flatMap((s) => Object.values(s)),
+      ...SPARE_CRESTS,
+    ]);
     for (const slug of used) expect(existsSync(join(dir, `${slug}.png`)), slug).toBe(true);
-    expect(readdirSync(dir).map((f) => f.replace(/\.png$/, '')).filter((f) => !used.has(f))).toEqual([]);
+    expect(
+      readdirSync(dir)
+        .map((f) => f.replace(/\.png$/, ''))
+        .filter((f) => !used.has(f)),
+    ).toEqual([]);
   });
 
   it('prefers the crest of a subtype and falls back to the warband', () => {
@@ -79,7 +94,9 @@ describe('the warband crests', () => {
 describe('the crests of the lore', () => {
   it('names only entries the lore has, and only crests that exist', async () => {
     const { readFileSync } = await import('node:fs');
-    const lore = JSON.parse(readFileSync(join(import.meta.dirname, '../../../data/lore.json'), 'utf8')) as { LORE: { id: string }[] };
+    const lore = JSON.parse(readFileSync(join(import.meta.dirname, '../../../data/lore.json'), 'utf8')) as {
+      LORE: { id: string }[];
+    };
     const ids = new Set(lore.LORE.map((e) => e.id));
     for (const [id, slug] of Object.entries(LORE_CRESTS)) {
       expect(ids.has(id), id).toBe(true);

@@ -32,10 +32,15 @@ export function participation(ctx: Ctx, m: Model): Participation {
   if (needs?.length) {
     const names = needs.map((id) => unitDef(ctx, id)?.name ?? id);
     const masters = ctx.s.models.filter((x) => needs.includes(x.uid_def));
-    if (masters.length === 0) return { takesPart: false, text: `Stays behind: no ${names.join(' or ')} in the warband`, own: false };
+    if (masters.length === 0)
+      return { takesPart: false, text: `Stays behind: no ${names.join(' or ')} in the warband`, own: false };
     if (masters.every((x) => ownText(x))) {
       const who = [...new Set(masters.map((x) => unitDef(ctx, x.uid_def)?.name ?? x.uid_def))];
-      return { takesPart: false, text: `Stays behind: the ${who.join(' and the ')} ${who.length === 1 ? 'misses' : 'miss'} the battle`, own: false };
+      return {
+        takesPart: false,
+        text: `Stays behind: the ${who.join(' and the ')} ${who.length === 1 ? 'misses' : 'miss'} the battle`,
+        own: false,
+      };
     }
   }
   return { takesPart: true, text: 'Takes part in the next battle', own: false };

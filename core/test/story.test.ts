@@ -31,7 +31,11 @@ describe('the prologue and the interludes', () => {
     expect(core.storyOf(s0)).toEqual({ prologue: '', interludes: {}, explain: {} });
     const s1 = core.setPrologue(ctx(s0), '  The Caravan came up the Reik.\r\n\r\nSalt and powder.  ');
     expect(core.storyOf(s1).prologue).toBe('The Caravan came up the Reik.\n\nSalt and powder.');
-    expect(s1.story).toEqual({ prologue: 'The Caravan came up the Reik.\n\nSalt and powder.', interludes: {}, explain: {} });
+    expect(s1.story).toEqual({
+      prologue: 'The Caravan came up the Reik.\n\nSalt and powder.',
+      interludes: {},
+      explain: {},
+    });
     const s2 = core.setInterlude(ctx(s1), 2, 'Two quiet days at the Blind Cat.');
     expect(core.storyOf(s2).interludes).toEqual({ 2: 'Two quiet days at the Blind Cat.' });
     // emptied: gone; the last text gone: no story key left in the save
@@ -64,7 +68,7 @@ describe('the prologue and the interludes', () => {
   });
 
   it('reads a story hand-edited into junk as an empty one, and writes over it', () => {
-    const junk = { ...band(), story: { prologue: 7, interludes: ['a'], explain: { 'k': 3, 'j': 'fine' } } } as WarbandState;
+    const junk = { ...band(), story: { prologue: 7, interludes: ['a'], explain: { k: 3, j: 'fine' } } } as WarbandState;
     expect(core.storyOf(junk)).toEqual({ prologue: '', interludes: {}, explain: { j: 'fine' } });
     const fixed = core.setPrologue(ctx(junk), 'Now text.');
     expect(fixed.story).toEqual({ prologue: 'Now text.', interludes: {}, explain: { j: 'fine' } });
@@ -99,7 +103,9 @@ describe('the explanation of a change', () => {
     const stat = changes.find((c) => c.kind === 'stat')!;
     expect(core.missingExplanations(changes, {}).map((c) => c.changeKey)).toContain(stat.changeKey);
     const explained = core.setExplanation(ctx(advanced), stat.changeKey, 'Training in the cellar.');
-    expect(core.missingExplanations(changes, core.storyOf(explained).explain).map((c) => c.changeKey)).not.toContain(stat.changeKey);
+    expect(core.missingExplanations(changes, core.storyOf(explained).explain).map((c) => c.changeKey)).not.toContain(
+      stat.changeKey,
+    );
   });
 });
 
@@ -107,13 +113,32 @@ describe('a profile', () => {
   it('belongs to a hero by his uid, to a Hired Sword by his text uid, and keeps only what is filled in', () => {
     const s0 = band();
     const hero = s0.models[1]!.uid;
-    const s1 = core.setProfile(ctx(s0), hero, { name_de: ' Honnung ', name_en: 'Honnung', title_en: 'the Grim', voice: 'terse', origin: '', text: 'Once a ferryman.' });
-    expect(core.profileOf(s1.models[1])).toEqual({ name_de: 'Honnung', name_en: 'Honnung', title_en: 'the Grim', voice: 'terse', text: 'Once a ferryman.' });
+    const s1 = core.setProfile(ctx(s0), hero, {
+      name_de: ' Honnung ',
+      name_en: 'Honnung',
+      title_en: 'the Grim',
+      voice: 'terse',
+      origin: '',
+      text: 'Once a ferryman.',
+    });
+    expect(core.profileOf(s1.models[1])).toEqual({
+      name_de: 'Honnung',
+      name_en: 'Honnung',
+      title_en: 'the Grim',
+      voice: 'terse',
+      text: 'Once a ferryman.',
+    });
     const s2 = core.setProfile(ctx(s1), 'hs1', { name_de: 'Großer Gunnar', voice: 'rumbles' });
     expect(core.profileOf(s2.hired![0])).toEqual({ name_de: 'Großer Gunnar', voice: 'rumbles' });
     // a field changed by a patch that does not name the others
     const s3 = core.setProfile(ctx(s2), hero, { voice: 'terse, then loud' });
-    expect(core.profileOf(s3.models[1])).toEqual({ name_de: 'Honnung', name_en: 'Honnung', title_en: 'the Grim', voice: 'terse, then loud', text: 'Once a ferryman.' });
+    expect(core.profileOf(s3.models[1])).toEqual({
+      name_de: 'Honnung',
+      name_en: 'Honnung',
+      title_en: 'the Grim',
+      voice: 'terse, then loud',
+      text: 'Once a ferryman.',
+    });
     // the roster itself is untouched
     expect(s3.models[1]!.name).toBe(s0.models[1]!.name);
   });
@@ -148,9 +173,17 @@ describe('a profile', () => {
   it('cuts every field at its limit', () => {
     const s0 = band();
     const hero = s0.models[1]!.uid;
-    const s1 = core.setProfile(ctx(s0), hero, { name_de: 'n'.repeat(500), voice: 'v'.repeat(5000), text: 't'.repeat(9000) });
+    const s1 = core.setProfile(ctx(s0), hero, {
+      name_de: 'n'.repeat(500),
+      voice: 'v'.repeat(5000),
+      text: 't'.repeat(9000),
+    });
     const p = core.profileOf(s1.models[1]);
-    expect([p.name_de!.length, p.voice!.length, p.text!.length]).toEqual([core.STORY_LIMITS.name, core.STORY_LIMITS.voice, core.STORY_LIMITS.text]);
+    expect([p.name_de!.length, p.voice!.length, p.text!.length]).toEqual([
+      core.STORY_LIMITS.name,
+      core.STORY_LIMITS.voice,
+      core.STORY_LIMITS.text,
+    ]);
   });
 });
 
@@ -191,17 +224,63 @@ describe('in the save', () => {
   });
 
   it('is refused by the schema beyond its limits (the server keeps nothing larger)', () => {
-    const file = () => JSON.parse(JSON.stringify(core.writeSave(ctx(written())))) as { story: { prologue: string; interludes: Record<string, string>; explain: Record<string, string> }; models: { profile?: Record<string, string> }[]; hired: { profile?: Record<string, string> }[]; canon: Record<string, string> };
-    const refused = (change: (f: ReturnType<typeof file>) => void) => { const f = file(); change(f); return !warbandSaveSchema.safeParse(f).success; };
-    expect(refused((f) => { f.story.prologue = 'a'.repeat(core.STORY_LIMITS.prologue + 1); })).toBe(true);
-    expect(refused((f) => { f.story.interludes['1'] = 'a'.repeat(core.STORY_LIMITS.interlude + 1); })).toBe(true);
-    expect(refused((f) => { f.story.explain['k'] = 'a'.repeat(core.STORY_LIMITS.explanation + 1); })).toBe(true);
-    expect(refused((f) => { f.story.explain['k'.repeat(core.STORY_LIMITS.key + 1)] = 'x'; })).toBe(true);
-    expect(refused((f) => { for (let i = 0; i <= core.STORY_LIMITS.explanations; i++) f.story.explain[`k${i}`] = 'x'; })).toBe(true);
-    expect(refused((f) => { for (let i = 0; i <= core.STORY_LIMITS.interludes; i++) f.story.interludes[String(i)] = 'x'; })).toBe(true);
-    expect(refused((f) => { f.models[1]!.profile!.voice = 'a'.repeat(core.STORY_LIMITS.voice + 1); })).toBe(true);
-    expect(refused((f) => { f.hired[0]!.profile!.text = 'a'.repeat(core.STORY_LIMITS.text + 1); })).toBe(true);
-    expect(refused((f) => { f.canon.name_en = 'a'.repeat(core.STORY_LIMITS.name + 1); })).toBe(true);
+    const file = () =>
+      JSON.parse(JSON.stringify(core.writeSave(ctx(written())))) as {
+        story: { prologue: string; interludes: Record<string, string>; explain: Record<string, string> };
+        models: { profile?: Record<string, string> }[];
+        hired: { profile?: Record<string, string> }[];
+        canon: Record<string, string>;
+      };
+    const refused = (change: (f: ReturnType<typeof file>) => void) => {
+      const f = file();
+      change(f);
+      return !warbandSaveSchema.safeParse(f).success;
+    };
+    expect(
+      refused((f) => {
+        f.story.prologue = 'a'.repeat(core.STORY_LIMITS.prologue + 1);
+      }),
+    ).toBe(true);
+    expect(
+      refused((f) => {
+        f.story.interludes['1'] = 'a'.repeat(core.STORY_LIMITS.interlude + 1);
+      }),
+    ).toBe(true);
+    expect(
+      refused((f) => {
+        f.story.explain['k'] = 'a'.repeat(core.STORY_LIMITS.explanation + 1);
+      }),
+    ).toBe(true);
+    expect(
+      refused((f) => {
+        f.story.explain['k'.repeat(core.STORY_LIMITS.key + 1)] = 'x';
+      }),
+    ).toBe(true);
+    expect(
+      refused((f) => {
+        for (let i = 0; i <= core.STORY_LIMITS.explanations; i++) f.story.explain[`k${i}`] = 'x';
+      }),
+    ).toBe(true);
+    expect(
+      refused((f) => {
+        for (let i = 0; i <= core.STORY_LIMITS.interludes; i++) f.story.interludes[String(i)] = 'x';
+      }),
+    ).toBe(true);
+    expect(
+      refused((f) => {
+        f.models[1]!.profile!.voice = 'a'.repeat(core.STORY_LIMITS.voice + 1);
+      }),
+    ).toBe(true);
+    expect(
+      refused((f) => {
+        f.hired[0]!.profile!.text = 'a'.repeat(core.STORY_LIMITS.text + 1);
+      }),
+    ).toBe(true);
+    expect(
+      refused((f) => {
+        f.canon.name_en = 'a'.repeat(core.STORY_LIMITS.name + 1);
+      }),
+    ).toBe(true);
     expect(refused(() => undefined)).toBe(false);
   });
 

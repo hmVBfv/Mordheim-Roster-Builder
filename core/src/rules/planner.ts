@@ -12,14 +12,19 @@ export const isPlanner = (s: WarbandState): boolean => s.planner === true;
 
 /** The warband as a planner. Meant for a new one; there is no way back, a planner is a kind of warband of its own. */
 export function asPlanner(ctx: Ctx): WarbandState {
-  return update(ctx, (d) => { d.planner = true; });
+  return update(ctx, (d) => {
+    d.planner = true;
+  });
 }
 
 /** Opens or closes a planner's Trading Post (wish #89, Rob, 26.10.2026): open, it trades as a warband does after its first battle –
     common items bought, rare ones found, selling at half price – while its gold stays no limit. Any other warband is left as it is. */
 export function setPlannerTrade(ctx: Ctx, on: boolean): WarbandState {
   if (!isPlanner(ctx.s)) return ctx.s;
-  return update(ctx, (d) => { if (on) d.plannerTrade = true; else delete d.plannerTrade; });
+  return update(ctx, (d) => {
+    if (on) d.plannerTrade = true;
+    else delete d.plannerTrade;
+  });
 }
 
 /** Everything the planner owns, in gold at the list prices: the figure shown in place of the gold in hand. */
@@ -39,5 +44,9 @@ export function expNeeded(ctx: Ctx, m: Model): number {
 /** What a planner is tracked by (wish #79): what it owns (`plannerValue`), the experience all its advances would need, and its rating. No limit and no rule
     about how the experience is spread – the figures are only kept. */
 export function plannerFigures(ctx: Ctx): { value: number; exp: number; rating: number } {
-  return { value: plannerValue(ctx), exp: ctx.s.models.reduce((n, m) => n + expNeeded(ctx, m), 0), rating: totalRating(ctx) };
+  return {
+    value: plannerValue(ctx),
+    exp: ctx.s.models.reduce((n, m) => n + expNeeded(ctx, m), 0),
+    rating: totalRating(ctx),
+  };
 }

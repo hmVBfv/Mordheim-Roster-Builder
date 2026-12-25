@@ -13,7 +13,11 @@ export function fakeServer(routes: Record<string, Handler>) {
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
     calls.push({ method, path, body, url });
     const h = routes[`${method} ${path}`];
-    if (!h) return new Response(JSON.stringify({ error: 'not_found' }), { status: 404, headers: { 'content-type': 'application/json' } });
+    if (!h)
+      return new Response(JSON.stringify({ error: 'not_found' }), {
+        status: 404,
+        headers: { 'content-type': 'application/json' },
+      });
     const out = h(body, url);
     const [status, json] = Array.isArray(out) && typeof out[0] === 'number' ? (out as [number, unknown]) : [200, out];
     return new Response(JSON.stringify(json), { status, headers: { 'content-type': 'application/json' } });

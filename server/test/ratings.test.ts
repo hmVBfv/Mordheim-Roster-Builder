@@ -17,22 +17,59 @@ describe('ratings of a campaign', () => {
     setMember(s.db, c.id, ben.id, 'player', kai.id, t0);
     const make = (owner: string, name: string) => {
       const id = randomUUID();
-      const e = enrol(s.db, { campaign: c, playerId: owner, warbandId: id, data: save(name), json: JSON.stringify(save(name)), copiedFrom: null, appVersion: '' }, t0).enrolment;
+      const e = enrol(
+        s.db,
+        {
+          campaign: c,
+          playerId: owner,
+          warbandId: id,
+          data: save(name),
+          json: JSON.stringify(save(name)),
+          copiedFrom: null,
+          appVersion: '',
+        },
+        t0,
+      ).enrolment;
       expect(confirmEnrolment(s.db, c, e, kai.id, t0).ok).toBe(true);
       return { id, e };
     };
     const a = make(kai.id, 'The Grey Penitents');
     const b = make(ben.id, 'Clan Skrittle');
     const r = campaignRatings(s.db, c.id);
-    expect(r.map((w) => [w.name, w.active, w.points.map((p) => [p.kind, p.round])])).toEqual([['Clan Skrittle', true, [['start', 0]]], ['The Grey Penitents', true, [['start', 0]]]]);
+    expect(r.map((w) => [w.name, w.active, w.points.map((p) => [p.kind, p.round])])).toEqual([
+      ['Clan Skrittle', true, [['start', 0]]],
+      ['The Grey Penitents', true, [['start', 0]]],
+    ]);
     expect(typeof r[0]!.points[0]!.rating).toBe('number');
 
     // one leaves and is renamed by its owner: the campaign still names it as it was
-    endEnrolment(s.db, s.db.prepare('SELECT * FROM enrolments WHERE id = ?').get(b.e.id) as typeof b.e, 'left', ben.id, t0);
+    endEnrolment(
+      s.db,
+      s.db.prepare('SELECT * FROM enrolments WHERE id = ?').get(b.e.id) as typeof b.e,
+      'left',
+      ben.id,
+      t0,
+    );
     const w = warbandById(s.db, b.id)!;
-    addVersion(s.db, { id: b.id, userId: ben.id, baseRev: w.head_rev, data: save('A Private Name'), json: JSON.stringify(save('A Private Name')), source: 'save', note: '', appVersion: '' }, t0);
+    addVersion(
+      s.db,
+      {
+        id: b.id,
+        userId: ben.id,
+        baseRev: w.head_rev,
+        data: save('A Private Name'),
+        json: JSON.stringify(save('A Private Name')),
+        source: 'save',
+        note: '',
+        appVersion: '',
+      },
+      t0,
+    );
     const after = campaignRatings(s.db, c.id);
-    expect(after.map((x) => [x.name, x.active])).toEqual([['Clan Skrittle', false], ['The Grey Penitents', true]]);
+    expect(after.map((x) => [x.name, x.active])).toEqual([
+      ['Clan Skrittle', false],
+      ['The Grey Penitents', true],
+    ]);
     expect(a.id).toBeTruthy();
   });
 });

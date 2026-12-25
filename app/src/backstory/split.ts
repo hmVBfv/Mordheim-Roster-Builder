@@ -5,7 +5,11 @@
    battle the section tells of. What stands before the first heading is a
    prologue. A heading with nothing under it is dropped: a title page is not
    a section. Kept apart from React so it can be tested. */
-export interface BackstorySection { heading: string; battleNo: number | null; text: string }
+export interface BackstorySection {
+  heading: string;
+  battleNo: number | null;
+  text: string;
+}
 
 export const MAX_HEADING = 160;
 export const MAX_SECTION_TEXT = 60_000;
@@ -18,7 +22,12 @@ const NUMBERED = /^(?:\*\*|__)?\s*(?:battle|schlacht|runde|round)\s*(?:no\.?|nr\
 const NUMBER_IN = /(?:battle|schlacht|runde|round)\s*(?:no\.?|nr\.?|#)?\s*(\d{1,3})\b/i;
 const PLAIN = /^(?:\*\*|__)?\s*(?:prologue|prolog|vorgeschichte|backstory)\s*(?:\*\*|__)?:?\s*$/i;
 
-const clean = (h: string) => h.replace(/^(?:\*\*|__)|(?:\*\*|__)$/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_HEADING);
+const clean = (h: string) =>
+  h
+    .replace(/^(?:\*\*|__)|(?:\*\*|__)$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_HEADING);
 
 /** The heading a line is, or null. */
 function headingOf(line: string): string | null {
@@ -38,7 +47,10 @@ export function battleOf(heading: string): number | null {
 }
 
 export function splitBackstory(source: string): BackstorySection[] {
-  const lines = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+  const lines = source
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n');
   const found: { heading: string | null; body: string[] }[] = [{ heading: null, body: [] }];
   let fence = false;
   for (const line of lines) {
@@ -49,7 +61,11 @@ export function splitBackstory(source: string): BackstorySection[] {
   }
   const named = found.some((f) => f.heading !== null);
   return found
-    .map((f) => ({ heading: f.heading ?? (named ? 'Prologue' : 'Backstory'), battleNo: f.heading ? battleOf(f.heading) : null, text: f.body.join('\n').trim() }))
+    .map((f) => ({
+      heading: f.heading ?? (named ? 'Prologue' : 'Backstory'),
+      battleNo: f.heading ? battleOf(f.heading) : null,
+      text: f.body.join('\n').trim(),
+    }))
     .filter((s) => s.text);
 }
 
@@ -58,7 +74,9 @@ export function problemWith(sections: BackstorySection[]): string | null {
   if (sections.length === 0) return 'There is no text to bring in.';
   if (sections.length > MAX_SECTIONS) return `More than ${MAX_SECTIONS} sections: join some of them.`;
   const long = sections.find((s) => s.text.length > MAX_SECTION_TEXT);
-  if (long) return `“${long.heading}” is longer than ${MAX_SECTION_TEXT.toLocaleString('en')} characters: split it with a heading.`;
-  if (sections.reduce((n, s) => n + s.text.length, 0) > MAX_BACKSTORY) return `The whole backstory is longer than ${MAX_BACKSTORY.toLocaleString('en')} characters.`;
+  if (long)
+    return `“${long.heading}” is longer than ${MAX_SECTION_TEXT.toLocaleString('en')} characters: split it with a heading.`;
+  if (sections.reduce((n, s) => n + s.text.length, 0) > MAX_BACKSTORY)
+    return `The whole backstory is longer than ${MAX_BACKSTORY.toLocaleString('en')} characters.`;
   return null;
 }

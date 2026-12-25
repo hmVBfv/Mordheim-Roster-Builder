@@ -4,7 +4,12 @@ export type Block =
   | { t: 'h'; l: 2 | 3 | 4; id: string; text: string }
   | { t: 'p'; text: string }
   | { t: 'table'; head: string[]; rows: string[][] };
-export interface Chapter { id: string; title: string; url: string; blocks: Block[] }
+export interface Chapter {
+  id: string;
+  title: string;
+  url: string;
+  blocks: Block[];
+}
 
 const file = import.meta.glob<{ CHAPTERS: Chapter[] }>('../../../data/rulesref.json', { import: 'default' });
 

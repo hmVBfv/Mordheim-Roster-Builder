@@ -16,42 +16,102 @@ import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 import { ttsText, type Scenario } from './api.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeAll(async () => { await import('../world/World.tsx'); await import('./Scenarios.tsx'); }, SCREENS_MS);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
+beforeAll(async () => {
+  await import('../world/World.tsx');
+  await import('./Scenarios.tsx');
+}, SCREENS_MS);
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
 
 function server(o: { totp?: boolean } = {}) {
   const me = { ...KAI, totp: !!o.totp };
-  const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName }, wbName: (wb) => data.WARBANDS[wb]?.name ?? wb });
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), 'http://localhost/');
-    const path = url.pathname.replace(/^\/api\/v1/, '');
-    if (path === '/auth/me') return new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } });
-    return srv.handle(init?.method ?? 'GET', path, url.searchParams, init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {});
-  }));
+  const srv = createFakeSync({
+    me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName },
+    wbName: (wb) => data.WARBANDS[wb]?.name ?? wb,
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost/');
+      const path = url.pathname.replace(/^\/api\/v1/, '');
+      if (path === '/auth/me')
+        return new Response(JSON.stringify({ user: me, pending: false }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      return srv.handle(
+        init?.method ?? 'GET',
+        path,
+        url.searchParams,
+        init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+      );
+    }),
+  );
   signedIn({ stage: 'full', user: me });
   return srv;
 }
 
-const others = () => [{ player: 'Anna', data: saveOf('The Grey Penitents') }, { player: 'Ben', data: saveOf('Clan Skrittle') }];
+const others = () => [
+  { player: 'Anna', data: saveOf('The Grey Penitents') },
+  { player: 'Ben', data: saveOf('Clan Skrittle') },
+];
 const RULES = 'The ferry is dark: no shooting beyond 8".';
 const STATS = 'Captain Brandt M4 WS4 BS3 S3 T3 W1 I4 A1 Ld8';
 const LONG = { timeout: 15_000 }; // the NPC form is loaded when it opens
 
 /** An NPC of a scenario as the server keeps it (the leader's whole values); `hidden` is what the players must not read. */
 const brandt = (o: Partial<ScenarioNpc> = {}): ScenarioNpc => ({
-  id: '11111111-1111-4111-8111-111111111111', name: 'Captain Brandt', type: 'Hero', hidden: [],
-  profile: { M: '4', WS: '4', BS: '3', S: '3', T: '3', W: '1', I: '4', A: '1', Ld: '8' }, sv: '5+',
-  skills: [{ name: 'Step Aside', text: '' }], equipment: 'Sword', equipmentTips: [], rules: 'Cannot be ambushed', from: null, ...o,
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'Captain Brandt',
+  type: 'Hero',
+  hidden: [],
+  profile: { M: '4', WS: '4', BS: '3', S: '3', T: '3', W: '1', I: '4', A: '1', Ld: '8' },
+  sv: '5+',
+  skills: [{ name: 'Step Aside', text: '' }],
+  equipment: 'Sword',
+  equipmentTips: [],
+  rules: 'Cannot be ambushed',
+  from: null,
+  ...o,
 });
 
 describe('ttsText', () => {
-  const sc = (npcStatlines: string, npcs: ScenarioNpc[] = []): Scenario => ({ id: 'x', title: 'The night at the ferry', body: '', npcStatlines, npcs, visibility: 'public', playedInBattle: null, releasedAt: null, releasedBy: null, edited: false, createdAt: '', updatedAt: '', seq: 1 });
+  const sc = (npcStatlines: string, npcs: ScenarioNpc[] = []): Scenario => ({
+    id: 'x',
+    title: 'The night at the ferry',
+    body: '',
+    npcStatlines,
+    npcs,
+    visibility: 'public',
+    playedInBattle: null,
+    releasedAt: null,
+    releasedBy: null,
+    edited: false,
+    createdAt: '',
+    updatedAt: '',
+    seq: 1,
+  });
   it('heads the statlines with the title; no statlines, no text', () => {
     expect(ttsText(sc(`  ${STATS}\n`))).toBe(`The night at the ferry\n${STATS}\n`);
     expect(ttsText(sc('  '))).toBe('');
@@ -90,7 +150,9 @@ describe('a leader writes, releases and takes out', () => {
     expect(within(card).getByText('⚑ Draft – only leaders read it')).toBeTruthy();
     expect(within(card).getByText(RULES)).toBeTruthy();
     expect(within(card).getByText(STATS)).toBeTruthy();
-    expect([...srv.state.scenarios.values()]).toMatchObject([{ title: 'The night at the ferry', body: RULES, npcStatlines: STATS, visibility: 'leader', playedInBattle: null }]);
+    expect([...srv.state.scenarios.values()]).toMatchObject([
+      { title: 'The night at the ferry', body: RULES, npcStatlines: STATS, visibility: 'leader', playedInBattle: null },
+    ]);
     expect(screen.getByText(/Draft saved. Only leaders see it./)).toBeTruthy();
   });
 
@@ -145,7 +207,9 @@ describe('a leader writes, releases and takes out', () => {
     await user.click(within(f).getByRole('button', { name: 'Save' }));
     const card = await screen.findByRole('article', { name: 'The night at the ferry' });
     await waitFor(() => expect(within(card).getByText(/corrected since/)).toBeTruthy());
-    expect([...srv.state.scenarios.values()]).toMatchObject([{ body: 'The ferry is dark: no shooting beyond 6".', edited: true }]);
+    expect([...srv.state.scenarios.values()]).toMatchObject([
+      { body: 'The ferry is dark: no shooting beyond 6".', edited: true },
+    ]);
   });
 
   it('takes a draft out after asking; asking is not removing', async () => {
@@ -159,7 +223,11 @@ describe('a leader writes, releases and takes out', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Cancel' }));
     expect(srv.state.scenarios.get(sc.id)!.deleted).toBeUndefined();
     await user.click(screen.getByRole('button', { name: 'Remove The night at the ferry' }));
-    await user.click(within(screen.getByRole('dialog', { name: 'Remove The night at the ferry?' })).getByRole('button', { name: 'Remove' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Remove The night at the ferry?' })).getByRole('button', {
+        name: 'Remove',
+      }),
+    );
     await waitFor(() => expect(screen.queryByRole('article', { name: 'Draft: The night at the ferry' })).toBeNull());
     expect(srv.state.scenarios.get(sc.id)!.deleted).toBe(true);
     expect(await screen.findByText('No scenario yet.')).toBeTruthy();
@@ -199,7 +267,11 @@ describe('everybody else reads the released ones', () => {
   for (const role of ['player', 'viewer'] as const) {
     it(`a ${role} reads a released scenario and does not know about the drafts`, async () => {
       const srv = server();
-      const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role, others: [{ ...others()[0]!, role: 'leader' as const }] });
+      const c = srv.addCampaign({
+        name: 'The Hel Fenn Campaign',
+        role,
+        others: [{ ...others()[0]!, role: 'leader' as const }],
+      });
       const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
       srv.scenarioFrom(c.id, { title: 'ZEBRA the ambush', body: 'ZEBRA' });
       srv.scenarioFrom(c.id, { title: 'The night at the ferry', body: RULES, npcStatlines: STATS, battleId: b.id });
@@ -211,7 +283,9 @@ describe('everybody else reads the released ones', () => {
       expect(within(card).getByText(RULES)).toBeTruthy();
       expect(within(card).getByRole('button', { name: 'Copy the statlines of The night at the ferry' })).toBeTruthy();
       expect(screen.queryByText(/ZEBRA/)).toBeNull();
-      expect(screen.queryByRole('button', { name: /Write a scenario|Change The night|Release|Remove The night/ })).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: /Write a scenario|Change The night|Release|Remove The night/ }),
+      ).toBeNull();
       expect(screen.queryByText(/read by the leaders alone/)).toBeNull();
     });
   }
@@ -253,10 +327,16 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     const f = await open(user);
     await user.click(await f.findByRole('button', { name: 'New NPC' }, LONG));
     await user.type(f.getByLabelText('Name of the NPC'), 'Captain Brandt');
-    for (const [k, v] of Object.entries(stats)) await user.type(await f.findByLabelText(`${k} of Captain Brandt`, {}, LONG), v);
+    for (const [k, v] of Object.entries(stats))
+      await user.type(await f.findByLabelText(`${k} of Captain Brandt`, {}, LONG), v);
     await user.click(f.getByRole('checkbox', { name: 'Hide WS of Captain Brandt' }));
     const players = f.getByRole('table', { name: 'Characteristics of Captain Brandt' }); // the preview: as the players read it
-    expect(within(players).getAllByRole('cell').map((x) => x.textContent).slice(0, 3)).toEqual(['4', '?', '3']);
+    expect(
+      within(players)
+        .getAllByRole('cell')
+        .map((x) => x.textContent)
+        .slice(0, 3),
+    ).toEqual(['4', '?', '3']);
     await user.click(f.getByRole('checkbox', { name: 'Hide the name of Captain Brandt' }));
     expect(f.getByText('?', { selector: 'strong' })).toBeTruthy(); // the name in the preview
     await user.click(f.getByRole('checkbox', { name: 'Hide the name of Captain Brandt' })); // and back
@@ -264,7 +344,9 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     await user.click(f.getByRole('button', { name: 'Save NPCs' }));
     const card = await screen.findByRole('article', { name: 'Draft: The night at the ferry' });
     expect(await within(card).findByText(/The players read “\?” for: WS\./)).toBeTruthy();
-    expect(srv.state.scenarios.get(sc.id)!.npcs).toMatchObject([{ name: 'Captain Brandt', hidden: ['WS'], profile: { M: '4', WS: '4', BS: '3' } }]);
+    expect(srv.state.scenarios.get(sc.id)!.npcs).toMatchObject([
+      { name: 'Captain Brandt', hidden: ['WS'], profile: { M: '4', WS: '4', BS: '3' } },
+    ]);
     expect(within(card).getByRole('button', { name: 'Change the NPCs of The night at the ferry' })).toBeTruthy();
   }, 40_000);
 
@@ -275,17 +357,38 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     const user = userEvent.setup();
     at(`/campaign/${c.id}/world`);
     const f = await open(user, 'The night at the ferry', 'Change');
-    const all = await f.findByRole('checkbox', { name: 'Hide all stats of Captain Brandt' }, LONG) as HTMLInputElement;
+    const all = (await f.findByRole(
+      'checkbox',
+      { name: 'Hide all stats of Captain Brandt' },
+      LONG,
+    )) as HTMLInputElement;
     await user.click(f.getByRole('checkbox', { name: 'Hide BS of Captain Brandt' }));
     expect(all.indeterminate).toBe(true); // some, not all
     await user.click(all);
     expect(all.checked).toBe(true);
-    expect(within(f.getByRole('table', { name: 'Characteristics of Captain Brandt' })).getAllByRole('cell').map((x) => x.textContent)).toEqual(Array(10).fill('?'));
+    expect(
+      within(f.getByRole('table', { name: 'Characteristics of Captain Brandt' }))
+        .getAllByRole('cell')
+        .map((x) => x.textContent),
+    ).toEqual(Array(10).fill('?'));
     await user.click(all);
     expect(all.checked).toBe(false);
     await user.click(all);
     await user.click(f.getByRole('button', { name: 'Save NPCs' }));
-    await waitFor(() => expect(srv.state.scenarios.get(sc.id)!.npcs[0]!.hidden).toEqual(['M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Ld', 'sv']));
+    await waitFor(() =>
+      expect(srv.state.scenarios.get(sc.id)!.npcs[0]!.hidden).toEqual([
+        'M',
+        'WS',
+        'BS',
+        'S',
+        'T',
+        'W',
+        'I',
+        'A',
+        'Ld',
+        'sv',
+      ]),
+    );
     // the Tabletop Simulator copy for the table has the “?” too
     await user.click(await screen.findByRole('button', { name: 'Copy the statlines of The night at the ferry' }));
     const text = await navigator.clipboard.readText();
@@ -300,7 +403,11 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     const user = userEvent.setup();
     at(`/campaign/${c.id}/world`);
     const f = await open(user, 'The night at the ferry', 'Change');
-    const every = await f.findByRole('checkbox', { name: 'Hide everything of Captain Brandt' }, LONG) as HTMLInputElement;
+    const every = (await f.findByRole(
+      'checkbox',
+      { name: 'Hide everything of Captain Brandt' },
+      LONG,
+    )) as HTMLInputElement;
     expect(every.checked).toBe(false);
     await user.click(f.getByRole('checkbox', { name: 'Hide the name of Captain Brandt' }));
     expect(every.indeterminate).toBe(true); // some, not all
@@ -308,14 +415,28 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     expect(every.checked).toBe(true);
     expect(every.indeterminate).toBe(false);
     // the form shows every part ticked, and the preview reads “?” everywhere
-    for (const name of ['Hide the name of Captain Brandt', 'Hide all stats of Captain Brandt', 'Hide the skills of Captain Brandt', 'Hide the equipment of Captain Brandt', 'Hide the special rules of Captain Brandt']) {
+    for (const name of [
+      'Hide the name of Captain Brandt',
+      'Hide all stats of Captain Brandt',
+      'Hide the skills of Captain Brandt',
+      'Hide the equipment of Captain Brandt',
+      'Hide the special rules of Captain Brandt',
+    ]) {
       expect((f.getByRole('checkbox', { name }) as HTMLInputElement).checked, name).toBe(true);
     }
-    expect(within(f.getByRole('table', { name: 'Characteristics of ?' })).getAllByRole('cell').map((x) => x.textContent)).toEqual(Array(10).fill('?'));
+    expect(
+      within(f.getByRole('table', { name: 'Characteristics of ?' }))
+        .getAllByRole('cell')
+        .map((x) => x.textContent),
+    ).toEqual(Array(10).fill('?'));
     await user.click(every);
     expect(every.checked).toBe(false);
-    expect((f.getByRole('checkbox', { name: 'Hide the name of Captain Brandt' }) as HTMLInputElement).checked).toBe(false);
-    expect((f.getByRole('checkbox', { name: 'Hide all stats of Captain Brandt' }) as HTMLInputElement).checked).toBe(false);
+    expect((f.getByRole('checkbox', { name: 'Hide the name of Captain Brandt' }) as HTMLInputElement).checked).toBe(
+      false,
+    );
+    expect((f.getByRole('checkbox', { name: 'Hide all stats of Captain Brandt' }) as HTMLInputElement).checked).toBe(
+      false,
+    );
     await user.click(every);
     await user.click(f.getByRole('button', { name: 'Save NPCs' }));
     await waitFor(() => expect(srv.state.scenarios.get(sc.id)!.npcs[0]!.hidden).toEqual([...HIDABLE]));
@@ -325,17 +446,27 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
-    srv.scenarioFrom(c.id, { title: 'The night at the ferry', npcs: [brandt({ hidden: ['name', 'WS'] })], battleId: b.id });
+    srv.scenarioFrom(c.id, {
+      title: 'The night at the ferry',
+      npcs: [brandt({ hidden: ['name', 'WS'] })],
+      battleId: b.id,
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/world`);
     const f = await open(user, 'The night at the ferry', 'Change');
-    expect(((await f.findByRole('checkbox', { name: 'Hide everything of Captain Brandt' }, LONG)) as HTMLInputElement).disabled).toBe(true);
+    expect(
+      ((await f.findByRole('checkbox', { name: 'Hide everything of Captain Brandt' }, LONG)) as HTMLInputElement)
+        .disabled,
+    ).toBe(true);
   }, 40_000);
 
   it('asks for no type and shows none: not in the form, not in the preview, not on the card – the NPC keeps the one it came with', async () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
-    const sc = srv.scenarioFrom(c.id, { title: 'The night at the ferry', npcs: [brandt({ type: 'TYPE-MARK', hidden: ['name'] })] });
+    const sc = srv.scenarioFrom(c.id, {
+      title: 'The night at the ferry',
+      npcs: [brandt({ type: 'TYPE-MARK', hidden: ['name'] })],
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/world`);
     expect(await screen.findByText('Captain Brandt')).toBeTruthy();
@@ -352,14 +483,24 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
   it('the eye shows a card the way the players read it, and back; only an NPC with something hidden has one', async () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
-    srv.scenarioFrom(c.id, { title: 'The night at the ferry', npcs: [brandt({ hidden: ['name', 'WS', 'equipment'] }), brandt({ id: '22222222-2222-4222-8222-222222222222', name: 'Old Marek' })] });
+    srv.scenarioFrom(c.id, {
+      title: 'The night at the ferry',
+      npcs: [
+        brandt({ hidden: ['name', 'WS', 'equipment'] }),
+        brandt({ id: '22222222-2222-4222-8222-222222222222', name: 'Old Marek' }),
+      ],
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/world`);
     const card = await screen.findByRole('article', { name: 'Draft: The night at the ferry' });
     const list = within(await within(card).findByRole('list', { name: 'NPCs of The night at the ferry' }));
     expect(list.getAllByRole('button', { name: 'Players’ view' })).toHaveLength(1);
     const mine = within(list.getByText('Captain Brandt').closest('li')!);
-    const cells = () => within(mine.getByRole('table', { name: /^Characteristics of/ })).getAllByRole('cell').slice(0, 3).map((x) => x.textContent);
+    const cells = () =>
+      within(mine.getByRole('table', { name: /^Characteristics of/ }))
+        .getAllByRole('cell')
+        .slice(0, 3)
+        .map((x) => x.textContent);
     // the leader's view is the default: all of it, what is hidden marked
     expect(cells()).toEqual(['4', '4', '3']);
     expect(mine.getByText(/The players read “\?” for: name, WS, equipment\./)).toBeTruthy();
@@ -401,7 +542,15 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
     const guard = srv.factionFrom(c.id, { nameEn: 'The Countess’s Guard' });
-    const values = { type: 'Henchman', profile: { M: '4', WS: '3', BS: '3', S: '3', T: '3', W: '1', I: '3', A: '1', Ld: '7' }, sv: '6+', skills: [], equipment: 'Boat hook', rules: 'Knows the river', from: null };
+    const values = {
+      type: 'Henchman',
+      profile: { M: '4', WS: '3', BS: '3', S: '3', T: '3', W: '1', I: '3', A: '1', Ld: '7' },
+      sv: '6+',
+      skills: [],
+      equipment: 'Boat hook',
+      rules: 'Knows the river',
+      from: null,
+    };
     srv.npcFrom(c.id, { nameEn: 'Old Marek', factionId: guard.id, profile: values });
     srv.npcFrom(c.id, { nameEn: 'Loose Lena', profile: { ...values, equipment: 'Knife' } });
     const sc = srv.scenarioFrom(c.id, { title: 'The night at the ferry' });
@@ -409,7 +558,11 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     at(`/campaign/${c.id}/world`);
     const f = await open(user);
     const pick = await f.findByLabelText('Add an NPC of the world', {}, LONG);
-    expect(within(pick).getAllByRole('option').map((o) => o.textContent)).toEqual(['Choose a person…', 'Loose Lena', 'Old Marek']);
+    expect(
+      within(pick)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Choose a person…', 'Loose Lena', 'Old Marek']);
     expect((f.getByRole('button', { name: 'Add this one' }) as HTMLButtonElement).disabled).toBe(true);
     await user.selectOptions(pick, 'Old Marek');
     await user.click(f.getByRole('button', { name: 'Add this one' }));
@@ -418,7 +571,13 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     expect((pick as HTMLSelectElement).value).toBe(''); // ready for the next one
     await user.click(f.getByRole('button', { name: 'Save NPCs' }));
     await waitFor(() => expect(srv.state.scenarios.get(sc.id)!.npcs).toHaveLength(1));
-    expect(srv.state.scenarios.get(sc.id)!.npcs[0]).toMatchObject({ name: 'Old Marek', hidden: [], profile: { WS: '3' }, equipment: 'Boat hook', rules: 'Knows the river' });
+    expect(srv.state.scenarios.get(sc.id)!.npcs[0]).toMatchObject({
+      name: 'Old Marek',
+      hidden: [],
+      profile: { WS: '3' },
+      equipment: 'Boat hook',
+      rules: 'Knows the river',
+    });
   }, 40_000);
 
   it('says so when the world has no NPC yet', async () => {
@@ -428,7 +587,7 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     const user = userEvent.setup();
     at(`/campaign/${c.id}/world`);
     const f = await open(user);
-    const pick = await f.findByLabelText('Add an NPC of the world', {}, LONG) as HTMLSelectElement;
+    const pick = (await f.findByLabelText('Add an NPC of the world', {}, LONG)) as HTMLSelectElement;
     expect(pick.disabled).toBe(true);
     expect(within(pick).getByText('No NPC in the world yet')).toBeTruthy();
   }, 40_000);
@@ -473,7 +632,9 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     const adder = within(await f.findByRole('group', { name: 'Add equipment' }, LONG));
     // a kind narrows the list to that kind
     await user.click(adder.getByRole('button', { name: 'Armour' }));
-    const armour = adder.getAllByRole('button', { name: /^Add the equipment / }).map((b) => b.getAttribute('aria-label'));
+    const armour = adder
+      .getAllByRole('button', { name: /^Add the equipment / })
+      .map((b) => b.getAttribute('aria-label'));
     expect(armour).toContain('Add the equipment Light armour');
     expect(armour).not.toContain('Add the equipment Handgun');
     await user.click(adder.getByRole('button', { name: 'Armour' })); // and back to all
@@ -488,17 +649,32 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     await user.type(adder.getByLabelText('Tooltip (optional)'), 'S+2, two-handed, strikes last.');
     await user.click(adder.getByRole('button', { name: 'Add this item' }));
     expect((f.getByRole('textbox', { name: 'Equipment' }) as HTMLTextAreaElement).value).toBe('Axe, Huge sickle');
-    expect(within(f.getByRole('list', { name: 'Equipment tooltips of Captain Brandt' })).getByText('Huge sickle').closest('li')!.getAttribute('title')).toBe('S+2, two-handed, strikes last.');
+    expect(
+      within(f.getByRole('list', { name: 'Equipment tooltips of Captain Brandt' }))
+        .getByText('Huge sickle')
+        .closest('li')!
+        .getAttribute('title'),
+    ).toBe('S+2, two-handed, strikes last.');
     // a tooltip can be taken away again, the item stays
     await user.click(f.getByRole('button', { name: 'Take the tooltip of Huge sickle away' }));
-    expect(within(f.getByRole('list', { name: 'Equipment tooltips of Captain Brandt' })).queryByText('Huge sickle')).toBeNull();
+    expect(
+      within(f.getByRole('list', { name: 'Equipment tooltips of Captain Brandt' })).queryByText('Huge sickle'),
+    ).toBeNull();
     expect((f.getByRole('textbox', { name: 'Equipment' }) as HTMLTextAreaElement).value).toBe('Axe, Huge sickle');
   }, 40_000);
 
   it('the players see the huge sickle and a “?” where it says what it does; the leader reads both', async () => {
-    const sickle = { equipment: 'Huge sickle', equipmentTips: [{ name: 'Huge sickle', text: 'S+2 SICKLE-STATS, two-handed.' }], hidden: ['equipmentTips' as const] };
+    const sickle = {
+      equipment: 'Huge sickle',
+      equipmentTips: [{ name: 'Huge sickle', text: 'S+2 SICKLE-STATS, two-handed.' }],
+      hidden: ['equipmentTips' as const],
+    };
     const srv = server();
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: [{ ...others()[0]!, role: 'leader' as const }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: 'player',
+      others: [{ ...others()[0]!, role: 'leader' as const }],
+    });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
     srv.scenarioFrom(c.id, { title: 'The night at the ferry', npcs: [brandt(sickle)], battleId: b.id });
     const user = userEvent.setup();
@@ -517,7 +693,16 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
   it('a leader reads the tooltips, and the eye shows the players’ card without them', async () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
-    srv.scenarioFrom(c.id, { title: 'The night at the ferry', npcs: [brandt({ equipment: 'Huge sickle', equipmentTips: [{ name: 'Huge sickle', text: 'S+2 SICKLE-STATS, two-handed.' }], hidden: ['equipmentTips'] })] });
+    srv.scenarioFrom(c.id, {
+      title: 'The night at the ferry',
+      npcs: [
+        brandt({
+          equipment: 'Huge sickle',
+          equipmentTips: [{ name: 'Huge sickle', text: 'S+2 SICKLE-STATS, two-handed.' }],
+          hidden: ['equipmentTips'],
+        }),
+      ],
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/world`);
     const card = await screen.findByRole('article', { name: 'Draft: The night at the ferry' });
@@ -546,7 +731,11 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     await user.type(f.getByLabelText('Name of the NPC'), 'Big Grul');
     await user.click(f.getByRole('button', { name: 'Save NPCs' }));
     await waitFor(() => expect(srv.state.scenarios.get(sc.id)!.npcs).toHaveLength(1));
-    expect(srv.state.scenarios.get(sc.id)!.npcs[0]).toMatchObject({ name: 'Big Grul', hidden: [], profile: { S: '4' } });
+    expect(srv.state.scenarios.get(sc.id)!.npcs[0]).toMatchObject({
+      name: 'Big Grul',
+      hidden: [],
+      profile: { S: '4' },
+    });
   }, 40_000);
 
   it('brings an NPC along from another scenario, with what was hidden; the copy is a new NPC', async () => {
@@ -558,7 +747,10 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     const user = userEvent.setup();
     at(`/campaign/${c.id}/world`);
     const f = await open(user, 'The bridge');
-    await user.selectOptions(await f.findByLabelText('Bring along from another scenario', {}, LONG), 'Captain Brandt · The night at the ferry');
+    await user.selectOptions(
+      await f.findByLabelText('Bring along from another scenario', {}, LONG),
+      'Captain Brandt · The night at the ferry',
+    );
     await user.click(f.getByRole('button', { name: 'Bring along' }));
     expect((f.getByLabelText('Name of the NPC') as HTMLInputElement).value).toBe('Captain Brandt');
     expect((f.getByRole('checkbox', { name: 'Hide WS of Captain Brandt' }) as HTMLInputElement).checked).toBe(true);
@@ -571,9 +763,20 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
 
   it('the players read “?” – the server has replaced the hidden parts before they arrive', async () => {
     const srv = server();
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: [{ ...others()[0]!, role: 'leader' as const }] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: 'player',
+      others: [{ ...others()[0]!, role: 'leader' as const }],
+    });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
-    srv.scenarioFrom(c.id, { title: 'The night at the ferry', npcs: [brandt({ name: 'QUOKKA Brandt', hidden: ['name', 'WS', 'skills', 'equipment'] }), brandt({ id: '22222222-2222-4222-8222-222222222222', name: 'Old Marek', equipment: 'Boat hook' })], battleId: b.id });
+    srv.scenarioFrom(c.id, {
+      title: 'The night at the ferry',
+      npcs: [
+        brandt({ name: 'QUOKKA Brandt', hidden: ['name', 'WS', 'skills', 'equipment'] }),
+        brandt({ id: '22222222-2222-4222-8222-222222222222', name: 'Old Marek', equipment: 'Boat hook' }),
+      ],
+      battleId: b.id,
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/world`);
     const card = await screen.findByRole('article', { name: 'The night at the ferry' });
@@ -582,7 +785,12 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     expect(list.getByText('Old Marek')).toBeTruthy(); // the one nobody hid
     expect(document.body.textContent).not.toContain('QUOKKA');
     expect(document.body.textContent).not.toContain('Sword');
-    expect(within(list.getByRole('table', { name: 'Characteristics of ?' })).getAllByRole('cell').slice(0, 3).map((x) => x.textContent)).toEqual(['4', '?', '3']);
+    expect(
+      within(list.getByRole('table', { name: 'Characteristics of ?' }))
+        .getAllByRole('cell')
+        .slice(0, 3)
+        .map((x) => x.textContent),
+    ).toEqual(['4', '?', '3']);
     expect(list.queryByText(/The players read/)).toBeNull(); // the leader's note is the leader's
     expect(within(card).queryByRole('button', { name: /NPCs of/ })).toBeNull();
     await user.click(within(card).getByRole('button', { name: 'Copy the statlines of The night at the ferry' }));
@@ -593,11 +801,15 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
-    const sc = srv.scenarioFrom(c.id, { title: 'The night at the ferry', npcs: [brandt({ hidden: ['WS'] })], battleId: b.id });
+    const sc = srv.scenarioFrom(c.id, {
+      title: 'The night at the ferry',
+      npcs: [brandt({ hidden: ['WS'] })],
+      battleId: b.id,
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/world`);
     const f = await open(user, 'The night at the ferry', 'Change');
-    expect((await f.findByLabelText('WS of Captain Brandt', {}, LONG) as HTMLInputElement).disabled).toBe(true); // hidden when the players read it
+    expect(((await f.findByLabelText('WS of Captain Brandt', {}, LONG)) as HTMLInputElement).disabled).toBe(true); // hidden when the players read it
     expect((f.getByLabelText('BS of Captain Brandt') as HTMLInputElement).disabled).toBe(false); // not hidden: a correction is fine
     expect((f.getByRole('checkbox', { name: 'Hide BS of Captain Brandt' }) as HTMLInputElement).disabled).toBe(true); // too late to hide it
     expect((f.getByRole('button', { name: 'Take Captain Brandt out' }) as HTMLButtonElement).disabled).toBe(true);
@@ -613,14 +825,20 @@ describe('the NPCs of a scenario (ADR 0022)', () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
-    const sc = srv.scenarioFrom(c.id, { title: 'The night at the ferry', npcs: [brandt({ hidden: ['WS'] })], battleId: b.id });
+    const sc = srv.scenarioFrom(c.id, {
+      title: 'The night at the ferry',
+      npcs: [brandt({ hidden: ['WS'] })],
+      battleId: b.id,
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/world`);
     const f = await open(user, 'The night at the ferry', 'Change');
     await f.findByLabelText('WS of Captain Brandt', {}, LONG);
     srv.state.scenarios.get(sc.id)!.npcs[0]!.profile.WS = '5'; // another device got the hidden value changed (the server would not have let it)
     await user.click(f.getByRole('button', { name: 'Save NPCs' }));
-    expect((await f.findByRole('alert')).textContent).toMatch(/The players have already read this scenario: what is hidden cannot be changed/);
+    expect((await f.findByRole('alert')).textContent).toMatch(
+      /The players have already read this scenario: what is hidden cannot be changed/,
+    );
     expect(srv.state.scenarios.get(sc.id)!.npcs[0]!.profile.WS).toBe('5');
   }, 40_000);
 });
@@ -629,30 +847,61 @@ describe('scenarios and the Library (ADR 0023)', () => {
   it('a leader brings a scenario of the Library in as a draft: the rules, the statlines and the NPCs with their hidden parts', async () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
-    srv.libraryFrom({ name: 'The night at the ferry', kind: 'scenario', body: { body: RULES, npcStatlines: STATS, npcs: [brandt({ hidden: ['name', 'WS'] })] } });
+    srv.libraryFrom({
+      name: 'The night at the ferry',
+      kind: 'scenario',
+      body: { body: RULES, npcStatlines: STATS, npcs: [brandt({ hidden: ['name', 'WS'] })] },
+    });
     srv.libraryFrom({ name: 'An idea', body: { text: 'x', topic: 'other' } });
-    srv.libraryFrom({ name: 'Ben’s scenario', kind: 'scenario', body: { body: '', npcStatlines: '', npcs: [] }, owner: 'user-ben' });
+    srv.libraryFrom({
+      name: 'Ben’s scenario',
+      kind: 'scenario',
+      body: { body: '', npcStatlines: '', npcs: [] },
+      owner: 'user-ben',
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/world`);
     await user.click(await screen.findByRole('button', { name: 'Scenarios from the Library…' }));
     const sheet = await screen.findByRole('dialog', { name: 'Add scenarios from your Library' });
     const list = await within(sheet).findByRole('list', { name: 'Your scenarios' });
-    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringContaining('The night at the ferry')]);
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([expect.stringContaining('The night at the ferry')]);
     await user.click(within(list).getByRole('button', { name: 'Add The night at the ferry' }));
     await waitFor(() => expect(srv.state.scenarios.size).toBe(1));
     const sc = [...srv.state.scenarios.values()][0]!;
-    expect(sc).toMatchObject({ title: 'The night at the ferry', body: RULES, npcStatlines: STATS, visibility: 'leader', playedInBattle: null, npcs: [{ name: 'Captain Brandt', hidden: ['name', 'WS'] }] });
+    expect(sc).toMatchObject({
+      title: 'The night at the ferry',
+      body: RULES,
+      npcStatlines: STATS,
+      visibility: 'leader',
+      playedInBattle: null,
+      npcs: [{ name: 'Captain Brandt', hidden: ['name', 'WS'] }],
+    });
     expect(await screen.findByRole('article', { name: 'Draft: The night at the ferry' })).toBeTruthy();
   });
 
   it('a leader keeps a scenario of the campaign in the Library, as a copy', async () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
-    srv.scenarioFrom(c.id, { title: 'The night at the ferry', body: RULES, npcStatlines: STATS, npcs: [brandt({ hidden: ['equipment'] })] });
+    srv.scenarioFrom(c.id, {
+      title: 'The night at the ferry',
+      body: RULES,
+      npcStatlines: STATS,
+      npcs: [brandt({ hidden: ['equipment'] })],
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/world`);
     await user.click(await screen.findByRole('button', { name: 'Save The night at the ferry to your Library' }));
     expect(await screen.findByText('Saved to your Library.')).toBeTruthy();
-    expect([...srv.state.library.values()].filter((i) => !i.deletedAt)).toMatchObject([{ kind: 'scenario', name: 'The night at the ferry', body: { body: RULES, npcStatlines: STATS, npcs: [{ name: 'Captain Brandt', hidden: ['equipment'] }] } }]);
+    expect([...srv.state.library.values()].filter((i) => !i.deletedAt)).toMatchObject([
+      {
+        kind: 'scenario',
+        name: 'The night at the ferry',
+        body: { body: RULES, npcStatlines: STATS, npcs: [{ name: 'Captain Brandt', hidden: ['equipment'] }] },
+      },
+    ]);
   });
 });

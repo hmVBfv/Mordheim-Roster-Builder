@@ -46,7 +46,7 @@ describe('a Hero', () => {
     expect(takenOf(ctx(s), young)!.skills.map((x) => x.name)).toEqual([first.key]);
   });
 
-  it('may not raise a characteristic past his race\'s maximum', () => {
+  it("may not raise a characteristic past his race's maximum", () => {
     const b = band();
     let s = b.s;
     const { capt } = b;
@@ -60,13 +60,17 @@ describe('a Hero', () => {
   });
 
   it('a caster may take a spell instead of a skill', () => {
-    const f = Object.keys(data.WARBANDS).map((k) => {
-      let s = createWarband(data, k, null, '');
-      const caster = data.WARBANDS[k]!.units.find((u) => u.t === 'hero' && core.casterLore(ctx(s), { uid: 0, uid_def: u.id } as core.Model));
-      if (!caster) return null;
-      s = core.addUnit(ctx(s), caster.id);
-      return { s, uid: s.models[0]!.uid };
-    }).find(Boolean)!;
+    const f = Object.keys(data.WARBANDS)
+      .map((k) => {
+        let s = createWarband(data, k, null, '');
+        const caster = data.WARBANDS[k]!.units.find(
+          (u) => u.t === 'hero' && core.casterLore(ctx(s), { uid: 0, uid_def: u.id } as core.Model),
+        );
+        if (!caster) return null;
+        s = core.addUnit(ctx(s), caster.id);
+        return { s, uid: s.models[0]!.uid };
+      })
+      .find(Boolean)!;
     const v = advanceView(ctx(f.s), f.uid)!;
     expect(v.spells).toMatchObject({ own: false });
     expect(v.spells!.items.length).toBeGreaterThan(0);
@@ -92,7 +96,7 @@ describe('a group', () => {
     expect('men' in t && t.lists.map((l) => l.key)).toEqual(core.availHeroCats(ctx(s)));
   });
 
-  it('never makes a Prospect a Hero by the result: he rolls again, and may take a fallen Hero\'s place instead', () => {
+  it("never makes a Prospect a Hero by the result: he rolls again, and may take a fallen Hero's place instead", () => {
     let s = createWarband(data, 'reavers', null, '');
     for (const id of ['conqueror', 'prospect']) s = core.addUnit(ctx(s), id);
     const prospect = s.models.find((m) => m.uid_def === 'prospect')!.uid;
@@ -121,7 +125,9 @@ describe('a group', () => {
     let s = b.s;
     const { warr } = b;
     s = core.setHouseNum(ctx(s), 'heroes', 2);
-    expect(advanceView(ctx(s), warr)!.talent).toEqual({ why: 'the warband has all the Heroes it may have: roll again' });
+    expect(advanceView(ctx(s), warr)!.talent).toEqual({
+      why: 'the warband has all the Heroes it may have: roll again',
+    });
   });
 });
 
@@ -151,6 +157,9 @@ describe('with the house rule "no racial maximums" (#106)', () => {
     const v = advanceView(ctx(free), capt)!;
     expect(v.canRaise.S).toBe(true);
     expect(v.maxNote).toBe('House rule: no racial maximums.');
-    expect(rosterView(data, free).heroes.find((h) => h.uid === capt)!.max).toEqual({ label: 'no limit', cells: ['–', '–', '–', '–', '–', '–', '–', '–', '–'] });
+    expect(rosterView(data, free).heroes.find((h) => h.uid === capt)!.max).toEqual({
+      label: 'no limit',
+      cells: ['–', '–', '–', '–', '–', '–', '–', '–', '–'],
+    });
   });
 });

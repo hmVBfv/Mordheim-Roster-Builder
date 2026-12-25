@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useOnCampaign } from '../live/live.ts';
 import { Link, NavLink, useNavigate, useParams } from 'react-router';
 import { ApiError, errorText } from '../account/api.ts';
-import styles0 from '../account/Account.module.css';
+import tabsCss from '../ui/Tabs.module.css';
 import { useSession } from '../account/session.ts';
 import { listPeople, type Person } from '../share/shares.ts';
 import { useNotice } from '../ui/Notice.tsx';
@@ -19,8 +19,20 @@ import ui from '../ui/ui.module.css';
 import { useTabLine } from '../ui/useTabLine.ts';
 import { useSheet } from '../ui/useSheet.ts';
 import {
-  advanceRound, cachedCampaign, confirmEnrolment, declineEnrolment, deleteCampaign, forgetCampaign, getCampaign, removeMember, renameCampaign, ROLE_NAMES, roundName, setMember,
-  type CampaignRole, type CampaignView,
+  advanceRound,
+  cachedCampaign,
+  confirmEnrolment,
+  declineEnrolment,
+  deleteCampaign,
+  forgetCampaign,
+  getCampaign,
+  removeMember,
+  renameCampaign,
+  ROLE_NAMES,
+  roundName,
+  setMember,
+  type CampaignRole,
+  type CampaignView,
 } from './api.ts';
 import styles from './Campaign.module.css';
 import { RoleChip } from './RoleChip.tsx';
@@ -48,6 +60,7 @@ import { requestSync } from '../sync/runner.ts';
 import { WorldTab } from '../world/World.tsx';
 import { AsPlayerTab } from '../notes/AsPlayer.tsx';
 import { battleTitle } from '../battle/api.ts';
+import { inBackground } from '../ui/attempt.tsx';
 
 /** The campaign as last seen on this device, then as the server has it now. */
 function useCampaign(id: string) {
@@ -55,16 +68,31 @@ function useCampaign(id: string) {
   const [error, setError] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
   const reload = useCallback(() => {
-    getCampaign(id).then((v) => { setView(v); setError(null); }).catch((e: unknown) => {
-      // gone (left, or deleted by a leader): forget it, and let the sync fetch the warbands that are free again
-      if (e instanceof ApiError && e.status === 404) { setGone(true); void forgetCampaign(id); requestSync(0); } else setError(errorText(e));
-    });
+    getCampaign(id)
+      .then((v) => {
+        setView(v);
+        setError(null);
+      })
+      .catch((e: unknown) => {
+        // gone (left, or deleted by a leader): forget it, and let the sync fetch the warbands that are free again
+        if (e instanceof ApiError && e.status === 404) {
+          setGone(true);
+          inBackground(forgetCampaign(id));
+          requestSync(0);
+        } else setError(errorText(e));
+      });
   }, [id]);
   useEffect(() => {
     let live = true;
-    void cachedCampaign(id).then((v) => { if (live && v) setView((cur) => cur ?? v); });
+    inBackground(
+      cachedCampaign(id).then((v) => {
+        if (live && v) setView((cur) => cur ?? v);
+      }),
+    );
     reload();
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [id, reload]);
   // another member changed something here (live/live.ts)
   useOnCampaign(id, reload);
@@ -80,12 +108,23 @@ function WarbandRows({ id, view, me }: { id: string; view: CampaignView; me: str
         const t = e.tag?.totals;
         return (
           <li key={e.id}>
-            <Link to={e.playerId === me ? `/warbands/${e.warbandId}` : `/campaign/${id}/warbands/${e.warbandId}`} className={styles.entry}>
+            <Link
+              to={e.playerId === me ? `/warbands/${e.warbandId}` : `/campaign/${id}/warbands/${e.warbandId}`}
+              className={styles.entry}
+            >
               <Crest wb={e.wbType} subtype={e.subtype} size={64} />
               <span>
                 {e.name || e.wbName}
-                <small>{e.player} · {e.wbName}{t ? ` · Rating ${t.rating}` : ''}{(e.districts ?? []).length ? ` · holds ${(e.districts ?? []).map((d) => `${d.name}${d.hold === 'control' ? ' (control)' : ''}`).join(', ')}` : ''}</small>
-                {(e.houseDiffers ?? []).length > 0 && <small className={styles.differs}>⚠ its own house rules differ</small>}
+                <small>
+                  {e.player} · {e.wbName}
+                  {t ? ` · Rating ${t.rating}` : ''}
+                  {(e.districts ?? []).length
+                    ? ` · holds ${(e.districts ?? []).map((d) => `${d.name}${d.hold === 'control' ? ' (control)' : ''}`).join(', ')}`
+                    : ''}
+                </small>
+                {(e.houseDiffers ?? []).length > 0 && (
+                  <small className={styles.differs}>⚠ its own house rules differ</small>
+                )}
               </span>
               <span className={`${styles.chip} ${st.cls}`}>{st.word}</span>
             </Link>
@@ -96,29 +135,45 @@ function WarbandRows({ id, view, me }: { id: string; view: CampaignView; me: str
   );
 }
 
-function Overview({ id, view, me, lead, onView }: { id: string; view: CampaignView; me: string; lead: boolean; onView: (v: CampaignView) => void }) {
+function Overview({
+  id,
+  view,
+  me,
+  lead,
+  onView,
+}: {
+  id: string;
+  view: CampaignView;
+  me: string;
+  lead: boolean;
+  onView: (v: CampaignView) => void;
+}) {
   const questions = useQuestions(id, view.role !== 'viewer');
   const local = useWarbands();
   const open = openItems(view, me, questions.data?.questions ?? [], local ?? []);
   return (
     <div className={styles.columns}>
       {open.length > 0 && (
-        <section className={`${styles.section} ${styles.wide}`} aria-labelledby="c-open">
+        <section className={`${ui.section} ${styles.wide}`} aria-labelledby="c-open">
           <h2 id="c-open">Open for you</h2>
           <OpenList items={open} />
         </section>
       )}
       <div className={ui.page}>
-        <section className={styles.section} aria-labelledby="c-warbands">
+        <section className={ui.section} aria-labelledby="c-warbands">
           <h2 id="c-warbands">Warbands</h2>
           <WarbandRows id={id} view={view} me={me} />
           <div className={ui.row}>
-            {view.role !== 'viewer' && <EnterSheet id={id} rules={view.campaign.houseRules} vanilla={!!view.campaign.vanilla} onDone={onView} />}
-            <Link to={`/campaign/${id}/house-rules`} className={ui.buttonQuiet}>House rules</Link>
+            {view.role !== 'viewer' && (
+              <EnterSheet id={id} rules={view.campaign.houseRules} vanilla={!!view.campaign.vanilla} onDone={onView} />
+            )}
+            <Link to={`/campaign/${id}/house-rules`} className={ui.buttonQuiet}>
+              House rules
+            </Link>
           </div>
         </section>
         <RatingLines id={id} />
-        <section className={styles.section} aria-labelledby="c-members">
+        <section className={ui.section} aria-labelledby="c-members">
           <h2 id="c-members">Members</h2>
           <ul className={styles.crew} aria-label="Members">
             {view.members.map((m) => (
@@ -131,7 +186,7 @@ function Overview({ id, view, me, lead, onView }: { id: string; view: CampaignVi
         </section>
       </div>
       <div className={ui.page}>
-        <section className={styles.section} aria-labelledby="c-battles">
+        <section className={ui.section} aria-labelledby="c-battles">
           <h2 id="c-battles">Battles</h2>
           {(view.battles ?? []).length === 0 && <Empty scene="battle" title="No battles yet." compact />}
           {(view.battles ?? []).length > 0 && (
@@ -139,18 +194,33 @@ function Overview({ id, view, me, lead, onView }: { id: string; view: CampaignVi
               {[...(view.battles ?? [])].reverse().map((b) => (
                 <li key={b.id}>
                   <Link to={`/campaign/${id}/battles/${b.id}`} className={styles.entry}>
-                    <span>{battleTitle(b)}<small>{b.warbands.join(' · ')}</small></span>
+                    <span>
+                      {battleTitle(b)}
+                      <small>{b.warbands.join(' · ')}</small>
+                    </span>
                     <span className={`${styles.chip} ${b.status === 'open' ? styles.ok : ''}`}>
-                      {b.takenOver ? 'before the app' : b.status === 'open' ? (b.confirmed && b.warbandIds ? `live · ${b.confirmed.length}/${b.warbandIds.length} confirmed` : 'live') : b.marked && b.warbandIds ? `closed · ${b.marked.length}/${b.warbandIds.length} marked` : 'closed'}
+                      {b.takenOver
+                        ? 'before the app'
+                        : b.status === 'open'
+                          ? b.confirmed && b.warbandIds
+                            ? `live · ${b.confirmed.length}/${b.warbandIds.length} confirmed`
+                            : 'live'
+                          : b.marked && b.warbandIds
+                            ? `closed · ${b.marked.length}/${b.warbandIds.length} marked`
+                            : 'closed'}
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-          {lead && <div className={ui.row}><NewBattleSheet id={id} view={view} /></div>}
+          {lead && (
+            <div className={ui.row}>
+              <NewBattleSheet id={id} view={view} />
+            </div>
+          )}
         </section>
-        <section className={styles.section} aria-labelledby="c-map">
+        <section className={ui.section} aria-labelledby="c-map">
           <h2 id="c-map">The map</h2>
           {campaignMap(view).length === 0 && <Empty scene="map" title="No warband holds a district yet." compact />}
           {campaignMap(view).length > 0 && (
@@ -158,10 +228,17 @@ function Overview({ id, view, me, lead, onView }: { id: string; view: CampaignVi
               {campaignMap(view).map((d) => (
                 <li key={d.id} className={styles.member}>
                   <span className={styles.who}>
-                    {d.crests.map((c, i) => <Crest key={i} wb={c.wb} subtype={c.subtype} size={40} />)}
-                    <span className={styles.heldBy}>{d.name}<small>{d.holders.join(', ')}</small></span>
+                    {d.crests.map((c, i) => (
+                      <Crest key={i} wb={c.wb} subtype={c.subtype} size={40} />
+                    ))}
+                    <span className={styles.heldBy}>
+                      {d.name}
+                      <small>{d.holders.join(', ')}</small>
+                    </span>
                   </span>
-                  <span className={`${styles.chip} ${d.holders.length === 1 ? styles.ok : ''}`}>{d.holders.length === 1 ? 'control' : `${d.holders.length} footholds`}</span>
+                  <span className={`${styles.chip} ${d.holders.length === 1 ? styles.ok : ''}`}>
+                    {d.holders.length === 1 ? 'control' : `${d.holders.length} footholds`}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -172,7 +249,19 @@ function Overview({ id, view, me, lead, onView }: { id: string; view: CampaignVi
   );
 }
 
-function Manage({ id, view, me, onView, onNotice }: { id: string; view: CampaignView; me: string; onView: (v: CampaignView) => void; onNotice: (t: string) => void }) {
+function Manage({
+  id,
+  view,
+  me,
+  onView,
+  onNotice,
+}: {
+  id: string;
+  view: CampaignView;
+  me: string;
+  onView: (v: CampaignView) => void;
+  onNotice: (t: string) => void;
+}) {
   const [name, setName] = useState(view.campaign.name);
   const [people, setPeople] = useState<Person[] | null>(null);
   const [adding, setAdding] = useState('');
@@ -180,118 +269,273 @@ function Manage({ id, view, me, onView, onNotice }: { id: string; view: Campaign
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
-  useEffect(() => { listPeople().then(setPeople).catch(() => setPeople([])); }, []);
+  useEffect(() => {
+    listPeople()
+      .then(setPeople)
+      .catch(() => setPeople([]));
+  }, []);
   const run = async (f: () => Promise<CampaignView | { left: true }>, text?: string) => {
     setBusy(true);
     setError(null);
     try {
       const v = await f();
-      if ('left' in v) { void navigate('/campaign', { replace: true }); return; }
+      if ('left' in v) {
+        void navigate('/campaign', { replace: true });
+        return;
+      }
       onView(v);
       if (text) onNotice(text);
-    } catch (e) { setError(e instanceof ApiError && e.code === 'last_leader' ? 'A campaign keeps at least one leader: make someone else leader first.' : errorText(e)); } finally { setBusy(false); }
+    } catch (e) {
+      setError(
+        e instanceof ApiError && e.code === 'last_leader'
+          ? 'A campaign keeps at least one leader: make someone else leader first.'
+          : errorText(e),
+      );
+    } finally {
+      setBusy(false);
+    }
   };
   const waiting = view.enrolments.filter((e) => e.status === 'pending');
   const nextRound = view.campaign.round + 1;
   const ofNext = (view.battles ?? []).filter((b) => b.round === nextRound);
   const stillOpen = ofNext.filter((b) => b.status === 'open').length;
-  const satOut = view.enrolments.filter((e) => e.status === 'active' && !ofNext.some((b) => (b.warbandIds ?? []).includes(e.warbandId)));
+  const satOut = view.enrolments.filter(
+    (e) => e.status === 'active' && !ofNext.some((b) => (b.warbandIds ?? []).includes(e.warbandId)),
+  );
   const outside = (people ?? []).filter((p) => !view.members.some((m) => m.userId === p.id));
   return (
     <div className={styles.columns}>
       <div className={ui.page}>
-        <section className={styles.section} aria-labelledby="m-waiting">
+        <section className={ui.section} aria-labelledby="m-waiting">
           <h2 id="m-waiting">Waiting for a leader</h2>
           {waiting.length === 0 && <p className={ui.muted}>No warband waiting.</p>}
           <ul className={styles.list}>
             {waiting.map((e) => (
               <li key={e.id} className={styles.member}>
                 <Crest wb={e.wbType} subtype={e.subtype} size={48} />
-                <span>{e.name || e.wbName}<small>{e.player} · {e.wbName}</small></span>
+                <span>
+                  {e.name || e.wbName}
+                  <small>
+                    {e.player} · {e.wbName}
+                  </small>
+                </span>
                 <span className={styles.controls}>
-                  <Link to={`/campaign/${id}/warbands/${e.warbandId}`} className={ui.buttonQuiet} aria-label={`Look at ${e.name || e.wbName}`}>Look</Link>
-                  <button type="button" className={ui.button} disabled={busy} onClick={() => void run(() => confirmEnrolment(id, e.id), `${e.name || e.wbName} takes part; its start is marked.`)}>Confirm</button>
-                  <button type="button" className={ui.buttonQuiet} disabled={busy} onClick={() => void run(() => declineEnrolment(id, e.id), 'Declined; the warband is free again.')}>Decline</button>
+                  <Link
+                    to={`/campaign/${id}/warbands/${e.warbandId}`}
+                    className={ui.buttonQuiet}
+                    aria-label={`Look at ${e.name || e.wbName}`}
+                  >
+                    Look
+                  </Link>
+                  <button
+                    type="button"
+                    className={ui.button}
+                    disabled={busy}
+                    onClick={() =>
+                      void run(
+                        () => confirmEnrolment(id, e.id),
+                        `${e.name || e.wbName} takes part; its start is marked.`,
+                      )
+                    }
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    type="button"
+                    className={ui.buttonQuiet}
+                    disabled={busy}
+                    onClick={() => void run(() => declineEnrolment(id, e.id), 'Declined; the warband is free again.')}
+                  >
+                    Decline
+                  </button>
                 </span>
               </li>
             ))}
           </ul>
         </section>
         <HistorySection id={id} view={view} onView={onView} onNotice={onNotice} />
-        <section className={styles.section} aria-labelledby="m-rules">
+        <section className={ui.section} aria-labelledby="m-rules">
           <h2 id="m-rules">House rules</h2>
           <p className={ui.muted}>
             The same for every warband of the campaign; each player takes a change over into the warband’s file.
-            {view.enrolments.some((e) => (e.houseDiffers ?? []).length) ? ` ${view.enrolments.filter((e) => (e.houseDiffers ?? []).length).map((e) => e.name || e.wbName).join(', ')}: own rules differ.` : ''}
+            {view.enrolments.some((e) => (e.houseDiffers ?? []).length)
+              ? ` ${view.enrolments
+                  .filter((e) => (e.houseDiffers ?? []).length)
+                  .map((e) => e.name || e.wbName)
+                  .join(', ')}: own rules differ.`
+              : ''}
           </p>
-          <div className={ui.row}><Link to={`/campaign/${id}/house-rules`} className={ui.buttonQuiet}>Set the house rules</Link></div>
+          <div className={ui.row}>
+            <Link to={`/campaign/${id}/house-rules`} className={ui.buttonQuiet}>
+              Set the house rules
+            </Link>
+          </div>
         </section>
         <StyleSection id={id} />
         <CanonSection id={id} view={view} />
-        <section className={styles.section} aria-labelledby="m-round">
+        <section className={ui.section} aria-labelledby="m-round">
           <h2 id="m-round">The next round</h2>
           <p className={ui.muted}>
             Now: {roundName(view.campaign.round)}.{' '}
-            {ofNext.length === 0 ? `No battle of round ${nextRound} yet.` : stillOpen ? `${stillOpen} of ${ofNext.length} battle${ofNext.length === 1 ? '' : 's'} of round ${nextRound} still being fought.` : `The battle${ofNext.length === 1 ? '' : 's'} of round ${nextRound} ${ofNext.length === 1 ? 'is' : 'are'} closed.`}
-            {ofNext.length > 0 && satOut.length > 0 ? ` ${satOut.map((e) => e.name || e.wbName).join(', ')} fought none: moving on marks ${satOut.length === 1 ? 'it' : 'them'} as having sat the round out.` : ''}
+            {ofNext.length === 0
+              ? `No battle of round ${nextRound} yet.`
+              : stillOpen
+                ? `${stillOpen} of ${ofNext.length} battle${ofNext.length === 1 ? '' : 's'} of round ${nextRound} still being fought.`
+                : `The battle${ofNext.length === 1 ? '' : 's'} of round ${nextRound} ${ofNext.length === 1 ? 'is' : 'are'} closed.`}
+            {ofNext.length > 0 && satOut.length > 0
+              ? ` ${satOut.map((e) => e.name || e.wbName).join(', ')} fought none: moving on marks ${satOut.length === 1 ? 'it' : 'them'} as having sat the round out.`
+              : ''}
           </p>
           <div className={ui.row}>
-            <button type="button" className={ui.button} disabled={busy || ofNext.length === 0 || stillOpen > 0}
-              onClick={() => void run(() => advanceRound(id), `On to ${roundName(nextRound)}.`)}>Move on to {roundName(nextRound)}</button>
+            <button
+              type="button"
+              className={ui.button}
+              disabled={busy || ofNext.length === 0 || stillOpen > 0}
+              onClick={() => void run(() => advanceRound(id), `On to ${roundName(nextRound)}.`)}
+            >
+              Move on to {roundName(nextRound)}
+            </button>
           </div>
         </section>
-        <form className={styles.section} onSubmit={(e) => { e.preventDefault(); void run(() => renameCampaign(id, name), 'Name saved.'); }}>
+        <form
+          className={ui.section}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(() => renameCampaign(id, name), 'Name saved.');
+          }}
+        >
           <h2>Name</h2>
           <label className={ui.field}>
             <span>Name of the campaign</span>
-            <input className={ui.input} value={name} maxLength={80} required onChange={(e) => setName(e.target.value)} />
+            <input
+              className={ui.input}
+              value={name}
+              maxLength={80}
+              required
+              onChange={(e) => setName(e.target.value)}
+            />
           </label>
-          <div className={ui.row}><button type="submit" className={ui.buttonQuiet} disabled={busy || !name.trim() || name.trim() === view.campaign.name}>Save the name</button></div>
+          <div className={ui.row}>
+            <button
+              type="submit"
+              className={ui.buttonQuiet}
+              disabled={busy || !name.trim() || name.trim() === view.campaign.name}
+            >
+              Save the name
+            </button>
+          </div>
         </form>
       </div>
       <div className={ui.page}>
-        <section className={styles.section} aria-labelledby="m-members">
+        <section className={ui.section} aria-labelledby="m-members">
           <h2 id="m-members">Members</h2>
           <ul className={styles.list}>
             {view.members.map((m) => (
               <li key={m.userId} className={styles.member}>
-                <span>{m.displayName}{m.userId === me ? ' (you)' : ''}<small>{m.username}</small></span>
+                <span>
+                  {m.displayName}
+                  {m.userId === me ? ' (you)' : ''}
+                  <small>{m.username}</small>
+                </span>
                 <span className={styles.controls}>
-                  <select className={ui.select} aria-label={`Role of ${m.displayName}`} value={m.role} disabled={busy}
-                    onChange={(e) => void run(() => setMember(id, m.userId, e.target.value as CampaignRole), `${m.displayName}: ${ROLE_NAMES[e.target.value as CampaignRole]}.`)}>
-                    {(['leader', 'player', 'viewer'] as const).map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}
+                  <select
+                    className={ui.select}
+                    aria-label={`Role of ${m.displayName}`}
+                    value={m.role}
+                    disabled={busy}
+                    onChange={(e) =>
+                      void run(
+                        () => setMember(id, m.userId, e.target.value as CampaignRole),
+                        `${m.displayName}: ${ROLE_NAMES[e.target.value as CampaignRole]}.`,
+                      )
+                    }
+                  >
+                    {(['leader', 'player', 'viewer'] as const).map((r) => (
+                      <option key={r} value={r}>
+                        {ROLE_NAMES[r]}
+                      </option>
+                    ))}
                   </select>
-                  <button type="button" className={ui.buttonQuiet} disabled={busy} aria-label={`Take ${m.displayName} out of the campaign`}
-                    onClick={() => void run(() => removeMember(id, m.userId), `${m.displayName} is no longer part of it.`)}>Take out</button>
+                  <button
+                    type="button"
+                    className={ui.buttonQuiet}
+                    disabled={busy}
+                    aria-label={`Take ${m.displayName} out of the campaign`}
+                    onClick={() =>
+                      void run(() => removeMember(id, m.userId), `${m.displayName} is no longer part of it.`)
+                    }
+                  >
+                    Take out
+                  </button>
                 </span>
               </li>
             ))}
           </ul>
         </section>
-        <form className={styles.section} onSubmit={(e) => { e.preventDefault(); const who = outside.find((p) => p.id === adding); void run(() => setMember(id, adding, addRole), `${who?.displayName ?? 'Added'}: ${ROLE_NAMES[addRole]}.`).then(() => setAdding('')); }}>
+        <form
+          className={ui.section}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const who = outside.find((p) => p.id === adding);
+            inBackground(
+              run(() => setMember(id, adding, addRole), `${who?.displayName ?? 'Added'}: ${ROLE_NAMES[addRole]}.`).then(
+                () => setAdding(''),
+              ),
+            );
+          }}
+        >
           <h3>Add someone</h3>
-          {people && outside.length === 0 && <p className={ui.muted}>Everyone with an account is part of it. New people get an invite from the admin first.</p>}
+          {people && outside.length === 0 && (
+            <p className={ui.muted}>
+              Everyone with an account is part of it. New people get an invite from the admin first.
+            </p>
+          )}
           {outside.length > 0 && (
             <>
               <label className={ui.field}>
                 <span>Who</span>
                 <select className={ui.select} value={adding} onChange={(e) => setAdding(e.target.value)} required>
                   <option value="">Choose…</option>
-                  {outside.map((p) => <option key={p.id} value={p.id}>{p.displayName}{p.displayName !== p.username ? ` (${p.username})` : ''}</option>)}
+                  {outside.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.displayName}
+                      {p.displayName !== p.username ? ` (${p.username})` : ''}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className={ui.field}>
                 <span>As</span>
-                <select className={ui.select} value={addRole} onChange={(e) => setAddRole(e.target.value as CampaignRole)}>
-                  {(['player', 'viewer', 'leader'] as const).map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}
+                <select
+                  className={ui.select}
+                  value={addRole}
+                  onChange={(e) => setAddRole(e.target.value as CampaignRole)}
+                >
+                  {(['player', 'viewer', 'leader'] as const).map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_NAMES[r]}
+                    </option>
+                  ))}
                 </select>
               </label>
-              <div className={ui.row}><button type="submit" className={ui.button} disabled={busy || !adding}>Add</button></div>
+              <div className={ui.row}>
+                <button type="submit" className={ui.button} disabled={busy || !adding}>
+                  Add
+                </button>
+              </div>
             </>
           )}
         </form>
-        {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
-        <DeleteSection id={id} name={view.campaign.name} warbands={view.enrolments.filter((e) => e.status === 'active' || e.status === 'pending').length} />
+        {error && (
+          <p className={`${ui.message} ${ui.error}`} role="alert">
+            {error}
+          </p>
+        )}
+        <DeleteSection
+          id={id}
+          name={view.campaign.name}
+          warbands={view.enrolments.filter((e) => e.status === 'active' || e.status === 'pending').length}
+        />
       </div>
     </div>
   );
@@ -314,31 +558,71 @@ function DeleteSection({ id, name, warbands }: { id: string; name: string; warba
       await deleteCampaign(id, typed);
       requestSync(0);
       close(() => void navigate('/campaign', { replace: true, state: { deleted: name } }));
-    } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
   };
   return (
-    <section className={`${styles.section} ${styles.dangerZone}`} aria-labelledby="m-delete">
+    <section className={`${ui.section} ${styles.dangerZone}`} aria-labelledby="m-delete">
       <h2 id="m-delete">Delete the campaign</h2>
-      <p className={ui.muted}>For every member at once. The warbands in it stay with their players as free warbands, with all their versions.</p>
+      <p className={ui.muted}>
+        For every member at once. The warbands in it stay with their players as free warbands, with all their versions.
+      </p>
       <div className={ui.row}>
-        <button type="button" className={`${ui.buttonQuiet} ${styles.dangerButton}`} onClick={() => { setTyped(''); setError(null); open(); }}>Delete the campaign…</button>
+        <button
+          type="button"
+          className={`${ui.buttonQuiet} ${styles.dangerButton}`}
+          onClick={() => {
+            setTyped('');
+            setError(null);
+            open();
+          }}
+        >
+          Delete the campaign…
+        </button>
       </div>
       <SheetDialog dialogRef={ref} labelledBy="del-title">
-        <form className={ui.page} onSubmit={(e) => { e.preventDefault(); if (same) void submit(); }}>
+        <form
+          className={ui.page}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (same) void submit();
+          }}
+        >
           <h2 id="del-title">Delete “{name}”?</h2>
           <ul className={ui.muted}>
             <li>Nobody can open it any more: its battles, notes, timeline, chronicle and world go with it.</li>
-            <li>{warbands === 0 ? 'No warband is entered in it.' : `The ${warbands === 1 ? 'warband' : `${warbands} warbands`} in it ${warbands === 1 ? 'goes' : 'go'} back to ${warbands === 1 ? 'its player' : 'their players'}, free, with every version.`}</li>
+            <li>
+              {warbands === 0
+                ? 'No warband is entered in it.'
+                : `The ${warbands === 1 ? 'warband' : `${warbands} warbands`} in it ${warbands === 1 ? 'goes' : 'go'} back to ${warbands === 1 ? 'its player' : 'their players'}, free, with every version.`}
+            </li>
             <li>Only the admin can bring it back.</li>
           </ul>
           <label className={ui.field}>
             <span>Type the name of the campaign</span>
-            <input className={ui.input} value={typed} autoComplete="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)} />
+            <input
+              className={ui.input}
+              value={typed}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => setTyped(e.target.value)}
+            />
           </label>
-          {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+          {error && (
+            <p className={`${ui.message} ${ui.error}`} role="alert">
+              {error}
+            </p>
+          )}
           <div className={ui.actions}>
-            <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Keep it</button>
-            <button type="submit" className={`${ui.button} ${styles.dangerFill}`} disabled={busy || !same}>Delete it for everyone</button>
+            <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
+              Keep it
+            </button>
+            <button type="submit" className={`${ui.button} ${styles.dangerFill}`} disabled={busy || !same}>
+              Delete it for everyone
+            </button>
           </div>
         </form>
       </SheetDialog>
@@ -358,12 +642,26 @@ export function Campaign() {
     return (
       <section className={ui.page}>
         <h1>Not a campaign of yours</h1>
-        <p className={ui.muted}>This campaign does not exist, you are no longer part of it, or a leader deleted it. Warbands of yours that were entered in it are with you again, free.</p>
-        <p><Link to="/campaign" className={ui.buttonQuiet}>All campaigns</Link></p>
+        <p className={ui.muted}>
+          This campaign does not exist, you are no longer part of it, or a leader deleted it. Warbands of yours that
+          were entered in it are with you again, free.
+        </p>
+        <p>
+          <Link to="/campaign" className={ui.buttonQuiet}>
+            All campaigns
+          </Link>
+        </p>
       </section>
     );
   }
-  if (!view || !user) return error ? <section className={ui.page}><p className={ui.message} role="alert">{error}</p></section> : null;
+  if (!view || !user)
+    return error ? (
+      <section className={ui.page}>
+        <p className={ui.message} role="alert">
+          {error}
+        </p>
+      </section>
+    ) : null;
   const lead = view.role === 'leader';
   const manage = tab === 'manage' && lead;
   const notes = tab === 'notes';
@@ -376,17 +674,29 @@ export function Campaign() {
   // the background and the view as a player: leaders only (the server refuses anyone else)
   const background = tab === 'background' && lead;
   const asPlayer = tab === 'as-player' && lead;
-  const content = manage ? <Manage id={id} view={view} me={user.id} onView={setView} onNotice={notify} />
-    : warbands ? <WarbandsTab id={id} view={view} me={user.id} onView={setView} />
-    : notes ? <NotesTab id={id} view={view} user={user} lead={lead} />
-    : world ? <WorldTab id={id} view={view} lead={lead} onView={setView} />
-    : questions ? <QuestionsTab id={id} view={view} user={user} lead={lead} />
-    : background ? <BackgroundTab id={id} view={view} />
-    : asPlayer ? <AsPlayerTab id={id} view={view} />
-    : timeline ? <TimelineTab id={id} view={view} user={user} lead={lead} />
-    : chronicle ? <ChronicleTab id={id} view={view} lead={lead} />
-    : statistics ? <StatisticsTab id={id} />
-    : <Overview id={id} view={view} me={user.id} lead={lead} onView={setView} />;
+  const content = manage ? (
+    <Manage id={id} view={view} me={user.id} onView={setView} onNotice={notify} />
+  ) : warbands ? (
+    <WarbandsTab id={id} view={view} me={user.id} onView={setView} />
+  ) : notes ? (
+    <NotesTab id={id} view={view} user={user} lead={lead} />
+  ) : world ? (
+    <WorldTab id={id} view={view} lead={lead} onView={setView} />
+  ) : questions ? (
+    <QuestionsTab id={id} view={view} user={user} lead={lead} />
+  ) : background ? (
+    <BackgroundTab id={id} view={view} />
+  ) : asPlayer ? (
+    <AsPlayerTab id={id} view={view} />
+  ) : timeline ? (
+    <TimelineTab id={id} view={view} user={user} lead={lead} />
+  ) : chronicle ? (
+    <ChronicleTab id={id} view={view} lead={lead} />
+  ) : statistics ? (
+    <StatisticsTab id={id} />
+  ) : (
+    <Overview id={id} view={view} me={user.id} lead={lead} onView={setView} />
+  );
   // the tabs of text and forms keep a measure; those of cards and lists (overview, warbands, world) take the whole width
   const prose = manage || notes || timeline || chronicle || questions || background || asPlayer;
   return (
@@ -394,17 +704,33 @@ export function Campaign() {
       <header>
         <h1>{view.campaign.name}</h1>
         <p className={`${ui.muted} ${styles.statusLine}`}>
-          <span>{[roundName(view.campaign.round), place, view.campaign.vanilla ? 'Vanilla Mordheim' : null].filter(Boolean).join(' · ')}</span>
+          <span>
+            {[roundName(view.campaign.round), place, view.campaign.vanilla ? 'Vanilla Mordheim' : null]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
           <RoleChip role={view.role} />
         </p>
       </header>
-      {error && <p className={ui.message} role="status">{error} Shown as last seen.</p>}
+      {error && (
+        <p className={ui.message} role="status">
+          {error} Shown as last seen.
+        </p>
+      )}
       {/* on a phone the sections are tabs here; from tablet width on they stand in the side navigation */}
-      <nav ref={tabLine} className={`${styles0.tabs} ${styles.pageTabs}`} aria-label="Campaign">
-        {campaignTabs(id, view.role).map((t) => <NavLink key={t.to} to={t.to} end={t.end}>{t.label}</NavLink>)}
+      <nav ref={tabLine} className={`${tabsCss.tabs} ${styles.pageTabs}`} aria-label="Campaign">
+        {campaignTabs(id, view.role).map((t) => (
+          <NavLink key={t.to} to={t.to} end={t.end}>
+            {t.label}
+          </NavLink>
+        ))}
       </nav>
       {content}
-      <div className={ui.row}><Link to="/campaign" className={ui.buttonQuiet}>All campaigns</Link></div>
+      <div className={ui.row}>
+        <Link to="/campaign" className={ui.buttonQuiet}>
+          All campaigns
+        </Link>
+      </div>
       {notice}
     </section>
   );

@@ -1,50 +1,5 @@
 /* The Trading Post (docs/mockups/trading-post.html). */
-.figures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  margin: 0;
-}
-
-.figures div {
-  display: grid;
-}
-
-.figures dt {
-  font-size: var(--type-s);
-  color: var(--text-muted);
-}
-
-.figures dd {
-  margin: 0;
-  font-size: var(--type-xl);
-  font-weight: 600;
-}
-
-/* a row of choices, one pressed */
-.seg {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.seg button {
-  min-height: var(--tap);
-  min-width: var(--tap);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.seg button[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--surface-2);
-  box-shadow: var(--chosen);
-}
+@value roomy from '../ui/widths.module.css';
 
 /* one item of a list: its name, and what it costs or brings */
 .item {
@@ -244,10 +199,6 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
   background: var(--surface-2);
-}
-
-.result p {
-  margin: 0;
 }
 
 .result p + p {
@@ -540,11 +491,27 @@
   text-align: left;
 }
 
-.rareRow .rn { grid-area: n; min-width: 0; }
-.rareRow .rr { grid-area: r; }
-.rareRow .rc { grid-area: c; }
-.rareRow .rp { grid-area: p; }
-.rareRow .re { grid-area: e; text-align: left; }
+.rareRow .rn {
+  grid-area: n;
+  min-width: 0;
+}
+
+.rareRow .rr {
+  grid-area: r;
+}
+
+.rareRow .rc {
+  grid-area: c;
+}
+
+.rareRow .rp {
+  grid-area: p;
+}
+
+.rareRow .re {
+  grid-area: e;
+  text-align: left;
+}
 
 .rareRow .rr,
 .rareRow .rc,
@@ -568,7 +535,7 @@
   display: block;
 }
 
-@media (min-width: 720px) {
+@media roomy {
   .pick button.rareRow,
   .rows button.rareRow,
   .rows li.rareRow {
@@ -618,5 +585,12 @@
 }
 
 /* a page title with the warband's crest beside it */
-.crestRow { display: flex; align-items: center; gap: var(--space-3); }
-.crestRow h1 { margin: 0; }
+.crestRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.crestRow h1 {
+  margin: 0;
+}

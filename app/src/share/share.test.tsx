@@ -20,24 +20,54 @@ import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 import { acceptShare } from './take.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const T0 = '2026-10-05T10:00:00.000Z';
 const record = (over: Partial<StoredWarband> = {}): StoredWarband => {
   const s = sampleSave();
-  return { id: newId(), name: s.name!, wb: s.wb as string, wbName: 'Mercenaries', state: s, format: FORMAT, createdAt: T0, updatedAt: T0, ownerId: KAI.id, origin: 'save', ...over };
+  return {
+    id: newId(),
+    name: s.name!,
+    wb: s.wb as string,
+    wbName: 'Mercenaries',
+    state: s,
+    format: FORMAT,
+    createdAt: T0,
+    updatedAt: T0,
+    ownerId: KAI.id,
+    origin: 'save',
+    ...over,
+  };
 };
 const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); await db.warbands.clear(); await db.meta.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  await db.warbands.clear();
+  await db.meta.clear();
+});
 
 /** The stand-in server, signed in as Kai, with /auth/me answered. */
 function server() {
   const srv = fakeSyncServer();
   const handle = srv.handle;
-  srv.handle = (method, path, query, body) => (path === '/auth/me' ? new Response(JSON.stringify({ user: KAI, pending: false }), { headers: { 'content-type': 'application/json' } }) : handle(method, path, query, body));
+  srv.handle = (method, path, query, body) =>
+    path === '/auth/me'
+      ? new Response(JSON.stringify({ user: KAI, pending: false }), { headers: { 'content-type': 'application/json' } })
+      : handle(method, path, query, body);
   signedIn({ stage: 'full', user: KAI });
   return srv;
 }
@@ -56,7 +86,15 @@ describe('Share… on the roster', () => {
     await user.click(await within(sheet).findByRole('radio', { name: /^Ben\b/ }));
     await user.click(within(sheet).getByRole('button', { name: 'Send the copy' }));
     expect(await screen.findByText('Sent to Ben. It waits under “Open for you”.')).toBeTruthy();
-    expect(srv.state.shares).toMatchObject([{ toId: 'user-ben', name: 'The Silver Caravan', code: null, mine: true, data: { name: 'The Silver Caravan', wb: w.wb } }]);
+    expect(srv.state.shares).toMatchObject([
+      {
+        toId: 'user-ben',
+        name: 'The Silver Caravan',
+        code: null,
+        mine: true,
+        data: { name: 'The Silver Caravan', wb: w.wb },
+      },
+    ]);
 
     await user.click(screen.getByRole('button', { name: 'Share…' }));
     sheet = screen.getByRole('dialog', { name: 'Share The Silver Caravan' });
@@ -65,7 +103,11 @@ describe('Share… on the roster', () => {
     expect(within(sheet).getByText(/enters it under Warbands → “Enter a share code”/)).toBeTruthy();
     const open = await within(sheet).findByRole('list');
     // the newest first, as the server lists them (the contract test in server/test/contract)
-    expect(within(open).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    expect(
+      within(open)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([
       expect.stringMatching(/^The Silver Caravancode · taken 0× · until/),
       expect.stringMatching(/^The Silver Caravanto Ben · until/),
     ]);
@@ -82,7 +124,9 @@ describe('Share… on the roster', () => {
     at(`/warbands/${w.id}`);
 
     const actions = await screen.findByRole('group', { name: 'Warband actions' });
-    const controls = [...actions.querySelectorAll('button, a')].filter((el) => !el.closest('dialog')).map((el) => el.textContent);
+    const controls = [...actions.querySelectorAll('button, a')]
+      .filter((el) => !el.closest('dialog'))
+      .map((el) => el.textContent);
     expect(controls.indexOf('Share…')).toBeGreaterThanOrEqual(0);
     expect(controls.indexOf('Export')).toBe(controls.indexOf('Share…') + 1);
   });
@@ -105,7 +149,11 @@ describe('a copy sent to you', () => {
     const user = userEvent.setup();
     at('/');
     const list = await screen.findByRole('list', { name: 'Sent to you' });
-    expect(within(list).getAllByRole('listitem').map((li) => li.textContent?.replace(/a copy.*$/, ''))).toEqual(['Rob sent you Rob’s Spare', 'Ben sent you The Ardent Caravan']);
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent?.replace(/a copy.*$/, '')),
+    ).toEqual(['Rob sent you Rob’s Spare', 'Ben sent you The Ardent Caravan']);
 
     await user.click(within(within(list).getAllByRole('listitem')[0]!).getByRole('button', { name: 'Decline' }));
     expect(await within(list).findAllByRole('listitem')).toHaveLength(1);
@@ -115,7 +163,10 @@ describe('a copy sent to you', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'The Ardent Caravan' })).toBeTruthy();
     const mine = await db.warbands.toArray();
     expect(mine).toMatchObject([{ name: 'The Ardent Caravan', ownerId: KAI.id, serverRev: 1, origin: 'import' }]);
-    expect(srv.state.warbands.get(mine[0]!.id)).toMatchObject({ headRev: 1, versions: [{ source: 'import', note: 'shared by Ben' }] });
+    expect(srv.state.warbands.get(mine[0]!.id)).toMatchObject({
+      headRev: 1,
+      versions: [{ source: 'import', note: 'shared by Ben' }],
+    });
   });
 
   it('is offered under Warbands too, where it can be taken or declined (wish #50)', async () => {
@@ -144,7 +195,11 @@ describe('a copy sent to you', () => {
     const srv = server();
     const sh = srv.shareFrom('Ben', saveOf('The Ardent Caravan'));
     const id = await acceptShare(data, sh.id);
-    expect(await syncOnce({ userId: KAI.id, data: async () => data })).toMatchObject({ pushed: 0, waiting: 0, conflicts: 0 });
+    expect(await syncOnce({ userId: KAI.id, data: async () => data })).toMatchObject({
+      pushed: 0,
+      waiting: 0,
+      conflicts: 0,
+    });
     expect(await db.warbands.toArray()).toMatchObject([{ id, serverRev: 1 }]);
     expect(srv.state.warbands.size).toBe(1);
   });

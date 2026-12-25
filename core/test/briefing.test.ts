@@ -22,20 +22,39 @@ describe('buildBriefing', () => {
   const [adept] = beforeB.models;
 
   // our side: the champion takes down the Assassin Adept, the captain falls
-  let a = core.addCasualty(ctx(beforeA), { victim: { name: 'Assassin Adept', wb: 'skaven' }, attacker: { uid: champ!.uid, name: 'Champion' } });
-  a = core.addCasualty(ctx(a), { victim: { uid: capt!.uid, name: 'Mercenary Captain', wb: 'merc' }, attacker: { name: 'Assassin Adept', wb: 'skaven' } });
+  let a = core.addCasualty(ctx(beforeA), {
+    victim: { name: 'Assassin Adept', wb: 'skaven' },
+    attacker: { uid: champ!.uid, name: 'Champion' },
+  });
+  a = core.addCasualty(ctx(a), {
+    victim: { uid: capt!.uid, name: 'Mercenary Captain', wb: 'merc' },
+    attacker: { name: 'Assassin Adept', wb: 'skaven' },
+  });
   a = core.resolveCasualtyRoll(ctx(a), a.campaign!.casualties!.at(-1)!.id, '11-15');
   a = core.applyPendingXp(ctx(a));
   a = core.setModelExp(ctx(a), champ!.uid, 2);
   a = core.addAdvance(ctx(a), champ!.uid, 'WS');
   a = core.addSkillFromList(ctx(a), champ!.uid, 'Strike to Injure');
   const wsKey = core.diffWarbands(data, beforeA, a, 1).find((c) => c.kind === 'stat')!.changeKey;
-  a = { ...a, story: { explain: { [wsKey]: 'He learned from watching the captain die.' }, interludes: { 1: 'They buried him by the river.' } },
+  a = {
+    ...a,
+    story: {
+      explain: { [wsKey]: 'He learned from watching the captain die.' },
+      interludes: { 1: 'They buried him by the river.' },
+    },
     canon: { name_de: 'Die Silberne Karawane', name_en: 'The Silver Caravan' },
-    models: a.models.map((m) => (m.uid === champ!.uid ? { ...m, profile: { name_de: 'Honnung', name_en: 'Honnung', title_en: 'the Grim', voice: 'terse' } } : m)) };
+    models: a.models.map((m) =>
+      m.uid === champ!.uid
+        ? { ...m, profile: { name_de: 'Honnung', name_en: 'Honnung', title_en: 'the Grim', voice: 'terse' } }
+        : m,
+    ),
+  };
 
   // their side: the adept is wounded
-  let b = core.addCasualty(ctx(beforeB), { victim: { uid: adept!.uid, name: 'Assassin Adept', wb: 'skaven' }, attacker: { name: 'Champion', wb: 'merc' } });
+  let b = core.addCasualty(ctx(beforeB), {
+    victim: { uid: adept!.uid, name: 'Assassin Adept', wb: 'skaven' },
+    attacker: { name: 'Champion', wb: 'merc' },
+  });
   b = core.resolveCasualtyRoll(ctx(b), b.campaign!.casualties!.at(-1)!.id, '26');
 
   const md = core.buildBriefing(data, {
@@ -61,7 +80,9 @@ describe('buildBriefing', () => {
 
   it('tells the course from the protocol and the notes, quotes apart', () => {
     expect(md).toContain('- Assassin Adept (Skaven) was put out of action by Champion (Silver Caravan)');
-    expect(md).toContain('- Mercenary Captain (Silver Caravan) was put out of action by Assassin Adept (Skaven) — dead: Dead');
+    expect(md).toContain(
+      '- Mercenary Captain (Silver Caravan) was put out of action by Assassin Adept (Skaven) — dead: Dead',
+    );
     expect(md).toContain('- [scene] (turn 1) Fog rolled in from the river. — Rob');
     expect(md).toContain('> "Hold the line!" — Mercenary Captain');
     expect(md).toContain('## Open threads\n\n- Who paid the Eshin to strike?');
@@ -76,8 +97,13 @@ describe('buildBriefing', () => {
   });
 
   it('gives each advance its explanation and what the warrior did in this battle', () => {
-    const adv = md.slice(md.indexOf('## Advances'), md.indexOf('## Other changes') >= 0 ? md.indexOf('## Other changes') : md.indexOf('## Interludes'));
-    expect(adv).toContain('**Champion** +1 WS. In this battle: put Assassin Adept out of action. Explanation: He learned from watching the captain die.');
+    const adv = md.slice(
+      md.indexOf('## Advances'),
+      md.indexOf('## Other changes') >= 0 ? md.indexOf('## Other changes') : md.indexOf('## Interludes'),
+    );
+    expect(adv).toContain(
+      '**Champion** +1 WS. In this battle: put Assassin Adept out of action. Explanation: He learned from watching the captain die.',
+    );
     expect(adv).toContain('**Champion** learned Strike to Injure. In this battle: put Assassin Adept out of action.');
   });
 

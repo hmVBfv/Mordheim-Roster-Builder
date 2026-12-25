@@ -34,7 +34,10 @@ const filled = (x: unknown) => typeof x === 'string' && x !== '';
 export function sanitizeSave(data: GameData, raw: unknown): unknown {
   // details the app writes itself: the name or code of an injury result
   const generated = new Set<string>(Object.values(data.INJEN));
-  for (const j of data.INJURIES) { generated.add(j.code); if (j.name) generated.add(j.name); }
+  for (const j of data.INJURIES) {
+    generated.add(j.code);
+    if (j.name) generated.add(j.name);
+  }
 
   const clean = (x: unknown): unknown => {
     if (Array.isArray(x)) return x.map(clean);
@@ -45,7 +48,14 @@ export function sanitizeSave(data: GameData, raw: unknown): unknown {
       out[k] = clean(v);
     }
     // a warrior's background: what the player wrote about him – his names and titles are public in the chronicle and stay
-    if (isRec(out.profile) && ('text' in out.profile || 'voice' in out.profile || 'origin' in out.profile || 'faction' in out.profile || 'faction_id' in out.profile)) {
+    if (
+      isRec(out.profile) &&
+      ('text' in out.profile ||
+        'voice' in out.profile ||
+        'origin' in out.profile ||
+        'faction' in out.profile ||
+        'faction_id' in out.profile)
+    ) {
       const p = { ...out.profile };
       delete p.text;
       delete p.voice;
@@ -56,11 +66,13 @@ export function sanitizeSave(data: GameData, raw: unknown): unknown {
       out.profile = p;
     }
     // a chronicle entry written or corrected by hand
-    if ((out.type === 'note' || out.edited === true) && typeof out.id === 'number' && filled(out.text)) out.text = SANITIZED.note;
+    if ((out.type === 'note' || out.edited === true) && typeof out.id === 'number' && filled(out.text))
+      out.text = SANITIZED.note;
     if (filled(out.note)) out.note = SANITIZED.note;
     if (filled(out.notes)) out.notes = SANITIZED.notes;
     // a casualty: the detail is either an injury result or typed in the form
-    if (isRec(out.victim) && 'result' in out && filled(out.detail) && !generated.has(out.detail as string)) out.detail = SANITIZED.detail;
+    if (isRec(out.victim) && 'result' in out && filled(out.detail) && !generated.has(out.detail as string))
+      out.detail = SANITIZED.detail;
     return out;
   };
 

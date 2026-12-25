@@ -13,11 +13,20 @@ import { requestSync } from './runner.ts';
 export function currentUserId(): string | undefined {
   if (FLAVOUR !== 'campaign') return undefined;
   const s = getSession();
-  return s.status === 'in' ? s.user.id : s.status === 'unreachable' ? (s.user?.id ?? undefined) : s.status === 'loading' ? (knownUser()?.id ?? undefined) : undefined;
+  return s.status === 'in'
+    ? s.user.id
+    : s.status === 'unreachable'
+      ? (s.user?.id ?? undefined)
+      : s.status === 'loading'
+        ? (knownUser()?.id ?? undefined)
+        : undefined;
 }
 
 /** What a new warband carries: its owner, when someone is signed in. */
-export function newOwnership(origin: 'save' | 'import' | 'copy', copiedFrom?: { id: string; rev: number }): Partial<StoredWarband> {
+export function newOwnership(
+  origin: 'save' | 'import' | 'copy',
+  copiedFrom?: { id: string; rev: number },
+): Partial<StoredWarband> {
   const ownerId = currentUserId();
   return ownerId ? { ownerId, origin, ...(copiedFrom ? { copiedFrom } : {}) } : {};
 }
@@ -32,7 +41,13 @@ export function shown(w: StoredWarband, me: string | undefined): boolean {
 function useMe(): string | undefined {
   const session = useSession();
   if (FLAVOUR !== 'campaign') return undefined;
-  return session.status === 'in' ? session.user.id : session.status === 'unreachable' ? session.user?.id : session.status === 'loading' ? knownUser()?.id : undefined;
+  return session.status === 'in'
+    ? session.user.id
+    : session.status === 'unreachable'
+      ? session.user?.id
+      : session.status === 'loading'
+        ? knownUser()?.id
+        : undefined;
 }
 
 /** Changes this device could not store, of the warbands that are this account's to open. */
@@ -66,13 +81,17 @@ export function useWarbands(limit?: number): StoredWarband[] | undefined {
 /** Removes a warband: from the device at once if the server never had it, otherwise marked until Undo has had its time. */
 export async function removeWarband(rec: StoredWarband): Promise<void> {
   if (rec.serverRev === undefined) await db.warbands.delete(rec.id);
-  else { await db.warbands.update(rec.id, { removedAt: new Date().toISOString() }); requestSync(8000); }
+  else {
+    await db.warbands.update(rec.id, { removedAt: new Date().toISOString() });
+    requestSync(8000);
+  }
 }
 
 /** Undo of a removal: with what the player saw, should the store have an older state (a change it could not take). */
 export async function restoreWarband(rec: StoredWarband): Promise<void> {
   const there = await db.warbands.get(rec.id);
-  const newer = there && rec.updatedAt > there.updatedAt ? { state: rec.state, name: rec.name, updatedAt: rec.updatedAt } : {};
+  const newer =
+    there && rec.updatedAt > there.updatedAt ? { state: rec.state, name: rec.name, updatedAt: rec.updatedAt } : {};
   if (there) await db.warbands.update(rec.id, { removedAt: undefined, ...newer });
   else await db.warbands.add({ ...rec, removedAt: undefined });
   requestSync();
@@ -87,7 +106,12 @@ export async function keepInAccount(ids: string[]): Promise<number> {
     for (const id of ids) {
       const w = await db.warbands.get(id);
       if (!w || w.ownerId) continue;
-      await db.warbands.update(id, { ownerId: me, origin: w.origin ?? 'save', serverRev: undefined, syncedAt: undefined });
+      await db.warbands.update(id, {
+        ownerId: me,
+        origin: w.origin ?? 'save',
+        serverRev: undefined,
+        syncedAt: undefined,
+      });
       n++;
     }
   });

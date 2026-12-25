@@ -18,28 +18,62 @@ import { data, sampleSave } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
 
 function server(o: { totp?: boolean } = {}) {
   const me = { ...KAI, totp: !!o.totp };
-  const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName }, wbName: (wb) => data.WARBANDS[wb]?.name ?? wb });
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), 'http://localhost/');
-    const path = url.pathname.replace(/^\/api\/v1/, '');
-    if (path === '/auth/me') return new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } });
-    return srv.handle(init?.method ?? 'GET', path, url.searchParams, init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {});
-  }));
+  const srv = createFakeSync({
+    me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName },
+    wbName: (wb) => data.WARBANDS[wb]?.name ?? wb,
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost/');
+      const path = url.pathname.replace(/^\/api\/v1/, '');
+      if (path === '/auth/me')
+        return new Response(JSON.stringify({ user: me, pending: false }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      return srv.handle(
+        init?.method ?? 'GET',
+        path,
+        url.searchParams,
+        init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+      );
+    }),
+  );
   signedIn({ stage: 'full', user: me });
   return srv;
 }
 
-const others = () => [{ player: 'Anna', data: saveOf('The Grey Penitents') }, { player: 'Ben', data: saveOf('Clan Skrittle') }];
+const others = () => [
+  { player: 'Anna', data: saveOf('The Grey Penitents') },
+  { player: 'Ben', data: saveOf('Clan Skrittle') },
+];
 
 describe('the Background tab', () => {
   it('a leader writes a thread, changes it and reads its earlier wording', async () => {
@@ -93,14 +127,22 @@ describe('the Background tab', () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
     const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
-    const e = srv.backgroundFrom(c.id, { title: 'Who pays the ferryman?', truth: 'The Countess pays the ferrymen’s guild.', reveal: 'hint', hintLimits: 'Traces yes – the name never.', status: 'active' });
+    const e = srv.backgroundFrom(c.id, {
+      title: 'Who pays the ferryman?',
+      truth: 'The Countess pays the ferrymen’s guild.',
+      reveal: 'hint',
+      hintLimits: 'Traces yes – the name never.',
+      status: 'active',
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/background`);
     const list = await screen.findByRole('list', { name: 'Threads' });
     await user.click(await within(list).findByRole('button', { name: 'Reveal…' }));
     const reveal = screen.getByRole('dialog', { name: 'Reveal to everyone' });
     expect(within(reveal).getByText(/the truth stays hidden/)).toBeTruthy();
-    expect((within(reveal).getByRole('button', { name: 'Reveal to everyone' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(reveal).getByRole('button', { name: 'Reveal to everyone' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     await user.click(within(reveal).getByLabelText('Public note'));
     await user.paste('The ferryman did not come back. Someone had paid him.');
     await user.selectOptions(within(reveal).getByLabelText('Level afterwards'), 'revealed');
@@ -108,13 +150,25 @@ describe('the Background tab', () => {
     expect(await within(list).findByText(/Public since/)).toBeTruthy();
     expect(within(list).queryByRole('button', { name: 'Reveal…' })).toBeNull();
     const note = [...srv.state.notes.values()][0]!;
-    expect(note).toMatchObject({ visibility: 'public', kind: 'general', battleId: b.id, text: 'The ferryman did not come back. Someone had paid him.' });
+    expect(note).toMatchObject({
+      visibility: 'public',
+      kind: 'general',
+      battleId: b.id,
+      text: 'The ferryman did not come back. Someone had paid him.',
+    });
     // the words are public, the truth is not part of them
     expect(note.text).not.toMatch(/Countess/);
-    expect(srv.state.background.get(e.id)).toMatchObject({ reveal: 'revealed', revealFromBattle: b.id, truth: 'The Countess pays the ferrymen’s guild.' });
+    expect(srv.state.background.get(e.id)).toMatchObject({
+      reveal: 'revealed',
+      revealFromBattle: b.id,
+      truth: 'The Countess pays the ferrymen’s guild.',
+    });
     expect(srv.state.background.get(e.id)!.playersKnow).toMatch(/Someone had paid him/);
     // by default at the end of the story so far: the interlude after the battle
-    expect([...srv.state.positions.values()].find((p) => p.itemId === note.id)).toMatchObject({ itemType: 'note', segment: 'i1' });
+    expect([...srv.state.positions.values()].find((p) => p.itemId === note.id)).toMatchObject({
+      itemType: 'note',
+      segment: 'i1',
+    });
 
     // and the note stands on the Notes tab, for everyone
     cleanup();
@@ -141,7 +195,10 @@ describe('the Background tab', () => {
     e.updatedBy = 'Ben';
     e.seq += 100;
     await user.click(within(edit).getByRole('button', { name: 'Save' }));
-    expect(await within(edit).findByRole('alert')).toHaveProperty('textContent', 'Ben changed this entry while you were editing it. Close this, look at it again and redo your change.');
+    expect(await within(edit).findByRole('alert')).toHaveProperty(
+      'textContent',
+      'Ben changed this entry while you were editing it. Close this, look at it again and redo your change.',
+    );
     expect(srv.state.background.get(e.id)).toMatchObject({ title: 'The bell of St. Voss (Ben)', truth: '' });
   });
 
@@ -160,7 +217,12 @@ describe('the Background tab', () => {
     await user.paste('Who pays the ferryman?');
 
     const kinds = within(sheet.getByRole('group', { name: 'What does it refer to?' }));
-    expect(kinds.getAllByRole('button').map((b) => b.textContent)).toEqual(['Battle', 'Faction', 'Named NPC', 'Something else']);
+    expect(kinds.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Battle',
+      'Faction',
+      'Named NPC',
+      'Something else',
+    ]);
     await user.click(await sheet.findByRole('button', { name: 'Battle 1 · Hel Fenn ferry' }));
     await user.click(kinds.getByRole('button', { name: 'Faction' }));
     await user.click(await sheet.findByRole('button', { name: 'The Ferrymen' }));
@@ -173,16 +235,23 @@ describe('the Background tab', () => {
     await user.click(kinds.getByRole('button', { name: 'Something else' }));
     await user.type(sheet.getByLabelText('Another reference'), 'the ford at dusk{Enter}');
     const picked = within(sheet.getByRole('list', { name: 'Refers to' }));
-    expect(picked.getAllByRole('listitem').map((li) => li.textContent?.replace('✕', '').trim())).toEqual(['Battle Battle 1 · Hel Fenn ferry', 'Faction The Ferrymen', 'Named NPC Old Marek', 'Other the ford at dusk']);
+    expect(picked.getAllByRole('listitem').map((li) => li.textContent?.replace('✕', '').trim())).toEqual([
+      'Battle Battle 1 · Hel Fenn ferry',
+      'Faction The Ferrymen',
+      'Named NPC Old Marek',
+      'Other the ford at dusk',
+    ]);
     await user.click(sheet.getByRole('button', { name: 'Save' }));
 
     const list = await screen.findByRole('list', { name: 'Threads' });
-    await waitFor(() => expect([...srv.state.background.values()][0]?.refs).toEqual([
-      { kind: 'battle', id: expect.any(String), label: 'Battle 1 · Hel Fenn ferry' },
-      { kind: 'faction', id: f.id, label: 'The Ferrymen' },
-      { kind: 'npc', id: expect.any(String), label: 'Old Marek' },
-      { kind: 'text', id: '', label: 'the ford at dusk' },
-    ]));
+    await waitFor(() =>
+      expect([...srv.state.background.values()][0]?.refs).toEqual([
+        { kind: 'battle', id: expect.any(String), label: 'Battle 1 · Hel Fenn ferry' },
+        { kind: 'faction', id: f.id, label: 'The Ferrymen' },
+        { kind: 'npc', id: expect.any(String), label: 'Old Marek' },
+        { kind: 'text', id: '', label: 'the ford at dusk' },
+      ]),
+    );
     const card = within(await within(list).findByRole('list', { name: 'Refers to' }));
     expect(card.getByText('The Ferrymen')).toBeTruthy();
     expect(card.getByText('Named NPC')).toBeTruthy();
@@ -192,7 +261,13 @@ describe('the Background tab', () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
     srv.factionFrom(c.id, { nameEn: 'The Watch' });
-    srv.backgroundFrom(c.id, { title: 'The vanished', refs: [{ kind: 'faction', id: 'gone-1', label: 'The Old Guild' }, { kind: 'npc', id: 'gone-2', label: 'Nobody' }] });
+    srv.backgroundFrom(c.id, {
+      title: 'The vanished',
+      refs: [
+        { kind: 'faction', id: 'gone-1', label: 'The Old Guild' },
+        { kind: 'npc', id: 'gone-2', label: 'Nobody' },
+      ],
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/background`);
     const refs = within(await screen.findByRole('list', { name: 'Refers to' }));
@@ -211,7 +286,10 @@ describe('the Background tab', () => {
     const user = userEvent.setup();
     at(`/campaign/${c.id}/background`);
     await user.click(await screen.findByRole('button', { name: 'New thread' }));
-    await user.type(within(screen.getByRole('dialog', { name: 'New thread' })).getByLabelText('Title'), 'Skritch’s debt');
+    await user.type(
+      within(screen.getByRole('dialog', { name: 'New thread' })).getByLabelText('Title'),
+      'Skritch’s debt',
+    );
     await user.click(within(screen.getByRole('dialog', { name: 'New thread' })).getByRole('button', { name: 'Save' }));
     const list = await screen.findByRole('list', { name: 'Threads' });
     await user.click(await within(list).findByRole('button', { name: 'Edit' }));

@@ -13,19 +13,29 @@ export async function storageKept(): Promise<StorageKept> {
   try {
     if (!navigator.storage?.persisted) return 'unknown';
     return (await navigator.storage.persisted()) ? 'kept' : 'open';
-  } catch { return 'unknown'; }
+  } catch {
+    return 'unknown';
+  }
 }
 
 /** Asks the browser, unless it has already agreed. */
 export async function askToKeep(): Promise<StorageKept> {
   const now = await storageKept();
   if (now !== 'open') return now;
-  try { return (await navigator.storage.persist()) ? 'kept' : 'open'; } catch { return 'open'; }
+  try {
+    return (await navigator.storage.persist()) ? 'kept' : 'open';
+  } catch {
+    return 'open';
+  }
 }
 
 /** For a new warband on this device: asked each time, since a browser that refused may agree later. */
 export async function askForNew(): Promise<void> {
-  try { localStorage.setItem(ASKED_KEY, '1'); } catch { /* a private window */ }
+  try {
+    localStorage.setItem(ASKED_KEY, '1');
+  } catch {
+    /* a private window */
+  }
   await askToKeep();
 }
 
@@ -33,6 +43,8 @@ export async function askForNew(): Promise<void> {
 export async function askOnce(): Promise<void> {
   try {
     if (localStorage.getItem(ASKED_KEY)) return;
-  } catch { return; } // nowhere to remember it: not asked again and again
+  } catch {
+    return;
+  } // nowhere to remember it: not asked again and again
   await askForNew();
 }

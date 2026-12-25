@@ -45,7 +45,10 @@ describe('gromril on more than one weapon (#110)', () => {
     const first = core.upgradeSlots(held(t, uid), 'Gromril-Waffe')[0]!;
     const other = first.on === 'Schwert' ? 'Dolch (1. gratis)' : 'Schwert';
     t = core.setRareTarget(ctx(t), uid, 'Gromril-Waffe', other, 0);
-    expect(core.upgradeSlots(held(t, uid), 'Gromril-Waffe')[0]).toMatchObject({ on: other, paid: other === 'Schwert' ? 30 : 6 });
+    expect(core.upgradeSlots(held(t, uid), 'Gromril-Waffe')[0]).toMatchObject({
+      on: other,
+      paid: other === 'Schwert' ? 30 : 6,
+    });
     t = core.addRare(ctx(t), uid, 'Gromril-Waffe');
     t = core.removeUpgradeSlot(ctx(t), uid, 'Gromril-Waffe', 0);
     const rest = core.upgradeSlots(held(t, uid), 'Gromril-Waffe');
@@ -111,7 +114,12 @@ describe('one upgrade on the weapon you choose, never on the free dagger (#115)'
     const { s, uid } = rangers();
     let one = core.setEqQty(ctx(s), uid, 'Dolch (1. gratis)', 1);
     expect(core.upgradeFree(ctx(one), held(one, uid), 'Gromril-Waffe').map((w) => w.nm)).toEqual(['Schwert']);
-    expect(core.upgradeFree(ctx(s), held(s, uid), 'Gromril-Waffe').map((w) => w.nm).sort()).toEqual(['Dolch (1. gratis)', 'Schwert']);
+    expect(
+      core
+        .upgradeFree(ctx(s), held(s, uid), 'Gromril-Waffe')
+        .map((w) => w.nm)
+        .sort(),
+    ).toEqual(['Dolch (1. gratis)', 'Schwert']);
     // two daggers: one is the free one, so one can be upgraded – and only one
     const t = core.setUpgradeOn(ctx(s), uid, 'Gromril-Waffe', 'Dolch (1. gratis)', true);
     expect(core.upgradeSlots(held(t, uid), 'Gromril-Waffe')).toEqual([{ on: 'Dolch (1. gratis)', paid: 6 }]);

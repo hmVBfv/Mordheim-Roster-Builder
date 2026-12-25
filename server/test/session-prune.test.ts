@@ -7,8 +7,10 @@ import { PASSWORD, startAccounts } from './accounts-helpers.ts';
 const DAY = 24 * 60 * 60 * 1000;
 
 type S = Awaited<ReturnType<typeof startAccounts>>;
-const login = (s: S, username: string) => s.call({ url: '/api/v1/auth/login', body: { username, password: PASSWORD, device: 'Phone' } });
-const open = (s: S, token: string) => (s.call({ url: '/api/v1/auth/sessions', token }).then((r) => (r.json() as { sessions: unknown[] }).sessions.length));
+const login = (s: S, username: string) =>
+  s.call({ url: '/api/v1/auth/login', body: { username, password: PASSWORD, device: 'Phone' } });
+const open = (s: S, token: string) =>
+  s.call({ url: '/api/v1/auth/sessions', token }).then((r) => (r.json() as { sessions: unknown[] }).sessions.length);
 
 describe('devices', () => {
   it('a device unused for 30 days is signed out, one used on day 25 lives on', async () => {
@@ -17,10 +19,14 @@ describe('devices', () => {
     const idle = p.session();
     const used = p.session();
     s.clock.advance(25 * DAY);
-    expect((await s.call({ url: '/api/v1/auth/me', token: used })).json()).toMatchObject({ user: { username: 'player' } });
+    expect((await s.call({ url: '/api/v1/auth/me', token: used })).json()).toMatchObject({
+      user: { username: 'player' },
+    });
     s.clock.advance(6 * DAY);
     expect((await s.call({ url: '/api/v1/auth/me', token: idle })).json()).toEqual({ user: null, pending: false });
-    expect((await s.call({ url: '/api/v1/auth/me', token: used })).json()).toMatchObject({ user: { username: 'player' } });
+    expect((await s.call({ url: '/api/v1/auth/me', token: used })).json()).toMatchObject({
+      user: { username: 'player' },
+    });
   });
 
   it('over five devices, those unused for 7 days go at the next sign-in, the oldest first', async () => {
@@ -35,8 +41,12 @@ describe('devices', () => {
     await login(s, 'player');
     // seven open, two over: the two oldest idle ones go
     expect(await open(s, here)).toBe(5);
-    for (const t of old) expect((await s.call({ url: '/api/v1/auth/me', token: t })).json()).toEqual({ user: null, pending: false });
-    for (const t of mid) expect((await s.call({ url: '/api/v1/auth/me', token: t })).json()).toMatchObject({ user: { username: 'player' } });
+    for (const t of old)
+      expect((await s.call({ url: '/api/v1/auth/me', token: t })).json()).toEqual({ user: null, pending: false });
+    for (const t of mid)
+      expect((await s.call({ url: '/api/v1/auth/me', token: t })).json()).toMatchObject({
+        user: { username: 'player' },
+      });
   });
 
   it('five devices or fewer stay, however idle; and no device used within 7 days is dropped', async () => {
@@ -62,7 +72,9 @@ describe('devices', () => {
     s.clock.advance(10 * DAY);
     const res = await login(s, 'player');
     expect(res.statusCode).toBe(200);
-    expect((await s.call({ url: '/api/v1/auth/me', token: theirs })).json()).toMatchObject({ user: { username: 'other' } });
+    expect((await s.call({ url: '/api/v1/auth/me', token: theirs })).json()).toMatchObject({
+      user: { username: 'other' },
+    });
     expect(await open(s, theirs)).toBe(1);
   });
 });

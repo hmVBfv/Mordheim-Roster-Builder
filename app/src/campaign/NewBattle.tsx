@@ -21,7 +21,11 @@ export function Districts({ value, onChange }: { value: string; onChange: (v: st
   return (
     <select className={ui.select} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">Not on the map</option>
-      {data.DISTRICTS.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+      {data.DISTRICTS.map((d) => (
+        <option key={d.id} value={d.id}>
+          {d.name}
+        </option>
+      ))}
     </select>
   );
 }
@@ -47,48 +51,119 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
     try {
       const v = await createBattle(id, { id: newId(), round, title: title.trim(), district, warbandIds: fighting });
       close(() => void navigate(`/campaign/${id}/battles/${v.battle.id}`));
-    } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <>
-      <button type="button" className={ui.button} onClick={() => { setNumber(String(Math.max(next, first))); setTitle(''); setDistrict(''); setFighting(ready.map((e) => e.warbandId)); setError(null); open(); }}>New battle</button>
+      <button
+        type="button"
+        className={ui.button}
+        onClick={() => {
+          setNumber(String(Math.max(next, first)));
+          setTitle('');
+          setDistrict('');
+          setFighting(ready.map((e) => e.warbandId));
+          setError(null);
+          open();
+        }}
+      >
+        New battle
+      </button>
       <SheetDialog dialogRef={ref} labelledBy="nb-title">
-        <form className={ui.page} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        <form
+          className={ui.page}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
           <h2 id="nb-title">Battle {valid ? round : next}</h2>
-          {ready.length === 0 && <p className={ui.muted}>No warband is confirmed yet: confirm them under Manage first.</p>}
+          {ready.length === 0 && (
+            <p className={ui.muted}>No warband is confirmed yet: confirm them under Manage first.</p>
+          )}
           {ready.length > 0 && (
             <fieldset className={styles.people}>
               <legend>Who fights</legend>
               {ready.map((e) => (
                 <label key={e.warbandId} className={styles.choice}>
-                  <input type="checkbox" checked={fighting.includes(e.warbandId)}
-                    onChange={(x) => setFighting((f) => (x.target.checked ? [...f, e.warbandId] : f.filter((w) => w !== e.warbandId)))} />
+                  <input
+                    type="checkbox"
+                    checked={fighting.includes(e.warbandId)}
+                    onChange={(x) =>
+                      setFighting((f) => (x.target.checked ? [...f, e.warbandId] : f.filter((w) => w !== e.warbandId)))
+                    }
+                  />
                   <Crest wb={e.wbType} subtype={e.subtype} size={40} />
-                  <span>{e.name || e.wbName} <small>· {e.player}</small></span>
+                  <span>
+                    {e.name || e.wbName} <small>· {e.player}</small>
+                  </span>
                 </label>
               ))}
             </fieldset>
           )}
           <label className={ui.field}>
             <span>Battle number</span>
-            <input className={ui.input} type="number" inputMode="numeric" min={first} max={999} step={1} value={number} onChange={(e) => setNumber(e.target.value)} aria-invalid={!valid} />
-            {!valid && <small className={ui.muted}>From {first}{first > 1 ? ' – battles before it were played before the app' : ''}.</small>}
-            {valid && round > next && <small className={ui.muted}>The campaign comes to the round before it: battles {next}–{round - 1} are not played here.</small>}
+            <input
+              className={ui.input}
+              type="number"
+              inputMode="numeric"
+              min={first}
+              max={999}
+              step={1}
+              value={number}
+              onChange={(e) => setNumber(e.target.value)}
+              aria-invalid={!valid}
+            />
+            {!valid && (
+              <small className={ui.muted}>
+                From {first}
+                {first > 1 ? ' – battles before it were played before the app' : ''}.
+              </small>
+            )}
+            {valid && round > next && (
+              <small className={ui.muted}>
+                The campaign comes to the round before it: battles {next}–{round - 1} are not played here.
+              </small>
+            )}
           </label>
           <label className={ui.field}>
             <span>Title (optional)</span>
-            <input className={ui.input} value={title} maxLength={120} placeholder="Hel Fenn ferry" onChange={(e) => setTitle(e.target.value)} />
+            <input
+              className={ui.input}
+              value={title}
+              maxLength={120}
+              placeholder="Hel Fenn ferry"
+              onChange={(e) => setTitle(e.target.value)}
+            />
           </label>
           <label className={ui.field}>
             <span>District</span>
-            <Suspense fallback={<select className={ui.select} disabled><option>Loading the map…</option></select>}>
+            <Suspense
+              fallback={
+                <select className={ui.select} disabled>
+                  <option>Loading the map…</option>
+                </select>
+              }
+            >
               <Districts value={district} onChange={setDistrict} />
             </Suspense>
           </label>
-          {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
+          {error && (
+            <p className={`${ui.message} ${ui.error}`} role="alert">
+              {error}
+            </p>
+          )}
           <div className={ui.actions}>
-            <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Cancel</button>
-            <button type="submit" className={ui.button} disabled={busy || fighting.length === 0 || !valid}>Start the game night</button>
+            <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
+              Cancel
+            </button>
+            <button type="submit" className={ui.button} disabled={busy || fighting.length === 0 || !valid}>
+              Start the game night
+            </button>
           </div>
         </form>
       </SheetDialog>

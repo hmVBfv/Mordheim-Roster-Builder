@@ -27,7 +27,10 @@ function band(opts: { districts?: Record<string, core.DistrictHold>; casualty?: 
   s = structuredClone(s);
   s.campaign = { ...s.campaign, on: true, round: 1, districts: opts.districts ?? {} };
   if (opts.casualty !== false) {
-    s = core.addCasualty(ctx(s), { victim: { uid: champ, name: 'Champion' }, attacker: { name: 'Gorbag', wb: 'orcs' } });
+    s = core.addCasualty(ctx(s), {
+      victim: { uid: champ, name: 'Champion' },
+      attacker: { name: 'Gorbag', wb: 'orcs' },
+    });
   }
   s = core.openLedger(ctx(s));
   return { s, capt, champ, warr };
@@ -51,8 +54,16 @@ describe('a Hero', () => {
     const { s, champ } = band();
     const n = core.injure(ctx(s), champ, hero({ code: '22' }));
     expect(model(n, champ).inj).toEqual([expect.objectContaining({ code: '22', mod: { M: -1 } })]);
-    expect(cas(n)).toMatchObject({ result: 'injured', code: '22', applied: true, detail: 'Leg Wound', injury: { hero: { code: '22' } } });
-    expect(n.campaign!.log!.find((e) => e.data?.casualtyId === cas(n).id)!.text).toMatch(/Champion was wounded by Gorbag .* — Leg Wound\./);
+    expect(cas(n)).toMatchObject({
+      result: 'injured',
+      code: '22',
+      applied: true,
+      detail: 'Leg Wound',
+      injury: { hero: { code: '22' } },
+    });
+    expect(n.campaign!.log!.find((e) => e.data?.casualtyId === cas(n).id)!.text).toMatch(
+      /Champion was wounded by Gorbag .* — Leg Wound\./,
+    );
   });
 
   it('the same roll from the casualty list does the same', () => {
@@ -117,7 +128,8 @@ describe('a Hero', () => {
     expect(model(n, champ).miss).toBe(1);
     expect(cas(n).detail).toBe('Multiple Injuries: Leg Wound; Arm Wound: misses the next game');
     // Dead, Captured and Multiple Injuries are rolled again
-    for (const code of ['11-15', '61', '16-21'] as const) expect(core.injure(ctx(s), champ, hero({ code: '16-21', more: [{ code }] }))).toBe(s);
+    for (const code of ['11-15', '61', '16-21'] as const)
+      expect(core.injure(ctx(s), champ, hero({ code: '16-21', more: [{ code }] }))).toBe(s);
     expect(core.injure(ctx(s), champ, hero({ code: '16-21', more: [] }))).toBe(s);
   });
 
@@ -145,11 +157,11 @@ describe('a Hero', () => {
 
     it('held (Rob, 02.10.2026): he stays on the roster, not fighting, until it ends', () => {
       const { s, champ } = band();
-      const n = core.injure(ctx(s), champ, hero({ code: '61', captured: { fate: 'held', by: 'Gorbag\'s Boyz' } }));
-      expect(model(n, champ).captive).toEqual({ by: 'Gorbag\'s Boyz', round: 1, casualtyId: cas(n).id });
+      const n = core.injure(ctx(s), champ, hero({ code: '61', captured: { fate: 'held', by: "Gorbag's Boyz" } }));
+      expect(model(n, champ).captive).toEqual({ by: "Gorbag's Boyz", round: 1, casualtyId: cas(n).id });
       expect(model(n, champ).eq).toEqual(model(s, champ).eq);
       expect(core.totalRating(ctx(n))).toBe(core.totalRating(ctx(s)));
-      expect(cas(n)).toMatchObject({ result: 'injured', detail: 'Captured, held by Gorbag\'s Boyz' });
+      expect(cas(n)).toMatchObject({ result: 'injured', detail: "Captured, held by Gorbag's Boyz" });
       // a captive does not fight, so he cannot be put out of action again
       expect(core.injure(ctx(n), champ, hero({ code: '22' }))).toBe(n);
       // it survives saving and loading
@@ -164,14 +176,21 @@ describe('a Hero', () => {
       const ex = core.releaseCaptive(ctx(n), champ, { fate: 'exchanged' });
       expect(model(ex, champ).captive).toBeUndefined();
       expect(model(ex, champ).eq).toEqual(model(s, champ).eq);
-      expect(cas(ex)).toMatchObject({ detail: 'Captured, then exchanged', injury: { hero: { code: '61', captured: { fate: 'exchanged' } } } });
+      expect(cas(ex)).toMatchObject({
+        detail: 'Captured, then exchanged',
+        injury: { hero: { code: '61', captured: { fate: 'exchanged' } } },
+      });
       const ra = core.releaseCaptive(ctx(n), champ, { fate: 'ransomed', gold: 45 });
       expect(gold(ra)).toBe(gold(n) - 45);
       expect(ra.campaign!.log!.some((e) => /ransomed for 45 gc and returns/.test(e.text))).toBe(true);
       const lost = core.releaseCaptive(ctx(n), champ, { fate: 'lost' });
       expect(model(lost, champ)).toBeUndefined();
       expect(lost.campaign!.casualties).toHaveLength(1);
-      expect(cas(lost)).toMatchObject({ result: 'dead', detail: 'Captured and never returned', fallenId: lost.fallen!.length - 1 });
+      expect(cas(lost)).toMatchObject({
+        result: 'dead',
+        detail: 'Captured and never returned',
+        fallenId: lost.fallen!.length - 1,
+      });
       expect(gold(lost)).toBe(gold(n));
       // nothing to end for a warrior who is free
       expect(core.releaseCaptive(ctx(s), champ, { fate: 'exchanged' })).toBe(s);
@@ -183,7 +202,9 @@ describe('a Hero', () => {
       expect(model(n, champ)).toEqual(model(s, champ));
       expect(cas(n)).toMatchObject({ result: 'recovered', detail: 'Captured, but freed from the Gaol: Full Recovery' });
       // a foothold is not enough
-      expect(core.injure(ctx(band({ districts: { gaol: 'foothold' } }).s), champ, hero({ code: '61' }))).toEqual(band({ districts: { gaol: 'foothold' } }).s);
+      expect(core.injure(ctx(band({ districts: { gaol: 'foothold' } }).s), champ, hero({ code: '61' }))).toEqual(
+        band({ districts: { gaol: 'foothold' } }).s,
+      );
     });
   });
 
@@ -218,7 +239,10 @@ describe('a Hero', () => {
       const held = band({ districts: { templemorr: 'foothold' } });
       const n = core.injure(ctx(held.s), held.champ, hero({ code: '11-15', saved: 'morr' }));
       expect(model(n, held.champ)).toBeDefined();
-      expect(cas(n)).toMatchObject({ result: 'recovered', detail: 'Dead, but the Temple of Morr returned him: Full Recovery' });
+      expect(cas(n)).toMatchObject({
+        result: 'recovered',
+        detail: 'Dead, but the Temple of Morr returned him: Full Recovery',
+      });
       const none = band();
       expect(core.injure(ctx(none.s), none.champ, hero({ code: '11-15', saved: 'morr' }))).toBe(none.s);
     });
@@ -240,7 +264,14 @@ describe('a Hero', () => {
 
   it('an incomplete roll changes nothing', () => {
     const { s, champ } = band();
-    for (const r of [{ code: '23' }, { code: '35' }, { code: '35', games: 4 }, { code: '61' }, { code: '65' }, { code: '99' }] as HeroRoll[]) {
+    for (const r of [
+      { code: '23' },
+      { code: '35' },
+      { code: '35', games: 4 },
+      { code: '61' },
+      { code: '65' },
+      { code: '99' },
+    ] as HeroRoll[]) {
       expect(core.injure(ctx(s), champ, hero(r))).toBe(s);
       expect(core.heroRollProblem(ctx(s), model(s, champ), r)).toBeTruthy();
     }
@@ -262,7 +293,10 @@ describe('Henchmen and Hired Swords roll a D6', () => {
   it('1–2: the man rolled for is dead, by his name; his record closes', () => {
     const b = band({ casualty: false });
     const { warr } = b;
-    const s = core.addCasualty(ctx(b.s), { victim: { uid: warr, name: 'Udo', memberIdx: 1 }, attacker: { name: 'Gorbag' } });
+    const s = core.addCasualty(ctx(b.s), {
+      victim: { uid: warr, name: 'Udo', memberIdx: 1 },
+      attacker: { name: 'Gorbag' },
+    });
     const n = core.injure(ctx(s), warr, { d6: 2, member: 1 });
     expect(core.memberNames(ctx(n), model(n, warr))).not.toContain('Udo');
     expect(model(n, warr).qty).toBe(2);
@@ -297,12 +331,22 @@ describe('purity', () => {
     const b = band({ districts: { templemorr: 'foothold' } });
     const { champ, warr } = b;
     const s = core.hireHS(ctx(b.s), 'ogre');
-    const deepFreeze = <T>(v: T): T => { if (v && typeof v === 'object') { Object.freeze(v); for (const x of Object.values(v)) deepFreeze(x); } return v; };
+    const deepFreeze = <T>(v: T): T => {
+      if (v && typeof v === 'object') {
+        Object.freeze(v);
+        for (const x of Object.values(v)) deepFreeze(x);
+      }
+      return v;
+    };
     const frozen = deepFreeze(structuredClone(s));
     const rolls: HeroRoll[] = [
-      { code: '11-15' }, { code: '11-15', saved: 'morr' }, { code: '16-21', more: [{ code: '36' }, { code: '56', d6: 6, hates: 'Orcs' }] },
-      { code: '61', captured: { fate: 'ransomed', gold: 20 } }, { code: '61', captured: { fate: 'lost' } },
-      { code: '65', pit: { won: false, then: { code: '35', games: 1 } } }, { code: '66' },
+      { code: '11-15' },
+      { code: '11-15', saved: 'morr' },
+      { code: '16-21', more: [{ code: '36' }, { code: '56', d6: 6, hates: 'Orcs' }] },
+      { code: '61', captured: { fate: 'ransomed', gold: 20 } },
+      { code: '61', captured: { fate: 'lost' } },
+      { code: '65', pit: { won: false, then: { code: '35', games: 1 } } },
+      { code: '66' },
     ].map((r) => deepFreeze(r as HeroRoll));
     expect(() => {
       for (const r of rolls) core.injure(ctx(frozen), champ, { hero: r });

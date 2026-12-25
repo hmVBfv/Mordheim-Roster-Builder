@@ -11,30 +11,58 @@ import { GroupsSheet } from './GroupsSheet.tsx';
 import { WarbandList, type FavouriteChoice, type GroupChoice } from './WarbandList.tsx';
 import { useWarbandGroups } from './useWarbandGroups.ts';
 
-export default function GroupedWarbands({ warbands, notify, favourites }: { warbands: StoredWarband[]; notify: (t: string) => void; favourites: FavouriteChoice }) {
+export default function GroupedWarbands({
+  warbands,
+  notify,
+  favourites,
+}: {
+  warbands: StoredWarband[];
+  notify: (t: string) => void;
+  favourites: FavouriteChoice;
+}) {
   const online = useOnline();
   const api = useWarbandGroups(true);
   const sheet = useSheet('warband-groups');
   const choice: GroupChoice = {
-    options: api.groups.map((g) => ({ id: g.id, name: g.name })), of: api.groupOf,
-    assign: (id, to) => { api.assign(id, to).catch((e: unknown) => notify(errorText(e))); },
+    options: api.groups.map((g) => ({ id: g.id, name: g.name })),
+    of: api.groupOf,
+    assign: (id, to) => {
+      api.assign(id, to).catch((e: unknown) => notify(errorText(e)));
+    },
     disabled: !online || !api.ready || !!api.error,
   };
   const sections = [
-    ...api.groups.map((g) => ({ key: g.id, title: g.name, list: warbands.filter((w) => g.body.warbands.includes(w.id)) })),
+    ...api.groups.map((g) => ({
+      key: g.id,
+      title: g.name,
+      list: warbands.filter((w) => g.body.warbands.includes(w.id)),
+    })),
     { key: 'none', title: 'Not in a group', list: warbands.filter((w) => !api.groupOf(w.id)) },
   ];
   return (
     <>
-      <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={() => sheet.open()}>Groups</button></div>
-      {api.groups.length === 0 && <WarbandList warbands={warbands} marks grid groups={choice} favourites={favourites} />}
-      {api.groups.length > 0 && sections.map((sec) => (
-        <Group key={sec.key} id={`wbg-${sec.key}`} title={sec.title}>
-          {sec.list.length === 0
-            ? <p className={ui.muted}>{sec.key === 'none' ? 'Every warband is in a group.' : 'No warband in it yet. Choose this group under a warband.'}</p>
-            : <WarbandList warbands={sec.list} marks grid groups={choice} favourites={favourites} />}
-        </Group>
-      ))}
+      <div className={ui.row}>
+        <button type="button" className={ui.buttonQuiet} onClick={() => sheet.open()}>
+          Groups
+        </button>
+      </div>
+      {api.groups.length === 0 && (
+        <WarbandList warbands={warbands} marks grid groups={choice} favourites={favourites} />
+      )}
+      {api.groups.length > 0 &&
+        sections.map((sec) => (
+          <Group key={sec.key} id={`wbg-${sec.key}`} title={sec.title}>
+            {sec.list.length === 0 ? (
+              <p className={ui.muted}>
+                {sec.key === 'none'
+                  ? 'Every warband is in a group.'
+                  : 'No warband in it yet. Choose this group under a warband.'}
+              </p>
+            ) : (
+              <WarbandList warbands={sec.list} marks grid groups={choice} favourites={favourites} />
+            )}
+          </Group>
+        ))}
       <FormSheet dialogRef={sheet.ref}>
         {(titleId) => <GroupsSheet titleId={titleId} api={api} close={() => sheet.close()} />}
       </FormSheet>

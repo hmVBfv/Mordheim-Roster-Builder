@@ -21,7 +21,16 @@ beforeAll(polyfillDialog);
 beforeEach(async () => {
   await db.warbands.clear();
   const s = core.addUnit(core.ctxOf(data, createWarband(data, 'merc', null, 'The Grey Company')), 'capt');
-  await db.warbands.add({ id: 'w1', name: 'The Grey Company', wb: 'merc', wbName: 'Mercenaries', state: s, format: core.FORMAT, createdAt: NOW, updatedAt: NOW });
+  await db.warbands.add({
+    id: 'w1',
+    name: 'The Grey Company',
+    wb: 'merc',
+    wbName: 'Mercenaries',
+    state: s,
+    format: core.FORMAT,
+    createdAt: NOW,
+    updatedAt: NOW,
+  });
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(async () => {
@@ -32,7 +41,8 @@ afterEach(async () => {
   cleanup();
 });
 
-const blockWrites = () => vi.spyOn(db.warbands, 'update').mockRejectedValue(new DOMException('full', 'QuotaExceededError'));
+const blockWrites = () =>
+  vi.spyOn(db.warbands, 'update').mockRejectedValue(new DOMException('full', 'QuotaExceededError'));
 const header = () => screen.getAllByRole('banner')[0]!; // the app's, not the roster's own
 const storedExp = async () => (await db.warbands.get('w1'))!.state.models[0]!.exp;
 
@@ -48,7 +58,11 @@ async function oneMore(user: ReturnType<typeof userEvent.setup>) {
 describe('a change the device could not store', () => {
   it('the header says "Not saved" and leads to an export that holds the change', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/warbands/w1']}><AppRoutes /></MemoryRouter>);
+    render(
+      <MemoryRouter initialEntries={['/warbands/w1']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
     blockWrites();
     await oneMore(user);
     const way = await within(header()).findByRole('link', { name: /Not saved/ });
@@ -64,7 +78,11 @@ describe('a change the device could not store', () => {
 
   it('the notice of the change does not say "saved" either; its Undo stays', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/warbands/w1']}><AppRoutes /></MemoryRouter>);
+    render(
+      <MemoryRouter initialEntries={['/warbands/w1']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
     blockWrites();
     await user.click(await screen.findByRole('button', { name: 'Rename the warband' }));
     const name = within(await screen.findByRole('dialog', { name: 'Name of the warband' })).getByRole('textbox');
@@ -77,7 +95,11 @@ describe('a change the device could not store', () => {
 
   it('"Try again" saves it once the device takes it, and the header says "Saved" again', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/warbands/w1']}><AppRoutes /></MemoryRouter>);
+    render(
+      <MemoryRouter initialEntries={['/warbands/w1']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
     const blocked = blockWrites();
     await oneMore(user);
     await user.click(await screen.findByRole('button', { name: 'Try again' }));
@@ -91,7 +113,11 @@ describe('a change the device could not store', () => {
 
   it('the next change that is stored takes the failed one along', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/warbands/w1']}><AppRoutes /></MemoryRouter>);
+    render(
+      <MemoryRouter initialEntries={['/warbands/w1']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
     const blocked = blockWrites();
     await oneMore(user);
     await within(header()).findByText('Not saved');
@@ -103,7 +129,11 @@ describe('a change the device could not store', () => {
 
   it('the export holds the change even when the store cannot be read either', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/warbands/w1']}><AppRoutes /></MemoryRouter>);
+    render(
+      <MemoryRouter initialEntries={['/warbands/w1']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
     await screen.findByRole('button', { name: /^Mercenary Captain/ });
     blockWrites();
     vi.spyOn(db.warbands, 'get').mockRejectedValue(new DOMException('gone', 'UnknownError'));
@@ -120,7 +150,11 @@ describe('a change the device could not store', () => {
 
   it('a problem report carries the change', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/warbands/w1']}><AppRoutes /></MemoryRouter>);
+    render(
+      <MemoryRouter initialEntries={['/warbands/w1']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
     blockWrites();
     await oneMore(user);
     await within(header()).findByText('Not saved');
@@ -129,7 +163,11 @@ describe('a change the device could not store', () => {
 
   it('a copy that could not be stored says so', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/warbands/w1']}><AppRoutes /></MemoryRouter>);
+    render(
+      <MemoryRouter initialEntries={['/warbands/w1']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
     vi.spyOn(db.warbands, 'add').mockRejectedValue(new DOMException('full', 'QuotaExceededError'));
     await user.click(await screen.findByRole('button', { name: /Make a copy/ }));
     expect(await screen.findByText(/This device could not store it \(QuotaExceededError\)/)).toBeTruthy();
@@ -138,8 +176,16 @@ describe('a change the device could not store', () => {
 
   it('leaving the page is asked about only while something is not saved', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/warbands/w1']}><AppRoutes /></MemoryRouter>);
-    const leave = () => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; };
+    render(
+      <MemoryRouter initialEntries={['/warbands/w1']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    const leave = () => {
+      const e = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
     await screen.findByRole('heading', { level: 1, name: 'The Grey Company' });
     expect(leave()).toBe(false);
     blockWrites();

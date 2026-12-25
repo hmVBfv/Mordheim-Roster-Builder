@@ -34,7 +34,11 @@ export function unitMax(ctx: Ctx, def: UnitDef): number | null | undefined {
   if (master) return Math.max(0, Math.min(def.max ?? Infinity, beastRoom(ctx, master, def.id)));
   if (def.needsMark && !markAllows(ctx, def.needsMark)) return 0;
   const shared = def.maxWith;
-  if (shared) return Math.max(0, Math.min(def.max ?? Infinity, shared.max - shared.of.reduce((n, id) => n + modelsOf(ctx, id), 0)));
+  if (shared)
+    return Math.max(
+      0,
+      Math.min(def.max ?? Infinity, shared.max - shared.of.reduce((n, id) => n + modelsOf(ctx, id), 0)),
+    );
   const mp = def.maxPer;
   if (!mp) return def.max;
   return Math.min(def.max ?? Infinity, mp.per * ratioMen(ctx, mp));
@@ -58,19 +62,25 @@ export function beastRoom(ctx: Ctx, master: UnitDef, id: string): number {
 
 /** The men a `maxPer` limit counts: a Hero or a promoted henchman one each, a group its men. */
 export function ratioMen(ctx: Ctx, mp: NonNullable<UnitDef['maxPer']>): number {
-  return ctx.s.models.filter((m) => mp.of.includes(m.uid_def)).reduce((n, m) => n + (m.promoted ? 1 : (m.qty || 1)), 0);
+  return ctx.s.models.filter((m) => mp.of.includes(m.uid_def)).reduce((n, m) => n + (m.promoted ? 1 : m.qty || 1), 0);
 }
 
 /** A house rule, or the Hung, sets the maximum outright; nothing raises it then. */
 function maxIsFixed(ctx: Ctx): boolean {
   const h = houseRules(ctx.s);
-  return (h.max !== '' && h.max != null) || !warbandDef(ctx) || (ctx.s.wb === 'maraudersofchaos' && ctx.s.subtype === 'hung');
+  return (
+    (h.max !== '' && h.max != null) || !warbandDef(ctx) || (ctx.s.wb === 'maraudersofchaos' && ctx.s.subtype === 'hung')
+  );
 }
 
 /** What raises the warband's own maximum beyond its printed one (#82): a Halfling Scout, the carnival's cart. 0 where a house rule or the Hung sets the maximum outright. */
 export function warbandMaxBonus(ctx: Ctx): number {
   if (maxIsFixed(ctx)) return 0;
-  return (ctx.s.wb === 'carnival' && ctx.s.models.some((m) => m.uid_def === 'cart') ? 2 : 0) + hsSizeBonus(ctx) + cookbookBonus(ctx);
+  return (
+    (ctx.s.wb === 'carnival' && ctx.s.models.some((m) => m.uid_def === 'cart') ? 2 : 0) +
+    hsSizeBonus(ctx) +
+    cookbookBonus(ctx)
+  );
 }
 
 const COOKBOOK = 'Halbling-Kochbuch';
@@ -82,7 +92,9 @@ export function cookbookBonus(ctx: Ctx): number {
   const item = ctx.data.CATALOG.find((x) => x.de === COOKBOOK);
   if (item?.only?.notWb?.includes(ctx.s.wb ?? '')) return 0;
   const held = (m: Model | undefined) => Number(m?.rare?.[COOKBOOK]?.q) > 0;
-  const stashed = (ctx.s.stash?.items ?? []).some((it) => it.qty > 0 && (it.key === COOKBOOK || /^(halfling cookbook|halbling-kochbuch)$/i.test(it.name.trim())));
+  const stashed = (ctx.s.stash?.items ?? []).some(
+    (it) => it.qty > 0 && (it.key === COOKBOOK || /^(halfling cookbook|halbling-kochbuch)$/i.test(it.name.trim())),
+  );
   return ctx.s.models.some(held) || stashed || (ctx.s.fallen ?? []).some((f) => held(f.m)) ? 1 : 0;
 }
 
@@ -112,7 +124,15 @@ export function modelRating(ctx: Ctx, m: Model): number {
 export function modelUnitCost(ctx: Ctx, m: Model): number {
   const def = unitDef(ctx, m.uid_def);
   if (!def) return 0;
-  return unitBaseCost(ctx, unitDef(ctx, m.statsOf ?? '') ?? def) + (m.caster ? def.wizardOption?.cost ?? 0 : 0) + (m.upgraded ? unitDef(ctx, m.statsOf ?? m.uid_def)?.upgradeOption?.cost ?? 0 : 0) + eqCost(ctx, m) + mutCost(ctx, m) + rareCost(m) - heirloomDiscount(ctx, m);
+  return (
+    unitBaseCost(ctx, unitDef(ctx, m.statsOf ?? '') ?? def) +
+    (m.caster ? (def.wizardOption?.cost ?? 0) : 0) +
+    (m.upgraded ? (unitDef(ctx, m.statsOf ?? m.uid_def)?.upgradeOption?.cost ?? 0) : 0) +
+    eqCost(ctx, m) +
+    mutCost(ctx, m) +
+    rareCost(m) -
+    heirloomDiscount(ctx, m)
+  );
 }
 
 /** What ANOTHER man costs to join this henchman group: 2 gc per experience
@@ -175,7 +195,9 @@ export function goldTreasury(ctx: Ctx): number {
 
 /** Everything the warband currently owns, in gold. */
 export function totalSpent(ctx: Ctx): number {
-  return ctx.s.models.reduce((s, m) => s + modelTotalCost(ctx, m), 0) + hsHireTotal(ctx) + dpHireTotal(ctx) + hsEqTotal(ctx);
+  return (
+    ctx.s.models.reduce((s, m) => s + modelTotalCost(ctx, m), 0) + hsHireTotal(ctx) + dpHireTotal(ctx) + hsEqTotal(ctx)
+  );
 }
 
 /** Gold in hand: the treasury less what the warband owns. Losses are settled
@@ -203,7 +225,10 @@ export function totalModels(ctx: Ctx): number {
 
 /** Heroes, promoted henchmen included, plus Hired Swords that take a hero slot. */
 export function totalHeroes(ctx: Ctx): number {
-  return ctx.s.models.filter((m) => isHeroModel(ctx, m)).length + (ctx.s.hired ?? []).filter((h) => ctx.data.HIREDSWORDS[h.key]?.slot).length;
+  return (
+    ctx.s.models.filter((m) => isHeroModel(ctx, m)).length +
+    (ctx.s.hired ?? []).filter((h) => ctx.data.HIREDSWORDS[h.key]?.slot).length
+  );
 }
 
 /** The official Warband Rating: 5 per warrior (20 for Large creatures) plus

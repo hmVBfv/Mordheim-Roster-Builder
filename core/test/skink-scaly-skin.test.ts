@@ -16,10 +16,19 @@ describe('the natural save of the Lizardmen', () => {
   };
 
   it('is 5+ for the Saurus and 6+ for every kind of Skink, each naming Scaly Skin', () => {
-    for (const [id, sv] of [['saurusbrave', 5], ['saurustotem', 5], ['skinkbrave', 6], ['greatcrest', 6], ['skinkpriest', 6]] as const) {
+    for (const [id, sv] of [
+      ['saurusbrave', 5],
+      ['saurustotem', 5],
+      ['skinkbrave', 6],
+      ['greatcrest', 6],
+      ['skinkpriest', 6],
+    ] as const) {
       const { s, m, def } = unit(id);
       expect(core.svOfModel(ctx(s), m), `${id} save`).toBe(sv);
-      expect(core.modelAbilities(ctx(s), def, m).abilities.map((a) => a.name), `${id} rule`).toContain('Scaly Skin');
+      expect(
+        core.modelAbilities(ctx(s), def, m).abilities.map((a) => a.name),
+        `${id} rule`,
+      ).toContain('Scaly Skin');
     }
   });
 });

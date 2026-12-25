@@ -8,19 +8,61 @@ import { BuyBoard, GiveBoard, SellBoard } from './GiveBoard.tsx';
 
 afterEach(cleanup);
 
-const hold = (from: number | 'stash', owner: string, name: string, pieces = 1): Holding => ({ from, owner, goods: { key: name, rare: false }, name, pieces, paid: 10, sell: 5, text: '' });
-const stats = [{ key: 'M', value: '4', changed: false }, { key: 'WS', value: '4', changed: false }, { key: 'S', value: '4', changed: true }];
-const sword = hold(1, 'Ulrich the Grey', 'Sword'), helmet = hold(1, 'Ulrich the Grey', 'Helmet'), shield = hold('stash', 'Stash', 'Shield', 2), dagger = hold(2, 'Magda', 'Dagger');
+const hold = (from: number | 'stash', owner: string, name: string, pieces = 1): Holding => ({
+  from,
+  owner,
+  goods: { key: name, rare: false },
+  name,
+  pieces,
+  paid: 10,
+  sell: 5,
+  text: '',
+});
+const stats = [
+  { key: 'M', value: '4', changed: false },
+  { key: 'WS', value: '4', changed: false },
+  { key: 'S', value: '4', changed: true },
+];
+const sword = hold(1, 'Ulrich the Grey', 'Sword'),
+  helmet = hold(1, 'Ulrich the Grey', 'Helmet'),
+  shield = hold('stash', 'Stash', 'Shield', 2),
+  dagger = hold(2, 'Magda', 'Dagger');
 const cards: GiveCard[] = [
-  { holder: 1, name: 'Ulrich the Grey', type: 'Captain', men: 1, stats, save: '5+', rules: ['Leader', 'Strong'], items: [sword, helmet] },
-  { holder: 2, name: 'Magda', type: 'Champion', men: 1, stats, save: '', rules: [], items: [dagger, { ...hold(2, 'Magda', 'Dagger (free)'), free: true }] },
+  {
+    holder: 1,
+    name: 'Ulrich the Grey',
+    type: 'Captain',
+    men: 1,
+    stats,
+    save: '5+',
+    rules: ['Leader', 'Strong'],
+    items: [sword, helmet],
+  },
+  {
+    holder: 2,
+    name: 'Magda',
+    type: 'Champion',
+    men: 1,
+    stats,
+    save: '',
+    rules: [],
+    items: [dagger, { ...hold(2, 'Magda', 'Dagger (free)'), free: true }],
+  },
   { holder: 3, name: 'Warriors', type: 'Warrior', men: 3, stats: [], save: '', rules: [], items: [] },
   { holder: 'stash', name: 'Stash', type: '', men: 1, stats: [], save: '', rules: [], items: [shield] },
 ];
 const recipients = (h: Holding): Recipient[] => [
-  ...(h.from === 'stash' ? [] : [{ to: 'stash' as const, name: 'Stash', ok: true, note: 'keep it for later', cost: 0 }]),
+  ...(h.from === 'stash'
+    ? []
+    : [{ to: 'stash' as const, name: 'Stash', ok: true, note: 'keep it for later', cost: 0 }]),
   ...(h.from === 1 ? [] : [{ to: 1, name: 'Ulrich the Grey', ok: true, note: 'may use it', cost: 0 }]),
-  { to: 2, name: 'Magda', ok: h.name !== 'Helmet', note: h.name === 'Helmet' ? 'wears one already' : 'may use it', cost: 0 },
+  {
+    to: 2,
+    name: 'Magda',
+    ok: h.name !== 'Helmet',
+    note: h.name === 'Helmet' ? 'wears one already' : 'may use it',
+    cost: 0,
+  },
   { to: 3, name: 'Warriors', ok: false, note: 'the group needs 3, one for each man – only 1 here', cost: 0 },
 ];
 
@@ -29,11 +71,21 @@ describe('Give on a wide screen', () => {
     render(<GiveBoard cards={cards} recipientsFor={recipients} onGive={() => undefined} />);
     const ulrich = screen.getByRole('article', { name: 'Ulrich the Grey' });
     expect(within(ulrich).getByText('Captain')).toBeTruthy();
-    expect(within(within(ulrich).getByLabelText('Profile')).getAllByRole('term').map((t) => t.textContent)).toEqual(['M', 'WS', 'S', 'Sv']);
+    expect(
+      within(within(ulrich).getByLabelText('Profile'))
+        .getAllByRole('term')
+        .map((t) => t.textContent),
+    ).toEqual(['M', 'WS', 'S', 'Sv']);
     expect(within(ulrich).getByText('Leader · Strong')).toBeTruthy();
-    expect(within(within(ulrich).getByRole('group', { name: 'Held by Ulrich the Grey' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Sword', 'Helmet']);
+    expect(
+      within(within(ulrich).getByRole('group', { name: 'Held by Ulrich the Grey' }))
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Sword', 'Helmet']);
     expect(within(screen.getByRole('article', { name: 'Warriors' })).getByText('nothing')).toBeTruthy();
-    expect(within(screen.getByRole('article', { name: 'Stash' })).getByRole('button', { name: 'Shield ×2' })).toBeTruthy();
+    expect(
+      within(screen.getByRole('article', { name: 'Stash' })).getByRole('button', { name: 'Shield ×2' }),
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Give to/ })).toBeNull();
   });
 
@@ -83,7 +135,9 @@ describe('Give on a wide screen', () => {
   });
 
   it('nothing held: it says so', () => {
-    render(<GiveBoard cards={cards.map((c) => ({ ...c, items: [] }))} recipientsFor={recipients} onGive={() => undefined} />);
+    render(
+      <GiveBoard cards={cards.map((c) => ({ ...c, items: [] }))} recipientsFor={recipients} onGive={() => undefined} />,
+    );
     expect(screen.getByText('Nothing to give.')).toBeTruthy();
   });
 
@@ -105,7 +159,12 @@ describe('Sell and Buy on a wide screen (#54)', () => {
     const onPick = vi.fn();
     const user = userEvent.setup();
     render(<SellBoard cards={cards} onPick={onPick} />);
-    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Ulrich the Grey', 'Magda', 'Warriors', 'Stash']);
+    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual([
+      'Ulrich the Grey',
+      'Magda',
+      'Warriors',
+      'Stash',
+    ]);
     const magda = within(screen.getByRole('group', { name: 'Held by Magda' }));
     expect(magda.getAllByRole('button').map((b) => b.textContent)).toEqual(['Dagger · 5 gc']);
     expect(magda.getByText('Dagger (free)')).toBeTruthy();
@@ -128,7 +187,9 @@ describe('Sell and Buy on a wide screen (#54)', () => {
     expect(screen.getByRole('status').textContent).toMatch(/Lantern · 20 gc each/);
     expect((screen.getByRole('button', { name: 'Buy for Warriors' }) as HTMLButtonElement).disabled).toBe(true); // 60 gc, 50 in hand
     expect(screen.getByRole('button', { name: 'Buy for Warriors' }).textContent).toMatch(/Not enough gold/);
-    expect(screen.queryByRole('button', { name: 'Buy for Magda' })?.textContent ?? 'Cannot take it').toMatch(/Cannot take it/);
+    expect(screen.queryByRole('button', { name: 'Buy for Magda' })?.textContent ?? 'Cannot take it').toMatch(
+      /Cannot take it/,
+    );
     await user.click(screen.getByRole('button', { name: 'Buy for Ulrich the Grey' }));
     expect(onBuy).toHaveBeenCalledWith(lamp, 1);
   });

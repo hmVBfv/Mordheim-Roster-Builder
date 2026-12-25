@@ -13,7 +13,11 @@ import { requestSync } from '../sync/runner.ts';
 import { editableState } from './view.ts';
 
 /** A change that can be taken back once, from its notice. */
-export interface Notice { id: number; text: string; before: WarbandState }
+export interface Notice {
+  id: number;
+  text: string;
+  before: WarbandState;
+}
 
 export interface Editor {
   /** The state the screen shows, tidied as on load. */
@@ -42,12 +46,20 @@ export interface EditOptions {
     alone, as in the Roster Builder; afterwards with the ledger opened if
     need be and what the action did to gold booked under `text`. Returns
     `before` itself when nothing changed. */
-export function applyEdit(data: GameData, before: WarbandState, action: (ctx: core.Ctx) => WarbandState, text?: string, opts: EditOptions = {}): WarbandState {
+export function applyEdit(
+  data: GameData,
+  before: WarbandState,
+  action: (ctx: core.Ctx) => WarbandState,
+  text?: string,
+  opts: EditOptions = {},
+): WarbandState {
   const s0 = core.ensureLedger(core.ctxOf(data, before));
   const c0 = core.ctxOf(data, s0);
   const next = action(c0);
   if (next === s0) return before;
-  return opts.gold === 'keep' ? core.keepGold(c0, next) : core.settle(c0, next, { text: text ?? opts.book ?? 'Changed by hand' });
+  return opts.gold === 'keep'
+    ? core.keepGold(c0, next)
+    : core.settle(c0, next, { text: text ?? opts.book ?? 'Changed by hand' });
 }
 
 /** A save stamp later than `prev` (two edits may fall in one millisecond). */
@@ -76,35 +88,44 @@ export function useEditor(data: GameData, rec: StoredWarband, now: () => Date = 
   // a change made elsewhere (another tab) is newer than ours: it wins
   const state = local && local.stamp >= rec.updatedAt ? local.s : stored;
 
-  const commit = useCallback((next: WarbandState) => {
-    const base = latest.current && latest.current.stamp >= rec.updatedAt ? latest.current.stamp : rec.updatedAt;
-    const stamp = nextStamp(base, now());
-    latest.current = { s: next, stamp };
-    note('edit', 'a change to the warband');
-    setLocal(latest.current);
-    const fields = savedFields(data, next, stamp);
-    writes.current = writes.current.then(() => db.warbands.update(rec.id, fields)).then(() => {
-      settleUnsaved(rec.id, stamp);
-      requestSync();
-      void askOnce();
-    }).catch((e: unknown) => {
-      console.error('saving the warband failed', e);
-      // the one failure that must not pass unseen: the header says so, the export has the change, and a report of lost work names it
-      holdUnsaved(rec, fields);
-      // its notice may read "Name saved."
-      setNotice((n) => n && { ...n, text: 'Changed, but not saved on this device.' });
-      addError(`Saving the warband failed (${e instanceof Error ? e.name : typeof e})`);
-    });
-  }, [data, rec, now]);
+  const commit = useCallback(
+    (next: WarbandState) => {
+      const base = latest.current && latest.current.stamp >= rec.updatedAt ? latest.current.stamp : rec.updatedAt;
+      const stamp = nextStamp(base, now());
+      latest.current = { s: next, stamp };
+      note('edit', 'a change to the warband');
+      setLocal(latest.current);
+      const fields = savedFields(data, next, stamp);
+      writes.current = writes.current
+        .then(() => db.warbands.update(rec.id, fields))
+        .then(() => {
+          settleUnsaved(rec.id, stamp);
+          requestSync();
+          void askOnce();
+        })
+        .catch((e: unknown) => {
+          console.error('saving the warband failed', e);
+          // the one failure that must not pass unseen: the header says so, the export has the change, and a report of lost work names it
+          holdUnsaved(rec, fields);
+          // its notice may read "Name saved."
+          setNotice((n) => n && { ...n, text: 'Changed, but not saved on this device.' });
+          addError(`Saving the warband failed (${e instanceof Error ? e.name : typeof e})`);
+        });
+    },
+    [data, rec, now],
+  );
 
-  const edit = useCallback((action: (ctx: core.Ctx) => WarbandState, text?: string, opts?: EditOptions) => {
-    const before = latest.current && latest.current.stamp >= rec.updatedAt ? latest.current.s : stored;
-    const next = applyEdit(data, before, action, text, opts);
-    if (next === before) return;
-    commit(next);
-    // a notice undoes its own change only: a later change takes it away
-    setNotice(text ? { id: ++seq.current, text, before } : null);
-  }, [data, stored, rec.updatedAt, commit]);
+  const edit = useCallback(
+    (action: (ctx: core.Ctx) => WarbandState, text?: string, opts?: EditOptions) => {
+      const before = latest.current && latest.current.stamp >= rec.updatedAt ? latest.current.s : stored;
+      const next = applyEdit(data, before, action, text, opts);
+      if (next === before) return;
+      commit(next);
+      // a notice undoes its own change only: a later change takes it away
+      setNotice(text ? { id: ++seq.current, text, before } : null);
+    },
+    [data, stored, rec.updatedAt, commit],
+  );
 
   const undo = useCallback(() => {
     if (!notice) return;

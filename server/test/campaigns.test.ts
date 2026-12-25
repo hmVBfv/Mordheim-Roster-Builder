@@ -9,7 +9,9 @@ import { loadGameData } from '@mordheim/core/node';
 import { describe, expect, it } from 'vitest';
 import { startAccounts } from './accounts-helpers.ts';
 
-const SAVE = JSON.parse(readFileSync(new URL('../../app/e2e/fixtures/silver-caravan.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+const SAVE = JSON.parse(
+  readFileSync(new URL('../../app/e2e/fixtures/silver-caravan.json', import.meta.url), 'utf8'),
+) as Record<string, unknown>;
 const rules = loadGameData();
 const totals = (save: unknown) => {
   const r = loadSave(rules, save);
@@ -17,7 +19,18 @@ const totals = (save: unknown) => {
   return stageTotals(ctxOf(rules, r.state));
 };
 
-interface View { campaign: { id: string; name: string; round: number }; role: string; members: { userId: string; role: string; displayName: string; canLead?: boolean }[]; enrolments: { id: string; warbandId: string; player: string; status: string; tag: { kind: string; rev: number; round: number; totals: unknown } | null }[] }
+interface View {
+  campaign: { id: string; name: string; round: number };
+  role: string;
+  members: { userId: string; role: string; displayName: string; canLead?: boolean }[];
+  enrolments: {
+    id: string;
+    warbandId: string;
+    player: string;
+    status: string;
+    tag: { kind: string; rev: number; round: number; totals: unknown } | null;
+  }[];
+}
 
 async function world() {
   const s = await startAccounts();
@@ -27,9 +40,17 @@ async function world() {
   const ben = await s.user('ben');
   const as = (u: { session: () => string }) => {
     const token = u.session();
-    return (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: unknown) => s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token });
+    return (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: unknown) =>
+      s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token });
   };
-  return { s, ids: { rob: rob.id, anna: anna.id, kai: kai.id, ben: ben.id }, rob: as(rob), anna: as(anna), kai: as(kai), ben: as(ben) };
+  return {
+    s,
+    ids: { rob: rob.id, anna: anna.id, kai: kai.id, ben: ben.id },
+    rob: as(rob),
+    anna: as(anna),
+    kai: as(kai),
+    ben: as(ben),
+  };
 }
 
 /** A campaign Anna leads, Kai a player in it. */
@@ -47,10 +68,19 @@ describe('starting a campaign', () => {
     const { kai, anna, ids } = await world();
     expect((await kai('POST', '/campaigns', { name: 'No factor' })).statusCode).toBe(201);
     const made = await anna('POST', '/campaigns', { name: '  The Hel   Fenn Campaign ' });
-    expect(made.json()).toMatchObject({ campaign: { name: 'The Hel Fenn Campaign', round: 0 }, role: 'leader', members: [{ userId: ids.anna, role: 'leader' }], enrolments: [] });
-    expect((await anna('GET', '/campaigns')).json()).toMatchObject({ campaigns: [{ name: 'The Hel Fenn Campaign', role: 'leader', members: 1, warbands: 0 }] });
+    expect(made.json()).toMatchObject({
+      campaign: { name: 'The Hel Fenn Campaign', round: 0 },
+      role: 'leader',
+      members: [{ userId: ids.anna, role: 'leader' }],
+      enrolments: [],
+    });
+    expect((await anna('GET', '/campaigns')).json()).toMatchObject({
+      campaigns: [{ name: 'The Hel Fenn Campaign', role: 'leader', members: 1, warbands: 0 }],
+    });
     // Kai started one of his own above, and is in none of Anna's
-    expect((await kai('GET', '/campaigns')).json()).toMatchObject({ campaigns: [{ name: 'No factor', role: 'leader' }] });
+    expect((await kai('GET', '/campaigns')).json()).toMatchObject({
+      campaigns: [{ name: 'No factor', role: 'leader' }],
+    });
     expect((await anna('POST', '/campaigns', { name: '   ' })).statusCode).toBe(400);
   });
 });
@@ -75,13 +105,18 @@ describe('the place of a Vanilla campaign (#174)', () => {
     const { anna } = await world();
     const none = await anna('POST', '/campaigns', { name: 'Vanilla without a place', vanilla: true });
     expect(none.statusCode).toBe(201);
-    expect((none.json() as { campaign: { place: string; vanilla: boolean } }).campaign).toMatchObject({ place: 'mordheim', vanilla: true });
+    expect((none.json() as { campaign: { place: string; vanilla: boolean } }).campaign).toMatchObject({
+      place: 'mordheim',
+      vanilla: true,
+    });
     const same = await anna('POST', '/campaigns', { name: 'Vanilla in Mordheim', vanilla: true, place: 'mordheim' });
     expect((same.json() as { campaign: { place: string } }).campaign.place).toBe('mordheim');
     // another place is refused, and nothing is made
     const other = await anna('POST', '/campaigns', { name: 'Vanilla elsewhere', vanilla: true, place: 'ostermark' });
     expect(other.statusCode).toBe(400);
-    expect((await anna('GET', '/campaigns')).json()).toMatchObject({ campaigns: [{ name: 'Vanilla without a place' }, { name: 'Vanilla in Mordheim' }] });
+    expect((await anna('GET', '/campaigns')).json()).toMatchObject({
+      campaigns: [{ name: 'Vanilla without a place' }, { name: 'Vanilla in Mordheim' }],
+    });
   });
 
   it('leaves the place of any other campaign as it is', async () => {
@@ -98,20 +133,40 @@ describe('members', () => {
     expect((await ben('GET', `/campaigns/${id}`)).statusCode).toBe(404);
     expect((await rob('GET', `/campaigns/${id}`)).statusCode).toBe(404);
     // a player reads, but does not manage
-    expect((await kai('GET', `/campaigns/${id}`)).json()).toMatchObject({ role: 'player', members: [{ userId: ids.anna, role: 'leader' }, { userId: ids.kai, role: 'player' }] });
+    expect((await kai('GET', `/campaigns/${id}`)).json()).toMatchObject({
+      role: 'player',
+      members: [
+        { userId: ids.anna, role: 'leader' },
+        { userId: ids.kai, role: 'player' },
+      ],
+    });
     expect(JSON.stringify((await kai('GET', `/campaigns/${id}`)).json())).not.toContain('canLead');
-    expect((await kai('PUT', `/campaigns/${id}/members/${ids.ben}`, { role: 'player' })).json()).toEqual({ error: 'forbidden' });
+    expect((await kai('PUT', `/campaigns/${id}/members/${ids.ben}`, { role: 'player' })).json()).toEqual({
+      error: 'forbidden',
+    });
     expect((await kai('PATCH', `/campaigns/${id}`, { name: 'Mine now' })).statusCode).toBe(403);
 
     await anna('PUT', `/campaigns/${id}/members/${ids.ben}`, { role: 'viewer' });
-    expect((await anna('PATCH', `/campaigns/${id}`, { name: 'The Hel Fenn' })).json()).toMatchObject({ campaign: { name: 'The Hel Fenn' } });
-    expect((await ben('GET', '/campaigns')).json()).toMatchObject({ campaigns: [{ name: 'The Hel Fenn', role: 'viewer', members: 3 }] });
+    expect((await anna('PATCH', `/campaigns/${id}`, { name: 'The Hel Fenn' })).json()).toMatchObject({
+      campaign: { name: 'The Hel Fenn' },
+    });
+    expect((await ben('GET', '/campaigns')).json()).toMatchObject({
+      campaigns: [{ name: 'The Hel Fenn', role: 'viewer', members: 3 }],
+    });
     // the last leader stays one
-    expect((await anna('PUT', `/campaigns/${id}/members/${ids.anna}`, { role: 'player' })).json()).toEqual({ error: 'last_leader' });
+    expect((await anna('PUT', `/campaigns/${id}/members/${ids.anna}`, { role: 'player' })).json()).toEqual({
+      error: 'last_leader',
+    });
     expect((await anna('DELETE', `/campaigns/${id}/members/${ids.anna}`)).json()).toEqual({ error: 'last_leader' });
     // a leader without the authenticator leads like any other (ADR 0030)
     await anna('PUT', `/campaigns/${id}/members/${ids.kai}`, { role: 'leader' });
-    expect((await anna('GET', `/campaigns/${id}`)).json()).toMatchObject({ members: [{ userId: ids.anna, role: 'leader' }, { userId: ids.kai, role: 'leader' }, { userId: ids.ben, role: 'viewer' }] });
+    expect((await anna('GET', `/campaigns/${id}`)).json()).toMatchObject({
+      members: [
+        { userId: ids.anna, role: 'leader' },
+        { userId: ids.kai, role: 'leader' },
+        { userId: ids.ben, role: 'viewer' },
+      ],
+    });
     expect((await kai('GET', `/campaigns/${id}`)).statusCode).toBe(200);
     expect((await kai('PUT', `/campaigns/${id}/members/${ids.ben}`, { role: 'player' })).statusCode).toBe(200);
     // taken out, the campaign is gone for them
@@ -132,15 +187,25 @@ describe('the figures of the others (catch-up)', () => {
     expect((await kai('GET', `/campaigns/${id}/catchup`)).json()).toEqual({ peers: [], round: 0 });
     await anna('POST', `/campaigns/${id}/enrolments/${enrolmentId}/confirm`);
     const t = totals(SAVE);
-    expect((await kai('GET', `/campaigns/${id}/catchup`)).json()).toEqual({ peers: [{ rating: t.rating, value: t.spent + t.gold, battles: 0 }], round: 0 });
+    expect((await kai('GET', `/campaigns/${id}/catchup`)).json()).toEqual({
+      peers: [{ rating: t.rating, value: t.spent + t.gold, battles: 0 }],
+      round: 0,
+    });
     // a closed battle it fought counts; an open one does not
     const insert = (bid: string, status: string) => {
-      s.db.prepare("INSERT INTO battles (id, campaign_id, round, status, created_by, created_at, updated_at, seq) VALUES (?, ?, 1, ?, ?, '2026-10-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z', 1)").run(bid, id, status, s.db.prepare('SELECT id FROM users WHERE username = ?').pluck().get('anna') as string);
+      s.db
+        .prepare(
+          "INSERT INTO battles (id, campaign_id, round, status, created_by, created_at, updated_at, seq) VALUES (?, ?, 1, ?, ?, '2026-10-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z', 1)",
+        )
+        .run(bid, id, status, s.db.prepare('SELECT id FROM users WHERE username = ?').pluck().get('anna') as string);
       s.db.prepare('INSERT INTO battle_participants (battle_id, warband_id) VALUES (?, ?)').run(bid, mine);
     };
     insert(randomUUID(), 'closed');
     insert(randomUUID(), 'open');
-    expect((await kai('GET', `/campaigns/${id}/catchup`)).json()).toEqual({ peers: [{ rating: t.rating, value: t.spent + t.gold, battles: 1 }], round: 0 });
+    expect((await kai('GET', `/campaigns/${id}/catchup`)).json()).toEqual({
+      peers: [{ rating: t.rating, value: t.spent + t.gold, battles: 1 }],
+      round: 0,
+    });
     // nobody outside the campaign reads it
     expect((await ben('GET', `/campaigns/${id}/catchup`)).statusCode).toBe(404);
     // a warband that left is not one of the others
@@ -153,10 +218,17 @@ describe('entering a warband', () => {
   /* Wish #77: a planner is for planning; the server does not take it into a campaign as it is. */
   it('a planner is refused; the same warband without the mark enters', async () => {
     const { id, kai } = await campaign();
-    const refused = await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: randomUUID(), data: { ...SAVE, planner: true }, appVersion: 'test' });
+    const refused = await kai('POST', `/campaigns/${id}/enrolments`, {
+      warbandId: randomUUID(),
+      data: { ...SAVE, planner: true },
+      appVersion: 'test',
+    });
     expect(refused.statusCode).toBe(400);
     expect(refused.json()).toMatchObject({ error: 'invalid', problem: expect.stringMatching(/planner/) });
-    expect((await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: randomUUID(), data: SAVE, appVersion: 'test' })).statusCode).toBe(201);
+    expect(
+      (await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: randomUUID(), data: SAVE, appVersion: 'test' }))
+        .statusCode,
+    ).toBe(201);
   });
 
   it('a copy of the player’s own waits for a leader; confirmed, its start is marked with the totals the rules compute', async () => {
@@ -164,7 +236,12 @@ describe('entering a warband', () => {
     const mine = randomUUID();
     await kai('POST', '/warbands', { id: mine, data: SAVE, source: 'save' });
     const copy = randomUUID();
-    const entered = await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: copy, data: SAVE, copiedFrom: { id: mine, rev: 1 }, appVersion: 'test' });
+    const entered = await kai('POST', `/campaigns/${id}/enrolments`, {
+      warbandId: copy,
+      data: SAVE,
+      copiedFrom: { id: mine, rev: 1 },
+      appVersion: 'test',
+    });
     expect(entered.statusCode).toBe(201);
     expect(entered.json()).toMatchObject({
       warband: { id: copy, campaignId: id, copiedFrom: { id: mine, rev: 1 } },
@@ -172,7 +249,9 @@ describe('entering a warband', () => {
       campaign: { enrolments: [{ warbandId: copy, player: 'kai', status: 'pending', tag: null }] },
     });
     // the original stays free
-    expect(((await kai('GET', `/warbands/${mine}`)).json() as { warband: { campaignId: unknown } }).warband.campaignId).toBeNull();
+    expect(
+      ((await kai('GET', `/warbands/${mine}`)).json() as { warband: { campaignId: unknown } }).warband.campaignId,
+    ).toBeNull();
     const enrolmentId = (entered.json() as { enrolmentId: string }).enrolmentId;
     // the player does not confirm their own
     expect((await kai('POST', `/campaigns/${id}/enrolments/${enrolmentId}/confirm`)).statusCode).toBe(403);
@@ -180,12 +259,20 @@ describe('entering a warband', () => {
 
     s.clock.advance(1000);
     const done = (await anna('POST', `/campaigns/${id}/enrolments/${enrolmentId}/confirm`)).json() as View;
-    expect(done.enrolments).toMatchObject([{ status: 'active', tag: { kind: 'start', rev: 1, round: 0, totals: totals(SAVE) } }]);
+    expect(done.enrolments).toMatchObject([
+      { status: 'active', tag: { kind: 'start', rev: 1, round: 0, totals: totals(SAVE) } },
+    ]);
     expect(totals(SAVE).rating).toBeGreaterThan(0);
     // the player's devices learn it on the next sync
-    expect((await kai('GET', `/sync?cursor=${before.cursor}`)).json()).toMatchObject({ warbands: [{ id: copy, campaignId: id }] });
+    expect((await kai('GET', `/sync?cursor=${before.cursor}`)).json()).toMatchObject({
+      warbands: [{ id: copy, campaignId: id }],
+    });
     expect((await kai('GET', '/campaigns')).json()).toMatchObject({ campaigns: [{ warbands: 1 }] });
-    expect(s.db.prepare("SELECT action, campaign_id, visibility FROM audit_log WHERE action LIKE 'enrolment.%' ORDER BY seq").all()).toEqual([
+    expect(
+      s.db
+        .prepare("SELECT action, campaign_id, visibility FROM audit_log WHERE action LIKE 'enrolment.%' ORDER BY seq")
+        .all(),
+    ).toEqual([
       { action: 'enrolment.create', campaign_id: id, visibility: 'public' },
       { action: 'enrolment.confirm', campaign_id: id, visibility: 'public' },
     ]);
@@ -194,20 +281,37 @@ describe('entering a warband', () => {
 
   it('a leader’s own warband needs no one else’s word; a viewer enters none', async () => {
     const { id, anna, ben, ids } = await campaign();
-    const entered = (await anna('POST', `/campaigns/${id}/enrolments`, { warbandId: randomUUID(), data: SAVE })).json() as { campaign: View; head: { source: string } };
+    const entered = (
+      await anna('POST', `/campaigns/${id}/enrolments`, { warbandId: randomUUID(), data: SAVE })
+    ).json() as { campaign: View; head: { source: string } };
     expect(entered.head.source).toBe('import');
     expect(entered.campaign.enrolments).toMatchObject([{ player: 'anna', status: 'active', tag: { kind: 'start' } }]);
     await anna('PUT', `/campaigns/${id}/members/${ids.ben}`, { role: 'viewer' });
-    expect((await ben('POST', `/campaigns/${id}/enrolments`, { warbandId: randomUUID(), data: SAVE })).json()).toEqual({ error: 'forbidden' });
+    expect((await ben('POST', `/campaigns/${id}/enrolments`, { warbandId: randomUUID(), data: SAVE })).json()).toEqual({
+      error: 'forbidden',
+    });
   });
 
   it('names its source only if that is the player’s own; refuses what the rules cannot read', async () => {
     const { id, anna, kai } = await campaign();
     const hers = randomUUID();
     await anna('POST', '/warbands', { id: hers, data: SAVE, source: 'save' });
-    const r = (await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: randomUUID(), data: SAVE, copiedFrom: { id: hers, rev: 1 } })).json() as { warband: { copiedFrom: unknown }; head: { source: string } };
+    const r = (
+      await kai('POST', `/campaigns/${id}/enrolments`, {
+        warbandId: randomUUID(),
+        data: SAVE,
+        copiedFrom: { id: hers, rev: 1 },
+      })
+    ).json() as { warband: { copiedFrom: unknown }; head: { source: string } };
     expect(r).toMatchObject({ warband: { copiedFrom: null }, head: { source: 'import' } });
-    expect((await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: randomUUID(), data: { ...SAVE, wb: 'no-such-warband' } })).json()).toMatchObject({ error: 'invalid' });
+    expect(
+      (
+        await kai('POST', `/campaigns/${id}/enrolments`, {
+          warbandId: randomUUID(),
+          data: { ...SAVE, wb: 'no-such-warband' },
+        })
+      ).json(),
+    ).toMatchObject({ error: 'invalid' });
   });
 });
 
@@ -216,13 +320,29 @@ describe('a warband in a campaign', () => {
     const { id, anna, kai, ben, rob, ids } = await campaign();
     await anna('PUT', `/campaigns/${id}/members/${ids.ben}`, { role: 'viewer' });
     const copy = randomUUID();
-    const e = (await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: copy, data: SAVE })).json() as { enrolmentId: string };
+    const e = (await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: copy, data: SAVE })).json() as {
+      enrolmentId: string;
+    };
     // pending, it is readable already: the leader decides on what is there
-    expect((await anna('GET', `/campaigns/${id}/warbands/${copy}`)).json()).toMatchObject({ status: 'pending', player: { displayName: 'kai' }, head: { rev: 1, data: SAVE }, draft: null, tags: [] });
+    expect((await anna('GET', `/campaigns/${id}/warbands/${copy}`)).json()).toMatchObject({
+      status: 'pending',
+      player: { displayName: 'kai' },
+      head: { rev: 1, data: SAVE },
+      draft: null,
+      tags: [],
+    });
     await anna('POST', `/campaigns/${id}/enrolments/${e.enrolmentId}/confirm`);
-    await kai('PUT', `/warbands/${copy}/autosave`, { baseRev: 1, data: { ...SAVE, name: 'Renamed on the phone' }, device: 'Phone' });
+    await kai('PUT', `/warbands/${copy}/autosave`, {
+      baseRev: 1,
+      data: { ...SAVE, name: 'Renamed on the phone' },
+      device: 'Phone',
+    });
     const seen = (await ben('GET', `/campaigns/${id}/warbands/${copy}`)).json();
-    expect(seen).toMatchObject({ status: 'active', draft: { data: { name: 'Renamed on the phone' } }, tags: [{ kind: 'start', rev: 1 }] });
+    expect(seen).toMatchObject({
+      status: 'active',
+      draft: { data: { name: 'Renamed on the phone' } },
+      tags: [{ kind: 'start', rev: 1 }],
+    });
     expect(JSON.stringify(seen)).not.toContain('Phone"');
     expect((await rob('GET', `/campaigns/${id}/warbands/${copy}`)).statusCode).toBe(404);
     // the warband itself stays its owner's
@@ -236,25 +356,41 @@ describe('a warband in a campaign', () => {
   it('cannot be removed while entered; withdrawn, declined or with its player taken out, it is free again', async () => {
     const { id, anna, kai, ids } = await campaign();
     const a = randomUUID();
-    const ea = (await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: a, data: SAVE })).json() as { enrolmentId: string };
+    const ea = (await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: a, data: SAVE })).json() as {
+      enrolmentId: string;
+    };
     expect((await kai('DELETE', `/warbands/${a}`)).json()).toEqual({ error: 'enrolled' });
     // only the player withdraws their own (or a leader)
     await anna('PUT', `/campaigns/${id}/members/${ids.ben}`, { role: 'player' });
-    expect((await kai('DELETE', `/campaigns/${id}/enrolments/${ea.enrolmentId}`)).json()).toMatchObject({ enrolments: [] });
-    expect(((await kai('GET', `/warbands/${a}`)).json() as { warband: { campaignId: unknown } }).warband.campaignId).toBeNull();
+    expect((await kai('DELETE', `/campaigns/${id}/enrolments/${ea.enrolmentId}`)).json()).toMatchObject({
+      enrolments: [],
+    });
+    expect(
+      ((await kai('GET', `/warbands/${a}`)).json() as { warband: { campaignId: unknown } }).warband.campaignId,
+    ).toBeNull();
     expect((await kai('DELETE', `/warbands/${a}`)).statusCode).toBe(200);
 
     const b = randomUUID();
-    const eb = (await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: b, data: SAVE })).json() as { enrolmentId: string };
-    expect((await anna('POST', `/campaigns/${id}/enrolments/${eb.enrolmentId}/decline`)).json()).toMatchObject({ enrolments: [] });
+    const eb = (await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: b, data: SAVE })).json() as {
+      enrolmentId: string;
+    };
+    expect((await anna('POST', `/campaigns/${id}/enrolments/${eb.enrolmentId}/decline`)).json()).toMatchObject({
+      enrolments: [],
+    });
     expect((await anna('POST', `/campaigns/${id}/enrolments/${eb.enrolmentId}/confirm`)).statusCode).toBe(404);
 
     const c = randomUUID();
-    const ec = (await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: c, data: SAVE })).json() as { enrolmentId: string };
+    const ec = (await kai('POST', `/campaigns/${id}/enrolments`, { warbandId: c, data: SAVE })).json() as {
+      enrolmentId: string;
+    };
     await anna('POST', `/campaigns/${id}/enrolments/${ec.enrolmentId}/confirm`);
-    expect((await anna('POST', `/campaigns/${id}/enrolments/${ec.enrolmentId}/decline`)).json()).toEqual({ error: 'confirmed' });
+    expect((await anna('POST', `/campaigns/${id}/enrolments/${ec.enrolmentId}/decline`)).json()).toEqual({
+      error: 'confirmed',
+    });
     await anna('DELETE', `/campaigns/${id}/members/${ids.kai}`);
-    expect(((await kai('GET', `/warbands/${c}`)).json() as { warband: { campaignId: unknown } }).warband.campaignId).toBeNull();
+    expect(
+      ((await kai('GET', `/warbands/${c}`)).json() as { warband: { campaignId: unknown } }).warband.campaignId,
+    ).toBeNull();
     expect(((await anna('GET', `/campaigns/${id}`)).json() as View).enrolments).toEqual([]);
   });
 });
@@ -266,7 +402,11 @@ describe('deleting a campaign', () => {
   async function entered() {
     const w = await campaign();
     const copy = randomUUID();
-    const made = await w.kai('POST', `/campaigns/${w.id}/enrolments`, { warbandId: copy, data: SAVE, appVersion: 'test' });
+    const made = await w.kai('POST', `/campaigns/${w.id}/enrolments`, {
+      warbandId: copy,
+      data: SAVE,
+      appVersion: 'test',
+    });
     const enrolmentId = (made.json() as { enrolmentId: string }).enrolmentId;
     await w.anna('POST', `/campaigns/${w.id}/enrolments/${enrolmentId}/confirm`);
     return { ...w, copy };
@@ -275,11 +415,15 @@ describe('deleting a campaign', () => {
   it('a leader deletes it by its name; it is gone for every member, the warbands are free again', async () => {
     const { s, id, anna, kai, copy } = await entered();
     // a player may not; a leader must type the name
-    expect((await kai('DELETE', `/campaigns/${id}`, { name: 'The Hel Fenn Campaign' })).json()).toEqual({ error: 'forbidden' });
+    expect((await kai('DELETE', `/campaigns/${id}`, { name: 'The Hel Fenn Campaign' })).json()).toEqual({
+      error: 'forbidden',
+    });
     expect((await anna('DELETE', `/campaigns/${id}`, { name: 'The Hel Fenn' })).statusCode).toBe(400);
     const before = (await kai('GET', '/sync?cursor=0')).json() as { cursor: number };
     s.clock.advance(1000);
-    expect((await anna('DELETE', `/campaigns/${id}`, { name: ' The Hel Fenn Campaign ' })).json()).toEqual({ deleted: true });
+    expect((await anna('DELETE', `/campaigns/${id}`, { name: ' The Hel Fenn Campaign ' })).json()).toEqual({
+      deleted: true,
+    });
     // gone: from the lists, and every route of it answers as if it never was
     expect((await anna('GET', '/campaigns')).json()).toEqual({ campaigns: [] });
     expect((await kai('GET', '/campaigns')).json()).toEqual({ campaigns: [] });
@@ -289,11 +433,17 @@ describe('deleting a campaign', () => {
     }
     expect((await anna('DELETE', `/campaigns/${id}`, { name: 'The Hel Fenn Campaign' })).statusCode).toBe(404);
     // the warband stays with its owner, free, with its versions; the devices learn it on the next sync
-    expect((await kai('GET', `/sync?cursor=${before.cursor}`)).json()).toMatchObject({ warbands: [{ id: copy, campaignId: null }] });
+    expect((await kai('GET', `/sync?cursor=${before.cursor}`)).json()).toMatchObject({
+      warbands: [{ id: copy, campaignId: null }],
+    });
     expect((await kai('GET', `/warbands/${copy}`)).json()).toMatchObject({ warband: { id: copy, campaignId: null } });
     // a tombstone, logged
-    expect(s.db.prepare('SELECT deleted_at IS NOT NULL AS gone FROM campaigns WHERE id = ?').get(id)).toEqual({ gone: 1 });
-    expect(s.db.prepare("SELECT action, visibility FROM audit_log WHERE action = 'campaign.delete'").all()).toEqual([{ action: 'campaign.delete', visibility: 'public' }]);
+    expect(s.db.prepare('SELECT deleted_at IS NOT NULL AS gone FROM campaigns WHERE id = ?').get(id)).toEqual({
+      gone: 1,
+    });
+    expect(s.db.prepare("SELECT action, visibility FROM audit_log WHERE action = 'campaign.delete'").all()).toEqual([
+      { action: 'campaign.delete', visibility: 'public' },
+    ]);
   });
 
   it('the admin brings it back: its warbands that are still free rejoin it, one entered elsewhere stays there', async () => {
@@ -302,7 +452,10 @@ describe('deleting a campaign', () => {
     await anna('DELETE', `/campaigns/${id}`, { name: 'The Hel Fenn Campaign' });
     expect(deletedCampaigns(s.db).map((c) => c.id)).toEqual([id]);
     expect(restoreCampaign(s.db, id, s.clock.now())).toEqual({ ok: true, warbands: 1, elsewhere: 0 });
-    expect((await kai('GET', `/campaigns/${id}`)).json()).toMatchObject({ campaign: { name: 'The Hel Fenn Campaign' }, enrolments: [{ warbandId: copy, status: 'active' }] });
+    expect((await kai('GET', `/campaigns/${id}`)).json()).toMatchObject({
+      campaign: { name: 'The Hel Fenn Campaign' },
+      enrolments: [{ warbandId: copy, status: 'active' }],
+    });
     expect((await kai('GET', `/warbands/${copy}`)).json()).toMatchObject({ warband: { campaignId: id } });
     expect(restoreCampaign(s.db, id, s.clock.now())).toEqual({ ok: false });
     // deleted again; meanwhile Kai enters the free warband in another campaign

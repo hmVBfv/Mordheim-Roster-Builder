@@ -29,7 +29,11 @@ describe('docs/data-model.md', () => {
     const doc = readFileSync(new URL('../../docs/data-model.md', import.meta.url), 'utf8');
     const db = openDb(':memory:');
     migrate(db, loadMigrations(), clock().now);
-    const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as { name: string }[]).map((t) => t.name);
+    const tables = (
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+        .all() as { name: string }[]
+    ).map((t) => t.name);
     const missing: string[] = [];
     for (const t of tables) {
       const row = doc.split('\n').find((l) => l.startsWith(`| \`${t}\` |`));
@@ -46,7 +50,7 @@ describe('docs/data-model.md', () => {
 });
 
 describe('migration files', () => {
-  it('the repository\'s migrations are numbered from 1 without gaps', () => {
+  it("the repository's migrations are numbered from 1 without gaps", () => {
     const m = loadMigrations();
     expect(m.length).toBeGreaterThan(0);
     expect(m.map((x) => x.version)).toEqual(m.map((_, i) => i + 1));
@@ -66,7 +70,9 @@ describe('migrating', () => {
 
   it('applies what is pending, in order, and records it', () => {
     const db = openDb(':memory:');
-    const m = loadMigrations(migrationsDir({ '0001_a.sql': 'CREATE TABLE a (x INTEGER) STRICT;', '0002_b.sql': 'INSERT INTO a VALUES (7);' }));
+    const m = loadMigrations(
+      migrationsDir({ '0001_a.sql': 'CREATE TABLE a (x INTEGER) STRICT;', '0002_b.sql': 'INSERT INTO a VALUES (7);' }),
+    );
     expect(migrate(db, m, now)).toEqual([1, 2]);
     expect(migrate(db, m, now)).toEqual([]);
     expect(currentVersion(db)).toBe(2);
@@ -79,10 +85,12 @@ describe('migrating', () => {
 
   it('a failing migration leaves no trace of itself', () => {
     const db = openDb(':memory:');
-    const m = loadMigrations(migrationsDir({
-      '0001_a.sql': 'CREATE TABLE a (x INTEGER) STRICT;',
-      '0002_b.sql': 'CREATE TABLE b (y INTEGER); INSERT INTO nowhere VALUES (1);',
-    }));
+    const m = loadMigrations(
+      migrationsDir({
+        '0001_a.sql': 'CREATE TABLE a (x INTEGER) STRICT;',
+        '0002_b.sql': 'CREATE TABLE b (y INTEGER); INSERT INTO nowhere VALUES (1);',
+      }),
+    );
     expect(() => migrate(db, m, now)).toThrow(/no such table: nowhere/);
     expect(currentVersion(db)).toBe(1);
     expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 'b'").get()).toBeUndefined();
@@ -122,7 +130,7 @@ describe('migrating at start', () => {
     expect(s.ready).toBe(false);
     const res = await fetch(`${s.url}/api/v1/health`);
     expect(res.status).toBe(503);
-    const body = await res.json() as { status: string; migrations: { current: number; expected: number } };
+    const body = (await res.json()) as { status: string; migrations: { current: number; expected: number } };
     expect(body.status).toBe('error');
     expect(body.migrations).toEqual({ current: SCHEMA, expected: SCHEMA + 1 });
     expect(s.log.entries().some((e) => e.event === 'migration_failed')).toBe(true);
@@ -136,6 +144,9 @@ describe('migrating at start', () => {
     expect(old.ready).toBe(false);
     const res = await fetch(`${old.url}/api/v1/health`);
     expect(res.status).toBe(503);
-    expect(((await res.json()) as { migrations: unknown }).migrations).toEqual({ current: SCHEMA + 1, expected: SCHEMA });
+    expect(((await res.json()) as { migrations: unknown }).migrations).toEqual({
+      current: SCHEMA + 1,
+      expected: SCHEMA,
+    });
   });
 });

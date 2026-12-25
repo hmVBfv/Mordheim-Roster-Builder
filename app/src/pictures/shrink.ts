@@ -8,9 +8,15 @@ export const MAX_SIDE = 1600;
 /** The server takes at most 5 MB; well below that is the aim. */
 export const MAX_BYTES = 5 * 1024 * 1024;
 
-export interface Shrunk { bytes: ArrayBuffer; mime: 'image/webp' | 'image/jpeg'; width: number; height: number }
+export interface Shrunk {
+  bytes: ArrayBuffer;
+  mime: 'image/webp' | 'image/jpeg';
+  width: number;
+  height: number;
+}
 
-const encode = (c: HTMLCanvasElement, type: string, quality: number) => new Promise<Blob | null>((resolve) => c.toBlob(resolve, type, quality));
+const encode = (c: HTMLCanvasElement, type: string, quality: number) =>
+  new Promise<Blob | null>((resolve) => c.toBlob(resolve, type, quality));
 
 export async function shrink(file: Blob): Promise<Shrunk> {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -26,7 +32,8 @@ export async function shrink(file: Blob): Promise<Shrunk> {
     let blob = await encode(canvas, 'image/webp', quality);
     if (!blob || blob.type !== 'image/webp') blob = await encode(canvas, 'image/jpeg', quality);
     if (!blob) throw new Error('This picture cannot be read here.');
-    if (blob.size <= MAX_BYTES) return { bytes: await blob.arrayBuffer(), mime: blob.type as Shrunk['mime'], width, height };
+    if (blob.size <= MAX_BYTES)
+      return { bytes: await blob.arrayBuffer(), mime: blob.type as Shrunk['mime'], width, height };
     side = Math.round(side * 0.75);
   }
   throw new Error('This picture is too large, even made smaller.');

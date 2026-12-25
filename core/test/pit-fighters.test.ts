@@ -18,13 +18,19 @@ describe('the dagger of a Pit Fighter', () => {
   it('is the one in his set: it is not offered on its own, to anybody of the warband, and still is to the others', () => {
     let s = core.newWarband(data, 'pitfighters');
     for (const id of ['pitking', 'pitveteran', 'pitfighter', 'pursuer']) s = add(s, id);
-    for (const m of s.models) expect(core.rareEligibleItems(ctx(s), m).some((i) => i.de === 'Dolch'), m.uid_def).toBe(false);
+    for (const m of s.models)
+      expect(
+        core.rareEligibleItems(ctx(s), m).some((i) => i.de === 'Dolch'),
+        m.uid_def,
+      ).toBe(false);
     // the item itself is still there for warriors of other warbands whose list has no dagger of its own
-    const offered = Object.keys(data.WARBANDS).filter((k) => k !== 'pitfighters').some((k) => {
-      let w = core.newWarband(data, k);
-      for (const u of data.WARBANDS[k]!.units.slice(0, 3)) w = core.addUnit(ctx(w), u.id);
-      return w.models.some((m) => core.rareEligibleItems(ctx(w), m).some((i) => i.de === 'Dolch'));
-    });
+    const offered = Object.keys(data.WARBANDS)
+      .filter((k) => k !== 'pitfighters')
+      .some((k) => {
+        let w = core.newWarband(data, k);
+        for (const u of data.WARBANDS[k]!.units.slice(0, 3)) w = core.addUnit(ctx(w), u.id);
+        return w.models.some((m) => core.rareEligibleItems(ctx(w), m).some((i) => i.de === 'Dolch'));
+      });
     expect(offered).toBe(true);
   });
 
@@ -33,7 +39,10 @@ describe('the dagger of a Pit Fighter', () => {
     s = add(add(s, 'trollslayer'), 'ogrepit');
     for (const id of ['trollslayer', 'ogrepit']) {
       const list = core.eqListFor(ctx(s), core.unitDef(ctx(s), id))!;
-      expect(list.Nahkampf!.some(([nm]) => nm === 'Dolch (1. gratis)'), id).toBe(true);
+      expect(
+        list.Nahkampf!.some(([nm]) => nm === 'Dolch (1. gratis)'),
+        id,
+      ).toBe(true);
     }
   });
 });

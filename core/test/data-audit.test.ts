@@ -9,9 +9,15 @@ import { loadGameData } from '../src/node.ts';
 
 const data = loadGameData();
 const unit = (wb: string, id: string) => data.WARBANDS[wb]!.units.find((u) => u.id === id)!;
-const list = (key: string) => Object.values(data.LISTS[key]!).flat().map(([n, p]) => `${data.EQEN[n.replace(' (1. gratis)', '')] ?? n} ${p}`);
+const list = (key: string) =>
+  Object.values(data.LISTS[key]!)
+    .flat()
+    .map(([n, p]) => `${data.EQEN[n.replace(' (1. gratis)', '')] ?? n} ${p}`);
 const skill = (set: string, name: string) => data.SKILLSETS[set]!.skills.find((x) => x[0] === name)?.[1];
-const row = (key: string, nm: string) => Object.values(data.LISTS[key]!).flat().find((x) => x[0] === nm);
+const row = (key: string, nm: string) =>
+  Object.values(data.LISTS[key]!)
+    .flat()
+    .find((x) => x[0] === nm);
 const cat = (de: string) => data.CATALOG.find((x) => x.de === de);
 
 function profileIn(wb: string, subtype: string, id: string) {
@@ -36,7 +42,8 @@ describe('Mercenaries (grade-1a-warbands/mercenaries)', () => {
 });
 
 describe('other warbands', () => {
-  it('Witch Hunters: the Warrior Priest has no Burn the Witch!', () => expect(unit('wh', 'priest').sp).not.toMatch(/Burn the Witch/));
+  it('Witch Hunters: the Warrior Priest has no Burn the Witch!', () =>
+    expect(unit('wh', 'priest').sp).not.toMatch(/Burn the Witch/));
   it('Ostlanders: Ruffians have Ld 10, the Ogre Ld 7', () => {
     expect(unit('ostlander', 'ruffian').profile!.Ld).toBe(10);
     expect(unit('ostlander', 'ogre').profile!.Ld).toBe(7);
@@ -45,8 +52,10 @@ describe('other warbands', () => {
     expect(skill('orcSkills', "'Ere We Go!")).not.toMatch(/Terror/);
     expect(skill('blackOrcSkills', "'Ere We Go!")).not.toMatch(/Terror/);
   });
-  it('Beastmen: Fearless covers fear and All Alone, not terror', () => expect(skill('beastmenSkills', 'Fearless')).not.toMatch(/terror/i));
-  it('Dwarf Rangers: the Apprentice Runesmith takes weapons only', () => expect(unit('dwarfrangers', 'apprentice').noArmour).toBe(true));
+  it('Beastmen: Fearless covers fear and All Alone, not terror', () =>
+    expect(skill('beastmenSkills', 'Fearless')).not.toMatch(/terror/i));
+  it('Dwarf Rangers: the Apprentice Runesmith takes weapons only', () =>
+    expect(unit('dwarfrangers', 'apprentice').noArmour).toBe(true));
   it('Lizardmen: the Kroxigor does not count as two; Saurus wear Bone Helmets', () => {
     expect(unit('lizardmen', 'kroxigor').sp).not.toMatch(/counts as 2/);
     expect(list('lizSaurus').some((x) => x.startsWith('Helmet'))).toBe(false);
@@ -57,7 +66,8 @@ describe('other warbands', () => {
     expect(unit('outlaws', 'omarksman').eq).toBe('outlawMark');
     expect(list('outlawHen').join()).not.toMatch(/Hunting arrows|Forest Cloak|Long ?bow|Light armour/i);
     expect(list('outlawMark').join()).not.toMatch(/Forest Cloak/i);
-    for (const id of ['banditleader', 'ochampion', 'ocleric', 'pettythief']) expect(unit('outlaws', id).sk).not.toContain('banditSkills');
+    for (const id of ['banditleader', 'ochampion', 'ocleric', 'pettythief'])
+      expect(unit('outlaws', id).sk).not.toContain('banditSkills');
     expect(unit('outlaws', 'ocleric').sk).toEqual(['academic']);
   });
   it('Pit Fighters: the Dwarf axe is for the Slayer, armour for the Ogre', () => {
@@ -68,11 +78,17 @@ describe('other warbands', () => {
   it('Amazons (Mordheim) have no special skill list', () => {
     for (const id of ['priestess', 'champion', 'totem']) expect(unit('amazons', id).sk).not.toContain('amazonSkills');
   });
-  it('Amazons (Lustria): the Conch Shell Horn is equipment, not a rule', () => expect(unit('amazonslustria', 'piranhawarrior').sp).toBe(''));
+  it('Amazons (Lustria): the Conch Shell Horn is equipment, not a rule', () =>
+    expect(unit('amazonslustria', 'piranhawarrior').sp).toBe(''));
   it('Cursed Cavalcade: its own special skills', () => {
     expect(data.SKILLSETS.cavalcadeSkills!.skills.map((x) => x[0])).toEqual(['Noblesse Oblige', 'Torturer', 'Duelist']);
   });
-  it('Court of the Profane Pleasures: Wretches pay for every dagger', () => expect(Object.values(data.LISTS.cppWretch!).flat().map((x) => x[0])).not.toContain('Dolch (1. gratis)'));
+  it('Court of the Profane Pleasures: Wretches pay for every dagger', () =>
+    expect(
+      Object.values(data.LISTS.cppWretch!)
+        .flat()
+        .map((x) => x[0]),
+    ).not.toContain('Dolch (1. gratis)'));
   it('Cursed Cavalcade: the Nightmare costs 30 gc at the founding, 95 gc at the Trading Post (Rob, C2)', () => {
     expect(row('ccArist', 'Nightmare')).toEqual(['Nightmare', 30, { start: true }]);
     expect(cat('Nightmare')).toMatchObject({ cost: 95, rare: 'Rare 11' });
@@ -85,7 +101,9 @@ describe('other warbands', () => {
   });
   it('Tomb Guardians: the fixes the page implies (Rob, C4)', () => {
     expect(skill('tgSkills', 'Drive Chariot (Academic)')).toMatch(/Tomb Lord may learn it/);
-    expect(data.WARBANDS.tombguardians!.rules).toMatch(/Home Ground:<\/b> \+1 die in the Exploration phase, in every campaign setting/);
+    expect(data.WARBANDS.tombguardians!.rules).toMatch(
+      /Home Ground:<\/b> \+1 die in the Exploration phase, in every campaign setting/,
+    );
     expect((data.LISTS.tgLord!.Fernkampf ?? []).map((x) => x[0])).not.toContain('Asp-Pfeile');
     expect((data.LISTS.tgLord!.Besonderes ?? []).map((x) => x[0])).toContain('Asp-Pfeile');
   });
@@ -101,24 +119,42 @@ describe('other warbands', () => {
     });
   });
   it('Shadow Warriors and Wood Elves: Ithilmar and the Nagarythe items at founding prices only (Rob, C7)', () => {
-    for (const nm of ['Ithilmar-Schwert', 'Ithilmar-Speer', 'Ithilmar-Zweihandwaffe', 'Ithilmar-Rüstung', 'Standarte von Nagarythe', 'Kriegshorn von Nagarythe', 'Elfenwein', 'Elfenrunensteine']) expect(row('swHero', nm)?.[2], nm).toMatchObject({ start: true });
+    for (const nm of [
+      'Ithilmar-Schwert',
+      'Ithilmar-Speer',
+      'Ithilmar-Zweihandwaffe',
+      'Ithilmar-Rüstung',
+      'Standarte von Nagarythe',
+      'Kriegshorn von Nagarythe',
+      'Elfenwein',
+      'Elfenrunensteine',
+    ])
+      expect(row('swHero', nm)?.[2], nm).toMatchObject({ start: true });
     expect(row('swHero', 'Ithilmar-Waffe')).toBeUndefined();
     expect(row('swHero', 'Ithilmar-Zweihandwaffe')?.[1]).toBe(30);
-    for (const nm of ['Ithilmar-Schwert', 'Ithilmar-Speer', 'Ithilmar-Zweihandwaffe', 'Ithilmar-Rüstung']) expect(row('weHero', nm)?.[2], nm).toMatchObject({ start: true });
+    for (const nm of ['Ithilmar-Schwert', 'Ithilmar-Speer', 'Ithilmar-Zweihandwaffe', 'Ithilmar-Rüstung'])
+      expect(row('weHero', nm)?.[2], nm).toMatchObject({ start: true });
     expect(row('weHero', 'Elfenwein')?.[2]).toBeUndefined();
     expect(cat('Standarte von Nagarythe')).toMatchObject({ cost: '75+3D6', rare: 'Rare 9' });
     expect(cat('Kriegshorn von Nagarythe')).toMatchObject({ cost: '25+1D6', rare: 'Rare 6' });
   });
   it('Black Dwarfs: the Sorcerer may wear armour but performs no rituals in it, except in the Mechanical Suit (Rob, C8)', () => {
-    expect(unit('blackdwarfs', 'sorcerer').sp).toMatch(/cannot perform rituals while wearing armour, except the Mechanical Suit/);
+    expect(unit('blackdwarfs', 'sorcerer').sp).toMatch(
+      /cannot perform rituals while wearing armour, except the Mechanical Suit/,
+    );
   });
   it('Black Dwarfs: the Mechanical Suit and the Engine of Chaos at founding prices', () => {
     expect(row('bdSorc', 'Mechanischer Anzug')).toEqual(['Mechanischer Anzug', 175, { start: true }]);
-    for (const l of ['bdSorc', 'bdHero', 'bdGaoler', 'bdBull']) expect(row(l, 'Engine of Chaos')).toEqual(['Engine of Chaos', 125, { start: true }]);
+    for (const l of ['bdSorc', 'bdHero', 'bdGaoler', 'bdBull'])
+      expect(row(l, 'Engine of Chaos')).toEqual(['Engine of Chaos', 125, { start: true }]);
   });
   it('Dwarfs: gromril armour at 75 gc and gromril weapons at three times the price only when founding', () => {
-    for (const l of ['dwarfWarrior', 'dwarfRanger']) expect(row(l, 'Gromril-Rüstung')).toEqual(['Gromril-Rüstung', 75, { start: true }]);
-    expect(data.UPGRADES['Gromril-Waffe']).toMatchObject({ mult: 4, start: { mult: 3, wb: ['dwarftreasure', 'dwarfrangers', 'slayercult'] } });
+    for (const l of ['dwarfWarrior', 'dwarfRanger'])
+      expect(row(l, 'Gromril-Rüstung')).toEqual(['Gromril-Rüstung', 75, { start: true }]);
+    expect(data.UPGRADES['Gromril-Waffe']).toMatchObject({
+      mult: 4,
+      start: { mult: 3, wb: ['dwarftreasure', 'dwarfrangers', 'slayercult'] },
+    });
     expect(data.UPGRADES['Dark-Elf-Klinge']).toMatchObject({ base: 20, start: { base: 15, wb: ['darkelves'] } });
   });
   it('Mercenaries: the Wolfcloak in the list of Middenheim Heroes only; Hung: warhorses at 40 gc', () => {
@@ -126,7 +162,11 @@ describe('other warbands', () => {
       const s = { ...core.newWarband(data, wb), subtype: sub } as WarbandState;
       return Object.values(core.eqListFor(core.ctxOf(data, s), unit(wb, id)) ?? {}).flat();
     };
-    expect(names('merc', 'midd', 'capt').find((x) => x[0] === 'Wolfsumhang')).toEqual(['Wolfsumhang', 10, { heroes: true, sub: ['midd'] }]);
+    expect(names('merc', 'midd', 'capt').find((x) => x[0] === 'Wolfsumhang')).toEqual([
+      'Wolfsumhang',
+      10,
+      { heroes: true, sub: ['midd'] },
+    ]);
     expect(names('merc', 'reik', 'capt').map((x) => x[0])).not.toContain('Wolfsumhang');
     expect(names('ostermark', 'skMidd', 'ocaptain').map((x) => x[0])).not.toContain('Wolfsumhang');
     expect(names('maraudersofchaos', 'hung', 'chieftain').find((x) => x[0] === 'Warhorse')?.[1]).toBe(40);
@@ -134,23 +174,39 @@ describe('other warbands', () => {
   });
   it('Dwarf Rangers never learn Arcane Lore (the page says so)', () => {
     const s = core.newWarband(data, 'dwarfrangers');
-    const skills = core.skillListsFor(core.ctxOf(data, s), unit('dwarfrangers', 'runesmith')).flatMap(([, sk]) => sk.map((x) => x[0]));
+    const skills = core
+      .skillListsFor(core.ctxOf(data, s), unit('dwarfrangers', 'runesmith'))
+      .flatMap(([, sk]) => sk.map((x) => x[0]));
     expect(skills).toContain('Battle Tongue');
     expect(skills).not.toContain('Arcane Lore');
   });
   it('Cursed Cavalcade: "61 Captured!" for an enemy Hero is re-rolled once they hold two Henchmen or five Thralls', () => {
-    expect(data.WARBANDS.cavalcade!.rules).toMatch(/re-rolled once you have captured two Henchmen or hold five Captured Thralls/);
+    expect(data.WARBANDS.cavalcade!.rules).toMatch(
+      /re-rolled once you have captured two Henchmen or hold five Captured Thralls/,
+    );
   });
   it('Lizardmen: sacred markings for Heroes, poisons for Skinks', () => {
-    for (const [l, nm, pr] of [['lizSaurus', 'Übergroße Kiefer', 40], ['lizSaurus', 'Mal der Alten', 50], ['lizSkink', 'Giftdrüsen', 40], ['lizSkinkPr', 'Giftdrüsen', 40],
-      ['lizSkink', 'Dunkles Gift für Geschosse', 20], ['lizSkinkPr', 'Schwarzer Lotus für Geschosse', 10]] as const) expect(row(l, nm), nm).toEqual([nm, pr, { heroes: true }]);
+    for (const [l, nm, pr] of [
+      ['lizSaurus', 'Übergroße Kiefer', 40],
+      ['lizSaurus', 'Mal der Alten', 50],
+      ['lizSkink', 'Giftdrüsen', 40],
+      ['lizSkinkPr', 'Giftdrüsen', 40],
+      ['lizSkink', 'Dunkles Gift für Geschosse', 20],
+      ['lizSkinkPr', 'Schwarzer Lotus für Geschosse', 10],
+    ] as const)
+      expect(row(l, nm), nm).toEqual([nm, pr, { heroes: true }]);
     expect(row('lizSkinkHen', 'Reptiliengift')).toEqual(['Reptiliengift', 5]);
     expect(row('lizSaurus', 'Giftdrüsen')).toBeUndefined();
   });
   it('Carnival of Chaos: daemonic instability, the Nurglings’ flies, the Plague Cart profiles', () => {
     expect(unit('carnival', 'plaguebearer').sp).toMatch(/Daemonic Instability/);
     expect(unit('carnival', 'nurgling').sp).toMatch(/Cloud of Flies/);
-    expect((unit('carnival', 'cart').attached as { label: string }[]).map((x) => x.label)).toEqual(['Cart', 'Wheel', 'Horse', 'Guardian']);
+    expect((unit('carnival', 'cart').attached as { label: string }[]).map((x) => x.label)).toEqual([
+      'Cart',
+      'Wheel',
+      'Horse',
+      'Guardian',
+    ]);
   });
 });
 
@@ -159,8 +215,15 @@ describe('other warbands', () => {
 describe('catalogue restrictions', () => {
   // texts that are notes about price or rarity, or restrictions the warband
   // cannot express (the mount, the Khemri setting), not a list of who may buy
-  const NOTES = ['1st free', '(Arabian/Khemri)', 'Common for Amazons (Lustria)', 'Common if warband includes Goblins',
-    'Rare 6 for Warrior-Priests/Sisters', 'Warhorses only', 'cavalry only'];
+  const NOTES = [
+    '1st free',
+    '(Arabian/Khemri)',
+    'Common for Amazons (Lustria)',
+    'Common if warband includes Goblins',
+    'Rare 6 for Warrior-Priests/Sisters',
+    'Warhorses only',
+    'cavalry only',
+  ];
   it('every restriction text has its data, or is a note', () => {
     const open = data.CATALOG.filter((x) => x.wb && !x.only && !NOTES.includes(x.wb)).map((x) => `${x.en}: ${x.wb}`);
     expect(open).toEqual([]);
@@ -173,16 +236,22 @@ describe('catalogue restrictions', () => {
         const [w = '', units] = e.split('/');
         const [k = '', sub] = w.split(':');
         const wb = data.WARBANDS[k];
-        if (!wb) { bad.push(`${x.en}: ${k}`); continue; }
+        if (!wb) {
+          bad.push(`${x.en}: ${k}`);
+          continue;
+        }
         if (sub && !(wb.subtypes ?? []).some((s) => s.key === sub)) bad.push(`${x.en}: ${k}:${sub}`);
-        for (const u of units ? units.split(',') : []) if (!wb.units.some((y) => y.id === u)) bad.push(`${x.en}: ${k}/${u}`);
+        for (const u of units ? units.split(',') : [])
+          if (!wb.units.some((y) => y.id === u)) bad.push(`${x.en}: ${k}/${u}`);
       }
     }
     expect(bad).toEqual([]);
   });
   it('Hired Swords of a race named in "hires" exist; Dwarfs only includes Dwarf Hired Swords', () => {
     const races = new Set([...Object.values(data.HIREDSWORDS), ...Object.values(data.DRAMATIS)].map((e) => e.race));
-    const bad = data.CATALOG.flatMap((x) => (x.only?.hires ?? []).filter((r) => !races.has(r)).map((r) => `${x.en}: ${r}`));
+    const bad = data.CATALOG.flatMap((x) =>
+      (x.only?.hires ?? []).filter((r) => !races.has(r)).map((r) => `${x.en}: ${r}`),
+    );
     expect(bad).toEqual([]);
     // Rob, 29.09.2026: "Dwarfs only" holds for Dwarfs as Hired Swords too
     expect(data.CATALOG.filter((x) => x.wb === 'Dwarfs only').map((x) => x.only?.hires)).toEqual([['dwarf']]);
@@ -244,10 +313,15 @@ describe('the items of every campaign and grade', () => {
 
   /* Rob, 22.10.2026: "alle auf Mordheimer gefuehrten Items verfuegbar, ggf. mit Auswahl ueber die Kampagne". Every item of the
      price charts of the four campaign settings is in the catalogue, and says which settings list it. */
-  it('says for every item of a setting\'s price chart that it is listed there, and keeps the core chart\'s items marked as core', () => {
+  it("says for every item of a setting's price chart that it is listed there, and keeps the core chart's items marked as core", () => {
     const by = (n: string) => data.CATALOG.find((x) => x.en === n)!;
     expect(by('Mule').settings).toEqual(['border-town-burning', 'empire-in-flames']);
-    expect(by('Horse (Empire in Flames)')).toMatchObject({ cost: 80, rare: 'Rare 11', only: { human: true }, settings: ['empire-in-flames'] });
+    expect(by('Horse (Empire in Flames)')).toMatchObject({
+      cost: 80,
+      rare: 'Rare 11',
+      only: { human: true },
+      settings: ['empire-in-flames'],
+    });
     // the Warhorse is in the core chart and in the charts of the settings that list it
     expect(by('Warhorse').settings).toEqual(expect.arrayContaining(['core', 'empire-in-flames']));
     // Khemri's and Lustria's charts list items of the core chart: they are found under those settings too
@@ -255,13 +329,25 @@ describe('the items of every campaign and grade', () => {
     expect(listed('khemri').length).toBeGreaterThan(20);
     expect(listed('lustria').length).toBeGreaterThan(20);
     expect(listed('border-town-burning').length).toBeGreaterThan(40);
-    for (const x of data.CATALOG.filter((y) => y.settings?.some((s) => ['khemri', 'lustria'].includes(s)))) expect(x.source?.some((u) => /(khemri|lustria)\//.test(u)), x.en).toBe(true);
+    for (const x of data.CATALOG.filter((y) => y.settings?.some((s) => ['khemri', 'lustria'].includes(s))))
+      expect(
+        x.source?.some((u) => /(khemri|lustria)\//.test(u)),
+        x.en,
+      ).toBe(true);
   });
 
-  it('carries what the settings add: mounts, animals, the Merchant\'s dealings, a wardog', () => {
+  it("carries what the settings add: mounts, animals, the Merchant's dealings, a wardog", () => {
     const by = (n: string) => data.CATALOG.find((x) => x.en === n)!;
-    expect(by('Mule')).toMatchObject({ rare: 'Rare 7', cost: 30, settings: ['border-town-burning', 'empire-in-flames'] });
-    expect(by('Rhinox')).toMatchObject({ rare: 'Rare 15', cost: '200+D6×10', only: { wb: ['maneaters', 'maraudersofchaos', 'norse', 'caravans'] } });
+    expect(by('Mule')).toMatchObject({
+      rare: 'Rare 7',
+      cost: 30,
+      settings: ['border-town-burning', 'empire-in-flames'],
+    });
+    expect(by('Rhinox')).toMatchObject({
+      rare: 'Rare 15',
+      cost: '200+D6×10',
+      only: { wb: ['maneaters', 'maraudersofchaos', 'norse', 'caravans'] },
+    });
     expect(by('Temple Dog')).toMatchObject({ rare: 'Rare 13', only: { wb: ['battlemonks', 'sos'] } });
     expect(by('Wardog')).toMatchObject({ rare: 'Rare 10', grade: 'core', only: { notWb: ['skaven'] } });
     expect(by('Magical Artefact')).toMatchObject({ rare: 'Rare 18', only: { wb: ['caravans'], heroes: true } });
@@ -286,7 +372,7 @@ describe('rules texts of the catalogue', () => {
     const bare = data.CATALOG.filter((x) => !core.itemInfo(data, x.de) && !core.itemInfo(data, x.en)).map((x) => x.en);
     expect(bare).toEqual([]);
   });
-  it('an item gets its own text, not a neighbour\'s', () => {
+  it("an item gets its own text, not a neighbour's", () => {
     const name = (n: string) => core.itemInfo(data, n)?.name;
     expect(name('Banner')).toBe('Banner');
     expect(name('Clan Pestilens banner')).toBe('Clan Pestilens Banner');
@@ -336,44 +422,91 @@ describe('rules texts of the catalogue', () => {
 
 /* The second check of every warband against its page (docs/rules-audit.md, part K; Rob, 24.12.2026). */
 describe('check of 24.12.2026', () => {
-  const ctxOf = (wb: string, over: Partial<WarbandState> = {}) => core.ctxOf(data, { ...core.newWarband(data, wb), ...over } as WarbandState);
+  const ctxOf = (wb: string, over: Partial<WarbandState> = {}) =>
+    core.ctxOf(data, { ...core.newWarband(data, wb), ...over } as WarbandState);
   const hires = (wb: string) => core.hireEligibility(ctxOf(wb), wb).allowed.map((h) => h.key);
   const start = (wb: string, ...ids: string[]) => {
     let s = { ...core.newWarband(data, wb), models: [] } as WarbandState;
     for (const id of ids) s = core.addUnit(core.ctxOf(data, s), id);
     return s;
   };
-  const skillsOf = (wb: string, id: string) => core.skillListsFor(ctxOf(wb), unit(wb, id)).filter(([l]) => !/^\[(Combat|Shooting|Academic|Strength|Speed)/.test(l)).flatMap(([, k]) => k.map((x) => x[0]));
+  const skillsOf = (wb: string, id: string) =>
+    core
+      .skillListsFor(ctxOf(wb), unit(wb, id))
+      .filter(([l]) => !/^\[(Combat|Shooting|Academic|Strength|Speed)/.test(l))
+      .flatMap(([, k]) => k.map((x) => x[0]));
 
   it('human warbands of grade 2a hire what any human warband may', () => {
-    for (const wb of ['dreamwalkers', 'graverobbers', 'mazzalupo', 'nippon', 'orderofthemare', 'stirwood', 'protectorate', 'sorcerous', 'vampirehunters', 'halflings']) {
-      expect(hires(wb), wb).toEqual(expect.arrayContaining(['biggamehunter', 'dwarfpathfinder', 'witchhunterHS', 'imperialtactician']));
+    for (const wb of [
+      'dreamwalkers',
+      'graverobbers',
+      'mazzalupo',
+      'nippon',
+      'orderofthemare',
+      'stirwood',
+      'protectorate',
+      'sorcerous',
+      'vampirehunters',
+      'halflings',
+    ]) {
+      expect(hires(wb), wb).toEqual(
+        expect.arrayContaining(['biggamehunter', 'dwarfpathfinder', 'witchhunterHS', 'imperialtactician']),
+      );
     }
     expect(hires('graverobbers')).not.toContain('warriorpriest');
   });
   it('the exclusions their pages name hold', () => {
-    for (const k of ['bountyhunter', 'wolfpriest', 'norseshaman', 'darkelfassassin']) expect(hires('outlaws'), k).not.toContain(k);
+    for (const k of ['bountyhunter', 'wolfpriest', 'norseshaman', 'darkelfassassin'])
+      expect(hires('outlaws'), k).not.toContain(k);
     expect(hires('shadowwarriors')).not.toContain('imperialassassin');
-    expect(hires('pitfighters')).toEqual(expect.arrayContaining(['freelancer', 'trollslayer', 'dwarftreasurehunter', 'bard']));
+    expect(hires('pitfighters')).toEqual(
+      expect.arrayContaining(['freelancer', 'trollslayer', 'dwarftreasurehunter', 'bard']),
+    );
     expect(hires('pitfighters')).not.toContain('elfranger');
     expect(hires('reavers').sort()).toEqual(['biggamehunter', 'ogre', 'tileanmarksman', 'trollslayer']);
     expect(hires('maneaters')).toContain('halflingknight');
   });
   it('Chaos Dwarfs also hire what all warbands, Orcs or Chaos may', () => {
     for (const wb of ['sonsofhashut', 'blackdwarfs']) {
-      expect(hires(wb), wb).toEqual(expect.arrayContaining(['beggar', 'nomadscout', 'pathfinder', 'blackorcoverseer', 'chaosfury', 'chaoscentaur', 'hobgoblinscout']));
+      expect(hires(wb), wb).toEqual(
+        expect.arrayContaining([
+          'beggar',
+          'nomadscout',
+          'pathfinder',
+          'blackorcoverseer',
+          'chaosfury',
+          'chaoscentaur',
+          'hobgoblinscout',
+        ]),
+      );
       expect(hires(wb), wb).not.toContain('elfranger');
     }
   });
   it('Beastmen and the Carnival hire only those whose entry names them', () => {
-    expect(hires('beastmen').sort()).toEqual(['chaoscentaur', 'chaosfury', 'cursedhillman', 'emissary', 'ogreslavemaster', 'ungortrapper']);
+    expect(hires('beastmen').sort()).toEqual([
+      'chaoscentaur',
+      'chaosfury',
+      'cursedhillman',
+      'emissary',
+      'ogreslavemaster',
+      'ungortrapper',
+    ]);
     expect(hires('carnival').sort()).toEqual(['chaosfury', 'emissary', 'ogreslavemaster']);
   });
   it('Horned Hunters follow Taal and are no Chaos warband (Rob)', () => {
     expect(data.WBHIRE.hornedhunters).toMatchObject({ align: 'good', human: true });
     expect(data.WBHIRE.hornedhunters!.chaos).toBeUndefined();
     expect(hires('hornedhunters').sort()).toEqual(hires('vampirehunters').sort());
-    for (const k of ['chaosfury', 'chaoscentaur', 'cursedhillman', 'emissary', 'ogreslavemaster', 'slaver', 'ungortrapper']) expect(hires('hornedhunters'), k).not.toContain(k);
+    for (const k of [
+      'chaosfury',
+      'chaoscentaur',
+      'cursedhillman',
+      'emissary',
+      'ogreslavemaster',
+      'slaver',
+      'ungortrapper',
+    ])
+      expect(hires('hornedhunters'), k).not.toContain(k);
     const personae = core.dpEligibility(ctxOf('hornedhunters'), 'hornedhunters').allowed.map((d) => d.key);
     expect(personae).toContain('truthsayer');
     for (const k of ['maximilian', 'akshoakhash', 'darkemissary']) expect(personae, k).not.toContain(k); // Mad Max's entry names them
@@ -385,7 +518,15 @@ describe('check of 24.12.2026', () => {
   });
   it('Halflings without a dagger on their list have the free one and may not take another (Rob)', () => {
     const DAGGER = 'Dolch (1. gratis)';
-    for (const id of ['halflingel', 'halflingyo', 'halflingsc', 'halflingwa', 'halflingco', 'halflingth', 'villageogr']) {
+    for (const id of [
+      'halflingel',
+      'halflingyo',
+      'halflingsc',
+      'halflingwa',
+      'halflingco',
+      'halflingth',
+      'villageogr',
+    ]) {
       const more = ['halflingco', 'halflingth', 'villageogr'].includes(id); // these three have daggers on their list
       const c = core.ctxOf(data, start('halflings', id));
       const m = c.s.models[0]!;
@@ -397,7 +538,12 @@ describe('check of 24.12.2026', () => {
     }
   });
   it('Ithilmar in the list of the Wood Elf scouts, for Heroes only', () => {
-    for (const [nm, price] of [['Ithilmar-Knüppel', 6], ['Ithilmar-Axt', 10], ['Ithilmar-Schwert', 20]] as const) expect(row('weScout', nm), nm).toEqual([nm, price, { heroes: true, start: true, later: 'Ithilmar-Waffe' }]);
+    for (const [nm, price] of [
+      ['Ithilmar-Knüppel', 6],
+      ['Ithilmar-Axt', 10],
+      ['Ithilmar-Schwert', 20],
+    ] as const)
+      expect(row('weScout', nm), nm).toEqual([nm, price, { heroes: true, start: true, later: 'Ithilmar-Waffe' }]);
     expect(row('weScout', 'Ithilmar-Rüstung')).toEqual(['Ithilmar-Rüstung', 60, { heroes: true, start: true }]);
   });
   it('the Silver-tip Stake costs the 10 gc of the equipment lists everywhere', () => {
@@ -405,20 +551,23 @@ describe('check of 24.12.2026', () => {
     for (const k of ['vhHero', 'vhPilgrim']) expect(row(k, 'Silver-tip Stake')?.[1], k).toBe(10);
   });
   it('Undead and Skaven of grade 2a hire the Hired Swords of Undead and Skaven', () => {
-    for (const wb of ['mastersofhorror', 'necrarchs', 'strigos']) expect(hires(wb), wb).toEqual(expect.arrayContaining(['graverobber', 'cursedhillman']));
+    for (const wb of ['mastersofhorror', 'necrarchs', 'strigos'])
+      expect(hires(wb), wb).toEqual(expect.arrayContaining(['graverobber', 'cursedhillman']));
     expect(hires('moulder')).toContain('clanskryreratogre');
   });
 
   it('prices and lists', () => {
     expect(list('arabWarrior')).toContain('Light armour 20');
     for (const k of ['ccHero', 'ccPiper']) expect(row(k, 'Kathay-Seidenpanzer')?.[1], k).toBe(15);
-    for (const nm of ['Langbogen', 'Forest Cloak', 'Jagdpfeile']) expect(row('swOutlaws', nm)?.[2]?.heroes, nm).toBe(true);
+    for (const nm of ['Langbogen', 'Forest Cloak', 'Jagdpfeile'])
+      expect(row('swOutlaws', nm)?.[2]?.heroes, nm).toBe(true);
     expect(data.LISTS[unit('snotlings', 'runt').eq as string]!.Rüstung!.every((r) => r[2]?.heroes)).toBe(true);
     expect(unit('snotlings', 'snotlingwh').eq).toBeNull();
   });
   it('a Halfling Thief pays 40 gc for a brace of pistols, 25 for one', () => {
     const s = start('halflings', 'halflingth');
-    const c = core.ctxOf(data, s), m = s.models[0]!;
+    const c = core.ctxOf(data, s),
+      m = s.models[0]!;
     const cost = (n: number) => core.eqCost(c, { ...m, eq: { Pistole: n } });
     expect([cost(1), cost(2), cost(3)]).toEqual([25, 40, 65]);
   });
@@ -431,7 +580,10 @@ describe('check of 24.12.2026', () => {
     expect(core.warbandWarnings(core.ctxOf(data, s)).join()).toMatch(/needs at least 1 mutation/);
   });
   it('a Cleric takes the place of a Champion or a Petty Thief', () => {
-    for (const [wb, champ, thief, cleric] of [['stirwood', 'champion', 'pettythiev', 'cleric'], ['outlaws', 'ochampion', 'pettythief', 'ocleric']] as const) {
+    for (const [wb, champ, thief, cleric] of [
+      ['stirwood', 'champion', 'pettythiev', 'cleric'],
+      ['outlaws', 'ochampion', 'pettythief', 'ocleric'],
+    ] as const) {
       const full = core.ctxOf(data, start(wb, champ, champ, thief, thief));
       expect(core.unitMax(full, unit(wb, cleric)), wb).toBe(0);
       expect(core.ratioReason(full, unit(wb, cleric)), wb).toMatch(/at most 4 together with/);
@@ -441,7 +593,9 @@ describe('check of 24.12.2026', () => {
     }
   });
   it('a Huntsman takes the place of a Templar', () => {
-    expect(core.unitMax(core.ctxOf(data, start('protectorate', 'templar', 'templar')), unit('protectorate', 'huntsman'))).toBe(0);
+    expect(
+      core.unitMax(core.ctxOf(data, start('protectorate', 'templar', 'templar')), unit('protectorate', 'huntsman')),
+    ).toBe(0);
     expect(core.unitMax(core.ctxOf(data, start('protectorate', 'huntsman')), unit('protectorate', 'templar'))).toBe(1);
   });
   it('Marauders take 0-3 Gors with a Seer of Chaos Undivided, and none otherwise', () => {
@@ -464,33 +618,80 @@ describe('check of 24.12.2026', () => {
     expect(unit('orderofthemare', 'gallant').profile).toMatchObject({ WS: 3, S: 4 });
     expect(unit('orderofthemare', 'pilgrim').cost).toBe(20);
     expect(unit('orderofthemare', 'esquiresse').sk).toEqual(['combat', 'academic', 'speed']);
-    for (const [nm, price] of [['Lanze', 20], ['Rossharnisch (Barding)', 20], ['Riding/Draft Horse', 20], ['Warhorse', 40]] as const) expect(row('omKnight', nm), nm).toEqual([nm, price, { start: true }]);
+    for (const [nm, price] of [
+      ['Lanze', 20],
+      ['Rossharnisch (Barding)', 20],
+      ['Riding/Draft Horse', 20],
+      ['Warhorse', 40],
+    ] as const)
+      expect(row('omKnight', nm), nm).toEqual([nm, price, { start: true }]);
   });
 
   it('every special skill can be chosen one by one, by those who may learn it', () => {
     for (const [k, set] of Object.entries(data.SKILLSETS)) expect(set.skills.length, k).toBeGreaterThan(0);
-    expect(skillsOf('vampirehunters', 'slayer')).toEqual(['Iron Will', 'Righteous Aura', 'Thirst for Vengeance', 'Blessing of Morr', 'Touch of Darkness']);
+    expect(skillsOf('vampirehunters', 'slayer')).toEqual([
+      'Iron Will',
+      'Righteous Aura',
+      'Thirst for Vengeance',
+      'Blessing of Morr',
+      'Touch of Darkness',
+    ]);
     expect(skillsOf('vampirehunters', 'priestofmo')).toEqual(['Thirst for Vengeance', 'Blessing of Morr']);
-    expect(skillsOf('strigos', 'strigoivam')).toEqual(['Iron Sinews', 'Great Thirster', 'Curse of the Revenant', 'Dark Arts']);
+    expect(skillsOf('strigos', 'strigoivam')).toEqual([
+      'Iron Sinews',
+      'Great Thirster',
+      'Curse of the Revenant',
+      'Dark Arts',
+    ]);
     expect(skillsOf('strigos', 'domnu')).toEqual(['Light Fingers', 'Practiced Arm']);
-    expect(skillsOf('ogrehunters', 'ogrehunter')).toEqual(['Crude Belch', 'Scent Hound', 'Sabre Trainer', 'Maneater', 'Bull Charge', 'Bellowing Roar']);
-    expect(skillsOf('ogrehunters', 'trapper')).toEqual(['Crude Belch', 'Scent Hound', 'Sabre Trainer', 'Set Traps', 'Infiltration', 'Netter']);
-    for (const id of ['thrall', 'wolfman', 'hunchback']) expect(skillsOf('mastersofhorror', id), id).toEqual(['Lunatic']);
+    expect(skillsOf('ogrehunters', 'ogrehunter')).toEqual([
+      'Crude Belch',
+      'Scent Hound',
+      'Sabre Trainer',
+      'Maneater',
+      'Bull Charge',
+      'Bellowing Roar',
+    ]);
+    expect(skillsOf('ogrehunters', 'trapper')).toEqual([
+      'Crude Belch',
+      'Scent Hound',
+      'Sabre Trainer',
+      'Set Traps',
+      'Infiltration',
+      'Netter',
+    ]);
+    for (const id of ['thrall', 'wolfman', 'hunchback'])
+      expect(skillsOf('mastersofhorror', id), id).toEqual(['Lunatic']);
     expect(skillsOf('mastersofhorror', 'madscienti')).toEqual(['Surgeon', 'Alchemist', 'Apt Revitalist', 'Lunatic']);
     expect(unit('mastersofhorror', 'wolfman').sk).toEqual(expect.arrayContaining(['combat', 'strength', 'speed']));
   });
   it('the Vampire Hunters have the Funerary Rites of their own page', () => {
-    expect(data.SPELLS.funeraryRitesSylvania!.spells.map((x) => x[0])).toEqual(["Morr's Protection (6)", 'Death Holds No Fear (auto)', 'Sanctity of the Fallen (5)', 'Hand of Morr (9)', 'Do you know who I am? (9)', 'I am death! (7)']);
+    expect(data.SPELLS.funeraryRitesSylvania!.spells.map((x) => x[0])).toEqual([
+      "Morr's Protection (6)",
+      'Death Holds No Fear (auto)',
+      'Sanctity of the Fallen (5)',
+      'Hand of Morr (9)',
+      'Do you know who I am? (9)',
+      'I am death! (7)',
+    ]);
     const s = start('vampirehunters', 'priestofmo');
     expect(core.casterLore(core.ctxOf(data, s), s.models[0]!)).toBe('funeraryRitesSylvania');
   });
 
   it('no unit carries the description of another', () => {
-    const lore = JSON.parse(readFileSync(new URL('../../data/unitlore.json', import.meta.url), 'utf8')).LORE as Record<string, Record<string, string>>;
+    const lore = JSON.parse(readFileSync(new URL('../../data/unitlore.json', import.meta.url), 'utf8')).LORE as Record<
+      string,
+      Record<string, string>
+    >;
     const twice: string[] = [];
     for (const [wb, units] of Object.entries(lore)) {
       const seen = new Map<string, string>();
-      for (const [id, t] of Object.entries(units)) { const o = seen.get(t); if (o) twice.push(`${wb}: ${o} = ${id}`); seen.set(t, id); expect(t.includes('\u0000') || t.includes('\u270f'), `${wb}/${id}`).toBe(false); }
+      for (const [id, t] of Object.entries(units)) {
+        const o = seen.get(t);
+        if (o) twice.push(`${wb}: ${o} = ${id}`);
+        seen.set(t, id);
+        expect(t.includes('\u0000') || t.includes('\u270f'), `${wb}/${id}`).toBe(false);
+      }
     }
     expect(twice).toEqual([]);
   });

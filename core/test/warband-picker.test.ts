@@ -11,7 +11,15 @@ const get = (key: string) => facts.find((f) => f.key === key)!;
 describe('what the picker knows of a warband', () => {
   it('every warband, with grade, race, gold and size from the data', () => {
     expect(facts).toHaveLength(Object.keys(data.WARBANDS).length);
-    expect(get('merc')).toMatchObject({ name: 'Mercenaries', grade: 'core', race: 'Human', gold: 500, goldMax: 600, min: 3, max: 15 });
+    expect(get('merc')).toMatchObject({
+      name: 'Mercenaries',
+      grade: 'core',
+      race: 'Human',
+      gold: 500,
+      goldMax: 600,
+      min: 3,
+      max: 15,
+    });
   });
 
   it('the Heroes it may start with: the most its hero units allow, six at the most', () => {
@@ -35,7 +43,9 @@ describe('the filter and the sort', () => {
     expect(core.filterWarbands(facts, { grade: '1b' }).every((f) => f.grade === '1b')).toBe(true);
     expect(core.filterWarbands(facts, { heroes: 6 }).every((f) => f.heroes === 6)).toBe(true);
     expect(core.filterWarbands(facts, { heroes: 6 }).length).toBeGreaterThan(0);
-    expect(core.filterWarbands(facts, { large: 'with' }).map((f) => f.key)).toEqual(expect.arrayContaining(['lizardmen', 'beastmen']));
+    expect(core.filterWarbands(facts, { large: 'with' }).map((f) => f.key)).toEqual(
+      expect.arrayContaining(['lizardmen', 'beastmen']),
+    );
     expect(core.filterWarbands(facts, { large: 'without' }).some((f) => f.large)).toBe(false);
     const rich = core.filterWarbands(facts, { goldFrom: 600 });
     expect(rich.every((f) => f.goldMax >= 600)).toBe(true);
@@ -48,13 +58,20 @@ describe('the filter and the sort', () => {
 
   it('sorts by name, gold, size and Heroes without changing what is in the list', () => {
     const names = core.sortWarbands(facts, 'name').map((f) => f.name);
-    expect(names).toEqual([...names].sort((a, b) => a.replace(/^the\s+/i, '').localeCompare(b.replace(/^the\s+/i, ''))));
+    expect(names).toEqual(
+      [...names].sort((a, b) => a.replace(/^the\s+/i, '').localeCompare(b.replace(/^the\s+/i, ''))),
+    );
     const gold = core.sortWarbands(facts, 'gold-desc').map((f) => f.goldMax);
     expect(gold).toEqual([...gold].sort((a, b) => b - a));
     const size = core.sortWarbands(facts, 'size-desc').map((f) => f.max);
     expect(size).toEqual([...size].sort((a, b) => b - a));
     const heroes = core.sortWarbands(facts, 'heroes-desc').map((f) => f.heroes);
     expect(heroes).toEqual([...heroes].sort((a, b) => b - a));
-    expect(core.sortWarbands(facts, 'grade').map((f) => f.key).sort()).toEqual(facts.map((f) => f.key).sort());
+    expect(
+      core
+        .sortWarbands(facts, 'grade')
+        .map((f) => f.key)
+        .sort(),
+    ).toEqual(facts.map((f) => f.key).sort());
   });
 });

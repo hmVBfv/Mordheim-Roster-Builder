@@ -39,8 +39,15 @@ export interface PackWarband {
 }
 
 /** One side of a protocol entry. */
-export interface PackSide { warbandId?: string; uid?: number | null; name: string }
-export interface PackCasualty { victim: PackSide; attacker: PackSide | null }
+export interface PackSide {
+  warbandId?: string;
+  uid?: number | null;
+  name: string;
+}
+export interface PackCasualty {
+  victim: PackSide;
+  attacker: PackSide | null;
+}
 
 /** A block of the battle's story, as the timeline orders it. */
 export interface PackStoryItem {
@@ -56,7 +63,14 @@ export interface PackStoryItem {
   opened: boolean;
 }
 
-export interface PackCanon { name: string; warband: string; de: string; en: string; voice: string; origin: string }
+export interface PackCanon {
+  name: string;
+  warband: string;
+  de: string;
+  en: string;
+  voice: string;
+  origin: string;
+}
 
 export interface PackWorld {
   districts: { name: string; heldBy: string }[];
@@ -80,13 +94,29 @@ export interface PackBackground {
 }
 
 /** A section of the backstory – what came before the app – as a leader brought it in. */
-export interface PackBackstory { heading: string; /** The battle it tells of; null: the time before the first. */ battleNo: number | null; text: string }
+export interface PackBackstory {
+  heading: string;
+  /** The battle it tells of; null: the time before the first. */ battleNo: number | null;
+  text: string;
+}
 
-export interface PackChapter { label: string; title: string; icDate: string; place: string; victor: string }
+export interface PackChapter {
+  label: string;
+  title: string;
+  icDate: string;
+  place: string;
+  victor: string;
+}
 
 export interface PackInput {
   campaign: string;
-  battle: { round: number; title: string; district: string; playedAt: string | null; scenario: { title: string; rules: string } | null };
+  battle: {
+    round: number;
+    title: string;
+    district: string;
+    playedAt: string | null;
+    scenario: { title: string; rules: string } | null;
+  };
   warbands: PackWarband[];
   /** The protocol's casualties, for what each warrior did in this battle. */
   casualties: PackCasualty[];
@@ -106,14 +136,20 @@ export interface PackInput {
   style: string;
 }
 
-export interface PackOptions { parts: readonly PackPart[]; lang: PackLang }
+export interface PackOptions {
+  parts: readonly PackPart[];
+  lang: PackLang;
+}
 
 /** The rule a piece of background carries into the prompt, in words a writer cannot misread. */
 export function ruleText(b: Pick<PackBackground, 'rule' | 'hintLimits' | 'revealedFrom'>): string {
   switch (b.rule) {
-    case 'hidden': return 'HIDDEN — the players know nothing of this. Do not state it and do not hint at it; the writer may only keep the story consistent with it.';
-    case 'hint': return `HINT ONLY — never state the truth. May be hinted${b.hintLimits.trim() ? `, within these limits: ${b.hintLimits.trim()}` : ' in passing, so that a careful reader can guess'}.`;
-    case 'revealed': return `REVEALED — public${b.revealedFrom ? ` since ${b.revealedFrom}` : ''}; may be told as the players know it.`;
+    case 'hidden':
+      return 'HIDDEN — the players know nothing of this. Do not state it and do not hint at it; the writer may only keep the story consistent with it.';
+    case 'hint':
+      return `HINT ONLY — never state the truth. May be hinted${b.hintLimits.trim() ? `, within these limits: ${b.hintLimits.trim()}` : ' in passing, so that a careful reader can guess'}.`;
+    case 'revealed':
+      return `REVEALED — public${b.revealedFrom ? ` since ${b.revealedFrom}` : ''}; may be told as the players know it.`;
   }
 }
 
@@ -123,12 +159,25 @@ const LANG_RULE: Record<PackLang, string> = {
   both: 'Write the chapter in German, then give an English version of it.',
 };
 
-const SEGMENT_TITLE: Record<PackStoryItem['segment'], string> = { before: 'Before the battle', course: 'The course of the battle', aftermath: 'Aftermath' };
+const SEGMENT_TITLE: Record<PackStoryItem['segment'], string> = {
+  before: 'Before the battle',
+  course: 'The course of the battle',
+  aftermath: 'Aftermath',
+};
 
 const ADVANCE_KINDS = new Set(['stat', 'skill', 'spell', 'promoted']);
 const AFTERMATH_KINDS = new Set(['died', 'injury']);
 const GEAR_KINDS = new Set(['gear_added', 'gear_removed', 'gold']);
-const OTHER_KINDS = new Set(['recruited', 'released', 'hired', 'rare_added', 'rare_removed', 'district', 'renamed', 'group_size']);
+const OTHER_KINDS = new Set([
+  'recruited',
+  'released',
+  'hired',
+  'rare_added',
+  'rare_removed',
+  'district',
+  'renamed',
+  'group_size',
+]);
 
 /** What one warrior did in this battle, from the protocol. */
 function deeds(cas: PackCasualty[], warbandId: string, uid: number | string | null): string {
@@ -142,7 +191,11 @@ function deeds(cas: PackCasualty[], warbandId: string, uid: number | string | nu
   return parts.length ? ` In this battle: ${parts.join('; ')}.` : ' In this battle: nothing recorded.';
 }
 
-const quoted = (text: string) => text.split('\n').map((l) => `> ${l}`).join('\n');
+const quoted = (text: string) =>
+  text
+    .split('\n')
+    .map((l) => `> ${l}`)
+    .join('\n');
 const cell = (s: string) => s.replace(/\|/g, '/').replace(/\s*\n\s*/g, ' ');
 
 /** The Markdown prompt for one battle. */
@@ -152,19 +205,30 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
   const L: string[] = [];
   L.push(`<!-- mordheim-ai-pack format=${PACK_FORMAT} -->`);
   L.push(`# ${input.campaign} — Battle ${b.round}${b.title ? `: ${b.title}` : ''}`, '');
-  L.push('Write the chapter of this battle for the campaign’s chronicle from the material below. Keep to the canon spellings. Quotes are verbatim: keep their wording. Never state what the background marks as hidden, and hint only where it allows. Do not invent facts about the people listed here; what is missing, leave open.');
+  L.push(
+    'Write the chapter of this battle for the campaign’s chronicle from the material below. Keep to the canon spellings. Quotes are verbatim: keep their wording. Never state what the background marks as hidden, and hint only where it allows. Do not invent facts about the people listed here; what is missing, leave open.',
+  );
   L.push(LANG_RULE[options.lang]);
 
   /* ---- who fought and where ---- */
   L.push('', '## Who fought', '');
-  const meta = [b.district && `Location: ${b.district}`, b.scenario && `Scenario: ${b.scenario.title}`, b.playedAt && `Played: ${b.playedAt}`].filter(Boolean);
+  const meta = [
+    b.district && `Location: ${b.district}`,
+    b.scenario && `Scenario: ${b.scenario.title}`,
+    b.playedAt && `Played: ${b.playedAt}`,
+  ].filter(Boolean);
   if (meta.length) L.push(meta.join(' · '), '');
-  for (const w of input.warbands) L.push(`- **${w.name}** (${w.type})${w.player ? `, played by ${w.player}` : ''}${w.outcome ? ` — ${w.outcome}` : ''}`);
+  for (const w of input.warbands)
+    L.push(
+      `- **${w.name}** (${w.type})${w.player ? `, played by ${w.player}` : ''}${w.outcome ? ` — ${w.outcome}` : ''}`,
+    );
   if (b.scenario?.rules.trim()) L.push('', `### The scenario: ${b.scenario.title}`, '', b.scenario.rules.trim());
 
   /* ---- the battle in the order of the story ---- */
   L.push('', '## The battle, in story order');
-  const segments = (['before', 'course', 'aftermath'] as const).map((s) => ({ s, items: input.story.filter((i) => i.segment === s) })).filter((x) => x.items.length);
+  const segments = (['before', 'course', 'aftermath'] as const)
+    .map((s) => ({ s, items: input.story.filter((i) => i.segment === s) }))
+    .filter((x) => x.items.length);
   if (!segments.length) L.push('', 'Nothing was recorded.');
   for (const { s, items } of segments) {
     L.push('', `### ${SEGMENT_TITLE[s]}`, '');
@@ -178,14 +242,18 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
   /* ---- aftermath and advances ---- */
   if (on('aftermath')) {
     const section = (title: string, kinds: Set<string>, withDeeds: boolean) => {
-      const rows = input.warbands.map((w) => ({ w, cs: w.changes.filter((c) => kinds.has(c.kind)) })).filter((r) => r.cs.length);
+      const rows = input.warbands
+        .map((w) => ({ w, cs: w.changes.filter((c) => kinds.has(c.kind)) }))
+        .filter((r) => r.cs.length);
       if (!rows.length) return;
       L.push('', `## ${title}`);
       for (const { w, cs } of rows) {
         L.push('', `### ${w.name}`, '');
         for (const c of cs) {
           const why = (w.explain[c.changeKey] ?? '').trim();
-          L.push(`- **${c.name}** ${describeChange(data, c)}.${withDeeds ? deeds(input.casualties, w.warbandId, c.uid) : ''}${why ? ` Explanation: ${why}` : ''}${c.unexplained ? ' *(no recorded cause)*' : ''}`);
+          L.push(
+            `- **${c.name}** ${describeChange(data, c)}.${withDeeds ? deeds(input.casualties, w.warbandId, c.uid) : ''}${why ? ` Explanation: ${why}` : ''}${c.unexplained ? ' *(no recorded cause)*' : ''}`,
+          );
         }
       }
     };
@@ -198,26 +266,55 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
       L.push('', '## Interludes');
       for (const w of inter) L.push('', `### ${w.name}`, '', w.interlude.trim());
     }
-    const missing = input.warbands.map((w) => ({ w, open: w.changes.filter((c) => c.unexplained && !(w.explain[c.changeKey] ?? '').trim()) })).filter((r) => r.open.length);
+    const missing = input.warbands
+      .map((w) => ({ w, open: w.changes.filter((c) => c.unexplained && !(w.explain[c.changeKey] ?? '').trim()) }))
+      .filter((r) => r.open.length);
     L.push('', '## Missing explanations', '');
     if (!missing.length) L.push('None — every change has its explanation or its cause.');
-    for (const { w, open } of missing) L.push(`- ${w.name}: ${open.length} (${open.map((c) => `${c.name} ${describeChange(data, c)}`).join('; ')})`);
+    for (const { w, open } of missing)
+      L.push(`- ${w.name}: ${open.length} (${open.map((c) => `${c.name} ${describeChange(data, c)}`).join('; ')})`);
   }
 
   /* ---- canon ---- */
   if (on('canon') && input.canon.length) {
-    L.push('', '## Canon', '', '| Name (EN) | Name (DE) | Voice and origin | Belongs to |', '| --- | --- | --- | --- |');
-    for (const c of input.canon) L.push(`| ${cell(c.en || c.name)} | ${cell(c.de || c.name)} | ${cell([c.voice && `voice: ${c.voice}`, c.origin && `origin: ${c.origin}`].filter(Boolean).join('; '))} | ${cell(c.warband)} |`);
+    L.push(
+      '',
+      '## Canon',
+      '',
+      '| Name (EN) | Name (DE) | Voice and origin | Belongs to |',
+      '| --- | --- | --- | --- |',
+    );
+    for (const c of input.canon)
+      L.push(
+        `| ${cell(c.en || c.name)} | ${cell(c.de || c.name)} | ${cell([c.voice && `voice: ${c.voice}`, c.origin && `origin: ${c.origin}`].filter(Boolean).join('; '))} | ${cell(c.warband)} |`,
+      );
   }
 
   /* ---- world ---- */
   const w = input.world;
   if (on('world') && (w.districts.length || w.factions.length || w.people.length || w.reputation.length)) {
     L.push('', '## World');
-    if (w.districts.length) { L.push('', 'Districts held:'); for (const d of w.districts) L.push(`- ${d.name} — ${d.heldBy}`); }
-    if (w.factions.length) { L.push('', 'Factions:'); for (const f of w.factions) L.push(`- **${f.name}**${f.other ? ` (${f.other})` : ''}${f.status ? ` — ${f.status}` : ''}`); }
-    if (w.people.length) { L.push('', 'People:'); for (const p of w.people) L.push(`- **${p.name}**${p.other ? ` (${p.other})` : ''}${p.faction ? `, ${p.faction}` : ''}${p.status ? ` — ${p.status}` : ''}`); }
-    if (w.reputation.length) { L.push('', 'Reputation:'); for (const r of w.reputation) L.push(`- ${r.warband} with ${r.faction}: ${r.value > 0 ? '+' : r.value < 0 ? '−' : ''}${Math.abs(r.value)}`); }
+    if (w.districts.length) {
+      L.push('', 'Districts held:');
+      for (const d of w.districts) L.push(`- ${d.name} — ${d.heldBy}`);
+    }
+    if (w.factions.length) {
+      L.push('', 'Factions:');
+      for (const f of w.factions)
+        L.push(`- **${f.name}**${f.other ? ` (${f.other})` : ''}${f.status ? ` — ${f.status}` : ''}`);
+    }
+    if (w.people.length) {
+      L.push('', 'People:');
+      for (const p of w.people)
+        L.push(
+          `- **${p.name}**${p.other ? ` (${p.other})` : ''}${p.faction ? `, ${p.faction}` : ''}${p.status ? ` — ${p.status}` : ''}`,
+        );
+    }
+    if (w.reputation.length) {
+      L.push('', 'Reputation:');
+      for (const r of w.reputation)
+        L.push(`- ${r.warband} with ${r.faction}: ${r.value > 0 ? '+' : r.value < 0 ? '−' : ''}${Math.abs(r.value)}`);
+    }
   }
 
   /* ---- notes of the round ---- */
@@ -231,12 +328,24 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
 
   /* ---- the leaders' plan: direction ---- */
   if (on('plan') && input.plan?.trim()) {
-    L.push('', '## The leaders’ plan ⚑', '', 'Direction for the writer alone: where the leaders want this chapter to go. Steer the story toward it as far as the material allows; never contradict what was recorded, and do not tell the players anything here that the story does not show.', '', input.plan.trim());
+    L.push(
+      '',
+      '## The leaders’ plan ⚑',
+      '',
+      'Direction for the writer alone: where the leaders want this chapter to go. Steer the story toward it as far as the material allows; never contradict what was recorded, and do not tell the players anything here that the story does not show.',
+      '',
+      input.plan.trim(),
+    );
   }
 
   /* ---- background: hard rules ---- */
   if (on('background') && input.background.length) {
-    L.push('', '## Background — hard rules ⚑', '', 'This is for the writer alone. Every piece carries the rule how far it may be told; the rule is not a suggestion.');
+    L.push(
+      '',
+      '## Background — hard rules ⚑',
+      '',
+      'This is for the writer alone. Every piece carries the rule how far it may be told; the rule is not a suggestion.',
+    );
     for (const e of input.background) {
       L.push('', `### ${e.title} (${e.kind})`, '', `Rule: ${ruleText(e)}`);
       if (e.truth.trim()) L.push('', `The truth: ${e.truth.trim()}`);
@@ -249,14 +358,23 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
   if (on('story') && (told.length || input.chapters.length || input.lastChapter)) {
     L.push('', '## The story so far');
     if (told.length) {
-      L.push('', '### Backstory — before the app', '', 'What happened before this chronicle began, as the group wrote it down. It is canon: keep to it.');
+      L.push(
+        '',
+        '### Backstory — before the app',
+        '',
+        'What happened before this chronicle began, as the group wrote it down. It is canon: keep to it.',
+      );
       for (const s of told) L.push('', `#### ${s.heading}`, '', s.text.trim());
     }
     if (input.chapters.length) {
       L.push('', 'Chapters written:');
-      for (const c of input.chapters) L.push(`- ${c.label ? `${c.label} · ` : ''}${c.title}${[c.icDate, c.place, c.victor && `victor: ${c.victor}`].filter(Boolean).length ? ` (${[c.icDate, c.place, c.victor && `victor: ${c.victor}`].filter(Boolean).join(', ')})` : ''}`);
+      for (const c of input.chapters)
+        L.push(
+          `- ${c.label ? `${c.label} · ` : ''}${c.title}${[c.icDate, c.place, c.victor && `victor: ${c.victor}`].filter(Boolean).length ? ` (${[c.icDate, c.place, c.victor && `victor: ${c.victor}`].filter(Boolean).join(', ')})` : ''}`,
+        );
     }
-    if (input.lastChapter) L.push('', `### The last chapter in full: ${input.lastChapter.heading}`, '', input.lastChapter.text.trim());
+    if (input.lastChapter)
+      L.push('', `### The last chapter in full: ${input.lastChapter.heading}`, '', input.lastChapter.text.trim());
   }
 
   /* ---- style ---- */

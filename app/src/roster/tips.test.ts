@@ -21,7 +21,11 @@ describe('rule texts on the card', () => {
     s = structuredClone(s);
     const skill = data.SKILLLISTS.combat!.skills[0]![0];
     s.models[0]!.skills = [skill];
-    s.models[0]!.inj = [{ code: '22', name: 'Leg Wound', mod: { M: -1 } }, { name: 'Old Battle Wound' }, { name: 'Lost his hat' }];
+    s.models[0]!.inj = [
+      { code: '22', name: 'Leg Wound', mod: { M: -1 } },
+      { name: 'Old Battle Wound' },
+      { name: 'Lost his hat' },
+    ];
     const w = rosterView(data, s).heroes[0]!;
 
     const leader = byLabel(w.rules, 'Leader')!;
@@ -29,14 +33,21 @@ describe('rule texts on the card', () => {
     expect(leader.tips[0]).toMatchObject({ name: 'Leader', line: 'Special rule · Mercenary Captain' });
     expect(leader.tips[0]!.text).toContain('Reikland');
 
-    expect(byLabel(w.equipment, 'Sword')!.tips).toEqual([{ name: 'Sword', line: 'Close combat · Strength: as user', text: expect.stringContaining('Parry') }]);
+    expect(byLabel(w.equipment, 'Sword')!.tips).toEqual([
+      { name: 'Sword', line: 'Close combat · Strength: as user', text: expect.stringContaining('Parry') },
+    ]);
     expect(byLabel(w.equipment, 'Dagger')!.tips[0]!.name).toBe('Dagger');
 
     expect(byLabel(w.skills, skill)!.tips[0]).toMatchObject({ name: skill, line: 'Skill · Combat' });
 
-    expect(byLabel(w.injuries, 'Leg Wound (-1 M)')!.tips).toEqual([{ name: 'Leg Wound', line: 'Serious injury · 22', text: 'Movement permanently −1.' }]);
+    expect(byLabel(w.injuries, 'Leg Wound (-1 M)')!.tips).toEqual([
+      { name: 'Leg Wound', line: 'Serious injury · 22', text: 'Movement permanently −1.' },
+    ]);
     // an older save kept only the name
-    expect(byLabel(w.injuries, 'Old Battle Wound')!.tips[0]).toMatchObject({ name: 'Old Battle Wound', line: 'Serious injury · 32' });
+    expect(byLabel(w.injuries, 'Old Battle Wound')!.tips[0]).toMatchObject({
+      name: 'Old Battle Wound',
+      line: 'Serious injury · 32',
+    });
     // an injury the chart does not know stays a word
     expect(byLabel(w.injuries, 'Lost his hat')!.tips).toEqual([]);
   });
@@ -68,7 +79,10 @@ describe('rule texts on the card', () => {
     s = structuredClone(s);
     s.models[0]!.mut = ['Dämonenseele'];
     const w = rosterView(data, s).heroes[0]!;
-    expect(byLabel(w.mutations, 'Daemon Soul')!.tips[0]).toMatchObject({ name: 'Daemon Soul', text: expect.stringContaining('4+') });
+    expect(byLabel(w.mutations, 'Daemon Soul')!.tips[0]).toMatchObject({
+      name: 'Daemon Soul',
+      text: expect.stringContaining('4+'),
+    });
     expect(byLabel(w.rules, 'Daemon Soul')).toBeUndefined();
   });
 
@@ -84,7 +98,8 @@ describe('rule texts on the card', () => {
      word that names something has one. A sweep over every fixture, close
      to two seconds here: CI runners are slower than the five-second default. */
   it('for every kind of warband', { timeout: 30_000 }, () => {
-    let words = 0, explained = 0;
+    let words = 0,
+      explained = 0;
     const wrong: string[] = [];
     for (const f of fixtures) {
       const c = ctx(core.normalizeState(ctx(f.state)));
@@ -93,7 +108,10 @@ describe('rule texts on the card', () => {
         const w = warriorFacts(c, m);
         facts.push(...w.rules, ...w.equipment, ...w.skills, ...w.spells, ...w.mutations, ...w.mark, ...w.injuries);
       }
-      for (const [list, kind, book] of [[c.s.hired, 'hs', data.HIREDSWORDS], [c.s.dp, 'dp', data.DRAMATIS]] as const) {
+      for (const [list, kind, book] of [
+        [c.s.hired, 'hs', data.HIREDSWORDS],
+        [c.s.dp, 'dp', data.DRAMATIS],
+      ] as const) {
         for (const rec of list ?? []) {
           const e = book[rec.key];
           if (!e) continue;
@@ -126,7 +144,10 @@ describe('the spell lore of a caster (#68)', () => {
 
   it('a Wizard shows the whole list of his school: each spell with its casting value and its effect, the ones he knows marked', () => {
     const s = caravan();
-    const school = core.casterLore(ctx(s), s.models.find((m) => m.uid_def === 'magician')!)!;
+    const school = core.casterLore(
+      ctx(s),
+      s.models.find((m) => m.uid_def === 'magician')!,
+    )!;
     const list = data.SPELLS[school]!.spells.filter(([n]) => !String(n).startsWith('▸'));
     const known = list[1]![0];
     s.models.find((m) => m.uid_def === 'magician')!.spells = [{ name: known }];
@@ -135,7 +156,12 @@ describe('the spell lore of a caster (#68)', () => {
     expect(wiz.lore).toMatchObject({ name: data.SPELLS[school]!.name });
     expect(wiz.lore!.spells).toHaveLength(list.length);
     const first = wiz.lore!.spells[0]!;
-    expect(first).toMatchObject({ name: core.spellLabel(list[0]![0]), diff: expect.stringMatching(/^(\d+|auto)$/), text: list[0]![1], known: false });
+    expect(first).toMatchObject({
+      name: core.spellLabel(list[0]![0]),
+      diff: expect.stringMatching(/^(\d+|auto)$/),
+      text: list[0]![1],
+      known: false,
+    });
     expect(wiz.lore!.spells[1]).toMatchObject({ known: true });
   });
 
@@ -143,7 +169,9 @@ describe('the spell lore of a caster (#68)', () => {
     const s = caravan();
     const wizard = s.models.find((m) => m.uid_def === 'magician')!;
     const school = core.casterLore(ctx(s), wizard)!;
-    const name = data.SPELLS[school]!.spells.find(([n]) => /\(\d+\)\s*$/.test(String(n)) && Number(/\((\d+)\)/.exec(String(n))![1]) > 4)![0];
+    const name = data.SPELLS[school]!.spells.find(
+      ([n]) => /\(\d+\)\s*$/.test(String(n)) && Number(/\((\d+)\)/.exec(String(n))![1]) > 4,
+    )![0];
     const base = Number(/\((\d+)\)/.exec(name)![1]);
     wizard.spells = [{ name, red: 1 }];
     const hero = rosterView(data, s).heroes.find((h) => h.uid === wizard.uid)!;
@@ -161,7 +189,10 @@ describe('the spell lore of a caster (#68)', () => {
     const open = (st: typeof s) => rosterView(data, st).heroes.find((h) => h.uid === wizard.uid)!.lore!.open;
     expect(open(s)).toBe(1);
     const t = caravan();
-    const school = core.casterLore(ctx(t), t.models.find((m) => m.uid_def === 'magician')!)!;
+    const school = core.casterLore(
+      ctx(t),
+      t.models.find((m) => m.uid_def === 'magician')!,
+    )!;
     const name = data.SPELLS[school]!.spells.find(([n]) => !String(n).startsWith('▸'))![0];
     t.models.find((m) => m.uid_def === 'magician')!.spells = [{ name }];
     expect(rosterView(data, t).heroes.find((h) => h.uid === wizard.uid)!.lore!.open).toBe(0);
@@ -257,8 +288,11 @@ describe('a kit sold as one line', () => {
   });
 
   it('does so for every kit of every list, and each part has its own text', () => {
-    const kits = Object.values(data.LISTS).flatMap((l) => Object.values(l as Record<string, unknown>)).flatMap((g) => (Array.isArray(g) ? g : []))
-      .map((r) => String(r[0])).filter((n) => /-Stil \(/.test(n));
+    const kits = Object.values(data.LISTS)
+      .flatMap((l) => Object.values(l as Record<string, unknown>))
+      .flatMap((g) => (Array.isArray(g) ? g : []))
+      .map((r) => String(r[0]))
+      .filter((n) => /-Stil \(/.test(n));
     expect(kits.length).toBe(6);
     for (const k of kits) {
       const tips = itemTip(data, k);
@@ -283,10 +317,9 @@ describe('a unit\'s "May buy" is no rule of his card (Saurus Slayer)', () => {
   });
 });
 
-
 /* Report of 6.11.2026: the Chaos Dwarfs' rule "never suffer movement penalties for wearing armour" belongs to the Chaos Dwarfs, not to the armour.
    It stood in the warband's rules only; the units it holds for did not name it, so it had no word and no tooltip on their cards. */
-describe('the Chaos Dwarfs\' armour rule', () => {
+describe("the Chaos Dwarfs' armour rule", () => {
   const rulesOf = (wb: string, unit: string) => {
     const s = core.addUnit(ctx(core.newWarband(data, wb)), unit);
     return warriorFacts(ctx(s), s.models[0]!).rules;
@@ -294,8 +327,15 @@ describe('the Chaos Dwarfs\' armour rule', () => {
 
   it('is a word with its text on each unit it holds for', () => {
     const holds: [string, string][] = [
-      ['sonsofhashut', 'sorcerer'], ['sonsofhashut', 'bull'], ['sonsofhashut', 'champion'], ['sonsofhashut', 'cdwarf'], ['sonsofhashut', 'blunder'],
-      ['blackdwarfs', 'sorcerer'], ['blackdwarfs', 'bull'], ['blackdwarfs', 'gaoler'], ['blackdwarfs', 'cdwarf'],
+      ['sonsofhashut', 'sorcerer'],
+      ['sonsofhashut', 'bull'],
+      ['sonsofhashut', 'champion'],
+      ['sonsofhashut', 'cdwarf'],
+      ['sonsofhashut', 'blunder'],
+      ['blackdwarfs', 'sorcerer'],
+      ['blackdwarfs', 'bull'],
+      ['blackdwarfs', 'gaoler'],
+      ['blackdwarfs', 'cdwarf'],
     ];
     for (const [wb, id] of holds) {
       const armour = rulesOf(wb, id).find((r) => r.label === 'Armour');
@@ -307,7 +347,10 @@ describe('the Chaos Dwarfs\' armour rule', () => {
   /* "All warriors except Informers" is an erratum the project accepts (Rob, 6.11.2026): the Sorcerer has Hard Head and Hard to Kill too. */
   it('goes with Hard Head and Hard to Kill on every Black Dwarf but the Informer', () => {
     for (const id of ['sorcerer', 'bull', 'gaoler', 'cdwarf']) {
-      expect(rulesOf('blackdwarfs', id).map((r) => r.label), id).toEqual(expect.arrayContaining(['Hard Head', 'Hard to Kill', 'Armour']));
+      expect(
+        rulesOf('blackdwarfs', id).map((r) => r.label),
+        id,
+      ).toEqual(expect.arrayContaining(['Hard Head', 'Hard to Kill', 'Armour']));
     }
     expect(rulesOf('blackdwarfs', 'informer').map((r) => r.label)).not.toEqual(expect.arrayContaining(['Hard Head']));
   });
@@ -325,9 +368,14 @@ describe('the Chaos Dwarfs\' armour rule', () => {
 /* Report of 6.11.2026: the Hobgoblin listed "Nobody cares" twice – once as the ability the rules text mentions ("Nobody cares about them"),
    once as the rule his text defines by name ("Nobody cares:"). The Priest of Taal's "Prayers" and "Prayers of Taal" were the same. */
 describe('a rule is listed once', () => {
-  const words = (name: string) => core.ruleKey(name).split(' ').map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
+  const words = (name: string) =>
+    core
+      .ruleKey(name)
+      .split(' ')
+      .map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
   const sameStart = (a: string, b: string) => {
-    const x = words(a), y = words(b);
+    const x = words(a),
+      y = words(b);
     const n = Math.min(x.length, y.length);
     return x.slice(0, n).join(' ') === y.slice(0, n).join(' ');
   };
@@ -340,7 +388,11 @@ describe('a rule is listed once', () => {
         const m = s.models.at(-1);
         if (!m) continue;
         const rules = warriorFacts(ctx(s), m).rules;
-        rules.forEach((a, i) => rules.slice(i + 1).forEach((b) => { if (sameStart(a.label, b.label)) twice.push(`${wb}/${u.id}: ${a.label} / ${b.label}`); }));
+        rules.forEach((a, i) =>
+          rules.slice(i + 1).forEach((b) => {
+            if (sameStart(a.label, b.label)) twice.push(`${wb}/${u.id}: ${a.label} / ${b.label}`);
+          }),
+        );
       }
     }
     expect(twice).toEqual([]);

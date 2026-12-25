@@ -46,7 +46,11 @@ export interface Actor {
 type Who = 'public' | 'pending' | 'user' | 'totp' | 'admin';
 type TargetKind = 'owner' | 'member' | 'player' | 'leader';
 /** `token: true`: a bug token may do this too (ADR 0019). Anything without it is closed to a token. */
-interface Def { who: Who; target?: TargetKind; token?: true }
+interface Def {
+  who: Who;
+  target?: TargetKind;
+  token?: true;
+}
 
 export const ACTIONS = {
   /** GET /api/v1/health – for roster-deploy, the container healthcheck and roster-alive. */
@@ -181,7 +185,14 @@ export const tokenMay = (action: Action): boolean => (ACTIONS[action] as Def).to
 
 /** Actions an account may use before its required authenticator is set up:
     looking after itself, and leaving. */
-const SELF_CARE: ReadonlySet<Action> = new Set(['auth.me', 'auth.logout', 'auth.sessions.read', 'auth.sessions.revoke', 'account.password', 'account.totp']);
+const SELF_CARE: ReadonlySet<Action> = new Set([
+  'auth.me',
+  'auth.logout',
+  'auth.sessions.read',
+  'auth.sessions.revoke',
+  'account.password',
+  'account.totp',
+]);
 
 /** An admin must have the authenticator (ADR 0008). */
 export const mustSetUpTotp = (a: Actor) => a.isAdmin && !a.totp;

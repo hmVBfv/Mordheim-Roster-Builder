@@ -9,7 +9,9 @@ const data = loadGameData();
 describe('the items of the lists', () => {
   it('all have an info text', () => {
     const names = new Set<string>();
-    for (const lists of Object.values(data.LISTS)) for (const g of Object.values(lists as Record<string, unknown>)) if (Array.isArray(g)) for (const r of g) names.add(String(r[0]).replace(' (1. gratis)', ''));
+    for (const lists of Object.values(data.LISTS))
+      for (const g of Object.values(lists as Record<string, unknown>))
+        if (Array.isArray(g)) for (const r of g) names.add(String(r[0]).replace(' (1. gratis)', ''));
     const none = [...names].filter((n) => !(core.itemInfo(data, n) ?? core.itemInfo(data, core.enItem(data, n)))?.text);
     expect(none).toEqual([]);
   });

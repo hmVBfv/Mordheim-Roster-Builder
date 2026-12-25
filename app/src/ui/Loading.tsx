@@ -5,6 +5,13 @@ import ui from './ui.module.css';
 
 export function LoadingLate({ after = 400 }: { after?: number }) {
   const [late, setLate] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setLate(true), after); return () => clearTimeout(t); }, [after]);
-  return late ? <p className={ui.muted} role="status">Loading …</p> : null;
+  useEffect(() => {
+    const t = setTimeout(() => setLate(true), after);
+    return () => clearTimeout(t);
+  }, [after]);
+  return late ? (
+    <p className={ui.muted} role="status">
+      Loading …
+    </p>
+  ) : null;
 }

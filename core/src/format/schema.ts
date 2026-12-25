@@ -39,14 +39,22 @@ export const spellSchema = z.looseObject({ name: z.string(), red: z.optional(z.n
 
 /** What players write themselves (phase 4b2; narrative/story.ts): kept in the save, so held to a limit – the server refuses what goes beyond it. */
 const text = (max: number) => z.string().check(z.maxLength(max));
-const texts = (keyMax: number, valueMax: number, entries: number) => z.record(z.string().check(z.maxLength(keyMax)), text(valueMax)).check(z.refine((v) => Object.keys(v).length <= entries, { message: `at most ${entries} entries` }));
+const texts = (keyMax: number, valueMax: number, entries: number) =>
+  z
+    .record(z.string().check(z.maxLength(keyMax)), text(valueMax))
+    .check(z.refine((v) => Object.keys(v).length <= entries, { message: `at most ${entries} entries` }));
 
 /** A warrior's profile: the names in both languages, how he speaks, where he comes from, a few lines about him, the faction he belongs to. */
 export const profileSchema = z.looseObject({
-  name_de: z.optional(text(STORY_LIMITS.name)), name_en: z.optional(text(STORY_LIMITS.name)),
-  title_de: z.optional(text(STORY_LIMITS.title)), title_en: z.optional(text(STORY_LIMITS.title)),
-  voice: z.optional(text(STORY_LIMITS.voice)), origin: z.optional(text(STORY_LIMITS.origin)), text: z.optional(text(STORY_LIMITS.text)),
-  faction: z.optional(text(STORY_LIMITS.name)), faction_id: z.optional(text(64)),
+  name_de: z.optional(text(STORY_LIMITS.name)),
+  name_en: z.optional(text(STORY_LIMITS.name)),
+  title_de: z.optional(text(STORY_LIMITS.title)),
+  title_en: z.optional(text(STORY_LIMITS.title)),
+  voice: z.optional(text(STORY_LIMITS.voice)),
+  origin: z.optional(text(STORY_LIMITS.origin)),
+  text: z.optional(text(STORY_LIMITS.text)),
+  faction: z.optional(text(STORY_LIMITS.name)),
+  faction_id: z.optional(text(64)),
 });
 
 /** The prologue, an interlude after each round, the explanation of a change. */
@@ -56,7 +64,10 @@ export const storySchema = z.looseObject({
   explain: z.optional(texts(STORY_LIMITS.key, STORY_LIMITS.explanation, STORY_LIMITS.explanations)),
 });
 
-export const canonSchema = z.looseObject({ name_de: z.optional(text(STORY_LIMITS.name)), name_en: z.optional(text(STORY_LIMITS.name)) });
+export const canonSchema = z.looseObject({
+  name_de: z.optional(text(STORY_LIMITS.name)),
+  name_en: z.optional(text(STORY_LIMITS.name)),
+});
 
 export const modelSchema = z.looseObject({
   uid: z.number(),
@@ -67,7 +78,17 @@ export const modelSchema = z.looseObject({
   exp: z.optional(num),
   eq: z.optional(z.record(z.string(), count)),
   eqPaid: z.optional(z.record(z.string(), z.array(num))),
-  rare: z.optional(z.record(z.string(), z.looseObject({ q: count, paid: z.optional(num), on: z.optional(z.string()), also: z.optional(z.array(z.looseObject({ on: z.string(), paid: z.optional(num) }))) }))),
+  rare: z.optional(
+    z.record(
+      z.string(),
+      z.looseObject({
+        q: count,
+        paid: z.optional(num),
+        on: z.optional(z.string()),
+        also: z.optional(z.array(z.looseObject({ on: z.string(), paid: z.optional(num) }))),
+      }),
+    ),
+  ),
   mut: z.optional(z.array(z.string())),
   adv: z.optional(stats),
   skills: z.optional(z.array(z.string())),
@@ -84,7 +105,9 @@ export const modelSchema = z.looseObject({
   missWhy: z.optional(z.string()),
   joined: z.optional(num),
   battles: z.optional(num),
-  captive: z.optional(z.looseObject({ by: z.string(), round: z.number(), casualtyId: z.optional(z.nullable(z.number())) })),
+  captive: z.optional(
+    z.looseObject({ by: z.string(), round: z.number(), casualtyId: z.optional(z.nullable(z.number())) }),
+  ),
   xpPaid: z.optional(num),
   heirloom: z.optional(z.nullable(z.string())),
   profile: z.optional(profileSchema),
@@ -117,35 +140,103 @@ export const logEntrySchema = z.looseObject({
   data: z.optional(z.record(z.string(), z.unknown())),
 });
 
-const side = z.looseObject({ uid: z.optional(z.nullable(z.number())), name: z.optional(z.string()), wb: z.optional(z.nullable(z.string())) });
+const side = z.looseObject({
+  uid: z.optional(z.nullable(z.number())),
+  name: z.optional(z.string()),
+  wb: z.optional(z.nullable(z.string())),
+});
 
 export const casualtySchema = z.looseObject({
-  id: z.number(), round: z.number(), battleId: z.optional(z.nullable(z.number())),
-  victim: side, attacker: side, result: z.string(), detail: z.optional(z.string()),
-  fallenId: z.optional(z.nullable(z.number())), fallenRef: z.optional(z.nullable(z.number())), note: z.optional(z.string()),
+  id: z.number(),
+  round: z.number(),
+  battleId: z.optional(z.nullable(z.number())),
+  victim: side,
+  attacker: side,
+  result: z.string(),
+  detail: z.optional(z.string()),
+  fallenId: z.optional(z.nullable(z.number())),
+  fallenRef: z.optional(z.nullable(z.number())),
+  note: z.optional(z.string()),
   /** The roll it was resolved with and its follow-ups (V1, core injure). */
-  injury: z.optional(z.union([z.looseObject({ hero: z.looseObject({ code: z.string() }) }), z.looseObject({ d6: z.number() })])),
+  injury: z.optional(
+    z.union([z.looseObject({ hero: z.looseObject({ code: z.string() }) }), z.looseObject({ d6: z.number() })]),
+  ),
 });
 
 export const campaignSchema = z.looseObject({
   on: z.optional(z.boolean()),
   round: z.optional(z.number()),
   districts: z.optional(z.record(z.string(), z.string())),
-  perks: z.optional(z.array(z.looseObject({ id: z.string(), text: z.string(), round: z.number(), key: z.string(), uid: z.optional(z.number()), unique: z.optional(z.boolean()), used: z.optional(z.boolean()) }))),
+  perks: z.optional(
+    z.array(
+      z.looseObject({
+        id: z.string(),
+        text: z.string(),
+        round: z.number(),
+        key: z.string(),
+        uid: z.optional(z.number()),
+        unique: z.optional(z.boolean()),
+        used: z.optional(z.boolean()),
+      }),
+    ),
+  ),
   log: z.optional(z.array(logEntrySchema)),
   // serverId: the campaign server's battle it was taken over from; xpAwarded: its experience granted once (phase 4a4, ADR 0016)
-  battles: z.optional(z.array(z.looseObject({ id: z.number(), serverId: z.optional(z.string()), xpAwarded: z.optional(z.boolean()) }))),
+  battles: z.optional(
+    z.array(z.looseObject({ id: z.number(), serverId: z.optional(z.string()), xpAwarded: z.optional(z.boolean()) })),
+  ),
   casualties: z.optional(z.array(casualtySchema)),
   xp: z.optional(z.array(z.looseObject({ id: z.number(), uid: z.number(), amount: z.number() }))),
   snapshots: z.optional(z.record(z.string(), z.unknown())),
-  postbattle: z.optional(z.record(z.string(), z.looseObject({
-    done: z.optional(z.record(z.string(), z.boolean())),
-    wyrd: z.optional(z.unknown()),
-    explore: z.optional(z.looseObject({ rolled: z.looseObject({ value: z.array(z.number()), by: z.enum(['entered', 'app']) }), kept: z.array(z.number()), total: z.number(), shards: z.number(), location: z.nullable(z.string()) })),
-    xp: z.optional(z.looseObject({ underdog: z.optional(z.number()), scenario: z.optional(z.array(z.looseObject({ uid: z.union([z.number(), z.string()]), amount: z.number(), reason: z.string() }))) })),
-    upkeep: z.optional(z.looseObject({ paid: z.array(z.looseObject({ uid: z.string(), gc: z.number() })), dismissed: z.array(z.string()) })),
-    finds: z.optional(z.array(z.looseObject({ id: z.number(), kind: z.enum(['gold', 'wyrd', 'item', 'exp', 'note']), source: z.string(), amount: z.optional(z.number()), item: z.optional(z.string()), qty: z.optional(z.number()), worth: z.optional(z.number()), uid: z.optional(z.union([z.number(), z.string()])), text: z.string() }))),
-  }))),
+  postbattle: z.optional(
+    z.record(
+      z.string(),
+      z.looseObject({
+        done: z.optional(z.record(z.string(), z.boolean())),
+        wyrd: z.optional(z.unknown()),
+        explore: z.optional(
+          z.looseObject({
+            rolled: z.looseObject({ value: z.array(z.number()), by: z.enum(['entered', 'app']) }),
+            kept: z.array(z.number()),
+            total: z.number(),
+            shards: z.number(),
+            location: z.nullable(z.string()),
+          }),
+        ),
+        xp: z.optional(
+          z.looseObject({
+            underdog: z.optional(z.number()),
+            scenario: z.optional(
+              z.array(
+                z.looseObject({ uid: z.union([z.number(), z.string()]), amount: z.number(), reason: z.string() }),
+              ),
+            ),
+          }),
+        ),
+        upkeep: z.optional(
+          z.looseObject({
+            paid: z.array(z.looseObject({ uid: z.string(), gc: z.number() })),
+            dismissed: z.array(z.string()),
+          }),
+        ),
+        finds: z.optional(
+          z.array(
+            z.looseObject({
+              id: z.number(),
+              kind: z.enum(['gold', 'wyrd', 'item', 'exp', 'note']),
+              source: z.string(),
+              amount: z.optional(z.number()),
+              item: z.optional(z.string()),
+              qty: z.optional(z.number()),
+              worth: z.optional(z.number()),
+              uid: z.optional(z.union([z.number(), z.string()])),
+              text: z.string(),
+            }),
+          ),
+        ),
+      }),
+    ),
+  ),
   logSeq: z.optional(z.number()),
 });
 
@@ -160,9 +251,30 @@ export const warbandSaveSchema = z.looseObject({
   models: z.array(modelSchema),
   hired: z.optional(z.array(hireRecordSchema)),
   dp: z.optional(z.array(hireRecordSchema)),
-  stash: z.optional(z.looseObject({ wyrd: z.optional(num), gold: z.optional(z.nullable(num)), items: z.optional(z.array(z.looseObject({ name: z.string(), qty: count, key: z.optional(z.string()), rare: z.optional(z.boolean()), paid: z.optional(num), source: z.optional(z.string()) }))) })),
+  stash: z.optional(
+    z.looseObject({
+      wyrd: z.optional(num),
+      gold: z.optional(z.nullable(num)),
+      items: z.optional(
+        z.array(
+          z.looseObject({
+            name: z.string(),
+            qty: count,
+            key: z.optional(z.string()),
+            rare: z.optional(z.boolean()),
+            paid: z.optional(num),
+            source: z.optional(z.string()),
+          }),
+        ),
+      ),
+    }),
+  ),
   // a few settings; every campaign view reads them of every warband entered (independent review of INPUT-3)
-  house: z.optional(z.record(z.string(), z.unknown()).check(z.refine((v) => JSON.stringify(v).length <= 16_384, { message: 'at most 16 KB' }))),
+  house: z.optional(
+    z
+      .record(z.string(), z.unknown())
+      .check(z.refine((v) => JSON.stringify(v).length <= 16_384, { message: 'at most 16 KB' })),
+  ),
   campaign: z.optional(campaignSchema),
   leaderUid: z.optional(z.nullable(z.number())),
   mark: z.optional(z.nullable(z.string())),
@@ -178,7 +290,22 @@ export const warbandSaveSchema = z.looseObject({
   /** Plays Vanilla Mordheim: only the rulebook's items and skills (wish #167). */
   vanilla: z.optional(z.boolean()),
   /** The gold ledger (V7), from the warband's first battle on. */
-  ledger: z.optional(z.array(z.looseObject({ id: z.number(), kind: z.enum(['open', 'roster', 'buy', 'sell', 'search', 'adjust']), amount: z.number(), text: z.string(), round: z.optional(z.number()), uid: z.optional(z.union([z.number(), z.string()])), item: z.optional(z.string()), qty: z.optional(z.number()), found: z.optional(z.boolean()), source: z.optional(z.string()) }))),
+  ledger: z.optional(
+    z.array(
+      z.looseObject({
+        id: z.number(),
+        kind: z.enum(['open', 'roster', 'buy', 'sell', 'search', 'adjust']),
+        amount: z.number(),
+        text: z.string(),
+        round: z.optional(z.number()),
+        uid: z.optional(z.union([z.number(), z.string()])),
+        item: z.optional(z.string()),
+        qty: z.optional(z.number()),
+        found: z.optional(z.boolean()),
+        source: z.optional(z.string()),
+      }),
+    ),
+  ),
 });
 
 export const campaignFileSchema = z.looseObject({
@@ -186,7 +313,16 @@ export const campaignFileSchema = z.looseObject({
   version: z.number(),
   name: z.string(),
   round: z.number(),
-  warbands: z.array(z.looseObject({ id: z.number(), player: z.string(), name: z.string(), wb: z.string(), updated: z.string(), roster: z.looseObject({ wb: z.string() }) })),
+  warbands: z.array(
+    z.looseObject({
+      id: z.number(),
+      player: z.string(),
+      name: z.string(),
+      wb: z.string(),
+      updated: z.string(),
+      roster: z.looseObject({ wb: z.string() }),
+    }),
+  ),
   battles: z.array(z.looseObject({ id: z.number() })),
   log: z.array(logEntrySchema),
 });

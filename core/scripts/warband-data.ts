@@ -36,7 +36,10 @@ interface Index {
   loreNote: string;
 }
 
-interface Shared { lists: Record<string, unknown>; skillSets: Record<string, unknown> }
+interface Shared {
+  lists: Record<string, unknown>;
+  skillSets: Record<string, unknown>;
+}
 
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
 const text = (v: unknown, indent: number): string => `${JSON.stringify(v, null, indent)}\n`;
@@ -47,7 +50,17 @@ export const keyOf = (path: string): string => path.split('/').pop() as string;
 export function buildWarbandData(dir: string = DATA_DIR): Record<string, string> {
   const index = readJson<Index>(`${dir}warbands/_index.json`);
   const shared = readJson<Shared>(`${dir}warbands/_shared.json`);
-  const out = { warbands: {} as Json, extra: {} as Json, race: {} as Json, unitRace: {} as Json, hire: {} as Json, lists: { ...shared.lists } as Json, skillSets: { ...shared.skillSets } as Json, intro: {} as Json, lore: {} as Json };
+  const out = {
+    warbands: {} as Json,
+    extra: {} as Json,
+    race: {} as Json,
+    unitRace: {} as Json,
+    hire: {} as Json,
+    lists: { ...shared.lists } as Json,
+    skillSets: { ...shared.skillSets } as Json,
+    intro: {} as Json,
+    lore: {} as Json,
+  };
   const merge = (into: Json, from: Record<string, unknown> | undefined, what: string) => {
     for (const [k, v] of Object.entries(from ?? {})) {
       if (k in into) throw new Error(`${what} "${k}" is in two places`);
@@ -59,7 +72,8 @@ export function buildWarbandData(dir: string = DATA_DIR): Record<string, string>
     if (!existsSync(file)) throw new Error(`${path}: no such file`);
     const w = readJson<WarbandFile>(file);
     const key = keyOf(path);
-    if (path.split('/')[0] !== (w.warband.grade ?? 'core')) throw new Error(`${path}: the folder is not the grade of the warband (${w.warband.grade})`);
+    if (path.split('/')[0] !== (w.warband.grade ?? 'core'))
+      throw new Error(`${path}: the folder is not the grade of the warband (${w.warband.grade})`);
     out.warbands[key] = w.warband;
     if (w.extra !== undefined) out.extra[key] = w.extra;
     if (w.race !== undefined) out.race[key] = w.race;
@@ -71,7 +85,19 @@ export function buildWarbandData(dir: string = DATA_DIR): Record<string, string>
     if (w.unitLore && Object.keys(w.unitLore).length) out.lore[key] = w.unitLore;
   }
   return {
-    'warbands.json': text({ PENDING_1A: index.pending1a, UNITRACE: out.unitRace, WARBANDS: out.warbands, WBEXTRA: out.extra, WBRACE: out.race, WBHIRE: out.hire, LISTS: out.lists, SKILLSETS: out.skillSets }, 1),
+    'warbands.json': text(
+      {
+        PENDING_1A: index.pending1a,
+        UNITRACE: out.unitRace,
+        WARBANDS: out.warbands,
+        WBEXTRA: out.extra,
+        WBRACE: out.race,
+        WBHIRE: out.hire,
+        LISTS: out.lists,
+        SKILLSETS: out.skillSets,
+      },
+      1,
+    ),
     'warbandintro.json': text({ '//': index.introNote, INTRO: out.intro }, 2),
     'unitlore.json': text({ '//': index.loreNote, LORE: out.lore }, 1),
   };
@@ -87,7 +113,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const check = process.argv[2] === 'check';
   const stale = staleFiles();
   if (check) {
-    if (stale.length) { console.error(`Out of date: ${stale.join(', ')} – run: npm run data`); process.exit(1); }
+    if (stale.length) {
+      console.error(`Out of date: ${stale.join(', ')} – run: npm run data`);
+      process.exit(1);
+    }
     console.log('The files the game reads are what data/warbands/ makes.');
   } else {
     const made = buildWarbandData();

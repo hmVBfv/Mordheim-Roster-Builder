@@ -1,6 +1,16 @@
 /* a grid item is as wide as its widest content unless told otherwise: a wide table scrolls inside its own box instead of widening the page */
-.page, .step { min-width: 0; }
-.page { display: grid; gap: 0.75rem; }
-.step { overflow-wrap: anywhere; }
+.page,
+.step {
+  min-width: 0;
+}
+.page {
+  display: grid;
+  gap: 0.75rem;
+}
+.step {
+  overflow-wrap: anywhere;
+}
 /* the gap of the step spaces its tables */
-.step > figure { margin: 0; }
+.step > figure {
+  margin: 0;
+}

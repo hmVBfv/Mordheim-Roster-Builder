@@ -12,9 +12,14 @@ import type { LiveOptions } from '../src/live.ts';
 import { startAccounts } from './accounts-helpers.ts';
 import { bodyOf, openStream } from './stream-client.ts';
 
-const SAVE = JSON.parse(readFileSync(new URL('../../app/e2e/fixtures/silver-caravan.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+const SAVE = JSON.parse(
+  readFileSync(new URL('../../app/e2e/fixtures/silver-caravan.json', import.meta.url), 'utf8'),
+) as Record<string, unknown>;
 
-interface Ev { event: string; data: unknown }
+interface Ev {
+  event: string;
+  data: unknown;
+}
 
 const hangups: (() => void)[] = [];
 afterEach(() => hangups.splice(0).forEach((f) => f()));
@@ -45,7 +50,10 @@ async function listen(url: string, token: string | null, query = '') {
         wake();
       }
     });
-    const over = () => { ended = true; wake(); };
+    const over = () => {
+      ended = true;
+      wake();
+    };
     o.res.on('end', over);
     o.res.on('close', over);
     o.res.on('error', over);
@@ -62,7 +70,10 @@ async function listen(url: string, token: string | null, query = '') {
       const end = Date.now() + ms;
       while (events.length === 0) {
         if (Date.now() > end) throw new Error('no event');
-        await new Promise<void>((r) => { waiting.push(r); setTimeout(r, 50); });
+        await new Promise<void>((r) => {
+          waiting.push(r);
+          setTimeout(r, 50);
+        });
       }
       return events.shift()!;
     },
@@ -74,7 +85,11 @@ async function listen(url: string, token: string | null, query = '') {
     /** The server ended the stream (within `ms`). */
     async over(ms = 1500): Promise<boolean> {
       const end = Date.now() + ms;
-      while (!ended && Date.now() < end) await new Promise<void>((r) => { waiting.push(r); setTimeout(r, 50); });
+      while (!ended && Date.now() < end)
+        await new Promise<void>((r) => {
+          waiting.push(r);
+          setTimeout(r, 50);
+        });
       return ended;
     },
     hangUp: o.hangUp,
@@ -86,13 +101,25 @@ const FAST: Partial<LiveOptions> = { settleMs: 10, heartbeatMs: 40 };
 /** Anna leads (authenticator), Ben leads, Kai plays, Vic watches; Eve is outside; one open battle with Anna's warband in it. */
 async function world(live: Partial<LiveOptions> = FAST) {
   const s = await startAccounts({ live });
-  const u = { anna: await s.user('anna', { totp: true }), ben: await s.user('ben', { totp: true }), kai: await s.user('kai'), vic: await s.user('vic'), eve: await s.user('eve', { admin: true, totp: true }) };
+  const u = {
+    anna: await s.user('anna', { totp: true }),
+    ben: await s.user('ben', { totp: true }),
+    kai: await s.user('kai'),
+    vic: await s.user('vic'),
+    eve: await s.user('eve', { admin: true, totp: true }),
+  };
   const as = (x: { session: () => string }) => {
     const token = x.session();
-    return { token, call: (method: 'GET' | 'PUT' | 'POST' | 'DELETE', url: string, body?: unknown) => s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token }) };
+    return {
+      token,
+      call: (method: 'GET' | 'PUT' | 'POST' | 'DELETE', url: string, body?: unknown) =>
+        s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token }),
+    };
   };
   const a = { anna: as(u.anna), ben: as(u.ben), kai: as(u.kai), vic: as(u.vic), eve: as(u.eve) };
-  const id = ((await a.anna.call('POST', '/campaigns', { name: 'The Hel Fenn Campaign' })).json() as { campaign: { id: string } }).campaign.id;
+  const id = (
+    (await a.anna.call('POST', '/campaigns', { name: 'The Hel Fenn Campaign' })).json() as { campaign: { id: string } }
+  ).campaign.id;
   await a.anna.call('PUT', `/campaigns/${id}/members/${u.ben.id}`, { role: 'leader' });
   await a.anna.call('PUT', `/campaigns/${id}/members/${u.kai.id}`, { role: 'player' });
   await a.anna.call('PUT', `/campaigns/${id}/members/${u.vic.id}`, { role: 'viewer' });
@@ -101,7 +128,16 @@ async function world(live: Partial<LiveOptions> = FAST) {
   const bid = randomUUID();
   await a.anna.call('POST', `/campaigns/${id}/battles`, { id: bid, title: 'Hel Fenn ferry', warbandIds: [w] });
   const hear = (who: keyof typeof a) => listen(s.url, a[who].token);
-  return { s, u, a, id, w, bid, hear, note: (who: keyof typeof a, body: object) => a[who].call('PUT', `/campaigns/${id}/notes/${randomUUID()}`, body) };
+  return {
+    s,
+    u,
+    a,
+    id,
+    w,
+    bid,
+    hear,
+    note: (who: keyof typeof a, body: object) => a[who].call('PUT', `/campaigns/${id}/notes/${randomUUID()}`, body),
+  };
 }
 
 describe('the live stream', () => {
@@ -118,13 +154,21 @@ describe('the live stream', () => {
 
   it('tells every member of a campaign of a public change – not someone outside it, nor a member who left', async () => {
     const { s, u, id, hear, note } = await world();
-    const [anna, ben, kai, vic, eve] = await Promise.all([hear('anna'), hear('ben'), hear('kai'), hear('vic'), hear('eve')]);
+    const [anna, ben, kai, vic, eve] = await Promise.all([
+      hear('anna'),
+      hear('ben'),
+      hear('kai'),
+      hear('vic'),
+      hear('eve'),
+    ]);
     expect((await note('kai', { text: 'Bolt the doors.', kind: 'quote' })).statusCode).toBe(200);
     for (const m of [anna, ben, kai, vic]) expect(await m.next()).toEqual({ event: 'change', data: { campaign: id } });
     expect(await eve.quiet()).toEqual([]);
 
     // Vic leaves: the next change does not reach him
-    s.db.prepare('UPDATE members SET left_at = ? WHERE campaign_id = ? AND user_id = ?').run(s.clock.now().toISOString(), id, u.vic.id);
+    s.db
+      .prepare('UPDATE members SET left_at = ? WHERE campaign_id = ? AND user_id = ?')
+      .run(s.clock.now().toISOString(), id, u.vic.id);
     await note('kai', { text: 'Again.', kind: 'quote' });
     expect(await kai.next()).toEqual({ event: 'change', data: { campaign: id } });
     expect(await vic.quiet()).toEqual([]);
@@ -133,7 +177,10 @@ describe('the live stream', () => {
   it('keeps a leaders-only change from the players and the viewers', async () => {
     const { a, id, hear, note } = await world();
     const [anna, ben, kai, vic] = await Promise.all([hear('anna'), hear('ben'), hear('kai'), hear('vic')]);
-    expect((await note('anna', { text: 'The Countess pays the ferryman.', kind: 'general', visibility: 'leader' })).statusCode).toBe(200);
+    expect(
+      (await note('anna', { text: 'The Countess pays the ferryman.', kind: 'general', visibility: 'leader' }))
+        .statusCode,
+    ).toBe(200);
     expect(await anna.next()).toEqual({ event: 'change', data: { campaign: id } });
     expect(await ben.next()).toEqual({ event: 'change', data: { campaign: id } });
     expect(await kai.quiet()).toEqual([]);
@@ -144,7 +191,10 @@ describe('the live stream', () => {
   it('tells only the author of a sealed note, as it says nothing the others may know', async () => {
     const { bid, hear, id, note } = await world();
     const [anna, kai, vic] = await Promise.all([hear('anna'), hear('kai'), hear('vic')]);
-    expect((await note('kai', { text: 'What I saw at the ferry.', kind: 'general', visibility: 'sealed', battleId: bid })).statusCode).toBe(200);
+    expect(
+      (await note('kai', { text: 'What I saw at the ferry.', kind: 'general', visibility: 'sealed', battleId: bid }))
+        .statusCode,
+    ).toBe(200);
     expect(await kai.next()).toEqual({ event: 'change', data: { campaign: id } });
     expect(await anna.quiet()).toEqual([]);
     expect(await vic.quiet()).toEqual([]);
@@ -154,11 +204,15 @@ describe('the live stream', () => {
     const { s, u, id, hear } = await world();
     const anna = await hear('anna');
     audit(s.db, { actorId: u.anna.id, action: 'bug.update', campaignId: id }, s.clock.now());
-    audit(s.db, { actorId: u.anna.id, action: 'campaign.something', campaignId: id, visibility: 'admin' }, s.clock.now());
+    audit(
+      s.db,
+      { actorId: u.anna.id, action: 'campaign.something', campaignId: id, visibility: 'admin' },
+      s.clock.now(),
+    );
     expect(await anna.quiet()).toEqual([]);
   });
 
-  it('tells a warband draft to the owner\'s devices only, and a new version in a campaign to its members as well', async () => {
+  it("tells a warband draft to the owner's devices only, and a new version in a campaign to its members as well", async () => {
     const { s, u, id, w, hear } = await world();
     const [annaPhone, annaDesk, kai] = [await hear('anna'), await hear('anna'), await hear('kai')];
     audit(s.db, { actorId: u.anna.id, action: 'warband.autosave', targetType: 'warband', targetId: w }, s.clock.now());
@@ -174,7 +228,20 @@ describe('the live stream', () => {
   it('tells a burst of changes once, and never carries a sequence number, a title or a name', async () => {
     const { s, u, id, hear } = await world();
     const kai = await hear('kai');
-    for (let i = 0; i < 8; i++) audit(s.db, { actorId: u.anna.id, action: 'note.create', targetType: 'note', targetId: `Secret ${i}`, campaignId: id, visibility: 'public', payload: { text: 'Secret' } }, s.clock.now());
+    for (let i = 0; i < 8; i++)
+      audit(
+        s.db,
+        {
+          actorId: u.anna.id,
+          action: 'note.create',
+          targetType: 'note',
+          targetId: `Secret ${i}`,
+          campaignId: id,
+          visibility: 'public',
+          payload: { text: 'Secret' },
+        },
+        s.clock.now(),
+      );
     expect(await kai.next()).toEqual({ event: 'change', data: { campaign: id } });
     expect(await kai.quiet()).toEqual([]);
   });
@@ -223,7 +290,10 @@ describe('the live stream', () => {
     const kai = await s.user('kai');
     // fetch keeps its connections: a stream that is hung up on, then an ordinary request
     const ctl = new AbortController();
-    const stream = await fetch(`${s.url}/api/v1/events`, { headers: { cookie: `${COOKIE}=${kai.session()}` }, signal: ctl.signal });
+    const stream = await fetch(`${s.url}/api/v1/events`, {
+      headers: { cookie: `${COOKIE}=${kai.session()}` },
+      signal: ctl.signal,
+    });
     expect(stream.status).toBe(200);
     await stream.body!.getReader().read();
     ctl.abort();

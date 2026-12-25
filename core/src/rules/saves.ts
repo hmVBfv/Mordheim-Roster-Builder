@@ -17,12 +17,18 @@ export function statNum(v: unknown): number | null {
 }
 
 const ARMOUR_IN_TEXT: [RegExp, number][] = [
-  [/gromril\s*armour/i, 4], [/chaos\s*armour/i, 4], [/ithilmar\s*armour/i, 5],
-  [/heavy\s*armour/i, 5], [/light\s*armour/i, 6], [/toughened\s*leathers|hardened\s*leathers/i, 6],
+  [/gromril\s*armour/i, 4],
+  [/chaos\s*armour/i, 4],
+  [/ithilmar\s*armour/i, 5],
+  [/heavy\s*armour/i, 5],
+  [/light\s*armour/i, 6],
+  [/toughened\s*leathers|hardened\s*leathers/i, 6],
 ];
 const SAVE_PATTERNS = [
-  /\b([2-6])\+\s*(?:armour\s*)?save\b/i, /\bsave\s*(?:of\s*)?([2-6])\+/i,
-  /\bscaly(?:\s*skin)?\s*([2-6])\+/i, /\bhide[^.]{0,20}?([2-6])\+\s*save/i,
+  /\b([2-6])\+\s*(?:armour\s*)?save\b/i,
+  /\bsave\s*(?:of\s*)?([2-6])\+/i,
+  /\bscaly(?:\s*skin)?\s*([2-6])\+/i,
+  /\bhide[^.]{0,20}?([2-6])\+\s*save/i,
 ];
 
 /** The best armour save named in a text: armour pieces, natural armour or an
@@ -30,9 +36,20 @@ const SAVE_PATTERNS = [
 export function svFromText(t: string | null | undefined): number | null {
   if (!t) return null;
   let best: number | null = null;
-  ARMOUR_IN_TEXT.forEach(([re, v]) => { if (re.test(t) && (best == null || v < best)) best = v; });
-  const clean = String(t).replace(/[^.]*?(?:avoid being stunned|against being stunned|to avoid|out of action on)[^.]*\.?/gi, ' ');
-  SAVE_PATTERNS.forEach((re) => { const m = re.exec(clean); if (m) { const v = Number(m[1]); if (best == null || v < best) best = v; } });
+  ARMOUR_IN_TEXT.forEach(([re, v]) => {
+    if (re.test(t) && (best == null || v < best)) best = v;
+  });
+  const clean = String(t).replace(
+    /[^.]*?(?:avoid being stunned|against being stunned|to avoid|out of action on)[^.]*\.?/gi,
+    ' ',
+  );
+  SAVE_PATTERNS.forEach((re) => {
+    const m = re.exec(clean);
+    if (m) {
+      const v = Number(m[1]);
+      if (best == null || v < best) best = v;
+    }
+  });
   return best;
 }
 
@@ -68,13 +85,26 @@ export function svOfModel(ctx: Ctx, m: Model): number | null {
   // a save that holds only under a condition is not his (`svAlways`)
   const innate = def && def.svAlways !== undefined ? def.svAlways : svFromRule(def && def.sp);
   const combinable = /combines?\s*with\s*armour|combined with o/i.test((def && def.sp) || '');
-  let best = combinable ? svCombine(eqSv, innate) : eqSv == null ? innate : innate == null ? eqSv : Math.min(eqSv, innate);
+  let best = combinable
+    ? svCombine(eqSv, innate)
+    : eqSv == null
+      ? innate
+      : innate == null
+        ? eqSv
+        : Math.min(eqSv, innate);
   // `svWith`: the unit's own save is that of a piece of his gear (the Conqueror's masterwork armour, 4+): sold, it goes
-  if (def && def.sv != null && (!def.svWith || unitGear(ctx, m).includes(def.svWith)) && (best == null || def.sv < best)) best = def.sv;
+  if (
+    def &&
+    def.sv != null &&
+    (!def.svWith || unitGear(ctx, m).includes(def.svWith)) &&
+    (best == null || def.sv < best)
+  )
+    best = def.sv;
   // the masterwork armour gives 4+ to whoever wears it, also a Prospect who took over a fallen Hero's gear
   if ((m.gearHeld ?? []).includes('Masterwork Heavy Armour') && (best == null || 4 < best)) best = 4;
   const sk = (m && m.skills) || [];
-  let bonus = 0, base: number | null = null;
+  let bonus = 0,
+    base: number | null = null;
   sk.forEach((n) => {
     const b = ctx.data.SV_SKILL_BONUS[n];
     if (b) bonus += b;
@@ -88,11 +118,14 @@ export function svOfModel(ctx: Ctx, m: Model): number | null {
 
 /** Does the model carry a Sea dragon cloak? It is a rare item under either spelling of its German name. */
 const hasSeaDragonCloak = (ctx: Ctx, m: Model): boolean =>
-  Object.entries(m.rare ?? {}).some(([de, r]) => (Number(r?.q) || 0) > 0 && String(ctx.data.EQEN[de] ?? de).toLowerCase() === 'sea dragon cloak');
+  Object.entries(m.rare ?? {}).some(
+    ([de, r]) => (Number(r?.q) || 0) > 0 && String(ctx.data.EQEN[de] ?? de).toLowerCase() === 'sea dragon cloak',
+  );
 
 /** The asterisk behind the save of a unit or hireling whose text also states a save that holds only under a condition
     (Rob, 25.12.2026). */
-export const svMark = (x: { svAlways?: number | null } | null | undefined): '*' | '' => (x && x.svAlways !== undefined ? '*' : '');
+export const svMark = (x: { svAlways?: number | null } | null | undefined): '*' | '' =>
+  x && x.svAlways !== undefined ? '*' : '';
 
 /** The save a card shows (report #137, Rob, 29.10.2026): the Sea dragon cloak gives +2 against shooting and +1 in close
     combat on top of armour; the card counts the worse one, +1, and marks it with an asterisk. A model without armour has 6+
@@ -111,7 +144,8 @@ export function svShownLabel(ctx: Ctx, m: Model): string {
 /** The save an entry's equipment line and special rules give; `svAlways` stands for both where they state a condition. */
 export function entrySave(e: HireEntry | null | undefined, eq: string | null | undefined): number | null {
   if (e && e.svAlways !== undefined) return e.svAlways;
-  const worn = svFromText(eq), rule = svFromRule(e && e.sp);
+  const worn = svFromText(eq),
+    rule = svFromRule(e && e.sp);
   return worn == null ? rule : rule == null ? worn : Math.min(worn, rule);
 }
 
@@ -124,7 +158,10 @@ export function svOfEntry(ctx: Ctx, e: HireEntry | null | undefined, rec?: HireR
   }
   const sk = (rec && rec.skills) || [];
   let bonus = 0;
-  sk.forEach((n) => { const b = ctx.data.SV_SKILL_BONUS[n]; if (b) bonus += b; });
+  sk.forEach((n) => {
+    const b = ctx.data.SV_SKILL_BONUS[n];
+    if (b) bonus += b;
+  });
   if (best != null && bonus) best = Math.max(2, best - bonus);
   return best;
 }

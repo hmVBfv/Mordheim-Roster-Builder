@@ -1,3 +1,6 @@
+/* "What's new" (ADR 0029). */
+@value roomy from '../ui/widths.module.css';
+
 /* one month of changes; folded up, only its name is left */
 .month > .entry {
   margin-top: var(--space-4);
@@ -57,7 +60,7 @@
   color: var(--text);
 }
 
-@media (min-width: 700px) {
+@media roomy {
   .headerButton {
     display: inline-flex;
   }

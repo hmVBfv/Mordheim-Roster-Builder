@@ -15,13 +15,24 @@ const model = (s: WarbandState, uid: number) => s.models.find((m) => m.uid === u
 
 describe('data: who may become a Wizard', () => {
   it('names the price, and what goes', () => {
-    expect(core.unitDef(ctx(start('reavers', 'shadow').s), 'shadow')!.wizardOption).toEqual({ cost: 30, drop: 'Light Armour' });
+    expect(core.unitDef(ctx(start('reavers', 'shadow').s), 'shadow')!.wizardOption).toEqual({
+      cost: 30,
+      drop: 'Light Armour',
+    });
     expect(core.unitDef(ctx(start('cavalcade', 'scholar').s), 'scholar')!.wizardOption).toEqual({ cost: 10 });
   });
 
   it('is set on every unit whose rules say a Hero may be made a Wizard for gold', () => {
-    const said = Object.entries(data.WARBANDS).flatMap(([k, w]) => w.units.filter((u) => /(?:pay|for)\s*\+\s*\d+\s*(?:gc|gold)[^.]*\bWizard\b|\bWizard\b[^.]*\+\s*\d+\s*(?:gc|gold)/i.test(u.sp ?? '')).map((u) => `${k}/${u.id}`));
-    const has = Object.entries(data.WARBANDS).flatMap(([k, w]) => w.units.filter((u) => u.wizardOption).map((u) => `${k}/${u.id}`));
+    const said = Object.entries(data.WARBANDS).flatMap(([k, w]) =>
+      w.units
+        .filter((u) =>
+          /(?:pay|for)\s*\+\s*\d+\s*(?:gc|gold)[^.]*\bWizard\b|\bWizard\b[^.]*\+\s*\d+\s*(?:gc|gold)/i.test(u.sp ?? ''),
+        )
+        .map((u) => `${k}/${u.id}`),
+    );
+    const has = Object.entries(data.WARBANDS).flatMap(([k, w]) =>
+      w.units.filter((u) => u.wizardOption).map((u) => `${k}/${u.id}`),
+    );
     expect(has.sort()).toEqual(said.sort());
   });
 });

@@ -29,7 +29,9 @@ function band(round = 1, subtype?: string): { s: WarbandState; capt: number; cha
 
 /** A rare catalogue item a Captain may carry, with a plain price. */
 function rareFor(s: WarbandState, uid: number) {
-  return core.rareEligibleItems(ctx(s), model(s, uid)).find((it) => typeof it.cost === 'number' && /Rare \d/.test(it.rare) && !core.isUpgrade(data, it.de))!;
+  return core
+    .rareEligibleItems(ctx(s), model(s, uid))
+    .find((it) => typeof it.cost === 'number' && /Rare \d/.test(it.rare) && !core.isUpgrade(data, it.de))!;
 }
 
 describe('the ledger (V7)', () => {
@@ -44,7 +46,9 @@ describe('the ledger (V7)', () => {
     const { s } = band();
     const before = gold(s);
     const l = core.openLedger(ctx(s));
-    expect(l.ledger).toEqual([{ id: 1, kind: 'open', amount: before, text: 'Gold in hand when the ledger began', round: 1 }]);
+    expect(l.ledger).toEqual([
+      { id: 1, kind: 'open', amount: before, text: 'Gold in hand when the ledger began', round: 1 },
+    ]);
     expect(gold(l)).toBe(before);
     expect(core.openLedger(ctx(l))).toBe(l);
     expect(core.ensureLedger(ctx(s)).ledger).toHaveLength(1);
@@ -54,7 +58,12 @@ describe('the ledger (V7)', () => {
     const l = core.openLedger(ctx(band().s));
     const recruited = core.settle(ctx(l), core.addUnit(ctx(l), 'young'), { text: 'Recruited Youngblood' });
     const young = data.WARBANDS.merc!.units.find((u) => u.id === 'young')!;
-    expect(recruited.ledger!.at(-1)).toMatchObject({ kind: 'roster', amount: -young.cost, text: 'Recruited Youngblood', round: 1 });
+    expect(recruited.ledger!.at(-1)).toMatchObject({
+      kind: 'roster',
+      amount: -young.cost,
+      text: 'Recruited Youngblood',
+      round: 1,
+    });
     expect(gold(recruited)).toBe(gold(l) - young.cost);
     expect(core.ledgerBalance(recruited)).toBe(gold(recruited));
     // nothing to book: nothing is added
@@ -99,7 +108,10 @@ describe('the ledger (V7)', () => {
 describe('the Trading Post (V5, V6)', () => {
   it('opens after the first battle; before it the warband buys from its lists', () => {
     const { s, capt } = band(0);
-    expect(core.buyItem(ctx(s), capt, 'Helm')).toMatchObject({ ok: false, reason: 'before its first battle the warband buys from its lists' });
+    expect(core.buyItem(ctx(s), capt, 'Helm')).toMatchObject({
+      ok: false,
+      reason: 'before its first battle the warband buys from its lists',
+    });
     expect(core.sellItem(ctx(s), capt, common('Schwert')).ok).toBe(false);
   });
 
@@ -109,7 +121,14 @@ describe('the Trading Post (V5, V6)', () => {
     const hero = core.buyItem(ctx(s), capt, 'Helm');
     expect(model(hero.state, capt).eq!.Helm).toBe(1);
     expect(gold(hero.state)).toBe(gold(s) - helm);
-    expect(hero.state.ledger!.at(-1)).toMatchObject({ kind: 'buy', amount: -helm, text: 'Bought Helmet', uid: capt, item: 'Helm', qty: 1 });
+    expect(hero.state.ledger!.at(-1)).toMatchObject({
+      kind: 'buy',
+      amount: -helm,
+      text: 'Bought Helmet',
+      uid: capt,
+      item: 'Helm',
+      qty: 1,
+    });
     const group = core.buyItem(ctx(s), warr, 'Schild');
     expect(model(group.state, warr).eq!.Schild).toBe(1);
     expect(gold(group.state)).toBe(gold(s) - 3 * core.commonPrice(ctx(s), 'Schild')!);
@@ -120,12 +139,18 @@ describe('the Trading Post (V5, V6)', () => {
 
   it('says why a warrior may not carry an item', () => {
     const { s, warr, capt } = band(1, 'midd');
-    expect(core.canReceive(ctx(s), warr, common('Langbogen'))).toEqual({ ok: false, reason: 'not in the equipment list of a Warrior' });
+    expect(core.canReceive(ctx(s), warr, common('Langbogen'))).toEqual({
+      ok: false,
+      reason: 'not in the equipment list of a Warrior',
+    });
     expect(core.canReceive(ctx(s), warr, common('Wolfsumhang'))).toEqual({ ok: false, reason: 'for Heroes only' });
     expect(core.canReceive(ctx(s), capt, common('Wolfsumhang')).ok).toBe(true);
     const reik = band(1, 'reik');
     // the list of a Reikland warband has no wolf cloak at all (it is for Middenheim)
-    expect(core.canReceive(ctx(reik.s), reik.capt, common('Wolfsumhang'))).toEqual({ ok: false, reason: 'not in the equipment list of a Mercenary Captain' });
+    expect(core.canReceive(ctx(reik.s), reik.capt, common('Wolfsumhang'))).toEqual({
+      ok: false,
+      reason: 'not in the equipment list of a Mercenary Captain',
+    });
     expect(core.canReceive(ctx(s), 999, common('Helm'))).toEqual({ ok: false, reason: 'not in the roster' });
     expect(core.canReceive(ctx(s), capt, { key: 'Gromril', rare: true }).ok).toBe(false);
   });
@@ -179,8 +204,14 @@ describe('giving equipment (V4)', () => {
     let s = b.s;
     const { capt, champ } = b;
     // an item both Heroes may carry
-    const it = core.rareEligibleItems(ctx(s), model(s, capt)).find((x) => /Rare \d/.test(x.rare) && !core.isUpgrade(data, x.de)
-      && core.rareEligibleItems(ctx(s), model(s, champ)).some((y) => y.de === x.de))!;
+    const it = core
+      .rareEligibleItems(ctx(s), model(s, capt))
+      .find(
+        (x) =>
+          /Rare \d/.test(x.rare) &&
+          !core.isUpgrade(data, x.de) &&
+          core.rareEligibleItems(ctx(s), model(s, champ)).some((y) => y.de === x.de),
+      )!;
     s = core.recordSearch(ctx(s), capt, it.de, { found: true, paid: 37, to: capt }).state;
     expect(model(s, capt).rare![it.de]).toMatchObject({ q: 1, paid: 37 });
     const before = gold(s);
@@ -198,7 +229,10 @@ describe('giving equipment (V4)', () => {
     let s = b.s;
     const { capt, warr } = b;
     s = core.buyItem(ctx(s), 'stash', 'Schild', { qty: 2 }).state;
-    expect(core.giveItem(ctx(s), 'stash', warr, common('Schild'))).toMatchObject({ ok: false, reason: 'the group needs 3, one for each man; the stash has 2' });
+    expect(core.giveItem(ctx(s), 'stash', warr, common('Schild'))).toMatchObject({
+      ok: false,
+      reason: 'the group needs 3, one for each man; the stash has 2',
+    });
     s = core.buyItem(ctx(s), 'stash', 'Schild').state;
     s = core.giveItem(ctx(s), 'stash', warr, common('Schild')).state;
     expect(model(s, warr).eq!.Schild).toBe(1);
@@ -216,7 +250,14 @@ describe('giving equipment (V4)', () => {
     const { s: s0, capt, warr } = band();
     // a typed-in or bought stash item knows only "Dolch"; the lists name the first one free
     let s = structuredClone(s0);
-    s.stash = { wyrd: 0, gold: 0, items: [{ name: 'Dagger', qty: 2, key: 'Dolch' }, { name: 'Dagger', qty: 2, key: 'Dolch (1. gratis)' }] };
+    s.stash = {
+      wyrd: 0,
+      gold: 0,
+      items: [
+        { name: 'Dagger', qty: 2, key: 'Dolch' },
+        { name: 'Dagger', qty: 2, key: 'Dolch (1. gratis)' },
+      ],
+    };
     expect(core.piecesHeld(ctx(s), 'stash', common('Dolch'))).toBe(4);
     expect(core.canReceive(ctx(s), capt, common('Dolch'))).toEqual({ ok: true, reason: '' });
     s = core.giveItem(ctx(s), 'stash', capt, common('Dolch')).state;
@@ -235,7 +276,10 @@ describe('giving equipment (V4)', () => {
     expect(core.giveItem(ctx(f.s), f.capt, f.champ, common('Schwert')).ok).toBe(false);
     const { s, capt, warr } = band();
     expect(core.giveItem(ctx(s), capt, warr, common('Langbogen')).ok).toBe(false);
-    expect(core.giveItem(ctx(s), capt, capt, common('Schwert'))).toMatchObject({ ok: false, reason: 'it is there already' });
+    expect(core.giveItem(ctx(s), capt, capt, common('Schwert'))).toMatchObject({
+      ok: false,
+      reason: 'it is there already',
+    });
   });
 });
 
@@ -250,7 +294,11 @@ describe('searching for rare items (V5)', () => {
     const { capt } = b;
     const it = rareFor(s, capt);
     const r = core.rarityOf(ctx(s), it.de)!;
-    expect(core.searchOdds(ctx(s), capt, it.de)).toMatchObject({ rarity: r, target: r - 1, modifiers: [{ label: 'Marienburg', value: 1 }] });
+    expect(core.searchOdds(ctx(s), capt, it.de)).toMatchObject({
+      rarity: r,
+      target: r - 1,
+      modifiers: [{ label: 'Marienburg', value: 1 }],
+    });
     s = core.addSkill(ctx(s), capt, 'Streetwise');
     expect(core.searchOdds(ctx(s), capt, it.de, 1)!.target).toBe(r - 4);
     expect(core.searchOdds(ctx(s), capt, 'Schwert')).toBeNull();
@@ -346,7 +394,12 @@ describe('purity', () => {
   it('leaves frozen inputs untouched', () => {
     const { s, capt, warr } = band();
     const frozen = structuredClone(s);
-    const deepFreeze = (v: unknown): void => { if (v && typeof v === 'object') { Object.freeze(v); for (const x of Object.values(v)) deepFreeze(x); } };
+    const deepFreeze = (v: unknown): void => {
+      if (v && typeof v === 'object') {
+        Object.freeze(v);
+        for (const x of Object.values(v)) deepFreeze(x);
+      }
+    };
     deepFreeze(frozen);
     const it = rareFor(s, capt);
     expect(() => {
@@ -397,11 +450,14 @@ describe('what is common and what is rare (V5)', () => {
     it('is rare 11 in the price chart', () => {
       expect(kind('Warhorse')).toEqual({ kind: 'rare', rarity: 11, de: 'Warhorse' });
     });
-    it('is not bought after the first battle, even from the Knights Vanguard\'s own list', () => {
+    it("is not bought after the first battle, even from the Knights Vanguard's own list", () => {
       const { s, knight } = caravans();
-      expect(core.buyItem(ctx(s), knight, 'Warhorse')).toMatchObject({ ok: false, reason: 'a rare item: only a Hero\'s search finds it' });
+      expect(core.buyItem(ctx(s), knight, 'Warhorse')).toMatchObject({
+        ok: false,
+        reason: "a rare item: only a Hero's search finds it",
+      });
     });
-    it('is a new Knights Vanguard\'s own to buy at the list price, until his first battle', () => {
+    it("is a new Knights Vanguard's own to buy at the list price, until his first battle", () => {
       const { s } = caravans();
       const hired = core.recruitUnit(ctx(s), 'knight');
       const uid = hired.models.at(-1)!.uid;
@@ -419,6 +475,9 @@ describe('what is common and what is rare (V5)', () => {
 
   it('a rare item of the list is not bought after the first battle', () => {
     const { s, capt } = band();
-    expect(core.buyItem(ctx(s), capt, 'Pistole')).toMatchObject({ ok: false, reason: 'a rare item: only a Hero\'s search finds it' });
+    expect(core.buyItem(ctx(s), capt, 'Pistole')).toMatchObject({
+      ok: false,
+      reason: "a rare item: only a Hero's search finds it",
+    });
   });
 });

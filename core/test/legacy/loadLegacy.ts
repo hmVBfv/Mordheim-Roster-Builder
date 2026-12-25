@@ -29,15 +29,38 @@ const ROOT = new URL('../../../', import.meta.url);
 
 function installStubs(): void {
   const el = () => ({
-    style: {}, className: '', textContent: '', value: '', checked: false,
-    set innerHTML(_v: string) { /* ignored */ }, get innerHTML() { return ''; },
-    appendChild() {}, addEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0 }),
-    querySelectorAll: () => [], click() {}, focus() {}, select() {}, remove() {},
+    style: {},
+    className: '',
+    textContent: '',
+    value: '',
+    checked: false,
+    set innerHTML(_v: string) {
+      /* ignored */
+    },
+    get innerHTML() {
+      return '';
+    },
+    appendChild() {},
+    addEventListener() {},
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0 }),
+    querySelectorAll: () => [],
+    click() {},
+    focus() {},
+    select() {},
+    remove() {},
   });
   const g = globalThis as Record<string, unknown>;
-  g.document = { getElementById: el, createElement: el, addEventListener() {}, body: { appendChild() {} }, querySelectorAll: () => [] };
+  g.document = {
+    getElementById: el,
+    createElement: el,
+    addEventListener() {},
+    body: { appendChild() {} },
+    querySelectorAll: () => [],
+  };
   g.window = {
-    addEventListener() {}, scrollTo() {}, innerWidth: 1000,
+    addEventListener() {},
+    scrollTo() {},
+    innerWidth: 1000,
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     storage: { list: async () => ({ keys: [] }) },
   };
@@ -57,7 +80,8 @@ function installStubs(): void {
 
 export async function loadLegacy(): Promise<Legacy> {
   installStubs();
-  const imp = (rel: string) => import(/* @vite-ignore */ fileURLToPath(new URL(rel, ROOT))) as Promise<Record<string, unknown>>;
+  const imp = (rel: string) =>
+    import(/* @vite-ignore */ fileURLToPath(new URL(rel, ROOT))) as Promise<Record<string, unknown>>;
   const app = await imp('js/app.js');
   const engine = await imp('js/engine.js');
   const state = await imp('js/state.js');
@@ -66,7 +90,12 @@ export async function loadLegacy(): Promise<Legacy> {
   const pdf = await imp('js/pdf.js');
   const replaceState = state.replaceState as (s: unknown) => void;
   return {
-    app, engine, state, info, tts, pdf,
+    app,
+    engine,
+    state,
+    info,
+    tts,
+    pdf,
     load(s: unknown) {
       replaceState(structuredClone(s));
       return state.S;

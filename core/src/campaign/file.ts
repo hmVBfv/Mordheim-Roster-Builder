@@ -53,27 +53,52 @@ export interface CampaignFile {
 }
 
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
-const wbNameOf = (data: GameData, key: string | null | undefined) => (key && data.WARBANDS[key]?.name) || key || 'unknown warband';
+const wbNameOf = (data: GameData, key: string | null | undefined) =>
+  (key && data.WARBANDS[key]?.name) || key || 'unknown warband';
 
 export function cfNew(name?: string): CampaignFile {
-  return { type: CF_TYPE, version: 1, name: String(name || 'New campaign'), round: 0, warbands: [], battles: [], log: [] };
+  return {
+    type: CF_TYPE,
+    version: 1,
+    name: String(name || 'New campaign'),
+    round: 0,
+    warbands: [],
+    battles: [],
+    log: [],
+  };
 }
 
 export function cfSetName(cf: CampaignFile, v: string): CampaignFile {
-  return produce(cf, (d) => { d.name = String(v || ''); });
+  return produce(cf, (d) => {
+    d.name = String(v || '');
+  });
 }
 
 export function cfSetRound(cf: CampaignFile, n: unknown): CampaignFile {
-  return produce(cf, (d) => { d.round = Math.max(0, Number(n) || 0); });
+  return produce(cf, (d) => {
+    d.round = Math.max(0, Number(n) || 0);
+  });
 }
 
-export interface CfImportResult { cf: CampaignFile; ok: boolean; updated?: boolean; entry?: CampaignFileWarband; msg?: string }
+export interface CfImportResult {
+  cf: CampaignFile;
+  ok: boolean;
+  updated?: boolean;
+  entry?: CampaignFileWarband;
+  msg?: string;
+}
 
 /** Takes a warband save into the campaign. A warband already there (same
     name and type) is updated in place, so re-importing after a game night
     refreshes it instead of duplicating the player. Without a file, one is
     started. `today` stamps the import (YYYY-MM-DD). */
-export function cfImportWarband(data: GameData, cf: CampaignFile | null, save: unknown, player: string | null | undefined, today: string): CfImportResult {
+export function cfImportWarband(
+  data: GameData,
+  cf: CampaignFile | null,
+  save: unknown,
+  player: string | null | undefined,
+  today: string,
+): CfImportResult {
   const base = cf ?? cfNew('Campaign');
   const sv = save as WarbandState | null | undefined;
   if (!sv || !sv.wb || !data.WARBANDS[sv.wb]) return { cf: base, ok: false, msg: 'Unknown format or unknown warband.' };
@@ -90,18 +115,27 @@ export function cfImportWarband(data: GameData, cf: CampaignFile | null, save: u
     const existing = d.warbands.find((w) => w.name.toLowerCase() === nm.toLowerCase() && w.wb === sv.wb);
     const entry: CampaignFileWarband = {
       id: existing ? existing.id : d.warbands.reduce((m, w) => Math.max(m, Number(w.id) || 0), 0) + 1,
-      player: String(player || (existing && existing.player) || '').trim() || (existing && existing.player) || autoPlayer(),
-      name: nm, wb: sv.wb as string, updated: today,
+      player:
+        String(player || (existing && existing.player) || '').trim() || (existing && existing.player) || autoPlayer(),
+      name: nm,
+      wb: sv.wb as string,
+      updated: today,
       roster: copy(sv),
     };
-    if (existing) Object.assign(existing, entry); else d.warbands.push(entry);
+    if (existing) Object.assign(existing, entry);
+    else d.warbands.push(entry);
     result = { cf: base, ok: true, updated: !!existing, entry: copy(entry) };
   });
   return { ...result, cf: next };
 }
 
 /** Puts the warband open in the builder into the campaign. */
-export function cfAddCurrent(ctx: Ctx, cf: CampaignFile | null, player: string | null | undefined, today: string): CfImportResult {
+export function cfAddCurrent(
+  ctx: Ctx,
+  cf: CampaignFile | null,
+  player: string | null | undefined,
+  today: string,
+): CfImportResult {
   return cfImportWarband(ctx.data, cf, copy(ctx.s), player, today);
 }
 
@@ -110,19 +144,31 @@ export function cfAddCurrent(ctx: Ctx, cf: CampaignFile | null, player: string |
 export function cfRemoveWarband(cf: CampaignFile, id: number): CampaignFile {
   const i = cf.warbands.findIndex((w) => w.id === Number(id));
   if (i < 0) return cf;
-  return produce(cf, (d) => { d.warbands.splice(i, 1); });
+  return produce(cf, (d) => {
+    d.warbands.splice(i, 1);
+  });
 }
 
 /** Reads a campaign file (text or parsed). */
 export function cfReadFile(json: unknown): { cf: CampaignFile | null; ok: boolean; msg?: string } {
   let d = json as Record<string, unknown> | null;
-  if (typeof json === 'string') { try { d = JSON.parse(json) as Record<string, unknown>; } catch { return { cf: null, ok: false, msg: 'Could not read the file.' }; } }
+  if (typeof json === 'string') {
+    try {
+      d = JSON.parse(json) as Record<string, unknown>;
+    } catch {
+      return { cf: null, ok: false, msg: 'Could not read the file.' };
+    }
+  }
   if (!d || d.type !== CF_TYPE) return { cf: null, ok: false, msg: 'That is not a campaign file.' };
   return {
     ok: true,
     cf: copy({
-      type: CF_TYPE, version: Number(d.version) || 1, name: String(d.name || 'Campaign'), round: Number(d.round) || 0,
-      warbands: Array.isArray(d.warbands) ? d.warbands : [], battles: Array.isArray(d.battles) ? d.battles : [],
+      type: CF_TYPE,
+      version: Number(d.version) || 1,
+      name: String(d.name || 'Campaign'),
+      round: Number(d.round) || 0,
+      warbands: Array.isArray(d.warbands) ? d.warbands : [],
+      battles: Array.isArray(d.battles) ? d.battles : [],
       log: Array.isArray(d.log) ? d.log : [],
     }) as CampaignFile,
   };
@@ -138,7 +184,7 @@ export function cfMergedLog(cf: CampaignFile | null): (LogEntry & { who: string 
     const c = (w.roster && w.roster.campaign) || {};
     (c.log || []).forEach((e) => out.push(Object.assign({}, e, { who: w.name, wbKey: w.wb })));
   });
-  return out.sort((a, b) => (a.round - b.round) || ((a.id || 0) - (b.id || 0)));
+  return out.sort((a, b) => a.round - b.round || (a.id || 0) - (b.id || 0));
 }
 
 /** All battles the campaign knows: the file's own and each warband's. */
@@ -149,25 +195,48 @@ export function cfAllBattles(cf: CampaignFile | null): Record<string, unknown>[]
     const c = (w.roster && w.roster.campaign) || {};
     (c.battles || []).forEach((b) => out.push(Object.assign({}, b, { who: w.name, wbKey: w.wb })));
   });
-  return out.sort((a, b) => ((a.round as number) - (b.round as number)) || (((a.id as number) || 0) - ((b.id as number) || 0)));
+  return out.sort(
+    (a, b) => (a.round as number) - (b.round as number) || ((a.id as number) || 0) - ((b.id as number) || 0),
+  );
 }
 
 /** A battle is recognised by its stage, the warbands that fought and where:
     the same battle entered by two players is one battle. */
-export function battleSignature(b: { round?: unknown; sides?: BattleSide[]; opponents?: { name?: string; wb?: string }[]; district?: unknown }): string {
-  const who = (b.sides && b.sides.length ? b.sides.map((x) => x.name || x.wb) : (b.opponents || []).map((o) => o.name || o.wb))
-    .map((x) => String(x).toLowerCase().trim()).sort();
+export function battleSignature(b: {
+  round?: unknown;
+  sides?: BattleSide[];
+  opponents?: { name?: string; wb?: string }[];
+  district?: unknown;
+}): string {
+  const who = (
+    b.sides && b.sides.length ? b.sides.map((x) => x.name || x.wb) : (b.opponents || []).map((o) => o.name || o.wb)
+  )
+    .map((x) => String(x).toLowerCase().trim())
+    .sort();
   return JSON.stringify([Number(b.round) || 0, who, String(b.district || '')]);
 }
 
-export interface CfMergeResult { cf: CampaignFile | null; ok: boolean; added?: number; warbands?: number; seen?: number; msg?: string }
+export interface CfMergeResult {
+  cf: CampaignFile | null;
+  ok: boolean;
+  added?: number;
+  warbands?: number;
+  seen?: number;
+  msg?: string;
+}
 
 /** Merges another player's campaign file or warband file: its warbands are
     imported, and battles not yet known (here or in our own chronicle) are
     added. */
 export function cfMergeFrom(ctx: Ctx, cf: CampaignFile | null, json: unknown, today: string): CfMergeResult {
   let d = json as Record<string, unknown> | null;
-  if (typeof json === 'string') { try { d = JSON.parse(json) as Record<string, unknown>; } catch { return { cf, ok: false, msg: 'Could not read the file.' }; } }
+  if (typeof json === 'string') {
+    try {
+      d = JSON.parse(json) as Record<string, unknown>;
+    } catch {
+      return { cf, ok: false, msg: 'Could not read the file.' };
+    }
+  }
   if (!d || typeof d !== 'object') return { cf, ok: false, msg: 'Could not read the file.' };
   let file = cf ?? cfNew('Campaign');
   const have = new Set((file.battles || []).map(battleSignature));
@@ -184,7 +253,7 @@ export function cfMergeFrom(ctx: Ctx, cf: CampaignFile | null, json: unknown, to
       }
     }
   } else if (d.wb) {
-    incoming = ((((d.campaign || {}) as Record<string, unknown>).battles) as CampaignFileBattle[]) || [];
+    incoming = (((d.campaign || {}) as Record<string, unknown>).battles as CampaignFileBattle[]) || [];
     file = cfImportWarband(ctx.data, file, d, (d.player as string) || '', today).cf;
     warbands++;
   } else return { cf: file, ok: false, msg: 'That is neither a campaign file nor a warband file.' };
@@ -195,7 +264,9 @@ export function cfMergeFrom(ctx: Ctx, cf: CampaignFile | null, json: unknown, to
       const sig = battleSignature(b);
       if (have.has(sig)) continue;
       have.add(sig);
-      f.battles.push(Object.assign({}, copy(b), { id: f.battles.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1 }));
+      f.battles.push(
+        Object.assign({}, copy(b), { id: f.battles.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1 }),
+      );
       added++;
     }
   });
@@ -206,19 +277,28 @@ export function cfMergeFrom(ctx: Ctx, cf: CampaignFile | null, json: unknown, to
 export function cfAllBattlesMerged(ctx: Ctx, cf: CampaignFile | null): Record<string, unknown>[] {
   const mine = (ctx.s.campaign?.battles ?? []).map((b) => ({ ...b, mine: true }));
   const seen = new Set(mine.map((b) => battleSignature(b as unknown as CampaignFileBattle)));
-  const theirs = ((cf && cf.battles) || []).filter((b) => !seen.has(battleSignature(b))).map((b) => ({ ...b, mine: false }));
-  return ([...mine, ...theirs] as Record<string, unknown>[]).sort((a, b) => ((a.round as number) - (b.round as number)) || (Number(a.id) - Number(b.id)));
+  const theirs = ((cf && cf.battles) || [])
+    .filter((b) => !seen.has(battleSignature(b)))
+    .map((b) => ({ ...b, mine: false }));
+  return ([...mine, ...theirs] as Record<string, unknown>[]).sort(
+    (a, b) => (a.round as number) - (b.round as number) || Number(a.id) - Number(b.id),
+  );
 }
 
 /** The experience each other warband earned this round, to read out at the
     table (only our own can be applied). */
-export function cfXpOverview(cf: CampaignFile | null, round: number): { name: string; player: string; rows: XpEntry[] }[] {
+export function cfXpOverview(
+  cf: CampaignFile | null,
+  round: number,
+): { name: string; player: string; rows: XpEntry[] }[] {
   if (!cf) return [];
-  return cf.warbands.map((w) => {
-    const c = ((w.roster || {}) as WarbandState).campaign || {};
-    const rows = (c.xp || []).filter((x) => x.round === round);
-    return { name: w.name, player: w.player, rows };
-  }).filter((x) => x.rows.length);
+  return cf.warbands
+    .map((w) => {
+      const c = ((w.roster || {}) as WarbandState).campaign || {};
+      const rows = (c.xp || []).filter((x) => x.round === round);
+      return { name: w.name, player: w.player, rows };
+    })
+    .filter((x) => x.rows.length);
 }
 
 /** Campaign-wide tallies per warband. The rating is the one stored with the
@@ -229,12 +309,24 @@ export function cfStats(cf: CampaignFile | null): Record<string, unknown>[] | nu
     const r = (w.roster || {}) as WarbandState;
     const c = r.campaign || {};
     const log = c.log || [];
-    const snaps = (c.snapshots && typeof c.snapshots === 'object' ? c.snapshots : {}) as Record<string, { totals?: { rating?: number } }>;
-    const latest = Object.keys(snaps).map(Number).sort((a, b) => b - a)[0];
-    const rating = (latest != null && snaps[String(latest)] && snaps[String(latest)]!.totals) ? snaps[String(latest)]!.totals!.rating : null;
+    const snaps = (c.snapshots && typeof c.snapshots === 'object' ? c.snapshots : {}) as Record<
+      string,
+      { totals?: { rating?: number } }
+    >;
+    const latest = Object.keys(snaps)
+      .map(Number)
+      .sort((a, b) => b - a)[0];
+    const rating =
+      latest != null && snaps[String(latest)] && snaps[String(latest)]!.totals
+        ? snaps[String(latest)]!.totals!.rating
+        : null;
     const battles = (c.battles || []) as { outcome?: string }[];
     return {
-      id: w.id, player: w.player, name: w.name, wb: w.wb, rating,
+      id: w.id,
+      player: w.player,
+      name: w.name,
+      wb: w.wb,
+      rating,
       warriors: (r.models || []).reduce((s, m) => s + (Number(m.qty) || 1), 0),
       fallen: (r.fallen || []).length,
       battles: battles.length,

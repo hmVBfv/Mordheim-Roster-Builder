@@ -12,7 +12,8 @@ export type Layout = 'stack' | 'split' | 'triple';
 export const SPLIT_AT = 860;
 export const TRIPLE_AT = 1560;
 
-export const layoutFor = (width: number): Layout => (width >= TRIPLE_AT ? 'triple' : width >= SPLIT_AT ? 'split' : 'stack');
+export const layoutFor = (width: number): Layout =>
+  width >= TRIPLE_AT ? 'triple' : width >= SPLIT_AT ? 'split' : 'stack';
 
 /** The layout of the element the ref is put on; measured before the first paint, then followed. */
 export function useLayout(): readonly [Layout, RefObject<HTMLDivElement | null>] {

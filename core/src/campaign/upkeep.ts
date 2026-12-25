@@ -32,12 +32,27 @@ export function upkeepDue(ctx: Ctx, round: number): UpkeepLine[] {
   const out: UpkeepLine[] = [];
   for (const h of ctx.s.hired ?? []) {
     const e = ctx.data.HIREDSWORDS[h.key];
-    out.push({ uid: h.uid, key: h.key, kind: 'hs', name: h.name || e?.name || h.key, gc: hsUpkeepFor(ctx, h.key), paid: paid.has(h.uid) });
+    out.push({
+      uid: h.uid,
+      key: h.key,
+      kind: 'hs',
+      name: h.name || e?.name || h.key,
+      gc: hsUpkeepFor(ctx, h.key),
+      paid: paid.has(h.uid),
+    });
   }
   for (const d of ctx.s.dp ?? []) {
     const e = ctx.data.DRAMATIS[d.key];
     const note = (e as { upkeepNote?: string } | undefined)?.upkeepNote;
-    out.push({ uid: d.uid, key: d.key, kind: 'dp', name: d.name || e?.name || d.key, gc: Number(e?.upkeep) || 0, ...(note ? { note } : {}), paid: paid.has(d.uid) });
+    out.push({
+      uid: d.uid,
+      key: d.key,
+      kind: 'dp',
+      name: d.name || e?.name || d.key,
+      gc: Number(e?.upkeep) || 0,
+      ...(note ? { note } : {}),
+      paid: paid.has(d.uid),
+    });
   }
   const joined = joinedAfterBattle(ctx, round);
   return out.filter((l) => l.paid || !joined(l.uid, l.key));
@@ -45,7 +60,12 @@ export function upkeepDue(ctx: Ctx, round: number): UpkeepLine[] {
 
 /** What is wrong with paying these (null if nothing): an unknown or already paid one. A treasury that cannot bear it is not a refusal – the
     page warns and the player decides – but it is said (`afford`). */
-export function upkeepProblem(ctx: Ctx, round: number, uids: readonly string[], opts: { free?: readonly string[] } = {}): string | null {
+export function upkeepProblem(
+  ctx: Ctx,
+  round: number,
+  uids: readonly string[],
+  opts: { free?: readonly string[] } = {},
+): string | null {
   const due = upkeepDue(ctx, round);
   for (const u of uids) {
     const l = due.find((x) => x.uid === u);
@@ -53,12 +73,19 @@ export function upkeepProblem(ctx: Ctx, round: number, uids: readonly string[], 
     if (l.paid) return `${l.name} is paid already.`;
   }
   const total = uids.reduce((n, u) => n + (opts.free?.includes(u) ? 0 : (due.find((x) => x.uid === u)?.gc ?? 0)), 0);
-  return goldCurrent(ctx) < total ? `Not enough gold in hand: ${total} gc to pay, ${goldCurrent(ctx)} gc in hand (afford).` : null;
+  return goldCurrent(ctx) < total
+    ? `Not enough gold in hand: ${total} gc to pay, ${goldCurrent(ctx)} gc in hand (afford).`
+    : null;
 }
 
 /** Pays the upkeep of these (those in `free` cost nothing: Returning a Favour): the gold leaves the treasury – a booking that names its
     origin with the ledger – and each is recorded with a find. An unknown or already paid one leaves the state as it was. */
-export function payUpkeep(ctx: Ctx, round: number, uids: readonly string[], opts: { free?: readonly string[] } = {}): WarbandState {
+export function payUpkeep(
+  ctx: Ctx,
+  round: number,
+  uids: readonly string[],
+  opts: { free?: readonly string[] } = {},
+): WarbandState {
   const due = upkeepDue(ctx, round);
   if (!uids.length || uids.some((u) => !due.some((x) => x.uid === u && !x.paid))) return ctx.s;
   return update(ctx, (d, c) => {
@@ -70,7 +97,14 @@ export function payUpkeep(ctx: Ctx, round: number, uids: readonly string[], opts
       const gc = opts.free?.includes(u) ? 0 : l.gc;
       if (gc) bookGoldOn(d, c, -gc, `Upkeep of ${l.name}`, 'upkeep');
       up.paid.push({ uid: u, gc });
-      finds.push({ id: finds.reduce((m, f) => Math.max(m, f.id), 0) + 1, kind: 'gold', source: 'upkeep', amount: -gc, uid: u, text: gc ? `Paid ${gc} gc upkeep to ${l.name}.` : `${l.name} stays free of charge.` } satisfies Find);
+      finds.push({
+        id: finds.reduce((m, f) => Math.max(m, f.id), 0) + 1,
+        kind: 'gold',
+        source: 'upkeep',
+        amount: -gc,
+        uid: u,
+        text: gc ? `Paid ${gc} gc upkeep to ${l.name}.` : `${l.name} stays free of charge.`,
+      } satisfies Find);
     }
     rec.upkeep = up;
     rec.finds = finds;

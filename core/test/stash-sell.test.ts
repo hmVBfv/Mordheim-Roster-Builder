@@ -27,7 +27,11 @@ describe('selling from the stash what was typed in by hand', () => {
   }
 
   it('finds an item of the price chart or the lists by its name', () => {
-    const s = withStash([{ name: 'Sword', qty: 2 }, { name: 'Familiar', qty: 1 }, { name: 'Moonstone', qty: 1 }]);
+    const s = withStash([
+      { name: 'Sword', qty: 2 },
+      { name: 'Familiar', qty: 1 },
+      { name: 'Moonstone', qty: 1 },
+    ]);
     const [sword, familiar, moon] = s.stash!.items!.map((it) => core.stashGoods(ctx(s), it));
     expect(sword).toMatchObject({ key: 'Schwert', rare: false });
     expect(familiar).toMatchObject({ key: 'Vertrauter', rare: true });

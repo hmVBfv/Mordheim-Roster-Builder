@@ -28,13 +28,33 @@ function band(): core.WarbandState {
 }
 
 async function seed(s: core.WarbandState) {
-  await db.warbands.add({ id: 'w1', name: s.name ?? '', wb: s.wb as string, wbName: data.WARBANDS[s.wb as string]!.name, state: s, format: core.FORMAT, createdAt: NOW, updatedAt: NOW });
+  await db.warbands.add({
+    id: 'w1',
+    name: s.name ?? '',
+    wb: s.wb as string,
+    wbName: data.WARBANDS[s.wb as string]!.name,
+    state: s,
+    format: core.FORMAT,
+    createdAt: NOW,
+    updatedAt: NOW,
+  });
 }
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const cards = () => [...document.querySelectorAll<HTMLDetailsElement>('details[id^="tts-"]')];
 
-beforeEach(async () => { await db.warbands.clear(); });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('the cards', () => {
   it('open with a click on the name and close with another', async () => {
@@ -57,7 +77,10 @@ describe('the cards', () => {
     await screen.findByRole('heading', { name: 'Tabletop Simulator' });
     const id = cards()[0]!.id;
     view.unmount();
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(async () => undefined) }, configurable: true });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn(async () => undefined) },
+      configurable: true,
+    });
     at(`/warbands/w1/export#${id}`);
     await screen.findByRole('heading', { name: 'Tabletop Simulator' });
     const card = document.getElementById(id) as HTMLDetailsElement;
@@ -117,4 +140,3 @@ describe('copying', () => {
     expect(await copyText('Captain')).toBe(false);
   });
 });
-

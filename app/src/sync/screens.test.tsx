@@ -18,23 +18,53 @@ import { syncOnce } from './engine.ts';
 import { fakeSyncServer } from './fakeServer.ts';
 import { stopSync } from './runner.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const T0 = '2026-10-04T10:00:00.000Z';
 const record = (over: Partial<StoredWarband> = {}): StoredWarband => {
   const s = sampleSave();
-  return { id: newId(), name: s.name!, wb: s.wb as string, wbName: 'Mercenaries', state: s, format: FORMAT, createdAt: T0, updatedAt: T0, ownerId: KAI.id, origin: 'save', ...over };
+  return {
+    id: newId(),
+    name: s.name!,
+    wb: s.wb as string,
+    wbName: 'Mercenaries',
+    state: s,
+    format: FORMAT,
+    createdAt: T0,
+    updatedAt: T0,
+    ownerId: KAI.id,
+    origin: 'save',
+    ...over,
+  };
 };
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); await db.warbands.clear(); await db.meta.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  await db.warbands.clear();
+  await db.meta.clear();
+});
 
 /** The stand-in server, signed in as Kai, with /auth/me answered. */
 function server() {
   const srv = fakeSyncServer();
   const handle = srv.handle;
-  srv.handle = (method, path, query, body) => (path === '/auth/me' ? new Response(JSON.stringify({ user: KAI, pending: false }), { headers: { 'content-type': 'application/json' } }) : handle(method, path, query, body));
+  srv.handle = (method, path, query, body) =>
+    path === '/auth/me'
+      ? new Response(JSON.stringify({ user: KAI, pending: false }), { headers: { 'content-type': 'application/json' } })
+      : handle(method, path, query, body);
   signedIn({ stage: 'full', user: KAI });
   return srv;
 }
@@ -79,7 +109,10 @@ describe('a copy from the roster', () => {
     at(`/warbands/${w.id}`);
     await user.click(await screen.findByRole('button', { name: 'Make a copy' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'The Silver Caravan (copy)' })).toBeTruthy();
-    expect((await db.warbands.toArray()).map((x) => x.name).sort()).toEqual(['The Silver Caravan', 'The Silver Caravan (copy)']);
+    expect((await db.warbands.toArray()).map((x) => x.name).sort()).toEqual([
+      'The Silver Caravan',
+      'The Silver Caravan (copy)',
+    ]);
   });
 });
 
@@ -101,7 +134,20 @@ describe('from the Quick Build', () => {
 describe('a conflict on the roster', () => {
   it('asks which to keep, and takes the other one', async () => {
     server();
-    const w = record({ serverRev: 1, syncedAt: T0, conflict: { kind: 'draft', draft: { data: writeSave(ctxOf(data, { ...sampleSave(), name: 'From the laptop' })), device: 'Firefox on Linux', updatedAt: T0, seq: 9, baseRev: 1 } } });
+    const w = record({
+      serverRev: 1,
+      syncedAt: T0,
+      conflict: {
+        kind: 'draft',
+        draft: {
+          data: writeSave(ctxOf(data, { ...sampleSave(), name: 'From the laptop' })),
+          device: 'Firefox on Linux',
+          updatedAt: T0,
+          seq: 9,
+          baseRev: 1,
+        },
+      },
+    });
     await db.warbands.add(w);
     const user = userEvent.setup();
     at(`/warbands/${w.id}`);

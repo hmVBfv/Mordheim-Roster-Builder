@@ -13,10 +13,12 @@ export function RatingLines({ id }: { id: string }) {
   const lines = useRatings(id).filter((w) => w.active && w.points.length >= 2);
   if (!lines.length) return null;
   return (
-    <section className={styles.section} aria-labelledby="c-ratings">
+    <section className={ui.section} aria-labelledby="c-ratings">
       <h2 id="c-ratings">Rating over the battles</h2>
       <div className={styles.lines}>
-        {lines.map((w) => <Sparkline key={w.warbandId} title={w.name} unit="rating" points={ratingSeries(w.points)} />)}
+        {lines.map((w) => (
+          <Sparkline key={w.warbandId} title={w.name} unit="rating" points={ratingSeries(w.points)} />
+        ))}
       </div>
     </section>
   );
@@ -29,21 +31,42 @@ export function OwnRatingLine({ campaignId, warbandId }: { campaignId: string; w
   // the other numbers come from the statistics, read only when one is asked for
   const stats = useStatistics(key === 'rating' ? null : campaignId);
   const metric = metricOf(key);
-  const own = key === 'rating'
-    ? (mine && mine.points.length >= 2 ? ratingSeries(mine.points) : null)
-    : seriesOf(stats.list, key).find((s) => s.warbandId === warbandId)?.points.map((p) => ({ label: p.label, value: p.value })) ?? null;
+  const own =
+    key === 'rating'
+      ? mine && mine.points.length >= 2
+        ? ratingSeries(mine.points)
+        : null
+      : (seriesOf(stats.list, key)
+          .find((s) => s.warbandId === warbandId)
+          ?.points.map((p) => ({ label: p.label, value: p.value })) ?? null);
   if (!mine || mine.points.length < 2) return null;
   return (
     <div className={ui.page}>
       <label className={ui.field}>
         <span>Show over the battles</span>
         <select className={ui.input} value={key} onChange={(e) => setKey(e.target.value)}>
-          {GROUPS.map((g) => <optgroup key={g} label={g}>{METRICS.filter((m) => m.group === g).map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</optgroup>)}
+          {GROUPS.map((g) => (
+            <optgroup key={g} label={g}>
+              {METRICS.filter((m) => m.group === g).map((m) => (
+                <option key={m.key} value={m.key}>
+                  {m.label}
+                </option>
+              ))}
+            </optgroup>
+          ))}
         </select>
       </label>
-      {own && own.length >= 2
-        ? <Sparkline title={key === 'rating' ? 'Rating over the battles' : `${metric.label} over the battles`} unit={metric.unit || (key === 'rating' ? 'rating' : '')} points={own} />
-        : <p className={ui.muted}>{stats.loaded || key === 'rating' ? 'Not enough marks carry this number yet.' : 'Loading the numbers…'}</p>}
+      {own && own.length >= 2 ? (
+        <Sparkline
+          title={key === 'rating' ? 'Rating over the battles' : `${metric.label} over the battles`}
+          unit={metric.unit || (key === 'rating' ? 'rating' : '')}
+          points={own}
+        />
+      ) : (
+        <p className={ui.muted}>
+          {stats.loaded || key === 'rating' ? 'Not enough marks carry this number yet.' : 'Loading the numbers…'}
+        </p>
+      )}
     </div>
   );
 }

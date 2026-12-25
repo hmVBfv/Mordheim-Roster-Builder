@@ -12,8 +12,15 @@ async function setup() {
   const admin = await s.user('rob', { admin: true, totp: true });
   const kai = await s.user('kai');
   const token = kai.session();
-  const seen = async () => ((await s.call({ url: '/api/v1/admin/users', token: admin.session() })).json() as { users: { username: string; lastSeenAt: string | null }[] }).users.find((u) => u.username === 'kai')!.lastSeenAt;
-  const devices = async () => ((await s.call({ url: '/api/v1/auth/sessions', token })).json() as { sessions: { lastSeenAt: string }[] }).sessions[0]!.lastSeenAt;
+  const seen = async () =>
+    (
+      (await s.call({ url: '/api/v1/admin/users', token: admin.session() })).json() as {
+        users: { username: string; lastSeenAt: string | null }[];
+      }
+    ).users.find((u) => u.username === 'kai')!.lastSeenAt;
+  const devices = async () =>
+    ((await s.call({ url: '/api/v1/auth/sessions', token })).json() as { sessions: { lastSeenAt: string }[] })
+      .sessions[0]!.lastSeenAt;
   return { s, token, seen, devices };
 }
 
@@ -55,7 +62,7 @@ describe('last seen', () => {
 
   it('leaves the session as it was: still renewed by any request, once an hour', async () => {
     const { s, token } = await setup();
-    s.clock.advance(90 * 60 * MIN / 60);
+    s.clock.advance((90 * 60 * MIN) / 60);
     const r = await s.call({ url: '/api/v1/auth/me', token });
     expect(String(r.headers['set-cookie'] ?? '')).toContain(token);
   });

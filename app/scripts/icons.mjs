@@ -16,8 +16,13 @@ const page = await browser.newPage();
 async function draw(source, size, file) {
   await page.setViewportSize({ width: size, height: size });
   const src = 'data:image/svg+xml;base64,' + Buffer.from(source).toString('base64');
-  await page.setContent(`<html><body style="margin:0;background:transparent"><img src="${src}" width="${size}" height="${size}" style="display:block"></body></html>`);
-  writeFileSync(new URL(file, dir), await page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } }));
+  await page.setContent(
+    `<html><body style="margin:0;background:transparent"><img src="${src}" width="${size}" height="${size}" style="display:block"></body></html>`,
+  );
+  writeFileSync(
+    new URL(file, dir),
+    await page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } }),
+  );
 }
 await draw(svg, 192, 'icon-192.png');
 await draw(svg, 512, 'icon-512.png');

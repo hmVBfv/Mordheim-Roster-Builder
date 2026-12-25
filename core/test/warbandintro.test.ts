@@ -11,7 +11,8 @@ const warbands = read<{ WARBANDS: Record<string, unknown> }>('warbands.json').WA
 describe('the warband openings', () => {
   it('has one for every warband, and none for anything else', () => {
     // the Snotlings' page (2b) has only rules, no lore (Wish 258)
-    for (const k of Object.keys(warbands).filter((x) => x !== 'snotlings')) expect(k in intro, `${k}: opening`).toBe(true);
+    for (const k of Object.keys(warbands).filter((x) => x !== 'snotlings'))
+      expect(k in intro, `${k}: opening`).toBe(true);
     for (const k of Object.keys(intro)) expect(k in warbands, `${k} is a warband`).toBe(true);
   });
 
@@ -29,7 +30,11 @@ describe('the warband openings', () => {
   });
 
   it('gives the words of the page, not a summary', () => {
-    expect(intro.skaven!.text.startsWith('Unbeknownst to man, for thousands of years he has shared his world with another and altogether different race.')).toBe(true);
+    expect(
+      intro.skaven!.text.startsWith(
+        'Unbeknownst to man, for thousands of years he has shared his world with another and altogether different race.',
+      ),
+    ).toBe(true);
     expect(intro.skaven!.text).toContain('ratmen, the mutant spawn of an older age of chaos and mutation.');
     expect(intro.nightgoblins!.text.startsWith('Much of the Old World is infested with')).toBe(true);
     // the whole of a long one
@@ -39,7 +44,9 @@ describe('the warband openings', () => {
   it('leaves out what only leads into the rules, and takes the lore of the Mercenaries and Ostermark from their page', () => {
     expect(intro.orcmob!.text).not.toMatch(/following special rules/);
     expect(intro.orcmob!.text.endsWith('collect as much treasure as possible!')).toBe(true);
-    expect(intro.merc!.text.startsWith('This is a time of unremitting war, civil strife, violence and famine.')).toBe(true);
+    expect(intro.merc!.text.startsWith('This is a time of unremitting war, civil strife, violence and famine.')).toBe(
+      true,
+    );
     expect(intro.merc!.text).not.toMatch(/you must decide which of the three contenders/);
     expect(intro.ostermark!.text.startsWith('Ostermarkers are used to harsh odds and battling alone')).toBe(true);
   });

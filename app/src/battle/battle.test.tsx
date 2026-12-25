@@ -18,27 +18,59 @@ import { data, sampleSave } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
 const totals = (save: unknown) => stageTotals(ctxOf(data, readSave(data, save)!));
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
-afterEach(async () => { cleanup(); stopSync(); resetSession(); localStorage.clear(); await db.warbands.clear(); await db.meta.clear(); await db.outbox.clear(); });
+beforeEach(async () => {
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
+afterEach(async () => {
+  cleanup();
+  stopSync();
+  resetSession();
+  localStorage.clear();
+  await db.warbands.clear();
+  await db.meta.clear();
+  await db.outbox.clear();
+});
 
 /** The stand-in server behind fetch, signed in as Kai; `down` makes the next requests fail as offline. */
 function server(o: { totp?: boolean } = {}) {
   const me = { ...KAI, totp: !!o.totp };
-  const srv = createFakeSync({ me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName }, totals, wbName: (wb) => data.WARBANDS[wb]?.name ?? wb });
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (srv.state.down) throw new TypeError('Failed to fetch');
-    const url = new URL(String(input), 'http://localhost/');
-    const path = url.pathname.replace(/^\/api\/v1/, '');
-    if (path === '/auth/me') return new Response(JSON.stringify({ user: me, pending: false }), { headers: { 'content-type': 'application/json' } });
-    srv.state.calls.push(`${init?.method ?? 'GET'} ${path}`);
-    return srv.handle(init?.method ?? 'GET', path, url.searchParams, init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {});
-  }));
+  const srv = createFakeSync({
+    me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName },
+    totals,
+    wbName: (wb) => data.WARBANDS[wb]?.name ?? wb,
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (srv.state.down) throw new TypeError('Failed to fetch');
+      const url = new URL(String(input), 'http://localhost/');
+      const path = url.pathname.replace(/^\/api\/v1/, '');
+      if (path === '/auth/me')
+        return new Response(JSON.stringify({ user: me, pending: false }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      srv.state.calls.push(`${init?.method ?? 'GET'} ${path}`);
+      return srv.handle(
+        init?.method ?? 'GET',
+        path,
+        url.searchParams,
+        init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+      );
+    }),
+  );
   signedIn({ stage: 'full', user: me });
   return srv;
 }
@@ -56,17 +88,25 @@ describe('setting up a battle', () => {
     at(`/campaign/${c.id}`);
     await user.click(await screen.findByRole('button', { name: 'New battle' }));
     const sheet = screen.getByRole('dialog', { name: 'Battle 1' });
-    expect(within(sheet).getAllByRole('checkbox').map((x) => (x as HTMLInputElement).checked)).toEqual([true, true]);
+    expect(
+      within(sheet)
+        .getAllByRole('checkbox')
+        .map((x) => (x as HTMLInputElement).checked),
+    ).toEqual([true, true]);
     await user.type(within(sheet).getByLabelText('Title (optional)'), 'Hel Fenn ferry');
     await user.selectOptions(await within(sheet).findByRole('combobox'), 'artisanquarter');
     await user.click(within(sheet).getByRole('button', { name: 'Start the game night' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Battle 1 · Hel Fenn ferry' })).toBeTruthy();
-    expect([...srv.state.battles.values()]).toMatchObject([{ title: 'Hel Fenn ferry', district: 'artisanquarter', participants: [{ outcome: '' }, { outcome: '' }] }]);
+    expect([...srv.state.battles.values()]).toMatchObject([
+      { title: 'Hel Fenn ferry', district: 'artisanquarter', participants: [{ outcome: '' }, { outcome: '' }] },
+    ]);
     // full screen on the phone: the game night's own buttons, not the navigation
     expect(screen.getByRole('button', { name: '+ Casualty' })).toBeTruthy();
     cleanup();
     at(`/campaign/${c.id}`);
-    expect((await screen.findByRole('list', { name: 'Battles' })).textContent).toMatch(/Battle 1 · Hel Fenn ferry.*live/);
+    expect((await screen.findByRole('list', { name: 'Battles' })).textContent).toMatch(
+      /Battle 1 · Hel Fenn ferry.*live/,
+    );
   });
 });
 
@@ -108,6 +148,23 @@ describe('the number of a battle', () => {
 });
 
 describe('the protocol', () => {
+  it('says when the device cannot keep an entry, instead of losing it in silence', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    await user.click(await screen.findByRole('button', { name: '+ Event' }));
+    const sheet = screen.getByRole('dialog', { name: /Event/ });
+    await user.type(within(sheet).getByRole('textbox'), 'The ferry burns');
+    const put = vi.spyOn(db.outbox, 'put').mockRejectedValue(new DOMException('no room', 'QuotaExceededError'));
+    await user.click(within(sheet).getByRole('button', { name: 'Add to the protocol' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /entry was not saved\. This device could not store it/,
+    );
+    put.mockRestore();
+  });
+
   it('a leader enters who went out of action, by whom; corrects it; takes it out', async () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
@@ -134,19 +191,40 @@ describe('the protocol', () => {
     expect(await within(protocol).findByText(/is out of action/)).toBeTruthy();
     await waitFor(() => expect(srv.state.battles.get(b.id)!.entries).toHaveLength(1));
     const entry = srv.state.battles.get(b.id)!.entries[0]!;
-    expect(entry).toMatchObject({ turn: 3, kind: 'casualty', payload: { victim: { warbandId: penitents, name: first.textContent }, attacker: { warbandId: skrittle, name: 'Clan Skrittle' }, note: 'into the black water' } });
-    expect(protocol.textContent).toContain(`${first.textContent} (The Grey Penitents) is out of action – by someone of Clan Skrittle. into the black water`);
+    expect(entry).toMatchObject({
+      turn: 3,
+      kind: 'casualty',
+      payload: {
+        victim: { warbandId: penitents, name: first.textContent },
+        attacker: { warbandId: skrittle, name: 'Clan Skrittle' },
+        note: 'into the black water',
+      },
+    });
+    expect(protocol.textContent).toContain(
+      `${first.textContent} (The Grey Penitents) is out of action – by someone of Clan Skrittle. into the black water`,
+    );
 
     await user.click(within(protocol).getByRole('button', { name: 'Correct' }));
     const fix = screen.getByRole('dialog', { name: 'Correct the casualty' });
     await user.selectOptions(within(fix).getAllByRole('combobox', { name: 'Warband' })[1]!, 'env');
     await user.click(within(fix).getByRole('button', { name: 'Save the correction' }));
-    await waitFor(() => expect(srv.state.battles.get(b.id)!.entries[0]!.payload).toMatchObject({ attacker: { name: 'The surroundings', env: true } }));
+    await waitFor(() =>
+      expect(srv.state.battles.get(b.id)!.entries[0]!.payload).toMatchObject({
+        attacker: { name: 'The surroundings', env: true },
+      }),
+    );
     expect(srv.state.battles.get(b.id)!.entries).toHaveLength(1);
 
     await user.click(screen.getByRole('button', { name: '+ Event' }));
-    await user.type(within(screen.getByRole('dialog', { name: 'Event · turn 3' })).getByLabelText('What happened'), 'The ferry drifts.');
-    await user.click(within(screen.getByRole('dialog', { name: 'Event · turn 3' })).getByRole('button', { name: 'Add to the protocol' }));
+    await user.type(
+      within(screen.getByRole('dialog', { name: 'Event · turn 3' })).getByLabelText('What happened'),
+      'The ferry drifts.',
+    );
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Event · turn 3' })).getByRole('button', {
+        name: 'Add to the protocol',
+      }),
+    );
     await waitFor(() => expect(srv.state.battles.get(b.id)!.entries).toHaveLength(2));
     await user.click(screen.getByRole('button', { name: 'Undo last' }));
     await waitFor(() => expect(srv.state.battles.get(b.id)!.entries.filter((e) => !e.deleted)).toHaveLength(1));
@@ -170,7 +248,10 @@ describe('the protocol', () => {
       await user.click(await screen.findByRole('button', { name: '+ Casualty' }));
       return screen.getByRole('dialog', { name: 'Out of action · turn 1' });
     };
-    const chosen = (sheet: HTMLElement) => within(sheet).getAllByRole('combobox', { name: 'Warband' }).map((x) => (x as HTMLSelectElement).value);
+    const chosen = (sheet: HTMLElement) =>
+      within(sheet)
+        .getAllByRole('combobox', { name: 'Warband' })
+        .map((x) => (x as HTMLSelectElement).value);
 
     // two warbands of others: the leader chooses
     expect(chosen(await sheetOf(all.id))).toEqual(['', '']);
@@ -178,7 +259,7 @@ describe('the protocol', () => {
     // one alone: it is chosen, who of it is still asked; "taken out by" stays open
     const sheet = await sheetOf(alone.id);
     expect(chosen(sheet)).toEqual([penitents, '']);
-    expect((await within(sheet).findByRole('combobox', { name: 'Who' }) as HTMLSelectElement).value).toBe('');
+    expect(((await within(sheet).findByRole('combobox', { name: 'Who' })) as HTMLSelectElement).value).toBe('');
     cleanup();
     // one of the two is the leader's own: that one
     const mine = srv.addBattle(c.id, { title: 'With mine' });
@@ -210,7 +291,9 @@ describe('the protocol', () => {
     srv.state.down = false;
     const { flushOutbox } = await import('./outbox.ts');
     expect(await flushOutbox(KAI.id)).toBe(1);
-    expect(srv.state.battles.get(b.id)!.entries).toMatchObject([{ kind: 'event', payload: { text: 'A building collapses.' } }]);
+    expect(srv.state.battles.get(b.id)!.entries).toMatchObject([
+      { kind: 'event', payload: { text: 'A building collapses.' } },
+    ]);
     expect(await db.outbox.count()).toBe(0);
     // sent twice (the answer lost): there once
     expect(await flushOutbox(KAI.id)).toBe(0);
@@ -218,9 +301,19 @@ describe('the protocol', () => {
 
   it('a player only reads the protocol and suggests corrections; the leader takes one over', async () => {
     const srv = server();
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: [{ ...others()[0]!, role: 'leader' }, others()[1]!] });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: 'player',
+      others: [{ ...others()[0]!, role: 'leader' }, others()[1]!],
+    });
     const b = srv.addBattle(c.id);
-    srv.entryElsewhere(b.id, { id: '11111111-1111-4111-8111-111111111111', turn: 2, kind: 'event', payload: { text: 'Rain.' }, author: 'Anna' });
+    srv.entryElsewhere(b.id, {
+      id: '11111111-1111-4111-8111-111111111111',
+      turn: 2,
+      kind: 'event',
+      payload: { text: 'Rain.' },
+      author: 'Anna',
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/battles/${b.id}`);
     const protocol = await screen.findByRole('list', { name: 'Protocol' });
@@ -234,7 +327,16 @@ describe('the protocol', () => {
     await user.type(within(sheet).getByLabelText('What should it say?'), 'It was snow.');
     await user.click(within(sheet).getByRole('button', { name: 'Send to the leader' }));
     expect(await screen.findByText('Sent to the leader.')).toBeTruthy();
-    await waitFor(() => expect(srv.state.battles.get(b.id)!.proposals).toMatchObject([{ targetType: 'protocol_entry', targetId: '11111111-1111-4111-8111-111111111111', payload: { text: 'It was snow.' }, status: 'open' }]));
+    await waitFor(() =>
+      expect(srv.state.battles.get(b.id)!.proposals).toMatchObject([
+        {
+          targetType: 'protocol_entry',
+          targetId: '11111111-1111-4111-8111-111111111111',
+          payload: { text: 'It was snow.' },
+          status: 'open',
+        },
+      ]),
+    );
     expect(within(await screen.findByRole('list', { name: 'Corrections' })).getByText('It was snow.')).toBeTruthy();
   });
 
@@ -242,8 +344,28 @@ describe('the protocol', () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
     const b = srv.addBattle(c.id);
-    b.proposals.push({ id: 'p1', targetType: 'battle', targetId: b.id, authorId: 'user-ben', author: 'Ben', payload: { text: 'We held, we did not rout.' }, status: 'open', decidedBy: null, createdAt: '2026-10-05T20:00:00Z' });
-    b.proposals.push({ id: 'p2', targetType: 'battle', targetId: b.id, authorId: 'user-anna', author: 'Anna', payload: { text: 'It was turn 5.' }, status: 'open', decidedBy: null, createdAt: '2026-10-05T20:01:00Z' });
+    b.proposals.push({
+      id: 'p1',
+      targetType: 'battle',
+      targetId: b.id,
+      authorId: 'user-ben',
+      author: 'Ben',
+      payload: { text: 'We held, we did not rout.' },
+      status: 'open',
+      decidedBy: null,
+      createdAt: '2026-10-05T20:00:00Z',
+    });
+    b.proposals.push({
+      id: 'p2',
+      targetType: 'battle',
+      targetId: b.id,
+      authorId: 'user-anna',
+      author: 'Anna',
+      payload: { text: 'It was turn 5.' },
+      status: 'open',
+      decidedBy: null,
+      createdAt: '2026-10-05T20:01:00Z',
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/battles/${b.id}`);
     const list = await screen.findByRole('list', { name: 'Corrections' });
@@ -266,7 +388,9 @@ describe('opponents in a running battle', () => {
     const heading = await screen.findByRole('heading', { name: 'Opponents ⚑' }, { timeout: 15_000 });
     // K12: the flag once per section, not again before "Only leaders see this"
     expect(heading.closest('section')!.textContent!.match(/⚑/g)).toHaveLength(1);
-    expect(await within(await screen.findByRole('list', { name: 'Opponent groups' })).findByText('The ferrymen')).toBeTruthy();
+    expect(
+      await within(await screen.findByRole('list', { name: 'Opponent groups' })).findByText('The ferrymen'),
+    ).toBeTruthy();
     // no campaign skills here: they stay with the Background tab
     expect(screen.queryByRole('list', { name: 'Our own skills' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'New group' }));
@@ -275,7 +399,9 @@ describe('opponents in a running battle', () => {
     await user.click(within(form).getByRole('button', { name: 'Write your own' }));
     await user.type(within(form).getByLabelText('Name'), 'Stray ogre');
     await user.click(within(form).getByRole('button', { name: 'Save the group' }));
-    await waitFor(() => expect([...srv.state.opponentGroups.values()].map((g) => g.name).sort()).toEqual(['Latecomers', 'The ferrymen']));
+    await waitFor(() =>
+      expect([...srv.state.opponentGroups.values()].map((g) => g.name).sort()).toEqual(['Latecomers', 'The ferrymen']),
+    );
     expect(await screen.findByText('“Latecomers” saved. Only leaders see it.')).toBeTruthy();
     expect(within(await screen.findByRole('list', { name: 'Opponent groups' })).getByText('Stray ogre')).toBeTruthy();
     // still on the game night
@@ -285,12 +411,17 @@ describe('opponents in a running battle', () => {
   it('is for leaders only, with or without the authenticator, and only while the battle runs', async () => {
     // a player
     let srv = server({ totp: true });
-    let c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: [{ ...others()[0]!, role: 'leader' }, others()[1]!] });
+    let c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: 'player',
+      others: [{ ...others()[0]!, role: 'leader' }, others()[1]!],
+    });
     let b = srv.addBattle(c.id);
     at(`/campaign/${c.id}/battles/${b.id}`);
     expect(await screen.findByRole('heading', { name: 'Who fought' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: /Opponents/ })).toBeNull();
-    cleanup(); await db.meta.clear(); // the device kept the first campaign's views under the same ids
+    cleanup();
+    await db.meta.clear(); // the device kept the first campaign's views under the same ids
     // a leader without the authenticator is a leader (ADR 0030)
     srv = server({ totp: false });
     c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
@@ -298,7 +429,8 @@ describe('opponents in a running battle', () => {
     at(`/campaign/${c.id}/battles/${b.id}`);
     expect(await screen.findByRole('heading', { name: 'Who fought' })).toBeTruthy();
     expect(await screen.findByRole('heading', { name: /Opponents/ })).toBeTruthy();
-    cleanup(); await db.meta.clear();
+    cleanup();
+    await db.meta.clear();
     // a leader, the battle closed
     srv = server({ totp: true });
     c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
@@ -327,13 +459,19 @@ describe('taking an open battle out', () => {
     expect(srv.state.battles.has(b.id)).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Delete the battle…' }));
-    await user.click(within(screen.getByRole('dialog', { name: 'Delete Battle 1 · Made by mistake?' })).getByRole('button', { name: 'Delete the battle' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Delete Battle 1 · Made by mistake?' })).getByRole('button', {
+        name: 'Delete the battle',
+      }),
+    );
     await waitFor(() => expect(srv.state.battles.has(b.id)).toBe(false));
     expect(srv.state.calls).toContain(`DELETE /campaigns/${c.id}/battles/${b.id}`);
     // back on the campaign, which no longer lists it; nothing of it is kept on the phone
     expect(await screen.findByRole('heading', { level: 1, name: 'The Hel Fenn Campaign' })).toBeTruthy();
     expect(screen.queryByText(/Made by mistake/)).toBeNull();
-    expect((await db.meta.toArray()).filter((m) => String(m.key).includes(`battle:`) && String(m.key).includes(b.id))).toEqual([]);
+    expect(
+      (await db.meta.toArray()).filter((m) => String(m.key).includes(`battle:`) && String(m.key).includes(b.id)),
+    ).toEqual([]);
   });
 
   it('with notes on it, the leader is asked once more; then the notes go with it (reports #34, #35)', async () => {
@@ -351,7 +489,10 @@ describe('taking an open battle out', () => {
     expect(srv.state.battles.has(b.id)).toBe(true);
     await user.click(within(sheet).getByRole('button', { name: 'Delete the battle and everything on it' }));
     await waitFor(() => expect(srv.state.battles.has(b.id)).toBe(false));
-    expect(srv.state.calls.filter((x) => x.startsWith('DELETE'))).toEqual([`DELETE /campaigns/${c.id}/battles/${b.id}`, `DELETE /campaigns/${c.id}/battles/${b.id}`]);
+    expect(srv.state.calls.filter((x) => x.startsWith('DELETE'))).toEqual([
+      `DELETE /campaigns/${c.id}/battles/${b.id}`,
+      `DELETE /campaigns/${c.id}/battles/${b.id}`,
+    ]);
     expect(srv.state.notes.get(note.id)).toMatchObject({ deleted: true, text: '' });
   });
 
@@ -377,7 +518,11 @@ describe('taking an open battle out', () => {
     cleanup();
 
     const srv2 = server();
-    const c2 = srv2.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: [{ ...others()[0]!, role: 'leader' }, others()[1]!] });
+    const c2 = srv2.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: 'player',
+      others: [{ ...others()[0]!, role: 'leader' }, others()[1]!],
+    });
     const b2 = srv2.addBattle(c2.id, { title: 'Hel Fenn ferry' });
     at(`/campaign/${c2.id}/battles/${b2.id}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Battle 1 · Hel Fenn ferry' })).toBeTruthy();
@@ -393,11 +538,21 @@ describe('the buttons of the game night', () => {
     const user = userEvent.setup();
     at(`/campaign/${c.id}`);
     await user.click(await screen.findByRole('button', { name: 'New battle' }));
-    await user.click(within(screen.getByRole('dialog', { name: 'Battle 1' })).getByRole('button', { name: 'Start the game night' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Battle 1' })).getByRole('button', { name: 'Start the game night' }),
+    );
     const main = await screen.findByRole('group', { name: 'Protocol entry' });
-    expect(within(main).getAllByRole('button').map((b) => b.textContent)).toEqual(['+ Casualty', '+ Event']);
+    expect(
+      within(main)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['+ Casualty', '+ Event']);
     const more = screen.getByRole('group', { name: 'More for the protocol' });
-    expect(within(more).getAllByRole('button').map((b) => b.textContent)).toEqual(['+ Note', '+ Quote', '+ Picture']);
+    expect(
+      within(more)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['+ Note', '+ Quote', '+ Picture']);
     for (const b of within(more).getAllByRole('button')) expect(b.className).toContain('buttonQuiet');
     await user.click(within(main).getByRole('button', { name: '+ Event' }));
     const sheet = screen.getByRole('dialog', { name: /^Event/ });

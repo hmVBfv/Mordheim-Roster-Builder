@@ -7,13 +7,33 @@ import { describe, expect, it } from 'vitest';
 import { revisionsOf } from '../src/scenarios.ts';
 import { startAccounts } from './accounts-helpers.ts';
 
-const SAVE = JSON.parse(readFileSync(new URL('../../app/e2e/fixtures/silver-caravan.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+const SAVE = JSON.parse(
+  readFileSync(new URL('../../app/e2e/fixtures/silver-caravan.json', import.meta.url), 'utf8'),
+) as Record<string, unknown>;
 type Npc = {
-  id: string; name: string; type: string; hidden: string[]; profile: Record<string, string>; sv: string; skills: { name: string; text: string }[]; equipment: string; rules: string; from: unknown;
+  id: string;
+  name: string;
+  type: string;
+  hidden: string[];
+  profile: Record<string, string>;
+  sv: string;
+  skills: { name: string; text: string }[];
+  equipment: string;
+  rules: string;
+  from: unknown;
 };
 type Scenario = {
-  id: string; title: string; body: string; npcStatlines: string; npcs: Npc[]; visibility: 'leader' | 'public'; playedInBattle: string | null;
-  releasedAt: string | null; releasedBy: string | null; edited: boolean; seq: number;
+  id: string;
+  title: string;
+  body: string;
+  npcStatlines: string;
+  npcs: Npc[];
+  visibility: 'leader' | 'public';
+  playedInBattle: string | null;
+  releasedAt: string | null;
+  releasedBy: string | null;
+  edited: boolean;
+  seq: number;
 };
 type List = { scenarios: Scenario[]; seq: number };
 
@@ -23,13 +43,28 @@ const STATS = 'Captain Brandt M4 WS4 BS3 S3 T3 W1 I4 A1 Ld8';
 /** Anna leads (authenticator), Ben leads without one, Kai and Lea play, Vic watches, Rob (admin) is outside; Kai's warband and two battles. */
 async function table() {
   const s = await startAccounts();
-  const u = { rob: await s.user('rob', { admin: true, totp: true }), anna: await s.user('anna', { totp: true }), ben: await s.user('ben'), kai: await s.user('kai'), lea: await s.user('lea'), vic: await s.user('vic') };
+  const u = {
+    rob: await s.user('rob', { admin: true, totp: true }),
+    anna: await s.user('anna', { totp: true }),
+    ben: await s.user('ben'),
+    kai: await s.user('kai'),
+    lea: await s.user('lea'),
+    vic: await s.user('vic'),
+  };
   const as = (x: { session: () => string }) => {
     const token = x.session();
-    return (method: 'GET' | 'PUT' | 'POST' | 'DELETE', url: string, body?: unknown) => s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token });
+    return (method: 'GET' | 'PUT' | 'POST' | 'DELETE', url: string, body?: unknown) =>
+      s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token });
   };
-  const anna = as(u.anna), ben = as(u.ben), kai = as(u.kai), lea = as(u.lea), vic = as(u.vic), rob = as(u.rob);
-  const id = ((await anna('POST', '/campaigns', { name: 'The Hel Fenn Campaign' })).json() as { campaign: { id: string } }).campaign.id;
+  const anna = as(u.anna),
+    ben = as(u.ben),
+    kai = as(u.kai),
+    lea = as(u.lea),
+    vic = as(u.vic),
+    rob = as(u.rob);
+  const id = (
+    (await anna('POST', '/campaigns', { name: 'The Hel Fenn Campaign' })).json() as { campaign: { id: string } }
+  ).campaign.id;
   await anna('PUT', `/campaigns/${id}/members/${u.ben.id}`, { role: 'leader' });
   await anna('PUT', `/campaigns/${id}/members/${u.kai.id}`, { role: 'player' });
   await anna('PUT', `/campaigns/${id}/members/${u.lea.id}`, { role: 'player' });
@@ -40,7 +75,11 @@ async function table() {
   const battle = async () => {
     const bid = randomUUID();
     // each battle has a name of its own (#65): the same round and title would clash
-    await anna('POST', `/campaigns/${id}/battles`, { id: bid, title: `Hel Fenn ferry${made++ ? ` ${made}` : ''}`, warbandIds: [w] });
+    await anna('POST', `/campaigns/${id}/battles`, {
+      id: bid,
+      title: `Hel Fenn ferry${made++ ? ` ${made}` : ''}`,
+      warbandIds: [w],
+    });
     return bid;
   };
   const bid = await battle();
@@ -48,7 +87,12 @@ async function table() {
   const list = async (who: typeof anna) => (await who('GET', base)).json() as List;
   const draft = async (over: Record<string, unknown> = {}) => {
     const sid = randomUUID();
-    const r = await anna('PUT', `${base}/${sid}`, { title: 'The night at the ferry', body: SECRET, npcStatlines: STATS, ...over });
+    const r = await anna('PUT', `${base}/${sid}`, {
+      title: 'The night at the ferry',
+      body: SECRET,
+      npcStatlines: STATS,
+      ...over,
+    });
     return { sid, r, scenario: (r.json() as { scenario: Scenario }).scenario };
   };
   return { s, u, id, w, bid, battle, anna, ben, kai, lea, vic, rob, base, list, draft };
@@ -61,7 +105,20 @@ describe('a draft', () => {
     expect(before).toEqual({ scenarios: [], seq: 0 });
     const { sid, r } = await draft();
     expect(r.statusCode).toBe(200);
-    expect(await list(anna)).toMatchObject({ scenarios: [{ id: sid, title: 'The night at the ferry', body: SECRET, npcStatlines: STATS, visibility: 'leader', playedInBattle: null, releasedAt: null, edited: false }] });
+    expect(await list(anna)).toMatchObject({
+      scenarios: [
+        {
+          id: sid,
+          title: 'The night at the ferry',
+          body: SECRET,
+          npcStatlines: STATS,
+          visibility: 'leader',
+          playedInBattle: null,
+          releasedAt: null,
+          edited: false,
+        },
+      ],
+    });
     // Ben leads without an authenticator and is a leader like Anna (ADR 0030); a player and a viewer read none
     expect(await list(ben)).toMatchObject({ scenarios: [{ id: sid }] });
     for (const who of [kai, lea, vic]) expect(await list(who)).toEqual({ scenarios: [], seq: 0 });
@@ -71,7 +128,11 @@ describe('a draft', () => {
   it('is made by a leader only, with the authenticator; the device names it; sent twice it is one', async () => {
     const { s, anna, kai, lea, vic, rob, base, draft } = await table();
     const { sid, r } = await draft();
-    expect(await anna('PUT', `${base}/${sid}`, { title: 'The night at the ferry', body: SECRET, npcStatlines: STATS }).then((x) => x.statusCode)).toBe(200);
+    expect(
+      await anna('PUT', `${base}/${sid}`, { title: 'The night at the ferry', body: SECRET, npcStatlines: STATS }).then(
+        (x) => x.statusCode,
+      ),
+    ).toBe(200);
     expect(s.db.prepare('SELECT count(*) AS n FROM scenarios').get()).toEqual({ n: 1 });
     expect(s.db.prepare('SELECT count(*) AS n FROM scenario_revisions').get()).toEqual({ n: 0 });
     expect((r.json() as { seq: number }).seq).toBeGreaterThan(0);
@@ -86,8 +147,11 @@ describe('a draft', () => {
 
   it('wants a title and nothing foreign; the limits hold', async () => {
     const { anna, base, draft } = await table();
-    const bad = async (body: unknown, id: string = randomUUID()) => (await anna('PUT', `${base}/${id}`, body));
-    expect((await bad({ body: 'no title' })).json()).toMatchObject({ error: 'invalid', problem: expect.stringMatching(/not a scenario/) });
+    const bad = async (body: unknown, id: string = randomUUID()) => await anna('PUT', `${base}/${id}`, body);
+    expect((await bad({ body: 'no title' })).json()).toMatchObject({
+      error: 'invalid',
+      problem: expect.stringMatching(/not a scenario/),
+    });
     expect((await bad({ title: '   ' })).statusCode).toBe(400);
     expect((await bad({ title: 'x', extra: 1 })).statusCode).toBe(400);
     expect((await bad({ title: 'x'.repeat(201) })).statusCode).toBe(400);
@@ -107,12 +171,16 @@ describe('a draft', () => {
     const changed = (ok.json() as { scenario: Scenario }).scenario;
     expect(changed).toMatchObject({ body: 'Better rules.', edited: true });
     expect(changed.seq).toBeGreaterThan(scenario.seq);
-    expect(revisionsOf(s.db, sid)).toMatchObject([{ title: 'The night at the ferry', body: SECRET, npcStatlines: STATS }]);
+    expect(revisionsOf(s.db, sid)).toMatchObject([
+      { title: 'The night at the ferry', body: SECRET, npcStatlines: STATS },
+    ]);
     const stale = await anna('PUT', `${base}/${sid}`, { ...edit, title: 'Other', baseSeq: scenario.seq });
     expect(stale.statusCode).toBe(409);
     expect(stale.json()).toMatchObject({ error: 'stale', current: { body: 'Better rules.' } });
     // the same change sent again is no new revision
-    expect((await anna('PUT', `${base}/${sid}`, { ...edit, body: 'Better rules.', baseSeq: changed.seq })).statusCode).toBe(200);
+    expect(
+      (await anna('PUT', `${base}/${sid}`, { ...edit, body: 'Better rules.', baseSeq: changed.seq })).statusCode,
+    ).toBe(200);
     expect(revisionsOf(s.db, sid)).toHaveLength(1);
   });
 
@@ -149,11 +217,19 @@ describe('a draft', () => {
   it('is not made for another campaign’s id, and a campaign holds at most 200', async () => {
     const { s, anna, id, base, draft } = await table();
     const { sid } = await draft();
-    const other = ((await anna('POST', '/campaigns', { name: 'Summer in Sylvania' })).json() as { campaign: { id: string } }).campaign.id;
-    expect((await anna('PUT', `/campaigns/${other}/scenarios/${sid}`, { title: 'Stolen' })).json()).toMatchObject({ error: 'exists' });
-    expect((await anna('POST', `/campaigns/${other}/scenarios/${sid}/release`, { battleId: randomUUID() })).statusCode).toBe(404);
+    const other = (
+      (await anna('POST', '/campaigns', { name: 'Summer in Sylvania' })).json() as { campaign: { id: string } }
+    ).campaign.id;
+    expect((await anna('PUT', `/campaigns/${other}/scenarios/${sid}`, { title: 'Stolen' })).json()).toMatchObject({
+      error: 'exists',
+    });
+    expect(
+      (await anna('POST', `/campaigns/${other}/scenarios/${sid}/release`, { battleId: randomUUID() })).statusCode,
+    ).toBe(404);
     expect((await anna('DELETE', `/campaigns/${other}/scenarios/${sid}`)).statusCode).toBe(404);
-    const insert = s.db.prepare("INSERT INTO scenarios (id, campaign_id, title, created_by, updated_by, created_at, updated_at, seq) SELECT ?, ?, 'x', created_by, created_by, created_at, created_at, 1 FROM scenarios WHERE id = ?");
+    const insert = s.db.prepare(
+      "INSERT INTO scenarios (id, campaign_id, title, created_by, updated_by, created_at, updated_at, seq) SELECT ?, ?, 'x', created_by, created_by, created_at, created_at, 1 FROM scenarios WHERE id = ?",
+    );
     for (let i = 0; i < 199; i++) insert.run(randomUUID(), id, sid);
     const full = await anna('PUT', `${base}/${randomUUID()}`, { title: 'One too many' });
     expect(full.statusCode).toBe(409);
@@ -168,10 +244,21 @@ describe('releasing', () => {
     const seqBefore = (await list(kai)).seq;
     const r = await anna('POST', `${base}/${sid}/release`, { battleId: bid });
     expect(r.statusCode).toBe(200);
-    expect(r.json()).toMatchObject({ scenario: { id: sid, visibility: 'public', playedInBattle: bid, edited: false, releasedBy: expect.any(String) } });
+    expect(r.json()).toMatchObject({
+      scenario: { id: sid, visibility: 'public', playedInBattle: bid, edited: false, releasedBy: expect.any(String) },
+    });
     for (const who of [anna, ben, kai, lea, vic]) {
       const l = await list(who);
-      expect(l.scenarios).toMatchObject([{ id: sid, title: 'The night at the ferry', body: SECRET, npcStatlines: STATS, visibility: 'public', playedInBattle: bid }]);
+      expect(l.scenarios).toMatchObject([
+        {
+          id: sid,
+          title: 'The night at the ferry',
+          body: SECRET,
+          npcStatlines: STATS,
+          visibility: 'public',
+          playedInBattle: bid,
+        },
+      ]);
       expect(l.scenarios[0]!.releasedAt).toEqual(expect.any(String));
     }
     expect((await list(kai)).seq).toBeGreaterThan(seqBefore);
@@ -185,8 +272,12 @@ describe('releasing', () => {
     const again = await anna('POST', `${base}/${sid}/release`, { battleId: bid });
     expect(again.statusCode).toBe(200);
     expect((again.json() as { scenario: Scenario }).scenario.seq).toBe(first.scenario.seq);
-    expect(s.db.prepare("SELECT count(*) AS n FROM audit_log WHERE action = 'scenario.release'").get()).toEqual({ n: 1 });
-    expect((await anna('POST', `${base}/${sid}/release`, { battleId: await battle() })).json()).toMatchObject({ error: 'released' });
+    expect(s.db.prepare("SELECT count(*) AS n FROM audit_log WHERE action = 'scenario.release'").get()).toEqual({
+      n: 1,
+    });
+    expect((await anna('POST', `${base}/${sid}/release`, { battleId: await battle() })).json()).toMatchObject({
+      error: 'released',
+    });
     const del = await anna('DELETE', `${base}/${sid}`);
     expect(del.statusCode).toBe(409);
     expect(del.json()).toMatchObject({ error: 'released' });
@@ -196,10 +287,15 @@ describe('releasing', () => {
   it('wants a battle of this campaign', async () => {
     const { anna, base, draft } = await table();
     const { sid } = await draft();
-    const other = ((await anna('POST', '/campaigns', { name: 'Summer in Sylvania' })).json() as { campaign: { id: string } }).campaign.id;
+    const other = (
+      (await anna('POST', '/campaigns', { name: 'Summer in Sylvania' })).json() as { campaign: { id: string } }
+    ).campaign.id;
     const foreign = randomUUID();
     await anna('POST', `/campaigns/${other}/battles`, { id: foreign, title: 'Elsewhere', warbandIds: [] });
-    expect((await anna('POST', `${base}/${sid}/release`, { battleId: foreign })).json()).toMatchObject({ error: 'invalid', problem: expect.stringMatching(/no such battle/) });
+    expect((await anna('POST', `${base}/${sid}/release`, { battleId: foreign })).json()).toMatchObject({
+      error: 'invalid',
+      problem: expect.stringMatching(/no such battle/),
+    });
     expect((await anna('POST', `${base}/${sid}/release`, { battleId: randomUUID() })).statusCode).toBe(400);
     expect((await anna('POST', `${base}/${sid}/release`, { battleId: 'nope' })).statusCode).toBe(400);
     expect((await anna('POST', `${base}/${sid}/release`, {})).statusCode).toBe(400);
@@ -210,9 +306,16 @@ describe('releasing', () => {
     const { s, anna, kai, base, bid, list, draft } = await table();
     const { sid } = await draft();
     const released = (await anna('POST', `${base}/${sid}/release`, { battleId: bid })).json() as { scenario: Scenario };
-    const fix = await anna('PUT', `${base}/${sid}`, { title: 'The night at the ferry', body: 'Corrected rules.', npcStatlines: STATS, baseSeq: released.scenario.seq });
+    const fix = await anna('PUT', `${base}/${sid}`, {
+      title: 'The night at the ferry',
+      body: 'Corrected rules.',
+      npcStatlines: STATS,
+      baseSeq: released.scenario.seq,
+    });
     expect(fix.statusCode).toBe(200);
-    expect((await list(kai)).scenarios).toMatchObject([{ body: 'Corrected rules.', edited: true, visibility: 'public', playedInBattle: bid }]);
+    expect((await list(kai)).scenarios).toMatchObject([
+      { body: 'Corrected rules.', edited: true, visibility: 'public', playedInBattle: bid },
+    ]);
     expect(revisionsOf(s.db, sid)).toMatchObject([{ body: SECRET }]);
   });
 });
@@ -221,10 +324,21 @@ describe('the log', () => {
   it('names the scenario and its battle, never the words; a draft’s entries are for leaders only', async () => {
     const { s, anna, base, bid, draft } = await table();
     const { sid, scenario } = await draft({ title: 'ZEBRA title' });
-    await anna('PUT', `${base}/${sid}`, { title: 'ZEBRA title', body: 'ZEBRA changed', npcStatlines: '', baseSeq: scenario.seq });
+    await anna('PUT', `${base}/${sid}`, {
+      title: 'ZEBRA title',
+      body: 'ZEBRA changed',
+      npcStatlines: '',
+      baseSeq: scenario.seq,
+    });
     await anna('POST', `${base}/${sid}/release`, { battleId: bid });
-    const rows = s.db.prepare("SELECT action, visibility, payload FROM audit_log WHERE action LIKE 'scenario.%' ORDER BY seq").all() as { action: string; visibility: string; payload: string | null }[];
-    expect(rows.map((r) => [r.action, r.visibility])).toEqual([['scenario.create', 'leader'], ['scenario.edit', 'leader'], ['scenario.release', 'public']]);
+    const rows = s.db
+      .prepare("SELECT action, visibility, payload FROM audit_log WHERE action LIKE 'scenario.%' ORDER BY seq")
+      .all() as { action: string; visibility: string; payload: string | null }[];
+    expect(rows.map((r) => [r.action, r.visibility])).toEqual([
+      ['scenario.create', 'leader'],
+      ['scenario.edit', 'leader'],
+      ['scenario.release', 'public'],
+    ]);
     expect(rows[2]!.payload).toBe(JSON.stringify({ battle: bid }));
     expect(JSON.stringify(s.db.prepare('SELECT * FROM audit_log').all())).not.toMatch(/ZEBRA/);
   });
@@ -232,10 +346,22 @@ describe('the log', () => {
 
 /* The NPCs of a scenario (ADR 0022): the leader hides parts of them; after the release everyone but a leader reads a "?" there. */
 const GERHARD = {
-  name: 'Gerhard QUOKKA-Voss', type: 'QUOKKA-Hero', profile: { M: '4', WS: 'QUOKKA-9', BS: '3', S: '4', T: '4', W: '3', I: '4', A: '2', Ld: '8' }, sv: '5+',
-  skills: [{ name: 'Strongman', text: 'Hits harder.' }], equipment: 'Boat hook', equipmentTips: [{ name: 'Boat hook', text: 'Reach: strikes first.' }], rules: 'QUOKKA kills witnesses', from: { kind: 'hired', key: 'hired/ogre', label: 'QUOKKA Ogre (Rulebook)' },
+  name: 'Gerhard QUOKKA-Voss',
+  type: 'QUOKKA-Hero',
+  profile: { M: '4', WS: 'QUOKKA-9', BS: '3', S: '4', T: '4', W: '3', I: '4', A: '2', Ld: '8' },
+  sv: '5+',
+  skills: [{ name: 'Strongman', text: 'Hits harder.' }],
+  equipment: 'Boat hook',
+  equipmentTips: [{ name: 'Boat hook', text: 'Reach: strikes first.' }],
+  rules: 'QUOKKA kills witnesses',
+  from: { kind: 'hired', key: 'hired/ogre', label: 'QUOKKA Ogre (Rulebook)' },
 };
-const npc = (over: Record<string, unknown> = {}) => ({ id: randomUUID(), ...GERHARD, hidden: ['name', 'WS', 'rules'], ...over });
+const npc = (over: Record<string, unknown> = {}) => ({
+  id: randomUUID(),
+  ...GERHARD,
+  hidden: ['name', 'WS', 'rules'],
+  ...over,
+});
 
 describe('the NPCs of a scenario', () => {
   it('a leader writes them into a draft and reads them back as written, hidden parts included; the order of the parts is the form’s', async () => {
@@ -249,7 +375,8 @@ describe('the NPCs of a scenario', () => {
 
   it('wants a name, a known part to hide, each NPC once, at most 30, and nothing foreign', async () => {
     const { anna, base, draft } = await table();
-    const put = async (npcs: unknown[]) => (await anna('PUT', `${base}/${randomUUID()}`, { title: 'x', npcs })).statusCode;
+    const put = async (npcs: unknown[]) =>
+      (await anna('PUT', `${base}/${randomUUID()}`, { title: 'x', npcs })).statusCode;
     expect(await put([npc({ name: '' })])).toBe(400);
     expect(await put([npc({ hidden: ['name', 'luck'] })])).toBe(400);
     expect(await put([npc({ id: 'not-an-id' })])).toBe(400);
@@ -266,9 +393,21 @@ describe('the NPCs of a scenario', () => {
     const { anna, s, base, draft } = await table();
     const first = npc();
     const { sid, scenario } = await draft({ npcs: [first] });
-    const again = await anna('PUT', `${base}/${sid}`, { title: 'The night at the ferry', body: SECRET, npcStatlines: STATS, npcs: [first], baseSeq: scenario.seq });
+    const again = await anna('PUT', `${base}/${sid}`, {
+      title: 'The night at the ferry',
+      body: SECRET,
+      npcStatlines: STATS,
+      npcs: [first],
+      baseSeq: scenario.seq,
+    });
     expect((again.json() as { scenario: Scenario }).scenario.seq).toBe(scenario.seq); // nothing changed, nothing written
-    const more = await anna('PUT', `${base}/${sid}`, { title: 'The night at the ferry', body: SECRET, npcStatlines: STATS, npcs: [first, npc({ name: 'Second', hidden: [] })], baseSeq: scenario.seq });
+    const more = await anna('PUT', `${base}/${sid}`, {
+      title: 'The night at the ferry',
+      body: SECRET,
+      npcStatlines: STATS,
+      npcs: [first, npc({ name: 'Second', hidden: [] })],
+      baseSeq: scenario.seq,
+    });
     expect((more.json() as { scenario: Scenario }).scenario.npcs).toHaveLength(2);
     expect(revisionsOf(s.db, sid)[0]!.npcs).toHaveLength(1);
   });
@@ -284,12 +423,26 @@ describe('the NPCs of a scenario', () => {
       expect(body).not.toMatch(/QUOKKA/);
       expect(body).not.toMatch(/Gerhard|Voss/);
       const n = (await list(who)).scenarios[0]!.npcs[0]!;
-      expect(n).toMatchObject({ name: '?', type: '', hidden: ['name', 'WS', 'rules'], profile: { M: '4', WS: '?', BS: '3' }, sv: '5+', rules: '?', equipment: 'Boat hook', from: null });
+      expect(n).toMatchObject({
+        name: '?',
+        type: '',
+        hidden: ['name', 'WS', 'rules'],
+        profile: { M: '4', WS: '?', BS: '3' },
+        sv: '5+',
+        rules: '?',
+        equipment: 'Boat hook',
+        from: null,
+      });
       expect(n.skills).toEqual([{ name: 'Strongman', text: 'Hits harder.' }]);
     }
     // the leader with the authenticator reads it all
     const mine = (await list(anna)).scenarios[0]!.npcs[0]!;
-    expect(mine).toMatchObject({ name: 'Gerhard QUOKKA-Voss', profile: { WS: 'QUOKKA-9' }, rules: 'QUOKKA kills witnesses', hidden: ['name', 'WS', 'rules'] });
+    expect(mine).toMatchObject({
+      name: 'Gerhard QUOKKA-Voss',
+      profile: { WS: 'QUOKKA-9' },
+      rules: 'QUOKKA kills witnesses',
+      hidden: ['name', 'WS', 'rules'],
+    });
   });
 
   it('one NPC with nothing hidden is read as it is', async () => {
@@ -297,7 +450,14 @@ describe('the NPCs of a scenario', () => {
     const { sid } = await draft({ npcs: [npc({ hidden: [] })] });
     await anna('POST', `${base}/${sid}/release`, { battleId: bid });
     // ... except for its type, which the players never read: not as it is, not as a "?" (Rob, 20.10.2026), while the leader keeps it
-    expect((await list(kai)).scenarios[0]!.npcs[0]).toMatchObject({ name: 'Gerhard QUOKKA-Voss', profile: { WS: 'QUOKKA-9' }, rules: 'QUOKKA kills witnesses', hidden: [], from: null, type: '' });
+    expect((await list(kai)).scenarios[0]!.npcs[0]).toMatchObject({
+      name: 'Gerhard QUOKKA-Voss',
+      profile: { WS: 'QUOKKA-9' },
+      rules: 'QUOKKA kills witnesses',
+      hidden: [],
+      from: null,
+      type: '',
+    });
     expect((await list(anna)).scenarios[0]!.npcs[0]).toMatchObject({ type: 'QUOKKA-Hero' });
   });
 });
@@ -308,9 +468,16 @@ describe('the tooltips of an NPC’s equipment (Rob, 20.10.2026)', () => {
     const { sid } = await draft({ npcs: [npc({ hidden: ['equipmentTips'] })] });
     await anna('POST', `${base}/${sid}/release`, { battleId: bid });
     const n = (await list(kai)).scenarios[0]!.npcs[0]!;
-    expect(n).toMatchObject({ name: 'Gerhard QUOKKA-Voss', equipment: 'Boat hook', equipmentTips: [{ name: '?', text: '' }], hidden: ['equipmentTips'] });
+    expect(n).toMatchObject({
+      name: 'Gerhard QUOKKA-Voss',
+      equipment: 'Boat hook',
+      equipmentTips: [{ name: '?', text: '' }],
+      hidden: ['equipmentTips'],
+    });
     expect(JSON.stringify((await kai('GET', `${base}`)).json())).not.toMatch(/reach/);
-    expect((await list(anna)).scenarios[0]!.npcs[0]).toMatchObject({ equipmentTips: [{ name: 'Boat hook', text: 'Reach: strikes first.' }] });
+    expect((await list(anna)).scenarios[0]!.npcs[0]).toMatchObject({
+      equipmentTips: [{ name: 'Boat hook', text: 'Reach: strikes first.' }],
+    });
   });
 
   it('go with the equipment when that is hidden – their names would give it away – and are read as written when nothing is hidden', async () => {
@@ -319,12 +486,19 @@ describe('the tooltips of an NPC’s equipment (Rob, 20.10.2026)', () => {
     await anna('POST', `${base}/${sid}/release`, { battleId: bid });
     const read = (await list(kai)).scenarios[0]!.npcs;
     expect(read[0]).toMatchObject({ equipment: '?', equipmentTips: [] });
-    expect(read[1]).toMatchObject({ equipment: 'Boat hook', equipmentTips: [{ name: 'Boat hook', text: 'Reach: strikes first.' }] });
+    expect(read[1]).toMatchObject({
+      equipment: 'Boat hook',
+      equipmentTips: [{ name: 'Boat hook', text: 'Reach: strikes first.' }],
+    });
   });
 
   it('are checked: a name, a text, nothing else, and not too many', async () => {
     const { draft } = await table();
-    for (const bad of [[{ name: '', text: 'x' }], [{ name: 'Axe', text: 'x', extra: 1 }], Array.from({ length: 41 }, (_, i) => ({ name: `Item ${i}`, text: '' }))]) {
+    for (const bad of [
+      [{ name: '', text: 'x' }],
+      [{ name: 'Axe', text: 'x', extra: 1 }],
+      Array.from({ length: 41 }, (_, i) => ({ name: `Item ${i}`, text: '' })),
+    ]) {
       expect((await draft({ npcs: [npc({ equipmentTips: bad })] })).r.statusCode).toBe(400);
     }
   });
@@ -344,13 +518,26 @@ describe('the NPCs of a released scenario', () => {
     const n = npc({ hidden: ['name', 'WS', 'rules'] });
     const { sid } = await t.draft({ npcs: [n] });
     const r = (await t.anna('POST', `${t.base}/${sid}/release`, { battleId: t.bid })).json() as { scenario: Scenario };
-    const change = (npcs: unknown[], seq = r.scenario.seq) => t.anna('PUT', `${t.base}/${sid}`, { title: 'The night at the ferry', body: SECRET, npcStatlines: STATS, npcs, baseSeq: seq });
+    const change = (npcs: unknown[], seq = r.scenario.seq) =>
+      t.anna('PUT', `${t.base}/${sid}`, {
+        title: 'The night at the ferry',
+        body: SECRET,
+        npcStatlines: STATS,
+        npcs,
+        baseSeq: seq,
+      });
     return { ...t, sid, n, seq: r.scenario.seq, change };
   };
 
   it('a hidden value cannot be changed any more – also not while it is revealed; nothing is hidden that was read', async () => {
     const { n, change, list, kai } = await released();
-    for (const bad of [{ ...n, profile: { ...n.profile, WS: '3' } }, { ...n, name: 'Someone else' }, { ...n, rules: 'Harmless' }, { ...n, hidden: ['name'], rules: 'Harmless' }, { ...n, hidden: ['name', 'WS', 'rules', 'Ld'] }]) {
+    for (const bad of [
+      { ...n, profile: { ...n.profile, WS: '3' } },
+      { ...n, name: 'Someone else' },
+      { ...n, rules: 'Harmless' },
+      { ...n, hidden: ['name'], rules: 'Harmless' },
+      { ...n, hidden: ['name', 'WS', 'rules', 'Ld'] },
+    ]) {
       const res = await change([bad]);
       expect(res.statusCode).toBe(409);
       expect(res.json()).toMatchObject({ error: 'frozen', problem: expect.stringMatching(/hidden|changed/) });
@@ -366,7 +553,14 @@ describe('the NPCs of a released scenario', () => {
     const n = npc({ hidden: ['equipmentTips'] });
     const { sid } = await t.draft({ npcs: [n] });
     const r = (await t.anna('POST', `${t.base}/${sid}/release`, { battleId: t.bid })).json() as { scenario: Scenario };
-    const change = (npcs: unknown[]) => t.anna('PUT', `${t.base}/${sid}`, { title: 'The night at the ferry', body: SECRET, npcStatlines: STATS, npcs, baseSeq: r.scenario.seq });
+    const change = (npcs: unknown[]) =>
+      t.anna('PUT', `${t.base}/${sid}`, {
+        title: 'The night at the ferry',
+        body: SECRET,
+        npcStatlines: STATS,
+        npcs,
+        baseSeq: r.scenario.seq,
+      });
     const res = await change([{ ...n, equipmentTips: [{ name: 'Boat hook', text: 'Harmless.' }] }]);
     expect(res.statusCode).toBe(409);
     expect(res.json()).toMatchObject({ error: 'frozen', problem: expect.stringMatching(/equipmentTips/) });
@@ -375,7 +569,10 @@ describe('the NPCs of a released scenario', () => {
 
   it('what is not hidden may be corrected, and a new NPC may come with its own hidden parts', async () => {
     const { n, change, list, kai, anna } = await released();
-    const res = await change([{ ...n, equipment: 'Boat hook and net', profile: { ...n.profile, BS: '4' } }, npc({ name: 'A newcomer', hidden: ['Ld'] })]);
+    const res = await change([
+      { ...n, equipment: 'Boat hook and net', profile: { ...n.profile, BS: '4' } },
+      npc({ name: 'A newcomer', hidden: ['Ld'] }),
+    ]);
     expect(res.statusCode).toBe(200);
     const read = (await list(kai)).scenarios[0]!.npcs;
     expect(read[0]).toMatchObject({ name: '?', equipment: 'Boat hook and net', profile: { BS: '4', WS: '?' } });
@@ -388,12 +585,28 @@ describe('the NPCs of a released scenario', () => {
     const step = await change([{ ...n, hidden: ['WS'] }]);
     expect(step.statusCode).toBe(200);
     const read = (await list(kai)).scenarios[0]!.npcs[0]!;
-    expect(read).toMatchObject({ name: 'Gerhard QUOKKA-Voss', rules: 'QUOKKA kills witnesses', profile: { WS: '?' }, hidden: ['WS'] });
+    expect(read).toMatchObject({
+      name: 'Gerhard QUOKKA-Voss',
+      rules: 'QUOKKA kills witnesses',
+      profile: { WS: '?' },
+      hidden: ['WS'],
+    });
     // what was hidden again is refused
-    const again = await change([{ ...n, hidden: ['WS', 'name'] }], (step.json() as { scenario: Scenario }).scenario.seq);
+    const again = await change(
+      [{ ...n, hidden: ['WS', 'name'] }],
+      (step.json() as { scenario: Scenario }).scenario.seq,
+    );
     expect(again.statusCode).toBe(409);
-    const rows = s.db.prepare("SELECT action, visibility, payload FROM audit_log WHERE action = 'scenario.reveal'").all() as { action: string; visibility: string; payload: string }[];
-    expect(rows).toEqual([{ action: 'scenario.reveal', visibility: 'public', payload: JSON.stringify({ npc: n.id, parts: ['name', 'rules'] }) }]);
+    const rows = s.db
+      .prepare("SELECT action, visibility, payload FROM audit_log WHERE action = 'scenario.reveal'")
+      .all() as { action: string; visibility: string; payload: string }[];
+    expect(rows).toEqual([
+      {
+        action: 'scenario.reveal',
+        visibility: 'public',
+        payload: JSON.stringify({ npc: n.id, parts: ['name', 'rules'] }),
+      },
+    ]);
     expect(JSON.stringify(s.db.prepare('SELECT * FROM audit_log').all())).not.toMatch(/QUOKKA/);
     expect(seq).toBeLessThan((step.json() as { scenario: Scenario }).scenario.seq);
     expect(revisionsOf(s.db, sid)[0]!.npcs[0]!.hidden).toEqual(['name', 'WS', 'rules']);
@@ -403,9 +616,17 @@ describe('the NPCs of a released scenario', () => {
     const { anna, base, draft } = await table();
     const n = npc({ hidden: ['name'] });
     const { sid, scenario } = await draft({ npcs: [n] });
-    const res = await anna('PUT', `${base}/${sid}`, { title: 'The night at the ferry', body: SECRET, npcStatlines: STATS, npcs: [{ ...n, hidden: ['WS', 'Ld'], name: 'Renamed' }], baseSeq: scenario.seq });
+    const res = await anna('PUT', `${base}/${sid}`, {
+      title: 'The night at the ferry',
+      body: SECRET,
+      npcStatlines: STATS,
+      npcs: [{ ...n, hidden: ['WS', 'Ld'], name: 'Renamed' }],
+      baseSeq: scenario.seq,
+    });
     expect(res.statusCode).toBe(200);
-    expect((res.json() as { scenario: Scenario }).scenario.npcs[0]).toMatchObject({ name: 'Renamed', hidden: ['WS', 'Ld'] });
+    expect((res.json() as { scenario: Scenario }).scenario.npcs[0]).toMatchObject({
+      name: 'Renamed',
+      hidden: ['WS', 'Ld'],
+    });
   });
 });
-

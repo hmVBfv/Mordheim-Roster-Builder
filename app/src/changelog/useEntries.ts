@@ -12,8 +12,14 @@ export function useEntries(wanted = true): Entry[] | null {
     if (!wanted || entries) return;
     let live = true;
     // a chunk that does not come (offline before the first install was done) leaves the list away, nothing else
-    loadEntries().then((e) => { if (live) setEntries(e); }).catch(() => {});
-    return () => { live = false; };
+    loadEntries()
+      .then((e) => {
+        if (live) setEntries(e);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
   }, [wanted, entries]);
   return entries;
 }

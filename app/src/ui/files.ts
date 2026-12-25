@@ -1,5 +1,8 @@
 /* Files and the clipboard: what an export hands to the player. */
 
+/** What to say when a chosen file cannot be read (moved, or still in a cloud drive). */
+export const UNREADABLE = 'The file could not be read. Check that it is on this device, then choose it again.';
+
 /** Saves `data` as a file named `name` (the browser's download). */
 export function saveFile(name: string, data: BlobPart, type: string): void {
   const url = URL.createObjectURL(new Blob([data], { type }));
@@ -40,11 +43,20 @@ function copyByCommand(text: string): boolean {
   field.select();
   field.setSelectionRange(0, text.length);
   let ok: boolean;
-  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
   field.remove();
   before?.focus();
   return ok;
 }
 
 /** A name safe for a file: lower case, letters and digits, dashes between. */
-export const fileSlug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'campaign';
+export const fileSlug = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'campaign';

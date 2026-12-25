@@ -7,7 +7,14 @@ afterEach(cleanup);
 
 describe('a Tabletop Simulator card', () => {
   it('has the fold bar with its arrow on its title, as the other fold-outs have', () => {
-    render(<Card c={{ id: 'c1', label: 'Mercenary Captain', group: null, name: 'Name', text: 'Text' }} open={false} onOpen={() => {}} onCopied={() => {}} />);
+    render(
+      <Card
+        c={{ id: 'c1', label: 'Mercenary Captain', group: null, name: 'Name', text: 'Text' }}
+        open={false}
+        onOpen={() => {}}
+        onCopied={() => {}}
+      />,
+    );
     const summary = screen.getByText('Mercenary Captain').closest('summary')!;
     expect(summary.className).toMatch(/fold/);
   });

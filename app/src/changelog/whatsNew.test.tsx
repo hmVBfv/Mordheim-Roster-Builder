@@ -12,14 +12,27 @@ import { ENTRIES } from './entries.ts';
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
-afterEach(async () => { cleanup(); vi.unstubAllGlobals(); await db.warbands.clear(); await db.meta.clear(); });
+afterEach(async () => {
+  cleanup();
+  vi.unstubAllGlobals();
+  await db.warbands.clear();
+  await db.meta.clear();
+});
 
-const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
 const newest = ENTRIES[0]!.changes[0]!.text;
 
 describe('"What\'s new" is easy to find', () => {
   it('stands in the header of every screen, beside the report button, and opens the list', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ user: null, pending: false }))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ user: null, pending: false }))),
+    );
     const user = userEvent.setup();
     at('/account');
     const header = (await screen.findByRole('banner')) as HTMLElement;
@@ -35,7 +48,10 @@ describe('"What\'s new" is easy to find', () => {
   });
 
   it('is a card on Home that folds out the newest changes, and "All changes" opens the list', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ user: null, pending: false }))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ user: null, pending: false }))),
+    );
     const user = userEvent.setup();
     at('/');
     const card = (await screen.findByRole('region', { name: "What's new" })) as HTMLElement;
