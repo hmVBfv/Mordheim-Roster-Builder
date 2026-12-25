@@ -256,13 +256,13 @@ describe('the row of a warrior in the list', () => {
     expect(unitRow({ ...hero!, name: 'Ulrich the Grey' }).sub).toBe(hero!.type);
   });
 
-  it('shows a group by its men and a hired one by his kind, without a save', () => {
+  it('shows a group by its men and a hired one by his kind, with his save', () => {
     const v = band();
     const group = unitRow(v.henchmen[0]!);
     expect(group).toMatchObject({ kind: 'hench', count: 1, sub: 'Henchman group' });
     expect(unitRow({ ...v.henchmen[0]!, name: 'The Dogs' }).sub).toBe(`${v.henchmen[0]!.type} · group`);
     const hired = unitRow(v.hires[0]!);
-    expect(hired).toMatchObject({ kind: 'hired', count: null, sub: 'Hired Sword', save: null, chips: [] });
+    expect(hired).toMatchObject({ kind: 'hired', count: null, sub: 'Hired Sword', save: '6+', chips: [] });
     expect(unitRow({ ...v.hires[0]!, name: 'Grunt' }).sub).toBe(`Hired Sword · ${v.hires[0]!.type}`);
   });
 

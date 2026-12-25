@@ -451,8 +451,8 @@ Tabellenzeile: Name und Statline stehen nebeneinander (Container-Query ab
 620 px Breite der Liste, nicht der des Fensters). Eine Zeile ist ein
 Knopf; sein Name sagt „Name, N men, Art“, der Rest steht in der Beschreibung
 (`aria-describedby`) – ein Screenreader hört dieselbe Information.
-Die Statline hat immer zehn Spalten: Wo die App keinen Rüstungswurf zeigt (Hired Swords, Dramatis Personae, Gefallene), bleibt „Sv“ leer,
-damit die Spalten aller Karten untereinander stehen – in der Zeile wie in der Profiltabelle der Karte.
+Die Statline hat immer zehn Spalten, damit die Spalten aller Karten untereinander stehen. „Sv“ zeigt bei Hired Swords und Dramatis
+Personae denselben Wert wie PDF-Bogen und TTS-Karte; wo die App keinen Rüstungswurf kennt (Gefallene), bleibt die Zelle leer.
 
 **Nach dem Anwerben** („+ Recruit“) öffnet die Liste den neuen Krieger, scrollt zu ihm und rahmt seine Zeile kurz ein; bei mehreren
 gleichnamigen Karten sieht man so, welche die neue ist.
