@@ -99,7 +99,7 @@ function Form({ campaignId }: { campaignId: string | null }) {
       {!campaignId && planner && (
         <label className={`${ui.check} ${styles.option}`}>
           <input type="checkbox" checked={trade} onChange={(e) => setTrade(e.target.checked)} />
-          <span><strong>Open the Trading Post</strong><small>To get rare items (a search needs no roll, a price you leave empty is the average); it can be switched later under the warband’s menu.</small></span>
+          <span><strong>Open the Trading Post</strong><small>To get rare items (a search needs no roll, a price you leave empty is the average); it can be switched later on the roster, under Warband.</small></span>
         </label>
       )}
       {fromRulebook && !vanilla && (
