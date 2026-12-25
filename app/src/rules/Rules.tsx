@@ -41,11 +41,11 @@ export function Rules({ base = '/rules', embedded = false }: { base?: string; em
 
   return (
     <section className={`${ui.page} ${ui.measure}`}>
-      <div>
+      <div className={ui.stack}>
         {!embedded && <Link to={ACCOUNT} className={trade.back}>‹ {ACCOUNT === '/account' ? 'Account' : 'Settings'}</Link>}
         {embedded ? <h2>Rules</h2> : <h1>Rules</h1>}
         <p className={ui.muted}>{index ? 'Rules, skills and equipment by keyword, in the words of the rulebook.' : 'The rulebook, word for word. Charts and diagrams are pictures on the original pages.'}</p>
-        <p><Link to={POST_BATTLE_RULES} className={ui.buttonQuiet}>After the battle: the ten steps and their tables</Link></p>
+        <div className={ui.row}><Link to={POST_BATTLE_RULES} className={ui.buttonQuiet}>After the battle: the ten steps and their tables</Link></div>
       </div>
       {FLAVOUR === 'campaign' && <nav aria-label="Rules views" className={styles.chapters}>
         <Link to={base} className={index ? styles.chapter : `${styles.chapter} ${styles.on}`} aria-current={index ? undefined : 'page'}>Chapters</Link>

@@ -76,14 +76,14 @@ export function MyReports() {
       {me && <AccountTabs />}
       {!me && session.status !== 'loading' && <p>Sign in to see your reports. <Link to="/sign-in">Sign in</Link></p>}
       {waiting.length > 0 && (
-        <div className={ui.card} role="status">
+        <div className={`${ui.card} ${ui.stack}`} role="status">
           <p><strong>{waiting.length === 1 ? '1 report waits on this device' : `${waiting.length} reports wait on this device`}</strong> and goes out by itself as soon as the campaign server answers.</p>
           <ul aria-label="Waiting to be sent">{waiting.map((w) => <li key={w.id}>{w.title}</li>)}</ul>
         </div>
       )}
       {me && !bugs && !error && <p className={ui.muted} role="status">Loading your reports …</p>}
       {error && (
-        <div className={`${ui.message} ${ui.error}`} role="alert">
+        <div className={`${ui.message} ${ui.error} ${ui.stack}`} role="alert">
           <p>{error}</p>
           <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={again}>Try again</button></div>
         </div>

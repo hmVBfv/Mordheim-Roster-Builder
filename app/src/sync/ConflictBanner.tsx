@@ -18,7 +18,7 @@ export function ConflictBanner({ data, rec }: { data: GameData; rec: StoredWarba
   };
   const removed = rec.conflict.kind === 'removed';
   return (
-    <div className={`${ui.message} ${ui.card}`} role="alert">
+    <div className={`${ui.message} ${ui.card} ${ui.stack}`} role="alert">
       <p>{conflictText(rec)}</p>
       <div className={ui.row}>
         <button type="button" className={ui.button} disabled={busy} onClick={() => void run(() => keepMine(rec))}>{removed ? 'Keep it' : 'Keep this one'}</button>

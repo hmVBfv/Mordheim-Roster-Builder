@@ -14,11 +14,11 @@ import { experienceTables, injuryTables, locationGroups, sequenceTable, shardsTa
 
 function Step({ n, title, link, text, children }: { n: number; title: string; link: string; text: string; children?: React.ReactNode }) {
   return (
-    <section className={`${ui.card} ${styles.step}`} aria-labelledby={`pb-step-${n}`}>
+    <section className={`${ui.card} ${ui.stack} ${styles.step}`} aria-labelledby={`pb-step-${n}`}>
       <h2 id={`pb-step-${n}`}>{n}. {title}</h2>
       <p>{text}</p>
       {children}
-      <p><a href={link} target="_blank" rel="noopener noreferrer" className={ui.buttonQuiet}>Rules ↗</a></p>
+      <div className={ui.row}><a href={link} target="_blank" rel="noopener noreferrer" className={ui.buttonQuiet}>Rules ↗</a></div>
     </section>
   );
 }

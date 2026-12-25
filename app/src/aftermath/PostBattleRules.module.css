@@ -2,3 +2,5 @@
 .page, .step { min-width: 0; }
 .page { display: grid; gap: 0.75rem; }
 .step { overflow-wrap: anywhere; }
+/* the gap of the step spaces its tables */
+.step > figure { margin: 0; }

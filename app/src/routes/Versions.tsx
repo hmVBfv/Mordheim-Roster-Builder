@@ -77,7 +77,7 @@ function Body({ rec }: { rec: StoredWarband }) {
         {!online && <p className={ui.muted}>Versions need the connection; your changes are kept on this device meanwhile.</p>}
         {rec.conflict && <p className={ui.error}>First decide on the roster which state to keep.</p>}
         {stale !== null && (
-          <div className={ui.message} role="alert">
+          <div className={`${ui.message} ${ui.stack}`} role="alert">
             <p>Version {stale} was saved on another device meanwhile. Take it (the changes here go), or keep the changes here as a copy.</p>
             <div className={ui.row}>
               <button type="button" className={ui.buttonQuiet} disabled={busy} onClick={() => void run(async () => { await loadNewest(data, rec); setStale(null); notify(`Version ${stale} taken.`); load(); })}>Take version {stale}</button>

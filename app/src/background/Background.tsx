@@ -162,7 +162,7 @@ function EntryForm({ close, battles, world, entry, kind, onSave, onRemove, probl
         <button type="submit" className={ui.button} disabled={!b.title.trim()}>Save</button>
       </div>
       {onRemove && sure && (
-        <div className={ui.card} role="group" aria-label="Take it out">
+        <div className={`${ui.card} ${ui.stack}`} role="group" aria-label="Take it out">
           <p>Take “{entry?.title}” out? Its earlier wordings stay on the server.</p>
           <div className={ui.actions}>
             <button type="button" className={ui.buttonQuiet} onClick={() => setSure(false)}>Keep it</button>

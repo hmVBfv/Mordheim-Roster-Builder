@@ -61,6 +61,7 @@
 .line { display: block; min-width: 22px; min-height: 18px; padding: 0 var(--space-1); color: #fff; font-size: 0.8rem; border-radius: 0 4px 4px 0; }
 
 .compare { display: grid; gap: var(--space-2); }
+.compare > :is(h2, h3) { margin: 0; }
 .pair { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 .tableWrap { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }

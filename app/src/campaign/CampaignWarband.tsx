@@ -49,7 +49,7 @@ function Body({ id, read }: { id: string; read: Read }) {
         {read.draft ? `Shown with ${read.player.displayName}’s changes since version ${read.head.rev} (${stamp(read.draft.updatedAt)}).` : `Version ${read.head.rev}.`}
       </p>
       {late && (
-        <div className={`${ui.card} ${ui.muted}`} aria-label="Joined late">
+        <div className={`${ui.card} ${ui.stack} ${ui.muted}`} aria-label="Joined late">
           <p>Joined late, in round {late.round}: a catch-up of up to {late.gold} gc and {late.exp} rating points of experience, by the median of {late.peers} {late.peers === 1 ? 'warband' : 'warbands'} (rating {late.rating}, value {late.value} gc, {late.battles} {late.battles === 1 ? 'battle' : 'battles'}).</p>
           {late.over && late.over.length > 0 && <><p>It exceeds the plan – a leader can still confirm it:</p><ul>{late.over.map((o) => <li key={o}>{o}</li>)}</ul></>}
         </div>
