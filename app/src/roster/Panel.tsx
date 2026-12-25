@@ -4,6 +4,7 @@
    underneath, not a menu to open first. */
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { ArrowIcon } from '../ui/icons.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './Board.module.css';
 
@@ -31,7 +32,7 @@ export function PanelLink({ title, note, to }: { title: string; note?: string; t
   return (
     <Link to={to} {...named} className={styles.rowLink}>
       {body}
-      <span aria-hidden="true">›</span>
+      <ArrowIcon />
     </Link>
   );
 }

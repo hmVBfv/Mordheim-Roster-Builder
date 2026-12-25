@@ -430,11 +430,14 @@ export const CHIPS_IN_ROW = 4;
 
 export const isWarrior = (u: WarriorView | HireView): u is WarriorView => 'hero' in u;
 
+/** The rule and the chip of the one who leads the warband. */
+const LEADER = 'Leader';
+
 /** What sets a warrior apart, in the order it matters (all of it; the row cuts it). */
 export function unitChips(u: WarriorView | HireView): Chip[] {
   if (!isWarrior(u)) return [];
   const out: Chip[] = [];
-  if (u.leader) out.push({ label: 'Leader', tone: 'gold' });
+  if (u.leader) out.push({ label: LEADER, tone: 'gold' });
   if (u.takePlace) out.push({ label: 'Can take a fallen Hero\'s place', tone: 'gold' });
   if (u.promoted) out.push({ label: 'Promoted', tone: 'plain' });
   if (u.captive != null) out.push({ label: u.captive ? `Captive of ${u.captive}` : 'Captive', tone: 'danger' });
@@ -444,8 +447,14 @@ export function unitChips(u: WarriorView | HireView): Chip[] {
   return out;
 }
 
-export function unitRow(u: WarriorView | HireView): UnitRow {
-  const chips = unitChips(u);
+/** The chips on his opened card: without "Leader", which his special rules say there. */
+export const cardChips = (u: WarriorView | HireView): Chip[] =>
+  u.rules.some((f) => f.label === LEADER) ? unitChips(u).filter((c) => c.label !== LEADER) : unitChips(u);
+
+/** `open`: the row over his opened card. That he leads stands there once, among the special rules, where a tap says what it means;
+    a closed row says it with its chip, never again among what he carries. */
+export function unitRow(u: WarriorView | HireView, open = false): UnitRow {
+  const chips = open ? cardChips(u) : unitChips(u);
   if (isWarrior(u)) {
     const group = !u.hero;
     return {
@@ -453,7 +462,7 @@ export function unitRow(u: WarriorView | HireView): UnitRow {
       sub: group ? (u.name !== u.type ? `${u.type} · group` : 'Henchman group') : u.name !== u.type ? u.type : null,
       stats: u.stats, save: u.save, xp: u.xp, exp: u.exp, ready: u.advanceDue,
       chips: chips.slice(0, CHIPS_IN_ROW), chipsMore: Math.max(0, chips.length - CHIPS_IN_ROW),
-      carries: [...u.equipment, ...u.rules].map((f) => f.label).join(' · '),
+      carries: [...u.equipment, ...(u.leader ? u.rules.filter((f) => f.label !== LEADER) : u.rules)].map((f) => f.label).join(' · '),
       away: !!u.away,
     };
   }

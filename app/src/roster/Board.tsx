@@ -4,7 +4,7 @@
    the warrior under his row, with tabs; from the width of a desktop he stays
    in a pane beside the list, every section open. The same board shows
    another player's warband, read-only (without `acts`). */
-import { IconEdit } from '../ui/icons.tsx';
+import { ArrowIcon, IconEdit } from '../ui/icons.tsx';
 import ui from '../ui/ui.module.css';
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Detail, TAB_LABEL, tabsFor, type TabId, type UnitActs } from './Detail.tsx';
@@ -15,10 +15,6 @@ import { unitRow, type HireView, type RosterView, type UnitRow, type WarriorView
 import styles from './Board.module.css';
 
 type Unit = WarriorView | HireView;
-
-function Chevron() {
-  return <svg className={styles.chev} viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
-}
 
 /* What a screen reader hears of a row besides his name: experience, the whole profile, what sets him apart, what he carries. */
 const rowWords = (r: UnitRow): string => [
@@ -85,7 +81,7 @@ function RowView({ r, layout, current, fresh, onSeen, onPick, rename, children }
           {r.chips.map((c, i) => <ChipView key={i} chip={c} />)}
           {r.chipsMore > 0 && <span className={styles.chip} title="More on the card">+{r.chipsMore}</span>}
           <span className={styles.gear}>{r.carries || 'No equipment'}</span>
-          <Chevron />
+          <ArrowIcon to="down" className={styles.chev} />
         </span>
       </button>
       <span id={words} className="visually-hidden">{rowWords(r)}</span>
@@ -243,7 +239,7 @@ export function Board({ v, acts, after, panel, printing, reveal, founding }: Boa
               {g.units.map((u) => {
                 const open = current?.key === u.key;
                 return (
-                  <RowView key={u.key} r={unitRow(u)} layout={layout} current={open} fresh={fresh === u.key} onSeen={() => setFresh(null)} onPick={() => pick(u)} rename={acts?.(u).editName}>
+                  <RowView key={u.key} r={unitRow(u, stack && open)} layout={layout} current={open} fresh={fresh === u.key} onSeen={() => setFresh(null)} onPick={() => pick(u)} rename={acts?.(u).editName}>
                     {stack && open && (
                       <div className={styles.open}>
                         <Tabs ids={tabsFor(u)} tab={shownTab(u)} onTab={setTab} />

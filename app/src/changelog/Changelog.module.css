@@ -5,7 +5,7 @@
 
 .entry h3 {
   margin: 0 0 var(--space-1);
-  font-size: 0.95rem;
+  font-size: var(--type-m);
   color: var(--text-muted);
 }
 
@@ -48,7 +48,7 @@
   background: transparent;
   color: var(--accent);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--type-s);
   cursor: pointer;
 }
 

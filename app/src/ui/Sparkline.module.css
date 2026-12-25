@@ -45,12 +45,12 @@
 
 .tick {
   fill: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--type-xs);
 }
 
 .value {
   fill: var(--text);
-  font-size: 12px;
+  font-size: var(--type-xs);
   font-variant-numeric: tabular-nums;
 }
 

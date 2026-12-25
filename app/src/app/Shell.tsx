@@ -12,7 +12,7 @@ import { startSync, stopSync } from '../sync/runner.ts';
 import { APP_NAME, FLAVOUR } from '../flavour.ts';
 import { navItems, type Section } from './nav.ts';
 import { useNavChildren, useSideNav, type NavChild } from './navChildren.ts';
-import { ChevronIcon } from '../ui/icons.tsx';
+import { ArrowIcon } from '../ui/icons.tsx';
 import styles from './Shell.module.css';
 import { SyncState } from './SyncState.tsx';
 import { NotSaved } from './NotSaved.tsx';
@@ -95,7 +95,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <ReportProblem />
       </header>
       <nav className={styles.nav} aria-label="Main">
-        {/* up to five places share the width; more than that are as wide as their words, smaller, so that none runs into the next */}
+        {/* up to five places share the width; more than that are as wide as their words, so that none runs into the next */}
         <ul className={items.length > 5 ? styles.crowded : undefined} style={{ gridTemplateColumns: `repeat(${items.length}, ${items.length > 5 ? 'auto' : 'minmax(0, 1fr)'})` }}>
           {items.map((it) => {
             const sub = it.section === 'warbands' ? groups.warbands : it.section === 'campaign' ? groups.campaign : it.section === 'admin' ? groups.admin : it.section === 'library' ? groups.library : it.section === 'account' ? groups.account : [];
@@ -110,7 +110,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   {sub.length > 0 && (
                     <button type="button" className={`${styles.toggle} ${open ? styles.toggleOpen : ''}`} aria-expanded={open} aria-controls={`nav-${it.section}`}
                       aria-label={`${open ? 'Close' : 'Open'} ${it.label}`} onClick={() => toggle(it.section)}>
-                      <ChevronIcon />
+                      <ArrowIcon />
                     </button>
                   )}
                 </div>

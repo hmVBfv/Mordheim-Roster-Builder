@@ -59,7 +59,7 @@
   border: 1px solid var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: var(--control-font);
+  font-size: var(--type-m);
   font-weight: 600;
   line-height: 1.2;
   text-decoration: none;
@@ -81,6 +81,13 @@
 .buttonQuiet:hover {
   background: var(--surface-2);
   border-color: color-mix(in srgb, var(--border) 60%, var(--text));
+}
+
+/* one of several that is on (`--chosen` in tokens.css) */
+.buttonQuiet[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  box-shadow: var(--chosen);
 }
 
 /* a button that cannot be pressed looks it: grey, not a faded colour */
@@ -271,7 +278,7 @@
   justify-content: center;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 0.8rem;
+  font-size: var(--type-xs);
   font-weight: 700;
   line-height: 1;
   transform: rotate(45deg);
@@ -337,7 +344,7 @@
   margin: 0;
   padding-bottom: var(--space-1);
   border-bottom: 1px solid var(--border);
-  font-size: 1.1rem;
+  font-size: var(--type-l);
 }
 
 /* A panel that opens from the bottom on a phone (native <dialog>, docs/ui.md §2); from tablet width on it is a window
@@ -428,14 +435,14 @@
   border-radius: var(--radius);
   background: var(--bg);
   font-family: ui-monospace, monospace;
-  font-size: 0.85rem;
+  font-size: var(--type-s);
 }
 
 /* a textarea for words (a note, an event), not for a pasted save */
 .writing {
   min-height: 5rem;
   font-family: inherit;
-  font-size: 1rem;
+  font-size: var(--type-m);
   color: var(--text);
 }
 
@@ -545,7 +552,7 @@
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   box-shadow: 0 6px 18px var(--shadow);
-  font-size: 0.92rem;
+  font-size: var(--type-s);
   line-height: 1.35;
   pointer-events: none;
   /* a long list scrolls inside the bubble (#259); Tip.tsx lowers max-height to the room there is and lets touches in only then */
@@ -688,18 +695,17 @@
 .fold::after {
   content: '';
   flex: none;
-  width: 0.6rem;
-  height: 0.6rem;
-  margin-top: -0.2rem;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(45deg);
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  -webkit-mask: var(--arrow) center / contain no-repeat;
+  mask: var(--arrow) center / contain no-repeat;
+  transform: rotate(90deg);
   transition: transform 0.15s ease;
 }
 
 details[open] > .fold::after {
-  margin-top: 0.2rem;
-  transform: rotate(-135deg);
+  transform: rotate(-90deg);
 }
 
 /* words that stand right in a fold-out: a step from its title and from each other */
@@ -740,7 +746,7 @@ details > .fold ~ p {
 .noteLine {
   display: block;
   color: var(--text-muted);
-  font-size: 0.85em;
+  font-size: var(--type-s);
   font-weight: 400;
 }
 

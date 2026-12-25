@@ -43,10 +43,10 @@ describe('the functions of a warband', () => {
   it('the ways to another screen carry an arrow, the actions are buttons without one', async () => {
     at('/warbands/w1');
     const panel = await screen.findByRole('region', { name: 'Warband' });
-    for (const name of ['House rules', 'Story']) expect(within(panel).getByRole('link', { name }).textContent).toContain('›');
+    for (const name of ['House rules', 'Story']) expect(within(panel).getByRole('link', { name }).querySelector('svg')).toBeTruthy();
     for (const name of ['Make a copy', 'Copy to the planner']) {
       const action = within(panel).getByRole('button', { name });
-      expect(action.textContent).not.toContain('›');
+      expect(action.querySelector('svg')).toBeNull();
       expect(action.className).toContain('buttonQuiet');
     }
   });

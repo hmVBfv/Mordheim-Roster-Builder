@@ -33,7 +33,7 @@
 .titleRow h1 {
   margin: 0;
   min-width: 0;
-  font-size: 1.55rem;
+  font-size: var(--type-2xl);
   overflow-wrap: anywhere;
 }
 
@@ -69,13 +69,13 @@
 }
 
 .tile dt {
-  font-size: 0.74rem;
+  font-size: var(--type-xs);
   color: var(--text-muted);
 }
 
 .tile dd {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--type-l);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -123,7 +123,7 @@
 /* on a phone a button is as wide as its tile, so its word gets the room */
 .toolbar > .btn {
   padding-inline: 2px;
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 
 /* with Share…: Recruit, Hire and Trade above, Share… and Export side by side */
@@ -153,7 +153,7 @@
   border-radius: var(--radius-pill);
   background: var(--gold);
   color: var(--bg);
-  font-size: 0.78rem;
+  font-size: var(--type-xs);
   font-weight: 600;
   text-align: center;
 }
@@ -198,7 +198,7 @@
 
   .toolbar > .btn {
     padding-inline: calc(var(--space-3) + 2px);
-    font-size: var(--control-font);
+    font-size: var(--type-m);
   }
 
   .toolbarShare {
@@ -262,7 +262,7 @@
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: var(--control-font);
+  font-size: var(--type-m);
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
@@ -358,12 +358,22 @@
 
 .groupHead h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--type-l);
 }
 
 .groupHead span {
-  font-size: 0.85rem;
+  order: 2;
+  font-size: var(--type-s);
   color: var(--text-muted);
+}
+
+/* a line from the title to its count: the two read as a pair */
+.groupHead:has(> span)::after {
+  content: '';
+  order: 1;
+  flex: 1;
+  align-self: center;
+  border-top: 1px solid var(--border);
 }
 
 .rows {
@@ -468,7 +478,7 @@
 
 .nm {
   font-family: var(--font-title);
-  font-size: 1.02rem;
+  font-size: var(--type-m);
   overflow-wrap: anywhere;
 }
 
@@ -478,7 +488,7 @@
 }
 
 .ty {
-  font-size: 0.88rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -488,7 +498,7 @@
   display: grid;
   gap: 3px;
   justify-items: end;
-  font-size: 0.85rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -548,7 +558,7 @@
   display: grid;
   grid-template-columns: repeat(var(--n, 10), minmax(0, 1fr));
   gap: 2px;
-  font-size: 0.92rem;
+  font-size: var(--type-s);
   text-align: center;
 }
 
@@ -565,7 +575,7 @@
 .strip small {
   display: block;
   padding-top: 2px;
-  font-size: 0.64rem;
+  font-size: var(--type-xs);
   line-height: 1;
   color: var(--text-muted);
 }
@@ -573,6 +583,12 @@
 .strip .changed {
   color: var(--accent);
   font-weight: 600;
+}
+
+/* no value (no save, no movement): it stands back, so that the figures come forward */
+.strip .none,
+.prof .none {
+  color: var(--text-muted);
 }
 
 /* better than the start: green; worse: red (a value that only differs keeps the accent) */
@@ -593,7 +609,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 0.9rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
 }
 
@@ -611,13 +627,8 @@
 
 .chev {
   flex: none;
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  width: 20px;
+  height: 20px;
   transition: transform 0.15s;
 }
 
@@ -641,7 +652,7 @@
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text);
-  font-size: 0.78rem;
+  font-size: var(--type-xs);
   white-space: nowrap;
 }
 
@@ -752,7 +763,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--type-s);
   line-height: 1.1;
   cursor: pointer;
 }
@@ -762,8 +773,8 @@
 }
 
 .tabs button[aria-selected='true'] {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--surface);
+  box-shadow: var(--chosen);
   font-weight: 600;
 }
 
@@ -806,7 +817,7 @@
 
 .unitHead h2 {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--type-xl);
 }
 
 .unitHead span {
@@ -821,7 +832,7 @@
   justify-content: space-between;
   gap: var(--space-2);
   color: var(--text-muted);
-  font-size: 0.93rem;
+  font-size: var(--type-s);
 }
 
 .battlesLine b {
@@ -841,13 +852,13 @@
   justify-content: space-between;
   gap: var(--space-2);
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--type-m);
 }
 
 .sec > h3 span {
   font-family: var(--font-body);
   font-weight: 400;
-  font-size: 0.82rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
 }
 
@@ -860,21 +871,21 @@
 
 .prof th {
   padding: 0 0 2px;
-  font-size: 0.74rem;
+  font-size: var(--type-xs);
   font-weight: 400;
   color: var(--text-muted);
 }
 
 .prof td {
   padding: 4px 0;
-  font-size: 1.3rem;
+  font-size: var(--type-xl);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
 
 .prof .profMax td {
   padding: 2px 0 0;
-  font-size: 0.74rem;
+  font-size: var(--type-xs);
   color: var(--text-muted);
   border: 0;
 }
@@ -882,7 +893,7 @@
 .profMaxNote {
   display: block;
   margin-top: 2px;
-  font-size: 0.72rem;
+  font-size: var(--type-xs);
   color: var(--text-muted);
 }
 
@@ -905,7 +916,7 @@
 .steps li {
   padding: 0 2px;
   text-align: center;
-  font-size: 0.8rem;
+  font-size: var(--type-s);
   border: 1px solid var(--border);
   border-radius: 4px;
   color: var(--text-muted);
@@ -954,7 +965,7 @@
   border: 0;
   background: var(--surface);
   color: var(--text);
-  font-size: 1.2rem;
+  font-size: var(--type-xl);
   cursor: pointer;
 }
 
@@ -984,7 +995,7 @@
   color: var(--text);
   border-left: 1px solid var(--border);
   border-right: 1px solid var(--border);
-  font-size: 1rem;
+  font-size: var(--type-m);
   white-space: nowrap;
 }
 
@@ -1011,7 +1022,7 @@
 .why,
 .plain {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
 }
 
@@ -1061,7 +1072,7 @@
   align-items: center;
   min-height: var(--tap);
   padding: 4px 10px;
-  font-size: 0.92rem;
+  font-size: var(--type-s);
   border-top: 1px solid var(--border);
 }
 
@@ -1096,13 +1107,13 @@
   border: 1px dashed var(--border);
   border-radius: var(--radius);
   color: var(--text-muted);
-  font-size: 0.92rem;
+  font-size: var(--type-s);
 }
 
 .field {
   display: grid;
   gap: 3px;
-  font-size: 0.85rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
 }
 
@@ -1134,10 +1145,16 @@
   cursor: pointer;
 }
 
+.rowLink > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+}
+
 .rowLink small {
   display: block;
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: var(--type-s);
 }
 
 /* ---------- the warband's own functions ---------- */
@@ -1149,7 +1166,7 @@
 
 .panel h2 {
   margin: 0 0 2px;
-  font-size: 1.05rem;
+  font-size: var(--type-l);
 }
 
 .panelCols {
@@ -1174,7 +1191,7 @@
 
 .panelAction small {
   display: block;
-  font-size: 0.82rem;
+  font-size: var(--type-s);
   font-weight: normal;
   opacity: 0.85;
 }
@@ -1256,7 +1273,7 @@
   flex-wrap: wrap;
   gap: 0 var(--space-3);
   color: var(--danger);
-  font-size: 0.92rem;
+  font-size: var(--type-s);
 }
 
 /* each figure stays in one piece: a line breaks between them, never inside one (#161) */
@@ -1288,12 +1305,12 @@
   justify-content: space-between;
   gap: var(--space-2);
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 
 .fallenGroup h3 small {
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: var(--type-xs);
   font-weight: 400;
 }
 
@@ -1303,7 +1320,7 @@
   gap: 0 var(--space-3);
   margin: 2px 0 var(--space-2);
   color: var(--text-muted);
-  font-size: 0.86rem;
+  font-size: var(--type-s);
 }
 
 .fallenRows {
@@ -1337,19 +1354,19 @@
   flex-wrap: wrap;
   gap: 0 var(--space-3);
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: var(--type-s);
 }
 
 .fallenGear {
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: var(--type-s);
 }
 
 /* His last profile and skills (wish): a line that opens, with the profile strip under it */
 .fallenLast {
   display: grid;
   gap: var(--space-2);
-  font-size: 0.9rem;
+  font-size: var(--type-s);
 }
 
 .fallenLast > summary {
@@ -1384,7 +1401,7 @@
 
 .lore small {
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--type-s);
 }
 
 /* a learned spell (#149): a soft tint of the accent and a bar on the left, its casting value in a chip */
@@ -1428,7 +1445,7 @@
 .gearGroup h4 {
   margin: 0 0 4px;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--type-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1450,7 +1467,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  font-size: 0.92rem;
+  font-size: var(--type-s);
 }
 
 /* one rule after the other, its name over what it says (#210) */
@@ -1475,7 +1492,7 @@
   /* a part of a rule under its own heading starts a line (#268) */
   white-space: pre-line;
   margin: 2px 0 0;
-  font-size: 0.92rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
 }
 
@@ -1513,7 +1530,7 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding: 6px 10px;
-  font-size: 0.92rem;
+  font-size: var(--type-s);
 }
 
 .wbChoiceList li + li {
@@ -1532,7 +1549,7 @@
 
 .wbChoiceHead {
   margin: var(--space-2) 0 var(--space-1);
-  font-size: 0.8rem;
+  font-size: var(--type-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1556,13 +1573,13 @@
 
 .wbSchool {
   margin: var(--space-2) 0 var(--space-1);
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 
 .wbSpellNote {
   margin: 0 0 var(--space-1);
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: var(--type-s);
 }
 
 .wbSpellList li {
@@ -1572,7 +1589,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  font-size: 0.92rem;
+  font-size: var(--type-s);
 }
 
 .wbSpellList small,
@@ -1617,7 +1634,7 @@
   min-width: 0;
   padding: 0 var(--space-2);
   border-radius: 0;
-  font-size: 0.85rem;
+  font-size: var(--type-s);
   line-height: 1.15;
   text-align: center;
   white-space: normal;
@@ -1641,6 +1658,7 @@
   position: relative;
   background: var(--surface-2);
   border-color: var(--accent);
+  box-shadow: var(--chosen);
   color: var(--text);
   font-weight: 600;
 }
@@ -1712,7 +1730,7 @@
   position: absolute;
   right: 8px;
   top: 50%;
-  margin-top: -11px;
+  margin-top: -10px;
 }
 
 /* ---------- the shapes of the two themes of Mordheim (docs/ui.md §4; the same as in ui.module.css) ---------- */
@@ -1772,6 +1790,10 @@
   }
 
   /* Codex: ink on paper, heavy and fine rules, no boxes */
+  :where(:root[data-theme='codex']) .groupHead:has(> span)::after {
+    border-top: 3px double var(--text);
+  }
+
   :where(:root[data-theme='codex']) .btn {
     border: 2px solid var(--text);
     box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px var(--text);
@@ -1844,11 +1866,6 @@
   :where(:root[data-theme='codex']) .rowLink,
   :where(:root[data-theme='codex']) .field input {
     border: 2px solid var(--text);
-  }
-
-  :where(:root[data-theme='codex']) .tabs button[aria-selected='true'] {
-    background: var(--text);
-    color: var(--surface);
   }
 
   /* a step taken is struck through, as on the paper roster */

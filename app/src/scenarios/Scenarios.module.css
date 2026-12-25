@@ -6,25 +6,25 @@
 .card { display: grid; gap: var(--space-2); overflow-wrap: anywhere; }
 .card h3 { margin: 0; }
 .draft { border-style: dashed; }
-.meta { margin: 0; color: var(--text-muted); font-size: 0.9rem; }
+.meta { margin: 0; color: var(--text-muted); font-size: var(--type-s); }
 .secret { margin: 0; font-weight: 600; }
 .more { margin-top: var(--space-1); }
 .more > :not(summary) { margin-top: var(--space-2); }
 .text { margin: 0; padding: var(--space-2); white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--border); border-radius: var(--radius); font-family: inherit; }
-.statline { margin: 0; padding: var(--space-2); white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.85rem; }
+.statline { margin: 0; padding: var(--space-2); white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--border); border-radius: var(--radius); font-size: var(--type-s); }
 
 /* The NPCs of a scenario (ADR 0022). A card shows them side by side where the width allows. */
 .npcs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .npc { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
 .npcHidden { border-style: dashed; }
 .npcHead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.eye { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg); color: inherit; font: inherit; font-size: 0.9rem; cursor: pointer; }
+.eye { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg); color: inherit; font: inherit; font-size: var(--type-s); cursor: pointer; }
 .eye:hover { background: var(--surface-2); }
 .eyeOn { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--bg)); font-weight: 700; }
 .statsWrap { overflow-x: auto; }
 .stats { width: 100%; border-collapse: collapse; text-align: center; font-variant-numeric: tabular-nums; }
 .stats th, .stats td { padding: 2px var(--space-1); border: 1px solid var(--border); min-width: 1.9rem; }
-.stats th { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; background: var(--surface-2); }
+.stats th { font-size: var(--type-xs); color: var(--text-muted); font-weight: 600; background: var(--surface-2); }
 .stats td { font-weight: 700; }
 /* a cell the players read as "?": dashed and tinted, and the card says so in words as well */
 .hiddenCell { outline: 2px dashed var(--gold); outline-offset: -3px; background: color-mix(in srgb, var(--gold) 14%, transparent); }

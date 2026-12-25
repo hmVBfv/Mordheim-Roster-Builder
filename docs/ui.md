@@ -71,8 +71,8 @@ Report a bug       überall erreichbar (Käfer mit dem Wort „Bug“ im Kopf je
 
 - **Handy:** Navigationsleiste unten (Home, Warbands, Campaign, Library, Rules, Account; für
   den Admin dazu Admin; ohne Anmeldung ohne Library, im Quick Build Home, Warbands, Rules, Settings).
-  Bis fünf Einträge teilen sich die Breite gleich; bei sechs oder sieben ist jeder so breit wie sein Wort und
-  die Schrift kleiner, damit bei 360 px keiner an den nächsten stößt (Rob, 25.12.2026); Formulare und Auswahl als Bereich, der von unten aufklappt (native
+  Bis fünf Einträge teilen sich die Breite gleich; bei sechs oder sieben ist jeder so breit wie sein Wort,
+  in derselben Schriftgröße (12 px), damit bei 360 px keiner an den nächsten stößt (Rob, 25.12.2026); Formulare und Auswahl als Bereich, der von unten aufklappt (native
   `<dialog>`), statt Pop-up-Fenstern. Die Abschnitte einer Kampagne stehen dort
   als Reiter über der Kampagne. Eine Reiterzeile (Kampagne, Library, Account, Admin) holt
   den Reiter der gezeigten Seite ins Bild, möglichst in die Mitte, und blendet rechts aus, solange weitere folgen
@@ -635,6 +635,36 @@ Teil darin braucht die Karte `ui.stack` oder ein eigenes Raster
 Karte, an der Kante ihres Textes – nicht darüber und nicht als `legend` auf dem
 Rahmen.
 
+**Schriftgrößen (Rob, 25.12.2026):** Es gibt sechs, als Variablen in `tokens.css`; jeder Text nimmt eine davon, nichts
+dazwischen (vorher 39 Werte). Auch `small` und Code haben eine feste Größe statt eines Anteils ihrer Umgebung.
+
+| Variable | px | Wofür |
+| --- | --- | --- |
+| `--type-xs` | 12 | Kürzel unter einem Wert (M, WS, BS), Marken, Leiste am Handy |
+| `--type-s` | 14 | was danebensteht oder erklärt, Zeilen einer Karte |
+| `--type-m` | 16 | Knöpfe, Namen in einer Liste, kleine Titel |
+| `--type-l` | 18 | Fließtext, Titel eines Abschnitts |
+| `--type-xl` | 20 | Kartentitel, Zahlen |
+| `--type-2xl` | 25 | Seitentitel |
+
+**Gewählt (Rob, 25.12.2026):** Die volle Akzentfarbe gehört dem Hauptknopf („Recruit“, „Start the warband“, „Done“).
+Ein Filter, ein Reiter oder eine von mehreren Möglichkeiten, die an ist, steht auf ruhiger Fläche (`--surface-2`) mit
+Rand in der Akzentfarbe und der Form ihres Themes, `box-shadow: var(--chosen)`: in Ashes die leuchtende Unterkante
+eines Steinblocks, in Codex der doppelte Rahmen, in Chronicle ein dickerer Rand. `ui.buttonQuiet` mit `aria-pressed`
+hat das schon. Fortschritt (Erfahrung, Modelle) bleibt gefüllt: Er ist kein Knopf.
+
+**Ein Pfeil (Rob, 25.12.2026):** `ArrowIcon` aus `ui/icons.tsx`, gedreht je Richtung; wo ihn das CSS zeichnet
+(Aufklapper), ist es derselbe als Maske (`--arrow`). Nie ein Schriftzeichen („›“, „→“) – das bleibt Wörtern vorbehalten
+(„Ostermark › Mordheim“, „5 → 6“).
+
+**Kleines, das zum Stil gehört (Rob, 25.12.2026):** Zwischen dem Titel einer Gruppe im Roster und ihrer Zahl
+(„Heroes … 4 of 6“) läuft eine feine Linie, in Codex eine doppelte. Ein Wert, den es nicht gibt („—“), ist gedämpft.
+„Leader“ steht auf einer offenen Karte einmal, bei den Special rules, wo ein Tipp die Regel zeigt; eine geschlossene
+Zeile zeigt es als Marke. Dass die App offline startet, sagt ein kleines Siegel neben „Saved“ (Worte dazu unter
+Account, „Storage on this device“) – kein Kasten, der die Seite verschiebt.
+
+`app/src/theme/look.test.ts` prüft das am Quelltext, `app/e2e/look.spec.ts` misst es in allen drei Themes.
+
 **Kopf des Rosters am Desktop:** Neben der Detailspalte (ab 860 px) steht der Kopf in den
 Spalten des Boards: Titel und Kacheln über der Liste, die Knöpfe über dem
 Krieger, je von Kante zu Kante. Mit „Share…“ sind es drei Knöpfe über zweien, wie am
@@ -728,14 +758,15 @@ wenig.
   Fließtext einer Karte (siehe Regeltexte); seine Trefferfläche ist etwas
   größer als das Wort, ohne das Wort der nächsten Zeile zu überdecken.
 - **Mit Maus oder Trackpad** (`hover: hover` und `pointer: fine`) sind
-  Knöpfe, Felder und Reiter 36 px hoch und ihre Beschriftung 16 px statt 17 px
+  Knöpfe, Felder und Reiter 36 px hoch
   (Rob, 19.10.2026: die Knöpfe am Desktop waren „zu groß und klobig“). Das
   steuert allein die Variable `--tap` (`app/src/theme/tokens.css`); mit dem
   Finger bleibt es bei 44 px. Die Desktop-Tests laufen ohne Touch und
   verlangen dort mindestens 32 px.
 - **Knöpfe:** Hauptaktion gefüllt in der Akzentfarbe, alles andere ruhig auf
   der Fläche mit Rand; beim Darüberfahren etwas heller. Ein gesperrter Knopf
-  ist grau mit gedämpfter Schrift, nicht eine verblasste Akzentfarbe.
+  ist grau mit gedämpfter Schrift, nicht eine verblasste Akzentfarbe. Was gewählt ist (Filter, Reiter, eine
+  von mehreren Möglichkeiten), ist nie gefüllt, siehe „Gewählt“ in §4.
 - **Reiter einer Seite** (Kampagne, Admin) sind eine Zeile aus Wörtern, der
   aktuelle unterstrichen; ist die Zeile zu lang, scrollt sie seitwärts, nicht
   die Seite.

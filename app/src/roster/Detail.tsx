@@ -6,13 +6,13 @@
    list. Without `acts` it only reads (another player's warband, the printout). */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { IconEdit } from '../ui/icons.tsx';
+import { ArrowIcon, IconEdit } from '../ui/icons.tsx';
 import { TipWord } from '../ui/Tip.tsx';
 import ui from '../ui/ui.module.css';
 import type { Taken } from './advance.ts';
 import { ChipView, statClass, xpNote } from './Bits.tsx';
 import type { Tip } from './tips.ts';
-import { isWarrior, unitChips, type Fact, type HireView, type MaxLine, type StatCell, type WarriorView, type XpView } from './view.ts';
+import { cardChips, isWarrior, type Fact, type HireView, type MaxLine, type StatCell, type WarriorView, type XpView } from './view.ts';
 import styles from './Board.module.css';
 
 export type TabId = 'overview' | 'gear' | 'skills' | 'story';
@@ -71,7 +71,7 @@ function Stats({ cells, save, max }: { cells: StatCell[]; save: string; max?: Ma
         <tbody>
           <tr>
             {cells.map((c) => <td key={c.key} className={statClass(c)}>{c.value}</td>)}
-            <td>{save}</td>
+            <td className={statClass({ value: save })}>{save}</td>
           </tr>
           {max && (
             <tr className={styles.profMax} aria-label={`Racial maximum (${max.label})`}>
@@ -172,7 +172,7 @@ function NextBattles({ w, acts }: { w: WarriorView; acts?: UnitActs }) {
 function Overview({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
   const w = isWarrior(u) ? u : null;
   const group = !!w && !w.hero;
-  const chips = unitChips(u);
+  const chips = cardChips(u);
   const togo = u.xp?.next != null && !u.advanceDue ? ` · ${u.xp.next - u.xp.value} to go` : '';
   return (
     <>
@@ -323,8 +323,8 @@ function Story({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
   return (
     <>
       <Section title="Story and table">
-        <Link to={acts.story} className={styles.rowLink}><span>{w && !w.hero ? 'Story so far' : 'Story so far & profile'}<small>Write his part of the chronicle</small></span><span aria-hidden="true">›</span></Link>
-        <Link to={acts.card} className={styles.rowLink}><span>Tabletop Simulator card<small>Name and description for the model</small></span><span aria-hidden="true">›</span></Link>
+        <Link to={acts.story} className={styles.rowLink}><span>{w && !w.hero ? 'Story so far' : 'Story so far & profile'}<small>Write his part of the chronicle</small></span><ArrowIcon /></Link>
+        <Link to={acts.card} className={styles.rowLink}><span>Tabletop Simulator card<small>Name and description for the model</small></span><ArrowIcon /></Link>
       </Section>
       <Section title="Leaving the warband">
         <div className={styles.acts}>

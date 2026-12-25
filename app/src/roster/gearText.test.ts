@@ -8,8 +8,6 @@ const rule = (sel: string) => new RegExp(`(?:^|\\n)${sel.replace(/[.\s]/g, (c) =
 
 describe('the lines of a unit\'s gear', () => {
   it('are set in the size of the card\'s other texts, not the page\'s full size', () => {
-    const size = /font-size:\s*([\d.]+)rem/.exec(rule('.lines li'))?.[1];
-    expect(Number(size)).toBeGreaterThan(0);
-    expect(Number(size)).toBeLessThanOrEqual(0.92);
+    expect(rule('.lines li')).toContain('font-size: var(--type-s)');
   });
 });

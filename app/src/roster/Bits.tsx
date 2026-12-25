@@ -47,9 +47,10 @@ export function XpLabel({ xp, ready }: { xp: XpView; ready: boolean }) {
   return <span>Exp <b>{xp.value}</b>{xp.next != null ? ` / ${xp.next}` : ''}</span>;
 }
 
-/** The class of a profile value: green where it is better than the start, red where it is worse, bold where it only differs. */
-export function statClass(c: StatCell): string | undefined {
-  return c.tone === 'better' ? styles.better : c.tone === 'worse' ? styles.worse : c.changed ? styles.changed : undefined;
+/** The class of a profile value: green where it is better than the start, red where it is worse, bold where it only differs; a dash,
+    where there is none, stands back. */
+export function statClass(c: Pick<StatCell, 'value' | 'tone'> & { changed?: boolean }): string | undefined {
+  return c.value === '—' ? styles.none : c.tone === 'better' ? styles.better : c.tone === 'worse' ? styles.worse : c.changed ? styles.changed : undefined;
 }
 
 /** All nine values of the profile and the save in one line. The Sv column is there for every warrior, so that the columns of one row

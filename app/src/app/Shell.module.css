@@ -38,8 +38,8 @@
   flex: 1;
   min-width: 0;
   font-family: var(--font-title);
-  /* 1.15rem from about 480 px up; below, the name shrinks so "Mordheim Campaign" fits beside the sync state at 360 px */
-  font-size: clamp(0.95rem, 4.3vw, 1.15rem);
+  /* a step smaller on a phone, so "Mordheim Campaign" fits beside the sync state at 360 px */
+  font-size: var(--type-m);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -52,13 +52,23 @@
 
 .sync {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--type-s);
   color: var(--text-muted);
   white-space: nowrap;
 }
 
 .offline {
   color: var(--danger);
+}
+
+/* the app is stored on this device: a small seal after the words */
+.seal {
+  margin-left: 2px;
+  color: var(--gold);
+}
+
+.seal svg {
+  vertical-align: -0.25em;
 }
 
 /* a change the device could not store: the way to the export */
@@ -71,8 +81,23 @@
   font-weight: 600;
 }
 
+@media (min-width: 480px) {
+  .title {
+    font-size: var(--type-l);
+  }
+}
+
 /* "Saved", and where there is room "Saved on this device" */
 @media (max-width: 419px) {
+  .header {
+    gap: 6px;
+  }
+
+  /* beside the seal, which has a tick of its own */
+  .tick {
+    display: none;
+  }
+
   .syncMore {
     display: none;
   }
@@ -119,7 +144,7 @@
   min-width: var(--tap);
   color: var(--text-muted);
   text-decoration: none;
-  font-size: 0.8rem;
+  font-size: var(--type-xs);
 }
 
 .navLink.active {
@@ -132,10 +157,6 @@
     padding-inline: var(--space-1);
     gap: 0;
     justify-content: space-between;
-  }
-
-  .crowded .navLink {
-    font-size: 0.68rem;
   }
 }
 
@@ -197,11 +218,6 @@ a.bannerAction {
   border-color: var(--border);
 }
 
-/* the only button of its notice: at the right end of the line */
-.bannerOk {
-  margin-left: auto;
-}
-
 /* tablets and desktops: navigation on the left */
 @media (min-width: 900px) {
   /* the title stands over the icons of the side bar: the list's padding and the link's */
@@ -252,7 +268,7 @@ a.bannerAction {
     padding: 0 var(--space-3);
     min-height: var(--tap);
     border-radius: var(--radius);
-    font-size: 1rem;
+    font-size: var(--type-m);
   }
 
   .navLink.active {
@@ -325,7 +341,7 @@ a.bannerAction {
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius);
     color: var(--text-muted);
-    font-size: 0.92rem;
+    font-size: var(--type-s);
     line-height: 1.25;
     text-decoration: none;
     overflow-wrap: anywhere;
@@ -340,7 +356,7 @@ a.bannerAction {
   .subHead {
     min-height: calc(var(--tap) - 8px);
     margin-top: var(--space-1);
-    font-size: 0.74rem;
+    font-size: var(--type-xs);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text);

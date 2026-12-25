@@ -12,7 +12,6 @@ const updateServiceWorker = vi.fn<(reload?: boolean) => Promise<void>>(async () 
 vi.mock('virtual:pwa-register/react', () => ({
   useRegisterSW: () => ({
     needRefresh: useState(true),
-    offlineReady: useState(false),
     updateServiceWorker,
   }),
 }));
