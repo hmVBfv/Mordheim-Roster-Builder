@@ -27,7 +27,7 @@ useradd -m -U -s /bin/bash "$u"
 useradd -m -U -s /bin/bash "$other"
 home=$(getent passwd "$u" | cut -d: -f6)
 install -d -o "$u" -g "$u" "$home/server" "$home/server/roster"
-printf 'ROSTER_HOST=roster.example.org\nROSTER_LAN_IP=127.0.0.1\nROSTER_MOUNT=/\nROSTER_DATA=/srv/roster-guard-%s\n' "$tag" >"$home/server/roster/site.env"
+printf 'ROSTER_HOST=roster.example.org\nROSTER_MOUNT=/\nROSTER_DATA=/srv/roster-guard-%s\n' "$tag" >"$home/server/roster/site.env"
 
 # a clone as the user makes it with umask 002: directories 775, files 664/775
 fresh_clone() {

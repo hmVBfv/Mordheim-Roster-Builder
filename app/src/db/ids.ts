@@ -1,7 +1,7 @@
 /* A new id (UUID version 4) for something made on this device. The
    browser's crypto.randomUUID exists only in a secure context (https,
-   localhost); the test instance runs over http in the home network, so the
-   id is made from crypto.getRandomValues there, which every context has. */
+   localhost); over plain http in a home network it is missing, so the id is
+   made from crypto.getRandomValues there, which every context has. */
 export function newId(): string {
   // eslint-disable-next-line no-restricted-syntax -- the one place: guarded
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();

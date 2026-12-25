@@ -56,8 +56,8 @@ expect_exit() { # expect_exit <code> <description> <command…>
 }
 health() { curl -fsS -m 5 http://127.0.0.1:3000/api/v1/health; }
 field() { sed -E "s/.*\"$1\":\"?([^\",}]*)\"?.*/\\1/"; }
-probe_set() { docker exec "${2:-roster-app}" node -e "const D=require('/app/node_modules/better-sqlite3');new D('/data/roster.sqlite').prepare(\"INSERT INTO meta (key, value) VALUES ('e2e_probe', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value\").run(process.argv[1])" "$1"; }
-probe_get() { docker exec "${1:-roster-app}" node -e "const D=require('/app/node_modules/better-sqlite3');const r=new D('/data/roster.sqlite').prepare(\"SELECT value FROM meta WHERE key = 'e2e_probe'\").get();process.stdout.write(r?r.value:'')"; }
+probe_set() { docker exec roster-app node -e "const D=require('/app/node_modules/better-sqlite3');new D('/data/roster.sqlite').prepare(\"INSERT INTO meta (key, value) VALUES ('e2e_probe', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value\").run(process.argv[1])" "$1"; }
+probe_get() { docker exec roster-app node -e "const D=require('/app/node_modules/better-sqlite3');const r=new D('/data/roster.sqlite').prepare(\"SELECT value FROM meta WHERE key = 'e2e_probe'\").get();process.stdout.write(r?r.value:'')"; }
 env_tag() { sed -n "s/^$1=//p" "$home/server/roster/.env" | tail -n 1; }
 runs_image() { [ "$(docker inspect -f '{{.Image}}' roster-app)" = "$(docker image inspect -f '{{.Id}}' "$IMAGE:$1")" ]; }
 
@@ -76,6 +76,7 @@ fi
 for _ in $(seq 1 10); do mountpoint -q "$mnt" && break; sleep 0.5; done
 mountpoint -q "$mnt" || { annotate error "mount $mnt" "systemd mounted it, this process does not see it"; exit 1; }
 install -d -o "$user" -g "$(id -g "$user")" "$home/server" "$home/server/roster"
+# ROSTER_LAN_IP is no longer used (ADR 0033): an older site.env still has it and must install
 cat >"$home/server/roster/site.env" <<EOF
 ROSTER_HOST=roster.test
 ROSTER_LAN_IP=127.0.0.1
@@ -93,14 +94,10 @@ as restic init -q -r "$root/backups/restic" --password-file "$root/secrets/resti
 expect "install.sh created the marker file on the (mounted) SSD" test -f "$data/.roster-volume"
 expect "app.env is private" test "$(stat -c %a "$root/app.env")" = 600
 expect "install.sh gave app.env a TOTP_KEY" grep -Eq '^TOTP_KEY=[A-Za-z0-9+/]{43}=$' "$root/app.env"
-expect "staging has a key of its own, once" sh -c "test \"\$(grep '^TOTP_KEY=' '$root/staging.env')\" != \"\$(grep '^TOTP_KEY=' '$root/app.env')\" -a \"\$(grep -c '^TOTP_KEY=' '$root/staging.env')\" = 1"
-expect "staging is marked as the test instance" grep -qx 'ROSTER_STAGING=1' "$root/staging.env"
-expect "the test password is there, private" test "$(stat -c '%a %U' "$root/secrets/staging.pass")" = "600 $user"
 expect "cosign is installed, the pinned release" sh -c "/usr/local/bin/cosign version 2>&1 | grep -q 'v3.1.3'"
 expect "roster-verify is installed" test -x /usr/local/lib/roster/roster-verify
 expect "Caddy's directories are root's" test "$(stat -c '%U %a' "$root/caddy/data")" = "root 700"
 totp_key=$(grep '^TOTP_KEY=' "$root/app.env")
-staging_key=$(grep '^TOTP_KEY=' "$root/staging.env")
 expect "Docker and the timers wait for the SSD" grep -q "RequiresMountsFor=$mnt" /etc/systemd/system/docker.service.d/ssd.conf /etc/systemd/system/roster-backup.service
 expect "the timers are enabled" systemctl is-enabled --quiet roster-backup.timer roster-restore-test.timer
 # The run lasts minutes, and a timer of the real schedule (the restore test at 03:00 UTC, the backup at 02:30) fired in the middle of a CI run: it took the
@@ -110,18 +107,9 @@ systemctl stop roster-backup.timer roster-restore-test.timer
 expect "roster-alive waits for Stufe 2" sh -c '! systemctl is-enabled --quiet roster-alive.timer'
 expect "no DynDNS updater without its settings" test ! -e /etc/systemd/system/porkbun-ddns.timer
 
-echo "# install.sh again: the test instance keeps its key; one with production's (installed before OPS-3) gets its own"
+echo "# install.sh again: app.env keeps what it has"
 "$ops/install.sh" --no-caddy >/dev/null
-expect "staging keeps its own key" test "$(grep '^TOTP_KEY=' "$root/staging.env")" = "$staging_key"
-sed -i "s|^TOTP_KEY=.*|$totp_key|" "$root/staging.env"
-sed -i '/^ROSTER_STAGING=/d' "$root/staging.env"
-"$ops/install.sh" --no-caddy >/dev/null
-expect "production's key is replaced there" sh -c "test \"\$(grep '^TOTP_KEY=' '$root/staging.env')\" != '$totp_key' -a \"\$(grep -c '^TOTP_KEY=' '$root/staging.env')\" = 1"
-expect "and the mark is back" grep -qx 'ROSTER_STAGING=1' "$root/staging.env"
-expect "staging.env stays private" test "$(stat -c %a "$root/staging.env")" = 600
-expect "staging keeps its origin" grep -q '^PUBLIC_ORIGIN=' "$root/staging.env"
-pass_before=$(cat "$root/secrets/staging.pass")
-expect "the test password is kept" test "$(cat "$root/secrets/staging.pass")" = "$pass_before"
+expect "app.env keeps its TOTP_KEY" test "$(grep '^TOTP_KEY=' "$root/app.env")" = "$totp_key"
 
 echo "# a new hostname: app.env is kept, and install.sh says what to change"
 sed -i 's/^ROSTER_HOST=.*/ROSTER_HOST=roster2.test/' "$home/server/roster/site.env"
@@ -159,26 +147,24 @@ echo "# backup and restore test (the timers' services)"
 expect "roster-backup.service" systemctl start roster-backup.service
 expect "restic has a snapshot" sh -c "sudo -u $user restic -q -r $root/backups/restic --password-file $root/secrets/restic.pass snapshots --json | grep -q '\"tags\":\\[\"nightly\"\\]'"
 probe_set after-backup
+no_copy_left() { [ ! -e "$root/restore-test" ] && ! docker container inspect roster-restore-test >/dev/null 2>&1; }
+restic_e2e() { as restic -q -r "$root/backups/restic" --password-file "$root/secrets/restic.pass" "$@"; }
 expect "roster-restore-test.service" systemctl start roster-restore-test.service
-expect "the test instance is healthy" sh -c "curl -fsS -m 5 http://127.0.0.1:8081/api/v1/health | grep -q '\"status\":\"ok\"'"
-expect "the test instance holds the backed-up state" test "$(probe_get roster-staging)" = before-backup
+expect "it started the running version on the backup" grep -q "restore test ok: .*-nightly.sqlite" "$home/server/roster/ops.log"
 expect "production is untouched" test "$(probe_get)" = after-backup
-expect "the copy's accounts got the test password first" grep -q 'test instance: .* accounts: one test password' "$home/server/roster/ops.log"
-expect "production refuses test-accounts" sh -c "! echo 'staging test password 1' | docker exec -i roster-app roster-cli test-accounts"
-expect "the swap is marked outside the container's reach" test -f "$root/staging/.credentials-swapped"
+expect "no copy of production and no container are left" no_copy_left
 
-echo "# a swap that fails leaves nothing that signs in (independent review)"
-cp "$root/secrets/staging.pass" "$work_dir/staging.pass"
-echo short >"$root/secrets/staging.pass"
-expect "the restore test fails" sh -c '! systemctl start roster-restore-test.service'
-expect "the restored copy is gone" test ! -e "$root/staging/data/roster.sqlite"
-expect "the test instance is off" sh -c '! docker inspect -f "{{.State.Running}}" roster-staging 2>/dev/null | grep -q true'
-expect "and not marked as swapped" test ! -e "$root/staging/.credentials-swapped"
-cat "$work_dir/staging.pass" >"$root/secrets/staging.pass"
-expect "with the password back, the restore test passes" systemctl start roster-restore-test.service
-rm -f "$root/staging/.credentials-swapped"
-expect_exit 0 "roster-deploy --staging swaps a copy that was not swapped" as roster-deploy --staging "$good"
-expect "  and marks it" test -f "$root/staging/.credentials-swapped"
+echo "# a backup that cannot be read fails the restore test"
+bad_snapshot=$data/snapshots/99990101T000000Z-broken.sqlite
+as sh -c "echo 'not a database' >'$bad_snapshot'"
+restic_e2e backup --host roster --tag e2e-broken "$data/snapshots"
+expect_exit 1 "the restore test fails" as /usr/local/lib/roster/roster-restore-test
+expect "it says which backup" grep -q "is not healthy on the restored backup 99990101T000000Z-broken.sqlite" "$home/server/roster/ops.log"
+expect "and leaves nothing behind either" no_copy_left
+# gone again, so the latest backup is the nightly one above
+rm -f "$bad_snapshot"
+restic_e2e forget "$(restic_e2e snapshots --tag e2e-broken --json | grep -o '"short_id":"[0-9a-f]*"' | cut -d'"' -f4)"
+expect "with the good backup the latest again, the restore test passes" systemctl start roster-restore-test.service
 
 echo "# rollback drill: an image that does not start"
 epoch=$(health | field epoch)
@@ -203,9 +189,6 @@ expect_exit 0 "roster-restore --yes" as roster-restore --yes
 expect "the data is the backed-up state" test "$(probe_get)" = before-backup
 expect "the replaced database is kept" sh -c "ls $data | grep -q '^roster.sqlite.before-restore-'"
 
-echo "# the test instance gets a version of its own"
-expect_exit 0 "roster-deploy --staging $good" as roster-deploy --staging "$good"
-expect "STAGING_TAG is $good" test "$(env_tag STAGING_TAG)" = "$good"
 as roster-deploy --status
 
 echo "# SSD drill"
@@ -238,18 +221,6 @@ if systemctl is-active --quiet fail2ban; then
   done
   expect "ten failed logins ban the address" test -n "$banned"
   fail2ban-client set roster-auth unbanip 198.51.100.23 >/dev/null 2>&1 || true
-  # the test instance's log counts too (security review OPS-3)
-  for i in $(seq 1 12); do
-    printf 'CONTAINER_NAME=roster-staging\nMESSAGE={"level":"warn","time":"%s","event":"login_failed","ip":"198.51.100.24","account":"x%s","msg":"login failed"}\n' "$(date -u +%FT%TZ)" "$i" |
-      logger --journald
-  done
-  banned=""
-  for _ in $(seq 1 20); do
-    if fail2ban-client status roster-auth | grep -q 198.51.100.24; then banned=1; break; fi
-    sleep 1
-  done
-  expect "failed logins on the test instance ban the address too" test -n "$banned"
-  fail2ban-client set roster-auth unbanip 198.51.100.24 >/dev/null 2>&1 || true
 else
   bad "fail2ban is not running"
 fi

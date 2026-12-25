@@ -147,12 +147,12 @@ jobs:
         run: ops/test/verify.sh
       - name: Caddyfile and compose file
         run: |
-          printf 'ROSTER_HOST=mordheim.example.org\nROSTER_LAN_IP=192.168.178.20\n' > "$RUNNER_TEMP/site.env"
+          printf 'ROSTER_HOST=mordheim.example.org\n' > "$RUNNER_TEMP/site.env"
           ops/install.sh --render "$RUNNER_TEMP/rendered" --site "$RUNNER_TEMP/site.env"
           docker run --rm -v "$RUNNER_TEMP/rendered/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
           sed -i 's#/mnt/ssd/roster#'"$RUNNER_TEMP"'/data#g' "$RUNNER_TEMP/rendered/compose.yaml"
-          mkdir -p "$RUNNER_TEMP/data" && touch "$RUNNER_TEMP/data/app.env" "$RUNNER_TEMP/data/staging.env"
-          ROSTER_TAG=test docker compose -f "$RUNNER_TEMP/rendered/compose.yaml" config -q
+          mkdir -p "$RUNNER_TEMP/data" && touch "$RUNNER_TEMP/data/app.env"
+          ROSTER_TAG=test docker compose -f "$RUNNER_TEMP/rendered/compose.yaml" --profile restore-test config -q
       - name: Caddy with its hardening on 443, keeping the app's own CSP
         run: sudo ops/test/caddy.sh
       - name: Public Ubuntu archive for apt

@@ -1313,7 +1313,7 @@ test('a warband is copied to the planner: the same men, a value instead of gold,
   await expect(list.getByRole('link', { name: /^The Played Company \(planner\) Mercenaries · Planner/ })).toBeVisible();
 });
 
-/* Over http in the home network (the test instance) the browser has no
+/* Over plain http in a home network the browser has no
    crypto.randomUUID (Rob, 05.10.2026: import failed, "Start the warband"
    did nothing). The same without it here. */
 test('without crypto.randomUUID (plain http) a warband can be started and imported', async ({ page }) => {

@@ -41,8 +41,8 @@ describe('Fail2Ban', () => {
     expect(/^usedns\s*=\s*no$/m.test(readFileSync(new URL('../../ops/fail2ban/jail.d/roster.local', import.meta.url), 'utf8'))).toBe(true);
   });
 
-  it('watches both containers by name: the test instance holds a copy of the accounts (security review OPS-3)', () => {
-    expect(FILTER).toMatch(/^journalmatch\s*=\s*CONTAINER_NAME=roster-app \+ CONTAINER_NAME=roster-staging$/m);
+  it('watches the app’s container by name', () => {
+    expect(FILTER).toMatch(/^journalmatch\s*=\s*CONTAINER_NAME=roster-app$/m);
   });
 });
 

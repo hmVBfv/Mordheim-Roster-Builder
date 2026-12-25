@@ -1,5 +1,5 @@
 [Unit]
-Description=Mordheim Campaign: restore the latest backup into the test instance
+Description=Mordheim Campaign: start the server once on the latest backup
 Documentation=https://github.com/hmVBfv/Mordheim-Roster-Builder/blob/master/docs/operations.md
 Requires=docker.service
 After=docker.service roster-backup.service

@@ -4,6 +4,11 @@ Stand: 10. Oktober 2026 · Auftrag: Rob, 05.10.2026 („dass sich weder von
 außen noch angemeldet etwas ausnutzen lässt – Endpunkte, Rechte, Eingaben,
 Sitzungen, Betrieb“) · Geprüft: `master` bei `22ef27f` (nach Phase 4a5)
 
+> **Nachtrag 25.12.2026:** Die Testinstanz ist entfernt
+> ([ADR 0033](decisions/0033-no-test-instance.md)). Was unten über sie steht
+> (OPS-3, die Schritte mit `roster-deploy --staging`, Port 8081), beschreibt den
+> Stand der Prüfung und ist damit erledigt.
+
 ## Kurz
 
 - **Wie geprüft:** fünf voneinander unabhängige Prüfungen – Anmeldung und

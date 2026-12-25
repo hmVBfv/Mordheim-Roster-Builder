@@ -5,12 +5,12 @@
 #
 #   cd ~/src/Mordheim-Roster-Builder && git pull --ff-only && sudo ops/install.sh
 #
-# Reads ~/server/roster/site.env (hostname, LAN IP; see ops/site.env.example)
+# Reads ~/server/roster/site.env (hostname; see ops/site.env.example)
 # and writes:
 #   ~/server/roster/compose.yaml, Caddyfile, .env (if missing)
-#   /mnt/ssd/roster/{data,uploads,backups,secrets,caddy,staging}/, the marker
-#     file (only on the mounted SSD), app.env, staging.env and
-#     secrets/healthchecks.env (only if missing – never overwritten)
+#   /mnt/ssd/roster/{data,uploads,backups,secrets,caddy}/, the marker file
+#     (only on the mounted SSD), app.env and secrets/healthchecks.env (only if
+#     missing – never overwritten)
 #   /etc/roster/roster.conf, /usr/local/bin/roster-{deploy,restore},
 #     /usr/local/lib/roster/, systemd units and timers, the Docker drop-in
 #     that waits for the SSD, the Fail2Ban filter and jail
@@ -61,7 +61,8 @@ while IFS= read -r line || [ -n "$line" ]; do
   [ "$key" != "$line" ] || die "site.env: not KEY=value: $line"
   value=${value#\"} value=${value%\"}
   case "$key" in
-    ROSTER_HOST | ROSTER_LAN_IP | ROSTER_USER | ROSTER_MOUNT | ROSTER_DATA | ROSTER_IMAGE) printf -v "$key" '%s' "$value" ;;
+    ROSTER_HOST | ROSTER_USER | ROSTER_MOUNT | ROSTER_DATA | ROSTER_IMAGE) printf -v "$key" '%s' "$value" ;;
+    ROSTER_LAN_IP) ;; # no longer used (ADR 0033); an older site.env still has it
     *) die "site.env: unknown key $key" ;;
   esac
 done <"$site"
@@ -73,9 +74,8 @@ ROSTER_IMAGE=${ROSTER_IMAGE:-ghcr.io/hmvbfv/mordheim-roster}
 ROSTER_DIR=$home/server/roster
 ROSTER_UID=$(id -u "$ROSTER_USER")
 ROSTER_GID=$(id -g "$ROSTER_USER")
-: "${ROSTER_HOST:?site.env: ROSTER_HOST is missing}" "${ROSTER_LAN_IP:?site.env: ROSTER_LAN_IP is missing}"
+: "${ROSTER_HOST:?site.env: ROSTER_HOST is missing}"
 [[ "$ROSTER_HOST" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] || die "ROSTER_HOST is not a host name: $ROSTER_HOST"
-[[ "$ROSTER_LAN_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || die "ROSTER_LAN_IP is not an IPv4 address: $ROSTER_LAN_IP"
 [[ "$ROSTER_MOUNT" =~ ^/[A-Za-z0-9/_.-]*$ ]] || die "ROSTER_MOUNT is not a plain absolute path: $ROSTER_MOUNT"
 [[ "$ROSTER_DATA" =~ ^/[A-Za-z0-9/_.-]+$ ]] || die "ROSTER_DATA is not a plain absolute path: $ROSTER_DATA"
 for p in "$ROSTER_MOUNT" "$ROSTER_DATA"; do
@@ -85,7 +85,7 @@ case "$ROSTER_DATA/" in "${ROSTER_MOUNT%/}/"?*) ;; *) die "ROSTER_DATA ($ROSTER_
 [[ "$ROSTER_IMAGE" =~ ^[a-z0-9./:_-]+$ ]] || die "ROSTER_IMAGE is not an image name: $ROSTER_IMAGE"
 
 render() {
-  sed -e "s|{{ROSTER_HOST}}|$ROSTER_HOST|g" -e "s|{{ROSTER_LAN_IP}}|$ROSTER_LAN_IP|g" \
+  sed -e "s|{{ROSTER_HOST}}|$ROSTER_HOST|g" \
     -e "s|{{ROSTER_DATA}}|$ROSTER_DATA|g" -e "s|{{ROSTER_MOUNT}}|$ROSTER_MOUNT|g" -e "s|{{ROSTER_USER}}|$ROSTER_USER|g" \
     -e "s|{{ROSTER_UID}}|$ROSTER_UID|g" -e "s|{{ROSTER_GID}}|$ROSTER_GID|g" "$1"
 }
@@ -99,7 +99,6 @@ ROSTER_DATA=$ROSTER_DATA
 ROSTER_MOUNT=$ROSTER_MOUNT
 ROSTER_IMAGE=$ROSTER_IMAGE
 ROSTER_HOST=$ROSTER_HOST
-ROSTER_LAN_IP=$ROSTER_LAN_IP
 EOF
 }
 
@@ -174,8 +173,7 @@ mountpoint -q "$ROSTER_MOUNT" || die "$ROSTER_MOUNT is not mounted – not insta
 # install -d follows a symlink and would hand its target to the user: none here
 plain_dir() { if [ -L "$1" ]; then die "$1 is a symlink; not changing what it points to"; fi; }
 as_user() { plain_dir "$1"; install -d -o "$ROSTER_USER" -g "$ROSTER_GID" -m "${2:-750}" "$1"; }
-for d in "$ROSTER_DATA" "$ROSTER_DATA/data" "$ROSTER_DATA/uploads" "$ROSTER_DATA/backups" \
-  "$ROSTER_DATA/staging" "$ROSTER_DATA/staging/data" "$ROSTER_DATA/staging/uploads"; do
+for d in "$ROSTER_DATA" "$ROSTER_DATA/data" "$ROSTER_DATA/uploads" "$ROSTER_DATA/backups"; do
   as_user "$d"
 done
 as_user "$ROSTER_DATA/secrets" 700
@@ -194,12 +192,11 @@ if [ ! -d "$ROSTER_MOUNT/caddy-sites" ]; then
   install -d -m 755 "$ROSTER_MOUNT/caddy-sites"
   say "created $ROSTER_MOUNT/caddy-sites for the sites of other services (docs/operations.md)"
 fi
-for m in "$ROSTER_DATA/data/.roster-volume" "$ROSTER_DATA/staging/data/.roster-volume"; do
-  if [ ! -f "$m" ]; then
-    install -o "$ROSTER_USER" -g "$ROSTER_GID" -m 644 /dev/null "$m"
-    say "created the marker file $m"
-  fi
-done
+m="$ROSTER_DATA/data/.roster-volume"
+if [ ! -f "$m" ]; then
+  install -o "$ROSTER_USER" -g "$ROSTER_GID" -m 644 /dev/null "$m"
+  say "created the marker file $m"
+fi
 
 # 3. files that hold settings or secrets: only if missing
 new_file() { # <target> <template> <mode>
@@ -210,15 +207,14 @@ new_file() { # <target> <template> <mode>
   say "created $1"
 }
 new_file "$ROSTER_DATA/app.env" "$ops/env/app.env.example" 600
-new_file "$ROSTER_DATA/staging.env" "$ops/env/staging.env.example" 600
 if [ ! -e "$ROSTER_DATA/secrets/healthchecks.env" ]; then
   printf 'HC_ALIVE=\nHC_BACKUP=\nHC_RESTORE_TEST=\n' >"$ROSTER_DATA/secrets/healthchecks.env"
   chown "$ROSTER_USER:$ROSTER_GID" "$ROSTER_DATA/secrets/healthchecks.env"
   chmod 600 "$ROSTER_DATA/secrets/healthchecks.env"
   say "created $ROSTER_DATA/secrets/healthchecks.env – put the three ping URLs in"
 fi
-# app.env and staging.env are never overwritten: after a new ROSTER_HOST (or
-# LAN IP) their origin is stale, and the app refuses writes from the new one
+# app.env is never overwritten: after a new ROSTER_HOST its origin is stale,
+# and the app refuses writes from the new one
 origin_check() { # <file> <expected origin>
   local have
   have=$(sed -n 's/^PUBLIC_ORIGIN=//p' "$1" | tail -n 1)
@@ -228,42 +224,12 @@ origin_check() { # <file> <expected origin>
   fi
 }
 origin_check "$ROSTER_DATA/app.env" "https://$ROSTER_HOST" app
-origin_check "$ROSTER_DATA/staging.env" "http://$ROSTER_LAN_IP:8081" staging
 # the key that encrypts the authenticators' secrets (phase 3g): made once,
 # appended if missing, never replaced – a new key makes every authenticator
 # unreadable (then: roster-cli totp-reset <user> for each account)
 if ! grep -Eq '^TOTP_KEY=.+' "$ROSTER_DATA/app.env"; then
   printf 'TOTP_KEY=%s\n' "$(openssl rand -base64 32)" >>"$ROSTER_DATA/app.env"
   say "added a TOTP_KEY to $ROSTER_DATA/app.env – keep a copy in your password manager, then: cd $ROSTER_DIR && docker compose up -d --force-recreate app"
-fi
-# The test instance holds a nightly copy of production, served over plain
-# http in the home network, so none of production's secrets may work there
-# (security review OPS-3, Rob 09.10.2026): it has a TOTP_KEY of its own –
-# replaced if it is missing or production's – and ROSTER_STAGING=1, without
-# which roster-cli refuses test-accounts. After every restore the restore
-# test gives every account one test password (secrets/staging.pass, made
-# here once), removes every authenticator and ends every session.
-staging_env() { # <key> <value>: replaces the key's line in staging.env
-  local staged
-  staged=$(mktemp "$ROSTER_DATA/staging.env.XXXXXX")
-  { grep -Ev "^$1=" "$ROSTER_DATA/staging.env" || true; printf '%s=%s\n' "$1" "$2"; } >"$staged"
-  chown "$ROSTER_USER:$ROSTER_GID" "$staged"
-  chmod 600 "$staged"
-  mv "$staged" "$ROSTER_DATA/staging.env"
-}
-app_key=$(grep -E '^TOTP_KEY=.+' "$ROSTER_DATA/app.env" | tail -n 1)
-staging_key=$(grep -E '^TOTP_KEY=.+' "$ROSTER_DATA/staging.env" | tail -n 1 || true)
-if [ -z "$staging_key" ] || [ "$staging_key" = "$app_key" ]; then
-  staging_env TOTP_KEY "$(openssl rand -base64 32)"
-  say "the test instance has a TOTP_KEY of its own now; it takes it with its next start through roster-deploy --staging <tag> (which also gives its copy the test password first)"
-fi
-unset app_key staging_key
-grep -qx 'ROSTER_STAGING=1' "$ROSTER_DATA/staging.env" || staging_env ROSTER_STAGING 1
-if [ -L "$ROSTER_DATA/secrets/staging.pass" ]; then die "$ROSTER_DATA/secrets/staging.pass is a symlink"; fi
-if [ ! -e "$ROSTER_DATA/secrets/staging.pass" ]; then
-  install -o "$ROSTER_USER" -g "$ROSTER_GID" -m 600 /dev/null "$ROSTER_DATA/secrets/staging.pass"
-  openssl rand -base64 18 | tr '+/' '-_' >"$ROSTER_DATA/secrets/staging.pass"
-  say "the test instance's password for every account is in $ROSTER_DATA/secrets/staging.pass (from the next nightly restore on)"
 fi
 [ -f "$ROSTER_DATA/secrets/restic.pass" ] || warn "$ROSTER_DATA/secrets/restic.pass is missing – backups will fail (Stufe 1: restic)"
 [ -f "$ROSTER_DATA/backups/restic/config" ] || warn "no restic repository in $ROSTER_DATA/backups/restic – run: restic init -r $ROSTER_DATA/backups/restic --password-file $ROSTER_DATA/secrets/restic.pass"
@@ -290,13 +256,6 @@ elif ! grep -q '^ROSTER_IMAGE=' "$ROSTER_DIR/.env"; then
   printf 'ROSTER_IMAGE=%s\n' "$ROSTER_IMAGE" >>"$ROSTER_DIR/.env"
 fi
 [ -f "$ROSTER_DIR/ops.log" ] || install -o "$ROSTER_USER" -g "$ROSTER_GID" -m 644 /dev/null "$ROSTER_DIR/ops.log"
-# a test instance holding a copy of production without the test password (installed before OPS-3) stops until it has it
-if [ -f "$ROSTER_DATA/staging/data/roster.sqlite" ] && [ ! -f "$ROSTER_DATA/staging/.credentials-swapped" ] &&
-  [ "$(docker inspect -f '{{.State.Running}}' roster-staging 2>/dev/null || true)" = true ]; then
-  (cd "$ROSTER_DIR" && docker compose stop staging >/dev/null) &&
-    say "stopped the test instance: its copy of production still signs in with production's passwords. roster-deploy --staging <tag> (or tonight's restore test) gives it the test password and starts it"
-fi
-
 # 5. scripts and their configuration
 install -d -m 755 /etc/roster /usr/local/lib/roster
 conf >/etc/roster/roster.conf

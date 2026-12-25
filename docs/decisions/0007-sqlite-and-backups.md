@@ -1,5 +1,5 @@
 # 0007 – SQLite und Backups
-Status: angenommen · Datum: 2026-09-27
+Status: angenommen · Datum: 2026-09-27 · Teile ersetzt durch [0033](0033-no-test-instance.md): der Wiederherstellungstest läuft ohne Testinstanz
 
 ## Kontext
 Wenige Nutzer, kleine Datenmengen, ein Pi mit SSD. Datenverlust wäre für das
