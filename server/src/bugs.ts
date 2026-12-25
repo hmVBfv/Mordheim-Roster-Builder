@@ -219,8 +219,9 @@ export function reportBug(db: DB, by: string, input: ReportInput, now: Date, unl
 
 /** The admin's list: the open ones by default, the newest first. */
 export function listBugs(db: DB, q: { status: 'open' | 'all' | (typeof STATUSES)[number]; limit: number }): BugSummary[] {
-  const where = q.status === 'all' ? '' : q.status === 'open' ? `WHERE b.status IN (${OPEN.map((s) => `'${s}'`).join(', ')})` : `WHERE b.status = '${q.status}'`;
-  const rows = db.prepare(`SELECT b.*, u.display_name AS reporter_name FROM bugs b JOIN users u ON u.id = b.reporter_id ${where} ORDER BY b.created_at DESC, b.id LIMIT ?`).all(q.limit) as (Row & { reporter_name: string })[];
+  const statuses: readonly string[] = q.status === 'all' ? [] : q.status === 'open' ? OPEN : [q.status];
+  const where = statuses.length ? `WHERE b.status IN (${statuses.map(() => '?').join(', ')})` : '';
+  const rows = db.prepare(`SELECT b.*, u.display_name AS reporter_name FROM bugs b JOIN users u ON u.id = b.reporter_id ${where} ORDER BY b.created_at DESC, b.id LIMIT ?`).all(...statuses, q.limit) as (Row & { reporter_name: string })[];
   return rows.map((r) => summary(r, r.reporter_name));
 }
 
