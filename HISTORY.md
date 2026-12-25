@@ -5091,3 +5091,15 @@ The last package (P15, PR 507) waited until no other branch was open, because it
 - **Pictures against pictures.** All 657 screenshots were compared with those of master. That caught what the tests did not: removing "needless" `p { margin: 0 }` rules moved text in several places, because some of them held off another rule and some shared their selector list with a heading. It also led to a fault that was already there: between 900 and about 1,020 px the admin's reports ran over the edge, since the menu at the side takes room the width of the screen knows nothing of. The table asks for its own room now.
 
 The CI's image job, which had failed now and then on two days, had a cause after all: a proxy of the GitHub runner holds port 443 on 127.0.0.2, and the test's Caddy wanted that port on every address. The test listens on 127.0.0.1 only (PR 501); the Pi was never affected.
+
+## December 25, 2026 — seven reports from the table
+
+One run over every open problem report, one branch and one pull request each.
+
+- **Cut off is not read (#272, PR 509).** Lists shortened long item and skill texts to one line and left the rest to a hover, which a phone does not have. They unfold in place now ("Show more"). Left alone: the two-line rules on the Give board, a desktop-only hover, and the common items before a first battle, which show no text at all.
+- **A price that squeezed the chance (#273, PR 510).** Beside a long price the chance of a rare item had no room on a phone. It has the second line now. The branch sits on PR 509, which touches the same row.
+- **Full width on a phone only (#271, PR 512).** The buttons at the foot of the warband's functions wrapped and left a ragged rest. They fill the line on a phone; the desktop keeps them as they were, at Rob's word.
+- **Headings as the PDFs set them (#274, PR 513).** Many headings of the rules began small or stood in capitals, because the sources are typeset that way. The app puts them right when it loads them, for the chapters and for the server's index alike.
+- **One item a line (#276, PR 514).** The injury and location results listed several outcomes in one run of text. The same pattern was in the exploration step and the location cards; all of them break now.
+- **The same link twice (#277, PR 515).** A step after a battle linked its page in the rules, and the table under it linked it again. The table hides a link its step already shows.
+- **Two columns read as one (#275).** The rules index was extracted from two-column PDFs, and in places the text ran across: table figures inside a sentence, two skills interleaved, the next unit's description under a rule, sentences that stopped at the foot of a column. The texts are Games Workshop's and live only in the server's `rulebook.json`, so there is no change in this repository: a corrected file was made for Rob to upload. A detector that compares each paragraph with a fresh reading of the printed page found most places; it cannot see warbands without a PDF, nor the books beyond the warband rules, which nobody has proofread entry by entry.
