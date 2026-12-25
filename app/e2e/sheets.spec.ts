@@ -74,6 +74,7 @@ for (const theme of ['ashes', 'codex'] as const) {
 test("What's new: the newest month is open, the others are folded, and the cross is there at once", async ({ page }) => {
   await page.route('**/api/v1/**', (r) => r.fulfill({ json: { user: null, pending: false } }));
   await page.goto(quick() ? '#/home' : './');
+  await page.getByRole('region', { name: "What's new" }).locator('summary').click();
   await page.getByRole('button', { name: 'All changes' }).click();
   const news = page.getByRole('dialog', { name: "What's new" });
   const months = news.locator('details');
