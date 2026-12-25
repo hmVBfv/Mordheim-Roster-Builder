@@ -1351,7 +1351,7 @@ for (const theme of ['ashes', 'codex'] as const) {
     await page.goto(`campaign/${c.id}`);
     await expect(page.getByRole('region', { name: 'Open for you' })).toBeVisible();
     await page.goto(`warbands/${mine}/aftermath/${b.id}`);
-    await page.getByRole('button', { name: 'Take it over' }).click();
+    await page.getByRole('button', { name: 'Start the aftermath' }).click();
     const next = page.getByRole('button', { name: /^(Done|Skip) – next step$/ });
     const dots = page.getByRole('list', { name: 'Steps', exact: true }).getByRole('button');
     await expect(next).toBeVisible();
