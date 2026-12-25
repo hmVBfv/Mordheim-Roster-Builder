@@ -140,9 +140,14 @@ test('entering a warband: a copy goes in and opens; it can leave again', async (
   await shot(page, 'campaign-enter');
   await sheet.getByRole('button', { name: 'Enter a copy' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'The Silver Caravan' })).toBeVisible();
+  // said at once that this is the campaign's copy, and its head names the campaign (K10)
+  await expect(page.getByText('Entered in The Hel Fenn Campaign. This is the campaign’s copy.')).toBeVisible();
+  await expect(page.locator('header').getByRole('link', { name: 'The Hel Fenn Campaign' })).toBeVisible();
+  await shot(page, 'campaign-entered');
   await expect(page.getByRole('link', { name: 'In The Hel Fenn Campaign' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remove the warband' })).toHaveCount(0);
   await noSideScroll(page);
+  await tapTargets(page);
   await page.getByRole('button', { name: 'Leave the campaign…' }).click();
   await page.getByRole('dialog', { name: 'Leave The Hel Fenn Campaign?' }).getByRole('button', { name: 'Leave the campaign' }).click();
   await expect(page.getByText('The warband has left the campaign.')).toBeVisible();

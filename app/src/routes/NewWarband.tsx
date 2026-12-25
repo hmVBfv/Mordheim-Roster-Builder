@@ -11,6 +11,7 @@ import { Suspense, useId, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { errorText } from '../account/api.ts';
 import { useCampaignName, useCampaignVanilla } from '../campaign/name.ts';
+import { entered, type Entered } from '../campaign/entered.ts';
 import { db, type StoredWarband } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
 import { newOwnership } from '../sync/local.ts';
@@ -59,10 +60,13 @@ function Form({ campaignId }: { campaignId: string | null }) {
     await db.warbands.add(rec);
     requestSync();
     let open = rec.id;
+    let joined: Entered | null = null;
     if (campaignId) {
       try {
         const { enterWarband } = await import('../campaign/enter.ts');
-        open = (await enterWarband(data, campaignId, rec)).id;
+        const r = await enterWarband(data, campaignId, rec);
+        open = r.id;
+        joined = entered(r.campaign);
       } catch (e) {
         // the warband is made; entering it can wait for the connection
         setMade({ id: rec.id, error: errorText(e) });
@@ -71,7 +75,7 @@ function Form({ campaignId }: { campaignId: string | null }) {
       }
     }
     // Back from the new roster leads to where the player came from, not to this form
-    void navigate(`/warbands/${open}`, { replace: true });
+    void navigate(`/warbands/${open}`, { replace: true, state: joined });
   };
 
   const fact = facts.find((f) => f.key === key);

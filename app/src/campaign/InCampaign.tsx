@@ -3,8 +3,8 @@
    marked of it stays in the campaign's history. Its own house rules where
    they differ from the campaign's (4a4), to take them over; its own stage
    where it lags behind the campaign's history (4a5). */
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { errorText } from '../account/api.ts';
 import { db, type StoredWarband } from '../db/db.ts';
 import { requestSync } from '../sync/runner.ts';
@@ -13,6 +13,8 @@ import { useSheet } from '../ui/useSheet.ts';
 import { campaignKey, getCampaign, roundName, withdrawEnrolment, type CampaignView } from './api.ts';
 import { useCampaignName } from './name.ts';
 import { differingRules } from '../roster/house.ts';
+import board from '../roster/Board.module.css';
+import type { Entered } from './entered.ts';
 import { useCampaignRules } from './rules.ts';
 import { stageBehind } from './stage.ts';
 import type { WarbandState } from '@mordheim/core';
@@ -31,6 +33,23 @@ export function CampaignStage({ rec, state, onTake }: { rec: StoredWarband; stat
       <div className={ui.row}><button type="button" className={ui.button} onClick={() => onTake(behind)}>Take the campaign’s stage</button></div>
     </div>
   );
+}
+
+/** In the head of the roster: the campaign the warband is entered in – the copy looks like its original otherwise. Right after it
+   entered (entered.ts) a notice says so, once. */
+export function CampaignName({ id, onNotice }: { id: string; onNotice: (t: string) => void }) {
+  const name = useCampaignName(id);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const fresh = (location.state as Partial<Entered> | null)?.entered;
+  useEffect(() => {
+    if (!fresh) return;
+    onNotice(`Entered in ${fresh}. This is the campaign’s copy.`);
+    void navigate('.', { replace: true, state: null });
+  }, [fresh, navigate, onNotice]);
+  if (!name) return null;
+  // a line of its own inside the subtitle: a row more in the head would lift the toolbar off the tiles on a desktop
+  return <span className={board.campaignLine}>In <Link to={`/campaign/${id}`} className={board.houseLink}>{name}</Link></span>;
 }
 
 export function InCampaign({ rec, onNotice }: { rec: StoredWarband; onNotice: (t: string) => void }) {

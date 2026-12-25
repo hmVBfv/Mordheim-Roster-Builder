@@ -42,6 +42,10 @@
   color: var(--text-muted);
 }
 
+.campaignLine {
+  display: block;
+}
+
 .houseLink {
   display: inline-flex;
   align-items: center;

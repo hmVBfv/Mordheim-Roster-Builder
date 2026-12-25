@@ -34,7 +34,7 @@ import { ShareSheet } from '../share/ShareSheet.tsx';
 import { useSession } from '../account/session.ts';
 import { useNotice } from '../ui/Notice.tsx';
 import { FLAVOUR } from '../flavour.ts';
-import { CampaignStage, InCampaign } from '../campaign/InCampaign.tsx';
+import { CampaignName, CampaignStage, InCampaign } from '../campaign/InCampaign.tsx';
 import { takeStage } from '../campaign/stage.ts';
 import { OwnRatingLine } from '../campaign/RatingLines.tsx';
 import { rosterView, type HireView, type WarriorView } from '../roster/view.ts';
@@ -259,6 +259,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
         <p className={board.sub}>
           {v.type}{v.planner ? ' · Planner' : ''}{v.campaign ? ` · ${v.campaign}` : ''}
           {houseOn > 0 && <> · <Link to={`/warbands/${rec.id}/house`} className={board.houseLink}>⚖ {houseOn} house rule{houseOn > 1 ? 's' : ''}</Link></>}
+          {FLAVOUR === 'campaign' && rec.campaignId && <CampaignName id={rec.campaignId} onNotice={notify} />}
         </p>
         <dl className={board.tiles}>
           {v.planner
