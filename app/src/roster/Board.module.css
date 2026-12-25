@@ -211,6 +211,42 @@
   }
 }
 
+/* Beside a pane (SPLIT_AT and TRIPLE_AT in useLayout.ts) the head stands in the columns of the board under it: title and tiles over
+   the list, the buttons over the warrior, each group from edge to edge. The buttons keep the columns of the phone: four, or with
+   Share… three over two. */
+@container page (min-width: 860px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
+  }
+
+  .tiles,
+  .toolbar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .toolbar > .btn {
+    padding-inline: 2px;
+  }
+
+  .toolbarShare {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .toolbarShare > .btn {
+    grid-column: span 2;
+  }
+
+  .toolbarShare > .half {
+    grid-column: span 3;
+  }
+}
+
+@container page (min-width: 1560px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr) 420px 300px;
+  }
+}
+
 /* ---------- buttons ---------- */
 
 .btn {

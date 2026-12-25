@@ -3,7 +3,7 @@
    (src/sync/fakeSync.ts) played by the browser itself. Campaign app only
    (playwright.config.ts). */
 import { expect, test } from '@playwright/test';
-import { noSideScroll, shot, tapTargets, useTheme } from './helpers.ts';
+import { boxOf, noSideScroll, shot, tapTargets, useTheme } from './helpers.ts';
 import { playServer, SAVE, serverWarband } from './play.ts';
 
 let errors: string[] = [];
@@ -151,6 +151,18 @@ for (const theme of ['ashes', 'codex'] as const) {
     await expect(page.getByRole('heading', { level: 1, name: 'The Ardent Caravan' })).toBeVisible();
     await noSideScroll(page);
     await shot(page, `${theme}-share-toolbar`);
+    // on a desktop the five buttons stand over the warrior, from edge to edge of his pane, three over two (review of 25.12.2026, A15)
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const bar = page.getByRole('group', { name: 'Warband actions' });
+    await expect(async () => {
+      const [b, pane] = [(await boxOf(bar))!, (await boxOf(page.getByRole('complementary', { name: 'Selected warrior' })))!];
+      expect([Math.round(b.x), Math.round(b.x + b.width)]).toEqual([Math.round(pane.x), Math.round(pane.x + pane.width)]);
+    }).toPass({ timeout: 10_000 });
+    const buttons = bar.locator(':scope > :not(dialog)');
+    await expect(buttons).toHaveCount(5);
+    expect(await buttons.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
+    await shot(page, `${theme}-share-toolbar-desktop`);
+    await page.setViewportSize({ width: 360, height: 740 });
     await page.getByRole('button', { name: 'Share…' }).click();
     const sheet = page.getByRole('dialog', { name: 'Share The Ardent Caravan' });
     await sheet.getByRole('radio', { name: /^Ben/ }).check();

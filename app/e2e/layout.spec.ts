@@ -1,4 +1,4 @@
-/* Alignment and spacing, measured on the built app (review of 25.12.2026, findings A1–A3, A9, A11–A14, A16): what stands in a line
+/* Alignment and spacing, measured on the built app (review of 25.12.2026, findings A1–A3, A5, A6, A9–A16, L2, L4): what stands in a line
    stands on the same pixel, and a separator has its space. */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { boxOf, noSideScroll, shot, unit, unfoldGrades, useTheme } from './helpers.ts';
@@ -237,3 +237,96 @@ test.describe('on a desktop', () => {
     await shot(page, 'layout-card-pane');
   });
 });
+
+/** The left edge of a heading's words. */
+const wordsAt = (l: Locator) => l.evaluate((el) => {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return Math.round(range.getBoundingClientRect().left);
+});
+
+for (const width of [360, 1440]) {
+  test(`Home at ${width} px: every section is a card with its title inside, in the order of what waits`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of THEMES) {
+      await useTheme(page, theme);
+      await open(page, 'home');
+      const cards = page.getByRole('main').getByRole('region');
+      const quick = test.info().project.name === 'quickbuild';
+      const names = quick ? ['Your latest warbands', "What's new"] : ['Open for you', 'Your latest warbands', 'Campaigns', "What's new"];
+      await expect(cards.getByRole('heading', { level: 2 })).toHaveText(names);
+      const rows = await Promise.all(names.map(async (name) => {
+        const card = page.getByRole('main').getByRole('region', { name });
+        const b = await box(card);
+        return { x: Math.round(b.x), y: b.y, title: await wordsAt(card.getByRole('heading', { level: 2 })) };
+      }));
+      // one step from the edge of the card to its title, in all of them
+      expect(new Set(rows.map((r) => r.title - r.x)).size, `${theme}: ${JSON.stringify(rows)}`).toBe(1);
+      expect(rows[0]!.title - rows[0]!.x).toBeGreaterThanOrEqual(16);
+      if (width === 360) {
+        expect(new Set(rows.map((r) => r.x)).size).toBe(1);
+        expect(rows.map((r) => r.y)).toEqual([...rows.map((r) => r.y)].sort((a, b) => a - b));
+      } else if (!quick) {
+        // the campaigns begin level with the first card on the left
+        expect(rows[2]!.y).toBe(rows[0]!.y);
+      }
+      await noSideScroll(page);
+    }
+    await shot(page, `layout-home-${width}`);
+  });
+}
+
+test('the settings: the title of every card stands inside it on one line, over its text', async ({ page }) => {
+  const quick = test.info().project.name === 'quickbuild';
+  for (const theme of THEMES) {
+    await useTheme(page, theme);
+    await open(page, quick ? 'settings' : 'account');
+    const names = quick ? ['Theme', 'Storage on this device'] : ['Sign-in and security', 'Theme', 'Storage on this device'];
+    const heads = names.map((name) => page.getByRole('heading', { level: 2, name }));
+    for (const h of heads) await expect(h).toBeVisible();
+    expect(new Set(await Promise.all(heads.map(wordsAt))).size, theme).toBe(1);
+    expect(new Set(await Promise.all(heads.map((h) => h.evaluate((el) => getComputedStyle(el).fontSize)))).size, theme).toBe(1);
+    // the circles of the choices stand under the title, not a pixel beside it
+    const radio = await box(page.locator('input[name=theme]').first());
+    expect(Math.round(radio.x)).toBe(await wordsAt(heads[names.indexOf('Theme')]!));
+  }
+  await shot(page, 'layout-settings');
+});
+
+test('no paragraph brings room of its own, and none touches what stands under it', async ({ page }) => {
+  const paths = test.info().project.name === 'quickbuild' ? ['home', 'settings', 'warbands', 'rules'] : ['home', 'account', 'sign-in', 'warbands'];
+  for (const path of paths) {
+    await open(page, path);
+    await expect(page.getByRole('main').locator('p').first()).toBeVisible();
+    const odd = await page.getByRole('main').evaluate((main) => [...main.querySelectorAll('p')].flatMap((p) => {
+      const next = p.nextElementSibling;
+      const r = p.getBoundingClientRect();
+      if (!next || !r.height || !next.getBoundingClientRect().height) return [];
+      const step = Math.round(next.getBoundingClientRect().top - r.bottom);
+      return step < 4 || step > 24 ? [`${step} px under “${p.textContent!.slice(0, 40)}”`] : [];
+    }));
+    expect(odd, path).toEqual([]);
+  }
+});
+
+for (const width of [1200, 1440, 1920]) {
+  test(`the roster at ${width} px: its head stands in the columns of the board under it`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await planner(page);
+    await unit(page, 'Mercenary Captain');
+    for (const theme of THEMES) {
+      await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+      await page.evaluate(() => document.fonts.ready);
+      const tiles = await box(page.locator('dl').filter({ hasText: /^Value/ }).first());
+      const list = await box(page.locator('[data-layout]').locator(':scope > *').first());
+      const bar = await box(page.getByRole('group', { name: 'Warband actions' }));
+      const pane = await box(page.getByRole('complementary', { name: 'Selected warrior' }));
+      const right = (b: { x: number; width: number }) => Math.round(b.x + b.width);
+      expect([Math.round(tiles.x), right(tiles)], `${theme}: the tiles over the list`).toEqual([Math.round(list.x), right(list)]);
+      expect([Math.round(bar.x), right(bar)], `${theme}: the buttons over the warrior`).toEqual([Math.round(pane.x), right(pane)]);
+      const buttons = page.getByRole('group', { name: 'Warband actions' }).locator(':scope > *:not(dialog)');
+      expect(await buttons.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
+    }
+    await shot(page, `layout-roster-head-${width}`);
+  });
+}
