@@ -14,8 +14,10 @@ import { OpenList } from './OpenList.tsx';
 
 interface Loaded { view: CampaignView; asked: Question[] }
 
-async function load(me: string, online: boolean): Promise<Loaded[]> {
-  const list = (online ? await listCampaigns(me).catch(() => null) : null) ?? (await cachedCampaigns(me)) ?? [];
+/** `newcomer`: in no campaign, as far as is known – never claimed while neither the server nor the device can say. */
+async function load(me: string, online: boolean): Promise<{ newcomer: boolean; loaded: Loaded[] }> {
+  const known = (online ? await listCampaigns(me).catch(() => null) : null) ?? (await cachedCampaigns(me));
+  const list = known ?? [];
   const all = await Promise.all(list.map(async (c): Promise<Loaded | null> => {
     const view = (online ? await getCampaign(c.id).catch(() => null) : null) ?? (await cachedCampaign(c.id));
     if (!view) return null;
@@ -23,25 +25,25 @@ async function load(me: string, online: boolean): Promise<Loaded[]> {
     const asked = (online ? await getQuestions(c.id).catch(() => null) : null) ?? (await cachedQuestions(c.id));
     return { view, asked: asked?.questions ?? [] };
   }));
-  return all.filter((x): x is Loaded => x !== null);
+  return { newcomer: known?.length === 0, loaded: all.filter((x): x is Loaded => x !== null) };
 }
 
 export function HomeOpen({ me }: { me: string }) {
   const local = useWarbands();
-  const [loaded, setLoaded] = useState<Loaded[]>([]);
+  const [{ newcomer, loaded }, setState] = useState<Awaited<ReturnType<typeof load>>>({ newcomer: false, loaded: [] });
   useEffect(() => {
     let live = true;
-    void load(me, false).then((r) => { if (live) setLoaded(r); });
-    void load(me, true).then((r) => { if (live) setLoaded(r); }, () => undefined);
+    void load(me, false).then((r) => { if (live) setState(r); });
+    void load(me, true).then((r) => { if (live) setState(r); }, () => undefined);
     return () => { live = false; };
   }, [me]);
   // what is open for you changes when anything in any of your campaigns does
-  useOnAnyCampaign(() => { void load(me, true).then(setLoaded, () => undefined); });
+  useOnAnyCampaign(() => { void load(me, true).then(setState, () => undefined); });
   const items = loaded.flatMap((l) => openItems(l.view, me, l.asked, local ?? []));
   return (
     <>
       {items.length > 0 && <OpenList items={items} withCampaign={loaded.length > 1} />}
-      <Incoming nothing={items.length === 0} />
+      <Incoming nothing={items.length === 0} newcomer={newcomer} />
     </>
   );
 }

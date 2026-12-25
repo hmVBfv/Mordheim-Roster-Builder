@@ -217,8 +217,16 @@ describe('Open for you', () => {
     const srv = server();
     asPlayer(srv);
     at('/');
-    expect(await screen.findByText(/Nothing waiting/)).toBeTruthy();
+    await screen.findByRole('list', { name: 'Your campaigns' });
+    expect(screen.getByText('Nothing waiting.')).toBeTruthy();
+    expect(screen.queryByText(/once you are part of a campaign/)).toBeNull();
     expect(srv.state.questions.size).toBe(0);
+  });
+
+  it('Home tells somebody in no campaign what will wait there', async () => {
+    server();
+    at('/');
+    expect(await screen.findByText(/will appear here once you are part of a campaign/)).toBeTruthy();
   });
 });
 

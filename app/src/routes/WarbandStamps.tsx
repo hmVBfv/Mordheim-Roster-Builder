@@ -7,7 +7,7 @@ export function WarbandStamps({ w, copy = false }: { w: { createdAt: string; upd
     <>
       {copy && w.origin === 'copy' && <small>A copy</small>}
       <small><time dateTime={w.createdAt}>Created {stamp(w.createdAt)}</time></small>
-      <small>{w.updatedAt !== w.createdAt ? <time dateTime={w.updatedAt}>Updated {stamp(w.updatedAt)}</time> : <>Updated never</>}</small>
+      {w.updatedAt !== w.createdAt && <small><time dateTime={w.updatedAt}>Updated {stamp(w.updatedAt)}</time></small>}
     </>
   );
 }

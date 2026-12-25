@@ -121,7 +121,8 @@ describe('the Campaign tab', () => {
     expect(second).toBeTruthy();
     expect(first).not.toBe(second);
     expect(first).toMatch(/Created 3 Oct, .*Updated 20 Oct, /);
-    expect(second).toMatch(/Created 2 Nov, .*Updated never/);
+    expect(second).toMatch(/Created 2 Nov, /);
+    expect(second).not.toMatch(/Updated/);
     expect(second).toMatch(/A copy/);
     expect(first).not.toMatch(/A copy/);
   });

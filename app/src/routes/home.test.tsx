@@ -2,10 +2,10 @@
    many warbands fit on a phone and on a desktop. Against the stand-in server
    (sync/fakeSync.ts). */
 import { ctxOf, writeSave } from '@mordheim/core';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetSession, signedIn } from '../account/session.ts';
+import { refreshSession, resetSession, signedIn } from '../account/session.ts';
 import { ME as KAI } from '../account/testServer.ts';
 import { AppRoutes } from '../app/App.tsx';
 import { db } from '../db/db.ts';
@@ -80,6 +80,43 @@ describe('Home: campaigns', () => {
     const region = await screen.findByRole('region', { name: 'Campaigns' });
     expect(within(region).queryByText(/None in play yet/)).toBeNull();
     expect(await within(region).findByText(/None in play yet/)).toBeTruthy();
+  });
+});
+
+describe('Home: open for you', () => {
+  it('a member whose server is out of reach is not told they are in no campaign (K8)', async () => {
+    wide(false);
+    const srv = server();
+    srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player' });
+    at('/');
+    await screen.findByRole('list', { name: 'Your campaigns' });
+    cleanup();
+    stopSync();
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    expect((await refreshSession()).status).toBe('unreachable');
+    at('/');
+    expect(await screen.findByText('Nothing waiting.')).toBeTruthy();
+    expect(screen.queryByText(/once you are part of a campaign/)).toBeNull();
+  });
+
+  it('what is open shows once the server has said who is signed in', async () => {
+    wide(false);
+    const srv = server();
+    srv.shareFrom('Ben', saveOf('The Ardent Caravan'));
+    // a fresh start: nobody known on this device yet, the answer still to come
+    resetSession();
+    localStorage.clear();
+    at('/');
+    await screen.findByText(/will appear here once you are part of a campaign/);
+    act(() => signedIn({ stage: 'full', user: { ...KAI, totp: true } }));
+    expect(await screen.findByRole('list', { name: 'Sent to you' })).toBeTruthy();
+  });
+
+  it('somebody signed out is told what will wait there', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ user: null, pending: false }), { headers: { 'content-type': 'application/json' } })));
+    await refreshSession();
+    at('/');
+    expect(await screen.findByText(/will appear here once you are part of a campaign/)).toBeTruthy();
   });
 });
 
