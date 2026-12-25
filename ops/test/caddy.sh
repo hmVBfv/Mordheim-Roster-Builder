@@ -8,7 +8,9 @@
 # local certificate instead of Let's Encrypt and a stand-in for the app on
 # 127.0.0.1:18080 (the stream's stand-in on 18081). It also imports a site
 # from caddy-sites, which must be served and mounted read-only.
-# Needs docker with the compose plugin, root (the directories), port 443 free.
+# Needs docker with the compose plugin, root (the directories), 127.0.0.1:443
+# free. The test's Caddy binds to 127.0.0.1 only (default_bind): a GitHub
+# runner has its own proxy on 127.0.0.2:443, which a bind to all addresses hits.
 # Run by CI: sudo ops/test/caddy.sh
 set -euo pipefail
 
@@ -38,9 +40,9 @@ trap cleanup EXIT
 printf 'ROSTER_HOST=roster.test\nROSTER_MOUNT=%s\nROSTER_DATA=%s\n' "$work" "$data" >"$work/site.env"
 "$src/install.sh" --render "$work/r" --site "$work/site.env" >/dev/null
 
-# the same Caddyfile, but a local certificate and the stand-in behind it
+# the same Caddyfile, but a local certificate, 127.0.0.1 only and the stand-in behind it
 awk '
-  /^\tadmin off$/ { print; print "\tskip_install_trust"; next }
+  /^\tadmin off$/ { print; print "\tskip_install_trust"; print "\tdefault_bind 127.0.0.1"; next }
   /^\ttls \{$/ { print "\ttls internal"; skip = 1; next }
   skip && /^\t\}$/ { skip = 0; next }
   skip { next }
@@ -61,7 +63,7 @@ http://:18080 {
 }
 EOF
 mv "$work/Caddyfile" "$work/r/Caddyfile"
-if ! grep -q 'tls internal' "$work/r/Caddyfile" || ! grep -q 'reverse_proxy 127.0.0.1:18080' "$work/r/Caddyfile"; then
+if ! grep -q 'tls internal' "$work/r/Caddyfile" || ! grep -q 'default_bind 127.0.0.1' "$work/r/Caddyfile" || ! grep -q 'reverse_proxy 127.0.0.1:18080' "$work/r/Caddyfile"; then
   echo "could not adapt the Caddyfile" >&2
   exit 1
 fi
