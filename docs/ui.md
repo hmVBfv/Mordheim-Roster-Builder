@@ -21,10 +21,16 @@ unverändert auf Pages.
      Symbol, Beschriftung) – nicht nur durch Farbe.
    - Leiter haben den Schalter **„Als Spieler ansehen“**.
 4. **Synchronisationsstand ist immer sichtbar:** ✓ gespeichert · ⏳ n
-   ausstehend · ⚠ Konflikt · Offline-Hinweis.
+   ausstehend · ⚠ Konflikt · Offline-Hinweis. Konnte das Gerät eine Änderung
+   nicht speichern, steht dort „Not saved“ statt „Saved“ (auch mit Konto), ein
+   Banner nennt den Weg zum Export, und die Änderung bleibt bis zum nächsten
+   gelungenen Speichern im Arbeitsspeicher: Der Export enthält sie
+   (`app/src/db/unsaved.ts`). Ob der Browser die Daten des Geräts dauerhaft
+   behält, steht unter Account (`app/src/db/persist.ts`).
 5. **Aufgaben statt Suchen.** Der Start zeigt „Offen für dich“.
 6. **Rückgängig statt Nachfragen,** wo Versionen das erlauben. Bestätigung nur
-   bei Unumkehrbarem (z. B. Schlacht abschließen). Der Hinweis mit „Undo“
+   bei Unumkehrbarem (z. B. Schlacht abschließen, oder ein Warband entfernen,
+   das nur auf diesem Gerät liegt: Die Nachfrage nennt seinen Namen). Der Hinweis mit „Undo“
    steht nicht im Weg (Rob, 28.09.2026): Er verschwindet nach 5 Sekunden, lässt
    sich sofort wegtippen (✕), und nur seine Knöpfe fangen Tipps ab – was unter
    dem Text liegt, bleibt bedienbar.

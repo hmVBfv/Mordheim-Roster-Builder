@@ -4,7 +4,19 @@
   margin: 0;
 }
 
-.themes legend {
+/* the grid's gap spaces the parts; their own margins would double it */
+.storage {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.storage p {
+  margin: 0;
+}
+
+.themes legend,
+.storage legend {
   font-family: var(--font-title);
   padding: 0 var(--space-1);
 }

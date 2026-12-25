@@ -2,6 +2,8 @@
    account (and in the Quick Build) everything lives on this device; with one
    the sync (phase 3h) says whether the server has it all. */
 import { useSyncExternalStore } from 'react';
+import { Link } from 'react-router';
+import { useUnsaved } from '../sync/local.ts';
 import { useSyncStatus, type SyncStatus } from '../sync/runner.ts';
 import styles from './Shell.module.css';
 
@@ -36,6 +38,17 @@ export function syncWords(s: SyncStatus, online: boolean): { mark: string; word:
 export function SyncState() {
   const online = useOnline();
   const w = syncWords(useSyncStatus(), online);
+  const unsaved = useUnsaved();
+  // whatever the sync says: a change the device could not store is not saved anywhere
+  if (unsaved.length > 0) {
+    return (
+      <p className={styles.sync} aria-live="polite">
+        <Link to={`/warbands/${unsaved[0]!.id}/export`} className={styles.notSaved} title="The last change is not saved on this device – export the warband">
+          <span aria-hidden="true">!</span><span>Not saved</span>
+        </Link>
+      </p>
+    );
+  }
   const offlineTag = !online && <span className={styles.offline}> · Offline</span>;
   return (
     <p className={styles.sync} aria-live="polite" title={w.title}>

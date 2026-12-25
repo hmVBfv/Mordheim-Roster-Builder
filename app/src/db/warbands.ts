@@ -7,6 +7,7 @@ import { newOwnership } from '../sync/local.ts';
 import { requestSync } from '../sync/runner.ts';
 import { db, type StoredWarband } from './db.ts';
 import { newId } from './ids.ts';
+import { askForNew } from './persist.ts';
 
 export type ImportOutcome = { ok: true; id: string; notes: string[] } | { ok: false; msg: string };
 
@@ -25,7 +26,7 @@ function store(data: GameData, r: LoadResult, now: string, makeId: () => string)
     id: makeId(), name: s.name || wb?.name || 'Warband', wb: s.wb as string, wbName: wb?.name ?? String(s.wb),
     state: s, format: FORMAT, createdAt: now, updatedAt: now, ...newOwnership('import'),
   };
-  return db.warbands.add(rec).then(() => { requestSync(); return { ok: true as const, id: rec.id, notes: r.notes }; });
+  return db.warbands.add(rec).then(() => { requestSync(); void askForNew(); return { ok: true as const, id: rec.id, notes: r.notes }; });
 }
 
 /** Pasted text: the JSON of a save, or the readable export with its data line. */

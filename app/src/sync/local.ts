@@ -2,8 +2,10 @@
    a new warband is, removing with Undo, the device's own warbands into the
    account, and which warbands a list shows. Light: no rules data. */
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useMemo } from 'react';
 import { getSession, knownUser, useSession } from '../account/session.ts';
 import { db, type StoredWarband } from '../db/db.ts';
+import { readRecord, useHeld, withUnsaved, type Unsaved } from '../db/unsaved.ts';
 import { FLAVOUR } from '../flavour.ts';
 import { requestSync } from './runner.ts';
 
@@ -33,13 +35,23 @@ function useMe(): string | undefined {
   return session.status === 'in' ? session.user.id : session.status === 'unreachable' ? session.user?.id : session.status === 'loading' ? knownUser()?.id : undefined;
 }
 
-/** One warband of the device, for a screen: null when it is not there – or not this account's to open. */
+/** Changes this device could not store, of the warbands that are this account's to open. */
+export function useUnsaved(): Unsaved[] {
+  const me = useMe();
+  const held = useHeld();
+  return useMemo(() => [...held.values()].filter((u) => !u.ownerId || u.ownerId === me), [held, me]);
+}
+
+/** One warband of the device, for a screen: null when it is not there – or not this account's to open. A change that could not be
+    stored is laid over it, so the screen after this one still has it. */
 export function useWarbandRecord(id: string): StoredWarband | null | undefined {
   const me = useMe();
-  return useLiveQuery(async () => {
-    const w = await db.warbands.get(id);
+  const held = useHeld();
+  const rec = useLiveQuery(async () => {
+    const w = await readRecord(id);
     return w && (!w.ownerId || w.ownerId === me) ? w : null;
   }, [id, me]);
+  return useMemo(() => rec && withUnsaved(rec, held), [rec, held]);
 }
 
 export function useWarbands(limit?: number): StoredWarband[] | undefined {
@@ -57,10 +69,11 @@ export async function removeWarband(rec: StoredWarband): Promise<void> {
   else { await db.warbands.update(rec.id, { removedAt: new Date().toISOString() }); requestSync(8000); }
 }
 
-/** Undo of a removal. */
+/** Undo of a removal: with what the player saw, should the store have an older state (a change it could not take). */
 export async function restoreWarband(rec: StoredWarband): Promise<void> {
   const there = await db.warbands.get(rec.id);
-  if (there) await db.warbands.update(rec.id, { removedAt: undefined });
+  const newer = there && rec.updatedAt > there.updatedAt ? { state: rec.state, name: rec.name, updatedAt: rec.updatedAt } : {};
+  if (there) await db.warbands.update(rec.id, { removedAt: undefined, ...newer });
   else await db.warbands.add({ ...rec, removedAt: undefined });
   requestSync();
 }

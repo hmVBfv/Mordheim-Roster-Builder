@@ -9,6 +9,7 @@ import { RULES } from '../app/paths.ts';
 import { APP_NAME, FLAVOUR } from '../flavour.ts';
 import { setChoice, THEME_CHOICES, useThemeChoice } from '../theme/theme.ts';
 import { shownVersion } from '../version.ts';
+import { StorageCard } from './StorageCard.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './More.module.css';
 
@@ -57,6 +58,7 @@ export function More() {
       {FLAVOUR === 'campaign' && <Suspense fallback={theme}><AccountSection theme={theme} /></Suspense>}
       {FLAVOUR === 'quickbuild' && <CampaignServer />}
       {FLAVOUR === 'quickbuild' && theme}
+      <StorageCard />
       <p className={`${ui.muted} ${styles.version}`}>
         {APP_NAME} · version <span title={__APP_VERSION__}>{shownVersion(__APP_VERSION__)}</span>
         {FLAVOUR === 'quickbuild' && <small className={ui.noteLine}>Warbands stay on this device.</small>}

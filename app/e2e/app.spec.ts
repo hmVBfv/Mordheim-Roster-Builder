@@ -33,6 +33,12 @@ async function importSample(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'The Silver Caravan' })).toBeVisible();
 }
 
+/* The warband is only on this device: it is asked about by its name first. */
+async function removeFromDevice(page: Page) {
+  await page.getByRole('button', { name: 'Remove from this device…' }).click();
+  await page.getByRole('dialog', { name: 'Remove The Silver Caravan?' }).getByRole('button', { name: 'Remove the warband' }).click();
+}
+
 for (const theme of THEMES) {
   test(`home, roster and settings in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
@@ -1000,12 +1006,57 @@ test('after an import, Back returns to where the import began, not to the sheet'
   await expect(page.locator('dialog[open]')).toHaveCount(0);
 });
 
+for (const theme of THEMES) {
+  test(`nothing is lost unseen: a failed save, the storage, removing a warband, in ${theme}`, async ({ page }) => {
+    await useTheme(page, theme);
+    const quick = test.info().project.name === 'quickbuild';
+    await page.goto(quick ? '#/settings' : 'account');
+    const storage = page.getByRole('group', { name: 'Storage on this device' });
+    await expect(storage.getByText(/protected|does not say/i)).toBeVisible();
+    await noSideScroll(page);
+    await tapTargets(page);
+    await shot(page, `${theme}-storage`);
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Warbands' }).click();
+    await importSample(page);
+
+    // only on this device: asked first, and Cancel keeps it
+    await page.getByRole('button', { name: 'Remove from this device…' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Remove The Silver Caravan?' });
+    await expect(sheet).toBeVisible();
+    await tapTargets(page);
+    await page.screenshot({ path: `test-results/screens/${test.info().project.name}-${theme}-remove-sheet.png` });
+    await sheet.getByRole('button', { name: 'Cancel' }).click();
+    await expect(sheet).toBeHidden();
+
+    // the store takes nothing any more, as on a full device
+    await page.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await page.getByRole('button', { name: 'Rename the warband' }).click();
+    await page.getByRole('textbox', { name: 'Name' }).fill('The Lost Caravan');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    const way = page.getByRole('link', { name: 'Not saved' });
+    await expect(way).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('The Lost Caravan could not be saved on this device');
+    // the notice of the change does not claim the opposite
+    await expect(page.getByText('Changed, but not saved on this device.')).toBeVisible();
+    await expect(page.getByText('Name saved.')).toHaveCount(0);
+    await noSideScroll(page);
+    await tapTargets(page);
+    await page.screenshot({ path: `test-results/screens/${test.info().project.name}-${theme}-not-saved.png` });
+    // the export has the change the store does not have
+    await way.click();
+    await page.getByRole('button', { name: 'Show the text' }).click();
+    await expect(page.getByRole('textbox', { name: 'Readable text' })).toHaveValue(/"name":"The Lost Caravan"/);
+    // the app logs the failure for a problem report: expected here
+    errors = errors.filter((e) => !/saving the warband failed/.test(e));
+  });
+}
+
 /* Removing a warband leaves no step back to it (button audit, 29.09.2026). */
 test('after removing a warband, Back does not lead to it', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('link', { name: 'Warbands' }).click();
   await importSample(page);
-  await page.getByRole('button', { name: 'Remove from this device' }).click();
+  await removeFromDevice(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Warbands' })).toBeVisible();
   await page.goBack();
   await expect(page.getByText('Not on this device')).toHaveCount(0);
@@ -1016,7 +1067,7 @@ test('after removing a warband, Back does not lead to it', async ({ page }) => {
 test('the undo notice goes quickly, can be dismissed and lets taps through', async ({ page }) => {
   await page.goto('./');
   await importSample(page);
-  await page.getByRole('button', { name: 'Remove from this device' }).click();
+  await removeFromDevice(page);
   const toast = page.locator('[role=status]', { hasText: 'removed.' });
   await expect(toast).toBeVisible();
   await shot(page, 'undo-toast');
@@ -1029,11 +1080,11 @@ test('the undo notice goes quickly, can be dismissed and lets taps through', asy
   await expect(toast).toBeHidden({ timeout: 6000 });
   // Undo brings the warband back; the next notice is dismissed at once
   await importSample(page);
-  await page.getByRole('button', { name: 'Remove from this device' }).click();
+  await removeFromDevice(page);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('link', { name: /The Silver Caravan/ })).toBeVisible();
   await page.getByRole('link', { name: /The Silver Caravan/ }).click();
-  await page.getByRole('button', { name: 'Remove from this device' }).click();
+  await removeFromDevice(page);
   await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
   await expect(toast).toBeHidden({ timeout: 500 });
 });

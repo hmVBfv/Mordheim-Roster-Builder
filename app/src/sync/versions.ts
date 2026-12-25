@@ -8,6 +8,8 @@ import type { GameData, WarbandState } from '@mordheim/core';
 import { api, ApiError } from '../account/api.ts';
 import { db, type StoredWarband } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
+import { askForNew } from '../db/persist.ts';
+import { requireSaved } from '../db/unsaved.ts';
 import { readSave, writeSave } from './engine.ts';
 import { newOwnership } from './local.ts';
 import { requestSync } from './runner.ts';
@@ -30,6 +32,7 @@ export type SaveOutcome = { ok: true; rev: number } | { ok: false; headRev: numb
 /** "Save a version": the state as it is now, on top of the version it builds on. */
 export async function saveVersion(data: GameData, rec: StoredWarband, note: string, source: 'save' | 'import' = 'save'): Promise<SaveOutcome> {
   if (rec.serverRev === undefined) throw new Error('This warband is not on the server yet.');
+  await requireSaved();
   const sent = rec.updatedAt;
   try {
     const r = await api<{ rev: number }>(`/warbands/${rec.id}/versions`, { body: { baseRev: rec.serverRev, data: writeSave(data, rec, __APP_VERSION__), source, note: note.trim(), appVersion: __APP_VERSION__ } });
@@ -84,6 +87,7 @@ export async function makeCopy(rec: StoredWarband, state: WarbandState = rec.sta
     createdAt: stamp, updatedAt: stamp, ...newOwnership('copy', from),
   });
   requestSync();
+  void askForNew();
   return id;
 }
 

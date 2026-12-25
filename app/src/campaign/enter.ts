@@ -10,6 +10,7 @@ import { api, ApiError } from '../account/api.ts';
 import { asker } from '../account/owner.ts';
 import { db, type StoredWarband } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
+import { requireSaved } from '../db/unsaved.ts';
 import { readSave } from '../sync/engine.ts';
 import { currentUserId } from '../sync/local.ts';
 import { adoptHouse } from '../roster/house.ts';
@@ -53,7 +54,9 @@ async function underCampaignRules(data: GameData, campaignId: string, s: core.Wa
 export async function enterWarband(data: GameData, campaignId: string, from: StoredWarband, opts: { keepOwnRules?: boolean; /** What the copy is, where it is not the warband as it stands: a planner joining late (Latecomer.tsx). */ state?: core.WarbandState } = {}): Promise<{ id: string; campaign: CampaignView }> {
   // a planner is for planning (#77): it does not enter a campaign as it is
   if (from.state.planner && !opts.state) throw new Error('A planner does not enter a campaign as it is: it joins late.');
-  const rec = await onServer(data, from);
+  // the newest state enters, also one this device could not store at first
+  await requireSaved();
+  const rec = await onServer(data, (await db.warbands.get(from.id)) ?? from);
   const entering = await underCampaignRules(data, campaignId, opts.state ?? rec.state, !!opts.keepOwnRules);
   const who = asker();
   const r = await api<Entered>(`/campaigns/${campaignId}/enrolments`, {

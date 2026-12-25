@@ -9,6 +9,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useAftermathBack } from '../aftermath/back.ts';
 import { type StoredWarband } from '../db/db.ts';
+import { storeErrorText } from '../db/unsaved.ts';
 import { useGameData } from '../game/useGameData.ts';
 import { FallenList } from '../roster/Fallen.tsx';
 import { Board } from '../roster/Board.tsx';
@@ -26,9 +27,10 @@ import { equipmentView } from '../roster/equipment.ts';
 import { houseView } from '../roster/house.ts';
 import { ExpSheet, MoreMenSheet, NameSheet, RecruitSheet, type ExpSetting, type Naming } from '../roster/sheets.tsx';
 import { moreMenView } from '../roster/men.ts';
+import { RemoveWarband } from '../roster/RemoveWarband.tsx';
 import { useEditor } from '../roster/useEditor.ts';
 import { ConflictBanner } from '../sync/ConflictBanner.tsx';
-import { removeWarband, useWarbandRecord } from '../sync/local.ts';
+import { useWarbandRecord } from '../sync/local.ts';
 import { makeCopy, makePlannerCopy } from '../sync/versions.ts';
 import { ShareSheet } from '../share/ShareSheet.tsx';
 import { useSession } from '../account/session.ts';
@@ -304,20 +306,15 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
             {/* entered in a campaign: it leaves the campaign before it can be removed */}
             {FLAVOUR === 'campaign' && rec.campaignId
               ? <InCampaign rec={rec} onNotice={notify} />
-              : (
-                <button type="button" className={ui.buttonQuiet}
-                  onClick={() => { void removeWarband(rec).then(() => navigate('/warbands', { replace: true, state: { removed: rec } })); }}>
-                  {rec.ownerId ? 'Remove the warband' : 'Remove from this device'}
-                </button>
-              )}
+              : <RemoveWarband rec={rec} onNotice={notify} />}
           </>}>
             <PanelLink to={`/warbands/${rec.id}/house`} title="House rules" note={houseOn > 0 ? `${houseOn} on` : 'Off'} />
             {(ctx.s.campaign?.on || rec.campaignId) && <PanelLink to={`/warbands/${rec.id}/districts`} title="Districts" note="Footholds on the map" />}
             <PanelLink to={`/warbands/${rec.id}/story`} title="Story" note="Prologue, interludes, profiles" />
             {FLAVOUR === 'campaign' && rec.ownerId && <PanelLink to={`/warbands/${rec.id}/versions`} title="Versions" note={rec.serverRev ? `Every saved state · ${rec.serverRev}` : 'Every saved state'} />}
             {v.planner && <PanelLink title="Trading Post" note={v.plannerTrade ? 'Open – tap to close' : 'Closed – tap to open'} run={() => ed.edit((c) => core.setPlannerTrade(c, !v.plannerTrade), v.plannerTrade ? 'The Trading Post is closed.' : 'The Trading Post is open: rare items can be had.')} />}
-            <PanelLink title="Make a copy" note="Same men, a new warband" run={() => { void makeCopy(rec, ed.state).then((id) => navigate(`/warbands/${id}`)); }} />
-            {!v.planner && <PanelLink title="Copy to the planner" note="Same men, no gold limit, Trading Post open" run={() => { void makePlannerCopy(data, rec, ed.state).then((id) => navigate(`/warbands/${id}`)); }} />}
+            <PanelLink title="Make a copy" note="Same men, a new warband" run={() => { makeCopy(rec, ed.state).then((id) => navigate(`/warbands/${id}`), (e: unknown) => notify(storeErrorText(e))); }} />
+            {!v.planner && <PanelLink title="Copy to the planner" note="Same men, no gold limit, Trading Post open" run={() => { makePlannerCopy(data, rec, ed.state).then((id) => navigate(`/warbands/${id}`), (e: unknown) => notify(storeErrorText(e))); }} />}
           </Panel>
         } />
 

@@ -5,6 +5,7 @@
    always JSON – anything else means it is not there (offline, a proxy page,
    the dev server without the API). */
 
+import { NotSavedHere } from '../db/unsaved.ts';
 import { callPattern, note } from '../bugs/trail.ts';
 import { isActive } from './activity.ts';
 
@@ -130,6 +131,7 @@ const failed = (method: string, path: string) => (e: unknown): never => {
 
 /** What to tell the player when a request failed. */
 export function errorText(e: unknown): string {
+  if (e instanceof NotSavedHere) return e.message;
   if (!(e instanceof ApiError)) return 'Something went wrong.';
   if (e.unreachable) return navigator.onLine ? 'The campaign server does not answer. Try again in a moment.' : 'You are offline – this needs the connection.';
   switch (e.code) {

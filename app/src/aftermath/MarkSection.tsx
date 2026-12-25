@@ -8,6 +8,7 @@ import { BeforeAfter } from '../battle/Versions.tsx';
 import { markBattle, type BattleView } from '../battle/api.ts';
 import { readWarband } from '../campaign/api.ts';
 import { db, type StoredWarband } from '../db/db.ts';
+import { requireSaved } from '../db/unsaved.ts';
 import { saveVersion, versionState } from '../sync/versions.ts';
 import ui from '../ui/ui.module.css';
 import { groupChanges, previewChanges, type AnyChange, type ChangeGroup, type ChangeLine } from './changes.ts';
@@ -76,6 +77,7 @@ export function MarkSection({ data, rec, state, view, cid, round, toRoll, onMark
     setBusy(true);
     setError(null);
     try {
+      await requireSaved();
       const fresh = (await db.warbands.get(rec.id)) ?? rec;
       const saved = await saveVersion(data, fresh, `after battle ${view.battle.round}`);
       if (!saved.ok) { setError(`A newer version (${saved.headRev}) was saved on another device: open Versions and take it, then mark again.`); return; }
