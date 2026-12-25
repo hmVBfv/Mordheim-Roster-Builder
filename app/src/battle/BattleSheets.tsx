@@ -77,11 +77,16 @@ export function CasualtySheet({ dialogRef, close, formKey, ...rest }: Sheet & { 
 
 interface CasualtyFormProps {
   participants: Participant[]; picks: Record<string, Pick[]>; picksError: string | null; turn: number;
+  /** Who enters it: with one warband of theirs fighting, a new casualty starts with it. */
+  me: string;
   entry: (Entry & { kind: 'casualty' }) | null; onSave: (payload: CasualtyPayload, turn: number) => void;
 }
 
-function CasualtyForm({ close, participants, picks, picksError, turn, entry, onSave }: CasualtyFormProps & { close: Sheet['close'] }) {
-  const [victim, setVictim] = useState(valueFrom(entry?.payload.victim));
+function CasualtyForm({ close, participants, picks, picksError, turn, me, entry, onSave }: CasualtyFormProps & { close: Sheet['close'] }) {
+  // the warband that need not be chosen: the only one that fights, or else the only one of one's own
+  const own = participants.filter((p) => p.playerId === me);
+  const usual = participants.length === 1 ? participants[0] : own.length === 1 ? own[0] : undefined;
+  const [victim, setVictim] = useState(entry ? valueFrom(entry.payload.victim) : { warband: usual?.warbandId ?? '', pick: '', name: '' });
   const [attacker, setAttacker] = useState(valueFrom(entry?.payload.attacker));
   const [note, setNote] = useState(entry?.payload.note ?? '');
   const v = sideFrom(victim, picks, participants);

@@ -371,7 +371,7 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
         </div>
       )}
 
-      <CasualtySheet dialogRef={cas.ref} close={cas.close} formKey={formKey} participants={view.participants} picks={picks} picksError={picksError} turn={shownTurn}
+      <CasualtySheet dialogRef={cas.ref} close={cas.close} formKey={formKey} me={user.id} participants={view.participants} picks={picks} picksError={picksError} turn={shownTurn}
         entry={editing?.kind === 'casualty' ? (editing as Entry & { kind: 'casualty' }) : null}
         onSave={(payload, t) => void writeEntry(editing?.id ?? newId(), { turn: t, kind: 'casualty', payload }, editing ? 'Corrected.' : 'In the protocol.')} />
       <EventSheet dialogRef={ev.ref} close={ev.close} formKey={formKey} turn={shownTurn}
