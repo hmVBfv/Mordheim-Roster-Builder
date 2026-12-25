@@ -44,6 +44,11 @@
   padding: var(--space-3) var(--space-4);
 }
 
+/* a text whose items stand one a line (#276) */
+.lineList {
+  white-space: pre-line;
+}
+
 .muted {
   color: var(--text-muted);
 }

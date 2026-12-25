@@ -8,7 +8,7 @@ import { RulesTable } from '../ui/RulesTable.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './Aftermath.module.css';
 import { LocationCard } from './LocationCard.tsx';
-import { locationGroups, shardsTable } from './tables.ts';
+import { listLines, locationGroups, shardsTable } from './tables.ts';
 import type { AftermathView } from './view.ts';
 
 export interface ExploreActs {
@@ -130,7 +130,9 @@ export function ExplorationStep({ a, data, acts }: { a: AftermathView; data: Gam
             {rec.rolled.by === 'app' ? ' (rolled in the app)' : ''}.
             {rec.location && places[rec.location] ? ` An unusual place: ${places[rec.location]![1]}.` : ''}
           </p>
-          {rec.location && places[rec.location] && <p className={ui.muted}>{places[rec.location]![2]}</p>}
+          {rec.location && places[rec.location] && (
+            <p className={`${ui.muted} ${ui.lineList}`}>{listLines(places[rec.location]![2])}</p>
+          )}
           <div className={ui.row}>
             <button
               type="button"
@@ -295,8 +297,8 @@ export function ExplorationStep({ a, data, acts }: { a: AftermathView; data: Gam
             .
           </p>
           {place ? (
-            <p>
-              <strong>An unusual place: {place[1]}.</strong> {place[2]}
+            <p className={ui.lineList}>
+              <strong>An unusual place: {place[1]}.</strong> {listLines(place[2])}
             </p>
           ) : (
             <p className={ui.muted}>No double, no unusual place.</p>
@@ -326,7 +328,7 @@ export function ExplorationStep({ a, data, acts }: { a: AftermathView; data: Gam
           caption="The place found"
           head={['Dice', 'Place', 'What you find']}
           rowHeads={false}
-          rows={[place ? [place[0].split(' ').join(' · '), place[1], place[2]] : []]}
+          rows={[place ? [place[0].split(' ').join(' · '), place[1], listLines(place[2])] : []]}
         />
       )}
       <details className={styles.tables}>

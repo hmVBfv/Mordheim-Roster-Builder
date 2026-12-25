@@ -211,6 +211,9 @@ for (const width of [360, 468]) {
     await page.evaluate(() => document.fonts.ready);
     expect(await page.locator('table').count()).toBeGreaterThan(8);
     expect(await broken(page)).toEqual([]);
+    // what is one of several stands on a line of its own (#276)
+    const arm = page.getByRole('cell', { name: /arm amputated/ });
+    expect(await arm.innerText()).toMatch(/\n2–6: misses next game/);
     await noSideScroll(page);
     await shot(page, `post-battle-open-${width}`);
   });

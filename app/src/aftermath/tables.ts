@@ -24,6 +24,15 @@ export interface LocationGroup {
 const TOOLS = 'https://mordheimer.net/docs/tools';
 const INCOME = 'https://mordheimer.net/docs/campaigns/income';
 
+/** A list written in one line with dots between its items, one item a line; what introduces it ("D6:", "roll for each:")
+    stands above (#276). Shown with `white-space: pre-line`. */
+export function listLines(text: string): string {
+  const parts = text.split(' · ');
+  if (parts.length < 2) return text;
+  const intro = /^(.*?:) (.*)$/s.exec(parts[0]!);
+  return (intro ? [intro[1], intro[2], ...parts.slice(1)] : parts).join('\n');
+}
+
 /** The Serious Injuries chart: a result with a die inside it is held as two rows (23a "Arm Wound (1: arm amputated)", 23b "… (2–6: …)"),
     shown as one row whose last column lists the parts. */
 function heroInjuries(data: GameData): string[][] {
@@ -37,7 +46,7 @@ function heroInjuries(data: GameData): string[][] {
     const part = /^(.*?)\s*\((.*)\)\s*$/.exec(j.name);
     const label = part ? `${part[2]}: ${j.text}` : j.text;
     const last = out[out.length - 1];
-    if (last && last[0] === m[1]) last[2] = `${last[2]} · ${label}`;
+    if (last && last[0] === m[1]) last[2] = `${last[2]}\n${label}`;
     else out.push([m[1] as string, part ? (part[1] as string) : j.name, label]);
   }
   return out;
@@ -143,7 +152,7 @@ export function locationGroups(data: GameData): LocationGroup[] {
   const groups = new Map<number, string[][]>();
   for (const [dice, name, text] of data.PB_LOCATIONS) {
     const n = dice.split(' ').length;
-    groups.set(n, [...(groups.get(n) ?? []), [dice.split(' ').join(' · '), name, text]]);
+    groups.set(n, [...(groups.get(n) ?? []), [dice.split(' ').join(' · '), name, listLines(text)]]);
   }
   return [...groups.entries()]
     .sort((a, b) => a[0] - b[0])
