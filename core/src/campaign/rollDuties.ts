@@ -13,7 +13,7 @@ import { addUnit } from '../warband/roster.ts';
 import { setMark } from '../warband/advance.ts';
 import { rememberUids, update } from '../warband/update.ts';
 import { bookGoldOn } from './locationApply.ts';
-import { postbattleOn, type Find, type PostBattleState, type Rolled } from './postbattle.ts';
+import { joinedAfterBattle, postbattleOn, type Find, type PostBattleState, type Rolled } from './postbattle.ts';
 
 export type RollDutyKind = 'eye' | 'slick';
 export interface RollDutyLine {
@@ -107,7 +107,7 @@ export function rollDutiesDue(ctx: Ctx, round: number): RollDutyLine[] {
     if (lead != null) line('eye', 'Eye of the Gods', `Roll 2D6 after the battle, plus 1 for each of your Heroes taken out of action if you lost, or for each enemy model the leader took out of action if you won. On ${eyeThreshold(ctx)}+ a lost battle turns the leader into a Chaos Spawn, a won one lets him choose a Mark of the Dark Gods. Not in effect if the leader did not fight.${ctx.s.mark ? ' The warband follows a Mark (a Seer chooses it when hired): the leader may take only that one, or Chaos Undivided.' : ''}`, lead, { suggest: eyeSuggest(ctx, round) });
   }
   const hs = ctx.s.wb === 'hochland' ? ctx.s.models.find((m) => m.uid_def === 'huckster') : undefined;
-  if (hs) {
+  if (hs && (done.some((x) => x.id === ids.slick) || !joinedAfterBattle(ctx, round)(hs.uid))) {
     const banditry = (hs.skills ?? []).some((k) => String(k).toLowerCase() === 'banditry');
     line('slick', 'Slick Operator (Huckster)', 'Between games the Huckster runs a con. Roll a D6: on 2–6 it works and the warband gains 2D6 gc (he keeps the rest); on a 1 it backfires: he is on the run, misses the next game, and the warband gets no gold.', hs.uid,
       banditry ? { blocked: 'He has the Banditry skill, which may not be combined with Slick Operator (mordheimer.net, Hochland Bandits): he uses one or the other.' } : {});

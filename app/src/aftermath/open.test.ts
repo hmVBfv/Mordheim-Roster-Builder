@@ -69,6 +69,15 @@ describe('what a step still waits for', () => {
     expect(open(s).experience).toEqual({ text: '2 points of experience not on the roster yet', begun: true });
   });
 
+  it('hiring after the battle does not send the sequence back to an upkeep nobody owes', () => {
+    let s = start();
+    for (const k of ['injuries', 'experience', 'exploration', 'wyrdstone', 'veterans', 'rare', 'dramatis']) s = core.setPostBattleStep(ctx(s), k, true, 1);
+    const keys = (x: WarbandState) => view(x).steps.map((y) => (y.active ? `${y.key}*` : y.key));
+    const before = keys(s);
+    expect(before).toContain('recruits*');
+    expect(keys({ ...s, hired: [{ key: 'elfranger', uid: 'hs1' }] } as WarbandState)).toEqual(before);
+  });
+
   it('a hireling who joined after the battle owes nothing for it, one sent away neither', () => {
     let s = core.payUpkeep(ctx(start(['elfranger'])), 1, ['hs1']);
     s = { ...s, hired: [...(s.hired ?? []), { key: 'beggar', uid: 'hs2' }] } as WarbandState;

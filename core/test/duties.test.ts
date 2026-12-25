@@ -26,6 +26,15 @@ function orcs(wb = 'blackorcs', fill = 0): { s: WarbandState; troll: number } {
 const rec = (s: WarbandState) => (s.campaign as { postbattle?: Record<string, { duties?: { resolved: { id: string; option: string; gc: number }[]; done?: boolean }; finds?: { source: string; amount?: number }[] }> }).postbattle?.['1'];
 
 describe('which duties are due', () => {
+  it('none for a Troll bought after the battle; he is hungry from the next one on', () => {
+    const { s, troll } = orcs();
+    const before = { ...s, models: s.models.filter((m) => m.uid !== troll), campaign: { on: true, round: 0, districts: {} } } as WarbandState;
+    const fought = core.advanceRound(ctx(before), '2026-12-25');
+    const bought = { ...fought, models: [...fought.models, s.models.find((m) => m.uid === troll)!] } as WarbandState;
+    expect(core.dutiesDue(ctx(bought), 1)).toEqual([]);
+    expect(core.dutiesDue(ctx(core.advanceRound(ctx(bought), '2026-12-26')), 2)).toHaveLength(1);
+  });
+
   it('the Troll of the Black Orcs, with his three ways out', () => {
     const { s, troll } = orcs();
     const [d] = core.dutiesDue(ctx(s), 1);
