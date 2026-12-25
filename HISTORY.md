@@ -4997,3 +4997,27 @@ Rob removed Parchment, so Burnt codex is the only light theme, and made Ashes an
 
 - **Stored choices.** A device with `parchment` gets `codex`; one with the old pair `system` (Chronicle or Parchment) falls to the new pair. Both the app and `theme-boot.js` map them, so the first paint already agrees. A stored `chronicle` stays: it may have been picked on purpose.
 - **Printing** keeps its own light tokens; they were Parchment's and are unchanged.
+
+## December 24, 2026 — a rules index by keyword
+
+Rob wanted to look up any ability or rule ("Hiding") by keyword, from the original rules, not from mordheimer.net.
+
+- **Source.** The Living Rulebook's three PDFs on broheim.net; they already hold the official errata. The Ultimate FAQ's answers stand under the entry they are about.
+- **Not in the repository.** The texts are Games Workshop's and the repository is public, so the server reads them from its data folder and gives them to signed-in users only. The first build had them in `data/` like the other rules files; it was taken out before anything was pushed. The Quick Build has no index.
+- **Scope.** First only the rulebook's six warbands. Rob wanted to copy one finished file, so the other warbands, the Hired Swords and Dramatis Personae, the rulebook's nine scenarios and the FAQ from Tuomas followed from their own publications. Many of those are scans: the badly read ones were typed from the page images. Two warbands and two characters have no publication to read.
+- **Gaps from mordheimer.net.** Rob then asked to check the index against mordheimer.net and add what was missing: campaign settings, optional rules, many more scenarios, weapons, equipment, exploration results, skills and the two warbands and characters without a publication. Those entries name mordheimer.net as their source. House rules and test warbands stay out. The offline copy moved from `localStorage` to the Cache Storage, because at this size it could have pushed the warbands' saves out of room.
+- **Size.** The file is now some megabytes and a couple of thousand entries, so the search takes each entry apart once and keeps the result.
+
+## December 24, 2026 — size limits for the lists the server answers in one piece
+
+A second check for security and speed. Several lists were bounded by the number of entries only, which does not bound an answer in bytes, and a removed Library entry still carried its content. Each list now has a volume ceiling (`server/src/volume-limits.ts`); the counting that the warbands already used moved there. Refusals are 400 `invalid` with the reason, which the app already shows, so it needed no change.
+
+## December 24, 2026 — every warband against its page, twice
+
+Rob asked for all rules and values of all warbands, then whether the findings had been read correctly, and to correct those that had. The second reading was worth it: a handful fell away (the Saurus Slayer's Lizardman Sword exists as an upgrade, the Gnoblar Botcher has no entry anywhere) and two new ones turned up (Beastmen and the Carnival were offered some 25 Hired Swords their own rule forbids).
+
+- **The first audit was wrong once.** It gave the Ostlander Ogre the Ruffians' Leadership of 10, and a test held it there. A test proves only that a value is what somebody read.
+- **The biggest error was a list in code.** `HUMAN_WARBANDS` predates the warbands of grade 2a, so none of them counted as human. New ones say `human` in their own file; the list stays for the old ones because the legacy app has the same.
+- **Limits that hang on others.** A Cleric taken instead of a Champion or a Petty Thief needed a shared limit (`maxWith`), the Gors a Mark (`needsMark`). The frozen app does not know them, so the parity data leaves the keys out by name, as with the War Beasts.
+- **Pages change.** The Order of the Mare had been entered correctly and was revised by its author since.
+- **What the page does not say, Rob decides.** The Horned Hunters follow Taal and are not Chaos; the flag sat in a list in code that the frozen app shares, so the parity data keeps it for that one warband. The Halflings whose list has no dagger get the free one and cannot take another.

@@ -7,7 +7,7 @@
     "min": 3,
     "max": 15,
     "gold": 500,
-    "rules": "<b>Choice:</b> Exactly 1 Carnival Master. Max. 2 Brutes, max. 2 Tainted Ones, max. 2 Plague Bearers, max. 1 Plague Cart, any number of Nurglings and Brethren.<br><b>Tainted:</b> Counts as Possessed for exploration/injuries.<br><b>Hired Swords:</b> May hire no Hired Swords.<br><b>Blessings of Nurgle:</b> May be bought for Tainted Ones only at recruitment; the first is at listed cost, each further Blessing costs double.",
+    "rules": "<b>Choice:</b> Exactly 1 Carnival Master. Max. 2 Brutes, max. 2 Tainted Ones, max. 2 Plague Bearers, max. 1 Plague Cart, any number of Nurglings and Brethren.<br><b>Tainted:</b> Counts as Possessed for exploration/injuries.<br><b>Hired Swords:</b> May hire no Hired Swords, unless the Hired Sword's entry explicitly allows the warband.<br><b>Blessings of Nurgle:</b> May be bought for Tainted Ones only at recruitment; the first is at listed cost, each further Blessing costs double.",
     "units": [
       {
         "id": "master",
@@ -244,6 +244,9 @@
     "align": "evil",
     "tags": [
       "carnival"
+    ],
+    "only": [
+      "chaosfury"
     ]
   },
   "lists": {

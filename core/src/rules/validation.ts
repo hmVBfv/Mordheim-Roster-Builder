@@ -8,7 +8,7 @@ import type { Model } from '../state/types.ts';
 import { houseRules } from '../state/house.ts';
 import type { Ctx } from './context.ts';
 import { isPlanner } from './planner.ts';
-import { beastMasterOf, countOf, goldCurrent, modelsOf, ratioMen, totalHeroes, totalModels, unitMax, warbandMax } from './costs.ts';
+import { beastMasterOf, countOf, goldCurrent, modelsOf, ratioMen, totalHeroes, totalModels, unitMax, markAllows, warbandMax } from './costs.ts';
 import { eqWeaponLimit } from './equipment.ts';
 import { eqListFor, itemFamily, unitDef, unitGear, warbandDef } from './lookup.ts';
 import { isMarauderSeer, leaderUid } from './profile.ts';
@@ -154,6 +154,15 @@ export function warbandWarnings(ctx: Ctx): string[] {
 export function ratioReason(ctx: Ctx, u: UnitDef): string | null {
   const master = beastMasterOf(ctx, u);
   if (master) return `${master.name}: up to ${master.beastMax ?? 'any number of'} War Beasts together, none without him`;
+  if (u.needsMark && !markAllows(ctx, u.needsMark)) {
+    const mark = ctx.data.MARAUDER_MARKS.find((m) => m[0] === u.needsMark?.mark)?.[1] ?? u.needsMark.mark;
+    return `only with a ${unitDef(ctx, u.needsMark.unit)?.name ?? u.needsMark.unit} and the ${mark}`;
+  }
+  if (u.maxWith) {
+    if ((unitMax(ctx, u) ?? Infinity) >= (u.max ?? Infinity)) return null;
+    const names = u.maxWith.of.map((id) => unitDef(ctx, id)?.name ?? id);
+    return `at most ${u.maxWith.max} together with ${names.join(' and ')}`;
+  }
   const mp = u.maxPer;
   if (!mp) return null;
   const men = ratioMen(ctx, mp);

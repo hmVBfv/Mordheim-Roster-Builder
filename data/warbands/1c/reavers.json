@@ -284,7 +284,7 @@
       "ogre",
       "trollslayer",
       "tileanmarksman",
-      "beasthunter"
+      "biggamehunter"
     ]
   },
   "lists": {
@@ -536,13 +536,11 @@
   },
   "unitLore": {
     "conqueror": "Conquerors are behemoths of men, unstoppable giants wearing the nigh-impenetrable Estalian Masterwork armour and wielding the dreaded Bec de Corbin. They are incredibly tough to take out in battle, but their dedication to the skills at arms means they are often sullen and morose loners who do not work well with others, and despise newcomers to their warbands.",
-    "slayer": "Conquerors are behemoths of men, unstoppable giants wearing the nigh-impenetrable Estalian Masterwork armour and wielding the dreaded Bec de Corbin. They are incredibly tough to take out in battle, but their dedication to the skills at arms means they are often sullen and morose loners who do not work well with others, and despise newcomers to their warbands.",
-    "beastmaster": "Conquerors are behemoths of men, unstoppable giants wearing the nigh-impenetrable Estalian Masterwork armour and wielding the dreaded Bec de Corbin. They are incredibly tough to take out in battle, but their dedication to the skills at arms means they are often sullen and morose loners who do not work well with others, and despise newcomers to their warbands.",
-    "shadow": "Conquerors are behemoths of men, unstoppable giants wearing the nigh-impenetrable Estalian Masterwork armour and wielding the dreaded Bec de Corbin. They are incredibly tough to take out in battle, but their dedication to the skills at arms means they are often sullen and morose loners who do not work well with others, and despise newcomers to their warbands.",
-    "trapmaster": "Conquerors are behemoths of men, unstoppable giants wearing the nigh-impenetrable Estalian Masterwork armour and wielding the dreaded Bec de Corbin. They are incredibly tough to take out in battle, but their dedication to the skills at arms means they are often sullen and morose loners who do not work well with others, and despise newcomers to their warbands.",
-    "warhound": "Conquerors are behemoths of men, unstoppable giants wearing the nigh-impenetrable Estalian Masterwork armour and wielding the dreaded Bec de Corbin. They are incredibly tough to take out in battle, but their dedication to the skills at arms means they are often sullen and morose loners who do not work well with others, and despise newcomers to their warbands.",
-    "monkey": "Conquerors are behemoths of men, unstoppable giants wearing the nigh-impenetrable Estalian Masterwork armour and wielding the dreaded Bec de Corbin. They are incredibly tough to take out in battle, but their dedication to the skills at arms means they are often sullen and morose loners who do not work well with others, and despise newcomers to their warbands.",
-    "hawk": "Conquerors are behemoths of men, unstoppable giants wearing the nigh-impenetrable Estalian Masterwork armour and wielding the dreaded Bec de Corbin. They are incredibly tough to take out in battle, but their dedication to the skills at arms means they are often sullen and morose loners who do not work well with others, and despise newcomers to their warbands.",
-    "prospect": "Conquerors are behemoths of men, unstoppable giants wearing the nigh-impenetrable Estalian Masterwork armour and wielding the dreaded Bec de Corbin. They are incredibly tough to take out in battle, but their dedication to the skills at arms means they are often sullen and morose loners who do not work well with others, and despise newcomers to their warbands."
+    "slayer": "Saurus-slayers act as the champions of the Reavers, warriors who have survived where hundreds have fallen. They specialize in dueling Saurus warriors. All Lizardmen are deadly and ferocious opponents and only the mightiest of human warriors can best them in a single combat. Saurus-Slayers are men who have become accustomed to taking on and defeating these mighty guardians of Lustria, and adorn themselves with grisly trophies of their victories. These spoils of war often offer additional benefits and mystical protection to these supreme champions of Reaver Warbands.",
+    "beastmaster": "Beastmasters are warriors who train and command fierce attack dogs and other beasts bred for war. Estalians are especially famous for their skills at raising beasts of the forest to serve them on the battlefield. Great slavering Tilean bloodhounds are the most common, but hunting hawks and even trained Barbary monkeys can be made into ferocious beasts of war by these expert animal handlers.",
+    "shadow": "Jungle Shadows are survivors of desperate Jungle Warfare against skinks. Where their comrades died, the Shadows survived through woodcraft, cunning, ruthlessness, and stealth. They are the hunted who have become hunters. Many of them were mystics that escaped the persecution of the religious authorities in the Old World.",
+    "trapmaster": "Combining the hunting skills of the Old World trappers with the fiendish skills of their skink enemies, the Trapmasters are essential for the Reaver warbands in controlling the battlefield, sniping at enemies from distance, and laying snares and traps to catch unwary foes.",
+    "warhound": "Beastmasters raise savage Estalian warhounds: giant beasts trained to bring down any prey or enemy, and protected by padded armour to ward off arrows and iron collars against blades.",
+    "prospect": "Your warband may include up to 5 Prospects - newly-arrived hopefuls who seek a chance to join the Reavers by serving them as guards, porters and menial labourers, as well as cannon fodder in their savage jungle fights."
   }
 }

@@ -235,7 +235,9 @@
   },
   "hire": {
     "align": "evil",
-    "none": true
+    "tags": [
+      "possessed"
+    ]
   },
   "lists": {
     "cppHero": {

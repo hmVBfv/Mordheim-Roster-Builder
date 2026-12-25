@@ -908,13 +908,13 @@
   ],
   [
    {
-    "__re": "\\bdrunk\\b",
+    "__re": "\\bdrunk(en)?\\b",
     "__f": "i"
    },
    {
     "name": "Drunk",
     "line": "Psychology",
-    "text": "Meaning depends on the warrior: Ostlander Ruffians (and similar drunken zealots) automatically pass all Leadership-based tests, may never be the leader and carry no missile weapons. A Beastman Centigor instead must test each turn — on its own roll it is subject to Stupidity or Frenzy.",
+    "text": "Meaning depends on the warrior: Ostlander Ruffians (and similar drunken zealots) automatically pass all Leadership-based tests, may never be the leader and carry no missile weapons. A Beastman Centigor instead rolls 1D6 at the start of each turn: on a 1 he must test for Stupidity that turn, on a 6 he is subject to Frenzy for that turn; while subject to either he is immune to all other psychology.",
     "own": true
    }
   ],
@@ -960,7 +960,7 @@
    {
     "name": "Set Traps",
     "line": "Special (Mountain Hunter)",
-    "text": "May lay a hidden trap; a model that triggers it suffers a Strength 4 hit.",
+    "text": "May set a trap instead of doing anything else in a turn: a marker in base contact. A model that moves within 2 inches of it rolls a D6; on a 3+ it suffers a Strength 4 hit and, if wounded, is placed knocked down or stunned 2 inches from the marker. The marker is removed either way.",
     "own": true
    }
   ],

@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { audit } from './accounts.ts';
 import type { DB } from './db.ts';
 import { checkPlace } from './timeline.ts';
+import { CAMPAIGN_VOLUME, overProblem, overVolume } from './volume-limits.ts';
 
 const iso = (d: Date) => d.toISOString();
 
@@ -84,6 +85,9 @@ export function putChapter(db: DB, campaignId: string, id: string, c: ChapterInp
       if (bad) return { ok: false, status: 400, error: 'invalid', problem: bad };
     }
     const de = c.de ? JSON.stringify(c.de) : null, en = c.en ? JSON.stringify(c.en) : null;
+    if (overVolume(db, { table: 'chapters', text: "coalesce(de, '') || coalesce(en, '')", where: 'campaign_id = ? AND deleted_at IS NULL', args: [campaignId] }, id, (de ?? '') + (en ?? ''), CAMPAIGN_VOLUME)) {
+      return { ok: false, status: 400, error: 'invalid', problem: overProblem('the chapters of a campaign hold', CAMPAIGN_VOLUME) };
+    }
     const seq = audit(db, { actorId: by, action: there ? 'chapter.update' : 'chapter.import', targetType: 'chapter', targetId: id, campaignId, visibility: 'public', payload: { ref: c.refKey, kind: c.kind, de: c.de?.title ?? null, en: c.en?.title ?? null } }, now);
     if (there) {
       db.prepare('UPDATE chapters SET ref_key = ?, kind = ?, published_on = ?, de = ?, en = ?, updated_at = ?, seq = ? WHERE id = ?').run(c.refKey, c.kind, c.publishedOn, de, en, iso(now), seq, id);

@@ -13,6 +13,7 @@ import type { DB } from './db.ts';
 export const KINDS = ['general', 'scene', 'quote', 'dice', 'hook'] as const;
 export const VISIBILITIES = ['public', 'sealed', 'leader'] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
+import { NOTES_VOLUME, overProblem, overVolume } from './volume-limits.ts';
 
 const iso = (d: Date) => d.toISOString();
 
@@ -110,7 +111,12 @@ export function putNote(db: DB, campaignId: string, id: string, input: NoteInput
       if (!e || e.battle_id !== input.battleId) return { ok: false, status: 400, error: 'invalid', problem: 'no such protocol entry in this battle' };
     }
     const mentions = JSON.stringify(input.mentions);
+    // counted for the author, also when a leader corrects the words
+    const author = cur?.author_id ?? by.id;
+    const tooMuch = () => overVolume(db, { table: 'notes', text: 'text', where: 'campaign_id = ? AND author_id = ? AND deleted_at IS NULL', args: [campaignId, author] }, id, input.text, NOTES_VOLUME);
+    const refused = { ok: false, status: 400, error: 'invalid', problem: overProblem('the notes of one member in a campaign hold', NOTES_VOLUME) } as const;
     if (!cur) {
+      if (tooMuch()) return refused;
       const seq = audit(db, { actorId: by.id, action: 'note.create', targetType: 'note', targetId: id, campaignId, visibility: auditVisibility(input.visibility), payload: input.visibility === 'sealed' ? { battle: input.battleId } : { kind: input.kind, battle: input.battleId } }, now);
       db.prepare(`INSERT INTO notes (id, campaign_id, battle_id, turn, author_id, kind, text, lang, visibility, sealed_until_battle, mentions, protocol_entry_id, created_at, updated_at, seq)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, campaignId, input.battleId, input.turn, by.id, input.kind, input.text, input.lang, input.visibility,
@@ -127,6 +133,7 @@ export function putNote(db: DB, campaignId: string, id: string, input: NoteInput
     const same = cur.text === input.text && cur.kind === input.kind && cur.lang === input.lang && cur.visibility === visibility && cur.mentions === mentions
       && cur.battle_id === input.battleId && cur.turn === input.turn && cur.protocol_entry_id === input.protocolEntryId;
     if (same) return { ok: true, note: cur };
+    if (cur.text !== input.text && tooMuch()) return refused;
     if (cur.text !== input.text) db.prepare('INSERT INTO note_revisions (note_id, text, edited_by, edited_at) VALUES (?, ?, ?, ?)').run(id, cur.text, by.id, iso(now));
     // turned leaders'-only: everybody's number moves, so the devices that showed it drop it (no words in the entry)
     if (visibility === 'leader' && cur.visibility !== 'leader') audit(db, { actorId: by.id, action: 'note.hide', targetType: 'note', targetId: id, campaignId, visibility: 'public' }, now);

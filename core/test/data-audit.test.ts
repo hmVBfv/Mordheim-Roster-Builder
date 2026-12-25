@@ -1,6 +1,7 @@
 /* Values corrected in the audit against mordheimer.net (docs/rules-audit.md,
    part B). Each holds what the warband page says, so a later edit of the
    data cannot quietly bring the old value back. */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as core from '../src/index.ts';
 import type { WarbandState } from '../src/index.ts';
@@ -36,9 +37,9 @@ describe('Mercenaries (grade-1a-warbands/mercenaries)', () => {
 
 describe('other warbands', () => {
   it('Witch Hunters: the Warrior Priest has no Burn the Witch!', () => expect(unit('wh', 'priest').sp).not.toMatch(/Burn the Witch/));
-  it('Ostlanders: Ruffians and the Ogre have Ld 10', () => {
+  it('Ostlanders: Ruffians have Ld 10, the Ogre Ld 7', () => {
     expect(unit('ostlander', 'ruffian').profile!.Ld).toBe(10);
-    expect(unit('ostlander', 'ogre').profile!.Ld).toBe(10);
+    expect(unit('ostlander', 'ogre').profile!.Ld).toBe(7);
   });
   it("Orcs: 'Ere We Go! ignores Fear, not Terror", () => {
     expect(skill('orcSkills', "'Ere We Go!")).not.toMatch(/Terror/);
@@ -330,5 +331,167 @@ describe('rules texts of the catalogue', () => {
   it('the brazier iron counts as two-handed, from its text', () => {
     const s = core.newWarband(data, 'wh');
     expect(core.isTwoHanded(core.ctxOf(data, s), 'Brazier Iron')).toBe(true);
+  });
+});
+
+/* The second check of every warband against its page (docs/rules-audit.md, part K; Rob, 24.12.2026). */
+describe('check of 24.12.2026', () => {
+  const ctxOf = (wb: string, over: Partial<WarbandState> = {}) => core.ctxOf(data, { ...core.newWarband(data, wb), ...over } as WarbandState);
+  const hires = (wb: string) => core.hireEligibility(ctxOf(wb), wb).allowed.map((h) => h.key);
+  const start = (wb: string, ...ids: string[]) => {
+    let s = { ...core.newWarband(data, wb), models: [] } as WarbandState;
+    for (const id of ids) s = core.addUnit(core.ctxOf(data, s), id);
+    return s;
+  };
+  const skillsOf = (wb: string, id: string) => core.skillListsFor(ctxOf(wb), unit(wb, id)).filter(([l]) => !/^\[(Combat|Shooting|Academic|Strength|Speed)/.test(l)).flatMap(([, k]) => k.map((x) => x[0]));
+
+  it('human warbands of grade 2a hire what any human warband may', () => {
+    for (const wb of ['dreamwalkers', 'graverobbers', 'mazzalupo', 'nippon', 'orderofthemare', 'stirwood', 'protectorate', 'sorcerous', 'vampirehunters', 'halflings']) {
+      expect(hires(wb), wb).toEqual(expect.arrayContaining(['biggamehunter', 'dwarfpathfinder', 'witchhunterHS', 'imperialtactician']));
+    }
+    expect(hires('graverobbers')).not.toContain('warriorpriest');
+  });
+  it('the exclusions their pages name hold', () => {
+    for (const k of ['bountyhunter', 'wolfpriest', 'norseshaman', 'darkelfassassin']) expect(hires('outlaws'), k).not.toContain(k);
+    expect(hires('shadowwarriors')).not.toContain('imperialassassin');
+    expect(hires('pitfighters')).toEqual(expect.arrayContaining(['freelancer', 'trollslayer', 'dwarftreasurehunter', 'bard']));
+    expect(hires('pitfighters')).not.toContain('elfranger');
+    expect(hires('reavers').sort()).toEqual(['biggamehunter', 'ogre', 'tileanmarksman', 'trollslayer']);
+    expect(hires('maneaters')).toContain('halflingknight');
+  });
+  it('Chaos Dwarfs also hire what all warbands, Orcs or Chaos may', () => {
+    for (const wb of ['sonsofhashut', 'blackdwarfs']) {
+      expect(hires(wb), wb).toEqual(expect.arrayContaining(['beggar', 'nomadscout', 'pathfinder', 'blackorcoverseer', 'chaosfury', 'chaoscentaur', 'hobgoblinscout']));
+      expect(hires(wb), wb).not.toContain('elfranger');
+    }
+  });
+  it('Beastmen and the Carnival hire only those whose entry names them', () => {
+    expect(hires('beastmen').sort()).toEqual(['chaoscentaur', 'chaosfury', 'cursedhillman', 'emissary', 'ogreslavemaster', 'ungortrapper']);
+    expect(hires('carnival').sort()).toEqual(['chaosfury', 'emissary', 'ogreslavemaster']);
+  });
+  it('Horned Hunters follow Taal and are no Chaos warband (Rob)', () => {
+    expect(data.WBHIRE.hornedhunters).toMatchObject({ align: 'good', human: true });
+    expect(data.WBHIRE.hornedhunters!.chaos).toBeUndefined();
+    expect(hires('hornedhunters').sort()).toEqual(hires('vampirehunters').sort());
+    for (const k of ['chaosfury', 'chaoscentaur', 'cursedhillman', 'emissary', 'ogreslavemaster', 'slaver', 'ungortrapper']) expect(hires('hornedhunters'), k).not.toContain(k);
+    const personae = core.dpEligibility(ctxOf('hornedhunters'), 'hornedhunters').allowed.map((d) => d.key);
+    expect(personae).toContain('truthsayer');
+    for (const k of ['maximilian', 'akshoakhash', 'darkemissary']) expect(personae, k).not.toContain(k); // Mad Max's entry names them
+  });
+  it('the Court of the Profane Pleasures hires like the Cult of the Possessed (Rob)', () => {
+    expect(hires('cppleasures')).toEqual(hires('possessed'));
+    const personae = (wb: string) => core.dpEligibility(ctxOf(wb), wb).allowed.map((d) => d.key);
+    expect(personae('cppleasures')).toEqual(personae('possessed'));
+  });
+  it('Halflings without a dagger on their list have the free one and may not take another (Rob)', () => {
+    const DAGGER = 'Dolch (1. gratis)';
+    for (const id of ['halflingel', 'halflingyo', 'halflingsc', 'halflingwa', 'halflingco', 'halflingth', 'villageogr']) {
+      const more = ['halflingco', 'halflingth', 'villageogr'].includes(id); // these three have daggers on their list
+      const c = core.ctxOf(data, start('halflings', id));
+      const m = c.s.models[0]!;
+      expect(m.eq?.[DAGGER], id).toBe(1);
+      expect(core.eqCost(c, m), id).toBe(0);
+      expect(core.listProblem(c, m.uid, DAGGER, 2), id).toBe(more ? '' : 'only the free dagger');
+      expect(core.setListQty(c, m.uid, DAGGER, 2).models[0]!.eq?.[DAGGER], id).toBe(more ? 2 : 1);
+      expect(core.canReceive(c, m.uid, { key: 'Dolch', rare: false }).ok, id).toBe(more);
+    }
+  });
+  it('Ithilmar in the list of the Wood Elf scouts, for Heroes only', () => {
+    for (const [nm, price] of [['Ithilmar-Knüppel', 6], ['Ithilmar-Axt', 10], ['Ithilmar-Schwert', 20]] as const) expect(row('weScout', nm), nm).toEqual([nm, price, { heroes: true, start: true, later: 'Ithilmar-Waffe' }]);
+    expect(row('weScout', 'Ithilmar-Rüstung')).toEqual(['Ithilmar-Rüstung', 60, { heroes: true, start: true }]);
+  });
+  it('the Silver-tip Stake costs the 10 gc of the equipment lists everywhere', () => {
+    expect(data.CATALOG.find((x) => x.de === 'Silver-tip Stake')?.cost).toBe(10);
+    for (const k of ['vhHero', 'vhPilgrim']) expect(row(k, 'Silver-tip Stake')?.[1], k).toBe(10);
+  });
+  it('Undead and Skaven of grade 2a hire the Hired Swords of Undead and Skaven', () => {
+    for (const wb of ['mastersofhorror', 'necrarchs', 'strigos']) expect(hires(wb), wb).toEqual(expect.arrayContaining(['graverobber', 'cursedhillman']));
+    expect(hires('moulder')).toContain('clanskryreratogre');
+  });
+
+  it('prices and lists', () => {
+    expect(list('arabWarrior')).toContain('Light armour 20');
+    for (const k of ['ccHero', 'ccPiper']) expect(row(k, 'Kathay-Seidenpanzer')?.[1], k).toBe(15);
+    for (const nm of ['Langbogen', 'Forest Cloak', 'Jagdpfeile']) expect(row('swOutlaws', nm)?.[2]?.heroes, nm).toBe(true);
+    expect(data.LISTS[unit('snotlings', 'runt').eq as string]!.Rüstung!.every((r) => r[2]?.heroes)).toBe(true);
+    expect(unit('snotlings', 'snotlingwh').eq).toBeNull();
+  });
+  it('a Halfling Thief pays 40 gc for a brace of pistols, 25 for one', () => {
+    const s = start('halflings', 'halflingth');
+    const c = core.ctxOf(data, s), m = s.models[0]!;
+    const cost = (n: number) => core.eqCost(c, { ...m, eq: { Pistole: n } });
+    expect([cost(1), cost(2), cost(3)]).toEqual([25, 40, 65]);
+  });
+  it('Large monsters count 20 for the rating', () => {
+    expect(unit('necrarchs', 'abominatio').large).toBe(true);
+    expect(unit('halflings', 'villageogr')).toMatchObject({ large: true, promoCatsFixed: ['combat', 'strength'] });
+  });
+  it('a Moulder Rat Ogre must take a mutation', () => {
+    const s = start('moulder', 'ratogre');
+    expect(core.warbandWarnings(core.ctxOf(data, s)).join()).toMatch(/needs at least 1 mutation/);
+  });
+  it('a Cleric takes the place of a Champion or a Petty Thief', () => {
+    for (const [wb, champ, thief, cleric] of [['stirwood', 'champion', 'pettythiev', 'cleric'], ['outlaws', 'ochampion', 'pettythief', 'ocleric']] as const) {
+      const full = core.ctxOf(data, start(wb, champ, champ, thief, thief));
+      expect(core.unitMax(full, unit(wb, cleric)), wb).toBe(0);
+      expect(core.ratioReason(full, unit(wb, cleric)), wb).toMatch(/at most 4 together with/);
+      const with3 = core.ctxOf(data, start(wb, champ, champ, thief, cleric));
+      expect(core.unitMax(with3, unit(wb, thief)), wb).toBe(1);
+      expect(core.ratioReason(core.ctxOf(data, start(wb, champ)), unit(wb, champ)), wb).toBeNull();
+    }
+  });
+  it('a Huntsman takes the place of a Templar', () => {
+    expect(core.unitMax(core.ctxOf(data, start('protectorate', 'templar', 'templar')), unit('protectorate', 'huntsman'))).toBe(0);
+    expect(core.unitMax(core.ctxOf(data, start('protectorate', 'huntsman')), unit('protectorate', 'templar'))).toBe(1);
+  });
+  it('Marauders take 0-3 Gors with a Seer of Chaos Undivided, and none otherwise', () => {
+    const gor = unit('maraudersofchaos', 'gor');
+    const s = start('maraudersofchaos', 'seer');
+    expect(core.unitMax(core.ctxOf(data, { ...s, mark: 'undivided' } as WarbandState), gor)).toBe(3);
+    expect(core.unitMax(core.ctxOf(data, { ...s, mark: 'eagle' } as WarbandState), gor)).toBe(0);
+    const none = core.ctxOf(data, { ...s, models: [], mark: 'undivided' } as WarbandState);
+    expect(core.unitMax(none, gor)).toBe(0);
+    expect(core.ratioReason(none, gor)).toMatch(/only with a Seer and the Mark of Chaos Undivided/);
+    expect(gor.profile).toEqual(unit('beastmen', 'gor').profile);
+  });
+  it('the Vim-To Mage casts Elemental Magic and carries staff and dagger only', () => {
+    const s = start('nippon', 'vimtomage');
+    expect(core.casterLore(core.ctxOf(data, s), s.models[0]!)).toBe('elementalMagic');
+    expect(list('npVimTo')).toHaveLength(2);
+  });
+  it('Order of the Mare: the values of the revised page', () => {
+    expect(unit('orderofthemare', 'paragon')).toMatchObject({ cost: 65, sk: ['combat', 'strength', 'speed'] });
+    expect(unit('orderofthemare', 'gallant').profile).toMatchObject({ WS: 3, S: 4 });
+    expect(unit('orderofthemare', 'pilgrim').cost).toBe(20);
+    expect(unit('orderofthemare', 'esquiresse').sk).toEqual(['combat', 'academic', 'speed']);
+    for (const [nm, price] of [['Lanze', 20], ['Rossharnisch (Barding)', 20], ['Riding/Draft Horse', 20], ['Warhorse', 40]] as const) expect(row('omKnight', nm), nm).toEqual([nm, price, { start: true }]);
+  });
+
+  it('every special skill can be chosen one by one, by those who may learn it', () => {
+    for (const [k, set] of Object.entries(data.SKILLSETS)) expect(set.skills.length, k).toBeGreaterThan(0);
+    expect(skillsOf('vampirehunters', 'slayer')).toEqual(['Iron Will', 'Righteous Aura', 'Thirst for Vengeance', 'Blessing of Morr', 'Touch of Darkness']);
+    expect(skillsOf('vampirehunters', 'priestofmo')).toEqual(['Thirst for Vengeance', 'Blessing of Morr']);
+    expect(skillsOf('strigos', 'strigoivam')).toEqual(['Iron Sinews', 'Great Thirster', 'Curse of the Revenant', 'Dark Arts']);
+    expect(skillsOf('strigos', 'domnu')).toEqual(['Light Fingers', 'Practiced Arm']);
+    expect(skillsOf('ogrehunters', 'ogrehunter')).toEqual(['Crude Belch', 'Scent Hound', 'Sabre Trainer', 'Maneater', 'Bull Charge', 'Bellowing Roar']);
+    expect(skillsOf('ogrehunters', 'trapper')).toEqual(['Crude Belch', 'Scent Hound', 'Sabre Trainer', 'Set Traps', 'Infiltration', 'Netter']);
+    for (const id of ['thrall', 'wolfman', 'hunchback']) expect(skillsOf('mastersofhorror', id), id).toEqual(['Lunatic']);
+    expect(skillsOf('mastersofhorror', 'madscienti')).toEqual(['Surgeon', 'Alchemist', 'Apt Revitalist', 'Lunatic']);
+    expect(unit('mastersofhorror', 'wolfman').sk).toEqual(expect.arrayContaining(['combat', 'strength', 'speed']));
+  });
+  it('the Vampire Hunters have the Funerary Rites of their own page', () => {
+    expect(data.SPELLS.funeraryRitesSylvania!.spells.map((x) => x[0])).toEqual(["Morr's Protection (6)", 'Death Holds No Fear (auto)', 'Sanctity of the Fallen (5)', 'Hand of Morr (9)', 'Do you know who I am? (9)', 'I am death! (7)']);
+    const s = start('vampirehunters', 'priestofmo');
+    expect(core.casterLore(core.ctxOf(data, s), s.models[0]!)).toBe('funeraryRitesSylvania');
+  });
+
+  it('no unit carries the description of another', () => {
+    const lore = JSON.parse(readFileSync(new URL('../../data/unitlore.json', import.meta.url), 'utf8')).LORE as Record<string, Record<string, string>>;
+    const twice: string[] = [];
+    for (const [wb, units] of Object.entries(lore)) {
+      const seen = new Map<string, string>();
+      for (const [id, t] of Object.entries(units)) { const o = seen.get(t); if (o) twice.push(`${wb}: ${o} = ${id}`); seen.set(t, id); expect(t.includes('\u0000') || t.includes('\u270f'), `${wb}/${id}`).toBe(false); }
+    }
+    expect(twice).toEqual([]);
   });
 });

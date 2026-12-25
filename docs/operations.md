@@ -340,6 +340,23 @@ Token – das ist der schwächere Weg; dann das Token kürzer wählen
 `bugs [--status <status>]` listet sie mit Nummer, `bugs show <Nummer>` zeigt
 eine als JSON (die angehängte Warband nur als Größe).
 
+### Regelverzeichnis (Rules → Index A–Z)
+
+Die Texte des Verzeichnisses sind von Games Workshop und ihren Autoren und stehen **nicht** im
+öffentlichen Repo (`data/rulebook.json` ist in `.gitignore`). Der Server liest
+sie aus seinem Datenordner und gibt sie nur Angemeldeten; ohne die Datei ist
+das Verzeichnis leer, sonst ändert sich nichts. Die Datei einmal auf den Pi
+kopieren:
+
+```sh
+install -m 640 rulebook.json /mnt/ssd/roster/data/rulebook.json
+```
+
+Ein Neustart ist nicht nötig; dasselbe gilt für eine neue Fassung der Datei.
+Die Testinstanz liest aus `/mnt/ssd/roster/staging/data/`. Die App merkt sich
+die zuletzt gelesene Fassung auf dem Gerät (für den Tisch ohne Netz, in der
+Cache Storage des Browsers, nicht in `localStorage`).
+
 ### Stufe 3 – Übungen (Abnahme Phase 2)
 
 1. **Rollback-Übung:** `roster-deploy drill-broken; echo "exit=$?"` – ein

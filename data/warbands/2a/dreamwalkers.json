@@ -34,7 +34,7 @@
           "speed",
           "dwSkills"
         ],
-        "sp": "Leader: Any warrior within 6\" of the Dreamer may use his Leadership instead of his own. Choosen Of Morr: See the special rules section for more information. Guiding Dream: At the beginning of each battle, the Dreamer must roll D6 and consult the Guiding Dream table to discover what kind of vision Morr is sending him."
+        "sp": "Leader: Any warrior within 6\" of the Dreamer may use his Leadership instead of his own. Chosen of Morr: The warband's Chosen of Morr rule applies to him. Guiding Dream: At the beginning of each battle, the Dreamer must roll D6 and consult the Guiding Dream table to discover what kind of vision Morr is sending him."
       },
       {
         "id": "priestofmo",
@@ -61,7 +61,7 @@
           "speed",
           "dwSkills"
         ],
-        "sp": "Prayers of Morr: May perform the Funerary Rites, using the rules for Magic. As priests of Morr seldom engage in martial activities, they may only be armed with a Dagger and a Scythe as a weapon. Priests Of Morr may never wear armour. Skills: Priest Of Morr may choose skills from the Academic and Speed skills list, or they may randomly determine a new funerary from the Funerary Rites list. Loner: Few people care to spend any length of time in the company of a priest of Morr - even when it is their duty to do so. As such, a priest of Morr is used to being alone and probably prefers it that way. Priests of Morr do not suffer from the all alone rules. Funerary Rites: Priests of Morr are not wizards by any means, however, they do have numerous Funerary Rites , which they may perform. As such, priests of Morr may choose a Funerary Rite, using the rules for Magic. See the Magic section for details.",
+        "sp": "Prayers of Morr: May perform the Funerary Rites, using the rules for Magic. As priests of Morr seldom engage in martial activities, they may only be armed with a Dagger and a Scythe as a weapon. Priests Of Morr may never wear armour. Skills: Priest Of Morr may choose skills from the Academic and Speed skills list, or they may randomly determine a new funerary from the Funerary Rites list. Loner: Few people care to spend any length of time in the company of a priest of Morr - even when it is their duty to do so. As such, a priest of Morr is used to being alone and probably prefers it that way. Priests of Morr do not suffer from the all alone rules. Funerary Rites: Priests of Morr are not wizards by any means, however, they do have numerous Funerary Rites, which they may perform. As such, priests of Morr may choose a Funerary Rite, using the rules for Magic.",
         "noArmour": true
       },
       {
@@ -173,7 +173,8 @@
       "merc",
       "wh",
       "sos"
-    ]
+    ],
+    "human": true
   },
   "lists": {
     "dwHero": {

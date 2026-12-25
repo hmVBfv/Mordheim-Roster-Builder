@@ -562,7 +562,7 @@
         ],
         [
           "Connected",
-          "Instead of searching for rare items, the Merchant may visit the black market for special items (Dispel Scroll, Lesser Artefact, Magical Artefact, Magical Scroll); such items can never be sold back."
+          "Instead of searching for rare items, the Merchant may visit the black market for the following items, applying the normal rules for rare items: Dispel Scroll — 50 + 4D6 gc, Rare 12; Lesser Artefact — 200 + D6x15 gc, Rare 16 (roll on the Lesser Artefacts table); Magical Artefact — 350 + D6x25 gc, Rare 18 (roll on the Magical Artefact table); Magical Scroll — 100 gc, Rare 14 (roll on the Magical Scroll Artefact table); such items can never be sold back."
         ]
       ]
     }

@@ -150,7 +150,8 @@
         },
         "eq": null,
         "noxp": true,
-        "sp": "Abominations do not employ weapons, and suffer no penalties for doing so. Cause Fear: Abominations are terrifying Undead creatures and thus cause Fear. Immune to Psychology: Abominations are not affected by psychology. Immune to Poison: Abominations are immune to poisons. No Pain: Abominations treat Stunned results as Knocked Down. No Brain: Abominations do not gain experience. Large Target: Abominations are Large Targets as defined in the shooting rules. Powered: A Necrarch has placed a shard of wyrdstone in the Abomination to bring it life. Should the Abomination be removed from combat, the model who took it down receives a shard of wyrdstone. A new shard is then needed to re-animate the Abomination. Spare Parts: Thanks to the dark magics of their lords and the manner of their construction, Abominations ignore rolls of 1&2 on the post battle Injury Table; they cannot be destroyed."
+        "sp": "Abominations do not employ weapons, and suffer no penalties for doing so. Cause Fear: Abominations are terrifying Undead creatures and thus cause Fear. Immune to Psychology: Abominations are not affected by psychology. Immune to Poison: Abominations are immune to poisons. No Pain: Abominations treat Stunned results as Knocked Down. No Brain: Abominations do not gain experience. Large Target: Abominations are Large Targets as defined in the shooting rules. Powered: A Necrarch has placed a shard of wyrdstone in the Abomination to bring it life. Should the Abomination be removed from combat, the model who took it down receives a shard of wyrdstone. A new shard is then needed to re-animate the Abomination. Spare Parts: Thanks to the dark magics of their lords and the manner of their construction, Abominations ignore rolls of 1&2 on the post battle Injury Table; they cannot be destroyed.",
+        "large": true
       },
       {
         "id": "waif",

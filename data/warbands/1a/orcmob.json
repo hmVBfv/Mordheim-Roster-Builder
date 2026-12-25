@@ -138,7 +138,7 @@
           "Ld": 5
         },
         "eq": "goblinList",
-        "sp": "Animosity. <b>Not Orcs:</b> Orcs expect little from non-Orcs — when testing whether the warband must take a Rout test, each Goblin or Cave Squig taken out of action counts as only HALF a model. <b>Runts:</b> Killed on a “The Lad’s Got Talent” result (too mouthy) — he may never become a Hero."
+        "sp": "Animosity. A Goblin who fails his Animosity test and rolls a 1 for the result never charges an Orc Henchman, though he still uses any missile weapons to attack as normal. <b>Not Orcs:</b> Orcs expect little from non-Orcs — when testing whether the warband must take a Rout test, each Goblin or Cave Squig taken out of action counts as only HALF a model. <b>Runts:</b> Killed on a “The Lad’s Got Talent” result (too mouthy) — he may never become a Hero."
       },
       {
         "id": "squig",
@@ -166,7 +166,7 @@
         },
         "eq": null,
         "noxp": true,
-        "sp": "Animal (gains no experience). Move 2D6\". Must stay within 6\" of a Goblin, otherwise it goes wild. <b>Not Orcs:</b> When testing whether the warband must take a Rout test, each Cave Squig taken out of action counts as only HALF a model."
+        "sp": "Animal (gains no experience). Movement: Roll 2D6 for the distance it moves. Squigs never run and never declare charges, but may move into contact with an enemy; they then count as charging in the following round of close combat. Minderz: Must always stay within 6\" of a Goblin Warrior. If there is none within 6\" at the start of its Movement phase it goes wild until the end of the game: it moves 2D6\" in a random direction in each of its Movement phases and fights any model, friend or foe, it runs into. <b>Not Orcs:</b> When testing whether the warband must take a Rout test, each Cave Squig taken out of action counts as only HALF a model."
       },
       {
         "id": "troll",

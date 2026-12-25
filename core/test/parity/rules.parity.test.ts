@@ -9,7 +9,7 @@ import { legacyUnitMax } from '../support/orcLimits.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as core from '../../src/index.ts';
 import type { HireEntry, HireRecord, Model, WarbandState } from '../../src/index.ts';
-import { loadParityData } from '../support/parityData.ts';
+import { loadParityData, withoutBrace } from '../support/parityData.ts';
 import { loadLegacy, type Legacy } from '../legacy/loadLegacy.ts';
 import { withoutNewHouseKeys } from '../support/canon.ts';
 import { legacyMax } from '../support/cookbook.ts';
@@ -293,7 +293,7 @@ describe('lookup parity: legacy app vs core', () => {
         for (const u of data.WARBANDS[wb]?.units ?? []) {
           const legacyDef = L.engine.unitDef(u.id);
           expect([...core.unitFamilies(ctx, u)].sort(), `${wb}/${u.id}`).toEqual([...L.app.unitFamilies(legacyDef)].sort());
-          expect(core.eqListFor(ctx, u), `${wb}/${subtype}/${u.id}`).toEqual(L.engine.eqListFor(legacyDef));
+          expect(core.eqListFor(ctx, u), `${wb}/${subtype}/${u.id}`).toEqual(withoutBrace(L.engine.eqListFor(legacyDef)));
           for (const it of data.CATALOG) expect(core.catalogEligible(ctx, u, it), `${wb}/${u.id}/${it.de}`).toEqual(L.app.catalogEligible(legacyDef, it));
         }
       }

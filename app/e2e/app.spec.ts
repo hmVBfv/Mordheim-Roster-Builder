@@ -1638,3 +1638,26 @@ test('experience set at once, a rare item’s price by hand, the roster printed'
   await expect(page.getByRole('article', { name: 'Ulrich the Grey' })).toBeVisible();
   await shot(page, 'roster-print');
 });
+
+/* The rules index (Rules → Index A–Z): find a keyword and open its entry. The texts come from the server and are not in the
+   repository, so these are invented. */
+for (const theme of THEMES) {
+  test(`rules index, in ${theme}`, async ({ page }, info) => {
+    test.skip(info.project.name === 'quickbuild', 'the texts come from the campaign server');
+    const entry = (id: string, term: string, group: string, extra = {}) => ({ id, term, group, sources: [{ book: 'Rules', page: 11 }], blocks: [{ t: 'p', text: `An invented text about ${term}, long enough to wrap on a narrow phone screen.` }], ...extra });
+    await page.route('**/api/v1/rulebook', (r) => r.fulfill({ json: { ENTRIES: [
+      entry('fear', 'Fear', 'rules'),
+      entry('hiding', 'Hiding', 'rules', { faq: [{ q: 'An invented question?', a: 'An invented answer.' }] }),
+      entry('long', 'Double-handed sword, hammer, axe, etc', 'weapons', { blocks: [{ t: 'table', head: ['A', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], rows: [['1', '4', '5', '6', '6', '-', '-', '-', '-', '-', '-']] }] }),
+    ] } }));
+    await useTheme(page, theme);
+    await page.goto('./rules?v=index');
+    await page.getByText('Hiding', { exact: true }).click();
+    await expect(page.getByRole('region', { name: 'FAQ on Hiding' })).toBeVisible();
+    // the weapon is not a general rule, the filter chosen at first
+    await page.getByRole('button', { name: 'All', exact: true }).click();
+    await page.getByText('Double-handed sword, hammer, axe, etc').click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await shot(page, `${theme}-rules-index`);
+  });
+}

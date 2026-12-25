@@ -149,7 +149,21 @@
       "pitfighter",
       "warlock",
       "imperialassassin",
-      "hobgoblinscout"
+      "hobgoblinscout",
+      "nomadscout",
+      "pathfinder",
+      "beggar",
+      "blackorcoverseer",
+      "goblinlanternbearer",
+      "chaosfury",
+      "chaoscentaur",
+      "cursedhillman",
+      "emissary",
+      "ogreslavemaster",
+      "ungortrapper",
+      "slaver",
+      "norseshaman",
+      "witch"
     ],
     "noElfHS": true
   },

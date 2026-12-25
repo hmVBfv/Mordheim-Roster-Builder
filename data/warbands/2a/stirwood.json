@@ -59,7 +59,14 @@
           "combat",
           "shooting",
           "strength"
-        ]
+        ],
+        "maxWith": {
+          "max": 4,
+          "of": [
+            "cleric",
+            "pettythiev"
+          ]
+        }
       },
       {
         "id": "cleric",
@@ -84,7 +91,14 @@
           "academic",
           "speed"
         ],
-        "sp": "A Warrior Priest may be equipped with weapons chosen from the Outlaws equipment list. As Prayers are not considered to be Spells, a Cleric may wear armour, if he wishes. Disciple of Sigmar: The Cleric has devoted his life in the constant service to Sigmar and as such he would start a campaign knowing one of the Prayers of Sigmar (see Mordheim rulebook page 57). As with a Witch-Hunter's Warrior Priest, he is also subject to some of the restrictions of being a follower of the Lord Sigmar and may learn neither Sorcery nor Arcane Lore."
+        "sp": "A Warrior Priest may be equipped with weapons chosen from the Outlaws equipment list. As Prayers are not considered to be Spells, a Cleric may wear armour, if he wishes. Disciple of Sigmar: The Cleric has devoted his life in the constant service to Sigmar and as such he would start a campaign knowing one of the Prayers of Sigmar (see Mordheim rulebook page 57). As with a Witch-Hunter's Warrior Priest, he is also subject to some of the restrictions of being a follower of the Lord Sigmar and may learn neither Sorcery nor Arcane Lore.",
+        "maxWith": {
+          "max": 4,
+          "of": [
+            "champion",
+            "pettythiev"
+          ]
+        }
       },
       {
         "id": "pettythiev",
@@ -108,7 +122,14 @@
         "sk": [
           "combat",
           "shooting"
-        ]
+        ],
+        "maxWith": {
+          "max": 4,
+          "of": [
+            "champion",
+            "cleric"
+          ]
+        }
       },
       {
         "id": "outlaw",
@@ -151,7 +172,7 @@
         "eq": "swOutlaws"
       }
     ],
-    "rules": "<b>Choice:</b> Exactly 1 Bandit Leader, max. 2 Champions, max. 1 Cleric, max. 2 Petty Thieves; any number of Outlaws, max. 7 Marksmen.<br><b>Missile weapons:</b> All warriors in an Outlaws warband may be equipped with only one missile weapon at any time. All warriors must carry a type of bow, but not crossbows, as part of their equipment. So, even if an Outlaw acquires skills that allow him to use additional ballistic weaponry, he cannot do so. The only exception to this is the Cleric who may choose to carry a bow, but is not compelled to do so.<br><b>A little background:</b> I believe it was back in 2003 that my dad was looking at one of the maps of the Empire and noticed the river Stir had a little bit of woodland besides it that was separated from the rest. That random thought became the start of his Robin Hood style warband the Outlaws of Stirwood Forest, which he then wrote up and submitted to GW, only for it to end up printed in Town Cryer. Now in 2023, he hasn't played since selling most of his collection a numbers of years back, so as it was his birthday recently I decided to build him a warband based on his original list and dragged him down to a local gaming store for a game. Three games later the Outlaws had solidified a trilogy of defeats but yet suffered no permanent losses and even grew to 9 models by the end (which we had to proxy as I had not foreseen a campaign leading to the warband growing beyond my modelling ambitions). Needless to say much fun was had and we were both left agreeing we should probably try not to leave it another decade before playing again. I also revamped these rules (just the pictures, layout, and correcting typos) to try to match the style of the original rulebook a little more closely, whilst leaving the rules and content largely the same — hopefully you like it. As I was doing this as a surprise, I didn't check if he still had any of his old models (I thought he'd sold the lot), but it turns out he kept a few including that old warband, so here's pictures of his new warband and his original one from twenty years ago. There is a little extra info on the Outlaws warband written by Jon Davis and featured in Town Cryer issue 29. Hopefully you will all have as much fun with them as he does, and may all your arrows find their targets."
+    "rules": "<b>Choice:</b> Exactly 1 Bandit Leader, max. 2 Champions, max. 1 Cleric (only instead of either a Champion or a Petty Thief), max. 2 Petty Thieves; any number of Outlaws, max. 7 Marksmen.<br><b>Missile weapons:</b> All warriors in an Outlaws warband may be equipped with only one missile weapon at any time. All warriors must carry a type of bow, but not crossbows, as part of their equipment. So, even if an Outlaw acquires skills that allow him to use additional ballistic weaponry, he cannot do so. The only exception to this is the Cleric who may choose to carry a bow, but is not compelled to do so."
   },
   "extra": {
     "magic": "prayersSigmar"
@@ -161,7 +182,8 @@
     "align": "good",
     "tags": [
       "merc"
-    ]
+    ],
+    "human": true
   },
   "lists": {
     "swOutlaws": {
@@ -206,7 +228,10 @@
         ],
         [
           "Langbogen",
-          15
+          15,
+          {
+            "heroes": true
+          }
         ]
       ],
       "Rüstung": [
@@ -226,11 +251,17 @@
       "Besonderes": [
         [
           "Forest Cloak",
-          45
+          45,
+          {
+            "heroes": true
+          }
         ],
         [
           "Jagdpfeile",
-          30
+          30,
+          {
+            "heroes": true
+          }
         ]
       ]
     }

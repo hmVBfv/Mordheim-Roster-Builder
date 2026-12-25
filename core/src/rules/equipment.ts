@@ -25,7 +25,8 @@ export function eqWeaponLimit(ctx: Ctx, m: Model): { cc: number; missile: number
 }
 
 /** What a model's equipment cost: the first dagger is free (house rule: all
-    daggers), Gunnery School braces are priced as pairs. */
+    daggers), a brace is priced as a pair where the source gives it a price
+    of its own (the Gunnery School, the Halfling Thief). */
 export function eqCost(ctx: Ctx, m: Model): number {
   const def = unitDef(ctx, m.uid_def);
   if (!def || !def.eq) return 0;
@@ -38,9 +39,9 @@ export function eqCost(ctx: Ctx, m: Model): number {
     const price = adjPrice(ctx, nm, pr);
     // a price with dice: each piece at what was entered for it, else at its base
     if (dicePrice(pr, flags)) { c += diceItemCost(m, nm, price, qty); continue; }
-    const brace = ctx.data.GSN_BRACE[nm];
+    const brace = flags?.brace ?? (ctx.s.wb === 'gunnery' ? ctx.data.GSN_BRACE[nm] : undefined);
     if (nm.startsWith('Dolch')) { if (!h.freeDagger) c += Math.max(0, qty - 1) * price; }
-    else if (ctx.s.wb === 'gunnery' && brace && qty >= 2) { const pairs = Math.floor(qty / 2); c += pairs * adjPrice(ctx, nm, brace) + (qty % 2) * price; }
+    else if (brace && qty >= 2) { const pairs = Math.floor(qty / 2); c += pairs * adjPrice(ctx, nm, brace) + (qty % 2) * price; }
     else c += qty * price;
   }
   return c;

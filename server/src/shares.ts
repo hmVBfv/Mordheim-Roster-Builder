@@ -5,6 +5,7 @@
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { audit } from './accounts.ts';
 import type { DB } from './db.ts';
+import { MAX_OPEN_SHARES, overProblem, SHARES_VOLUME, weightOf, weightSql, type Weight } from './volume-limits.ts';
 import { createWarband, type WarbandRow } from './warbands.ts';
 
 export const SHARE_DAYS = 7;
@@ -61,6 +62,16 @@ export function shareByCode(db: DB, code: string, now: Date): ShareRow | null {
 const DROP = "UPDATE warband_shares SET data = '' WHERE id = ?";
 export function sweepShares(db: DB, now: Date): void {
   db.prepare("UPDATE warband_shares SET data = '' WHERE expires_at <= ? AND data != ''").run(iso(now));
+}
+
+/** Why the account cannot share `json` now; null: it can. Each share keeps a copy until it is answered, taken back or runs out. */
+export function sharesFull(db: DB, from: string, json: string, now: Date): string | null {
+  sweepShares(db, now);
+  const held = db.prepare(`SELECT count(*) AS n, ${weightSql('data')} FROM warband_shares WHERE from_user = ? AND data != ''`).get(from) as Weight & { n: number };
+  if (held.n >= MAX_OPEN_SHARES) return `you have ${MAX_OPEN_SHARES} shares open – take some back first`;
+  const add = weightOf(json);
+  const over = held.chars + add.chars > SHARES_VOLUME.chars || held.containers + add.containers > SHARES_VOLUME.containers;
+  return over ? overProblem('your open shares hold', SHARES_VOLUME) : null;
 }
 
 export function createShare(db: DB, s: { from: string; to: string | null; warbandId: string | null; name: string; wbType: string; json: string }, now: Date): { id: string; code: string | null; expiresAt: string } {
