@@ -5021,3 +5021,39 @@ Rob asked for all rules and values of all warbands, then whether the findings ha
 - **Limits that hang on others.** A Cleric taken instead of a Champion or a Petty Thief needed a shared limit (`maxWith`), the Gors a Mark (`needsMark`). The frozen app does not know them, so the parity data leaves the keys out by name, as with the War Beasts.
 - **Pages change.** The Order of the Mare had been entered correctly and was revised by its author since.
 - **What the page does not say, Rob decides.** The Horned Hunters follow Taal and are not Chaos; the flag sat in a list in code that the frozen app shares, so the parity data keeps it for that one warband. The Halflings whose list has no dagger get the free one and cannot take another.
+
+## December 25, 2026 — a review from outside, in seven packages
+
+Rob brought a list of improvements from a review of the site and the code: from a player's view, screen by screen and with a ruler, up to one battle and its aftermath in a test campaign. What needed no decision of his became seven packages, each with its own pull request; the rest waits for his answers. Every finding was first checked against the current state, and all of them still held.
+
+- **Layout, measured (P2).** The height under the header was a fixed 57 px and wrong for every kind of pointer: the header is 53 px with a mouse, which left a strip of background, and 61 px on a touch screen, where it covered part of the sticky toolbar. It is a variable now. A space before a "·" was swallowed twice, by an inline-block and by a flex cell. The new checks measure positions in a real browser. A look at their screenshots found one more fault: on a phone, table values made of two parts were torn to both ends of the card.
+- **Texts that had fallen behind (P3).** "All ten steps" under a list of eleven, "above" for something below, hints to menus that no longer exist, a German race name taken over from the old app. The step count now comes from the list itself. "Updated never", once added after a report, is gone again: it told nobody anything.
+- **Campaigns (P4).** On a phone the current tab was out of sight from the fifth one on. The Library, Account and Admin use the same line of tabs and had the same fault, so the fix is shared. After a battle closes, "Your aftermath" is a button instead of a link far below.
+- **The roster (P5).** A new recruit is opened and scrolled to; before, he stood off screen between cards of the same name. Hired Swords got the tenth profile column so that the columns line up. Their Sv stays empty rather than "—": some of them wear armour, and a dash would be wrong.
+- **The bug list query (P6).** The status was written into the SQL text. Every caller checked it first, so nothing was open, but the query should not rely on that; it is a bound parameter now.
+
+## December 25, 2026 — nothing lost unseen
+
+The part of the review about losing data (P1). The screen shows a change before it is stored, and when storing failed, only the console knew: the header went on saying "Saved". Nobody had asked the browser to keep the data either, and removing a warband that exists only on one device took a single tap.
+
+- **The way out had to hold the change.** Pointing to the export was not enough, because the export read the store, which still had the old state. A change that could not be stored is now kept in memory and laid over the stored record, so every screen of that warband has it.
+- **The first version could still lose it.** An independent review found six gaps. The worst one: to the sync the record looked unchanged, so another device's state went over it without a conflict. Whatever compares with the server or sends to it now stores the held change first, or stops.
+- **Asking the browser.** Chrome and Safari decide silently, Firefox asks the player. So the app asks with each new warband, but only once per device for a change to an older one. Account shows the answer.
+- **Undo or a question.** Undo instead of "Are you sure?" stays the rule. A warband that no server has is the exception, because after five seconds nothing can bring it back.
+- **Only simulated.** The full device was imitated in Chromium. Safari and Firefox were not tried.
+
+## December 25, 2026 — a smaller first load
+
+The save format's schemas are read on every start, and most of the classic zod they were built with was never used there. With `zod/mini` the first load went from 208.7 to 191.8 kB for the campaign app and from 207.2 to 190.3 kB for the Quick Build (P7).
+
+- **Mini is silent.** It has no wording of its own; every note about a damaged save would have read "Invalid input". The schema file sets the English wording, and a test holds it.
+- **The same verdicts.** Old and new schemas were compared once on 60,000 files, two thirds of them damaged at random: same result, same data, same messages.
+- **The server keeps the classic one** for its own requests; size does not matter there.
+
+## December 25, 2026 — the test instance goes, the restore test stays
+
+Rob no longer used the test instance; deploys had not gone through it for a while. It still ran on the Pi for one reason: every night the backup was restored into it as a trial. That meant a second service with a copy of production, a test password for every account and a key of its own.
+
+- **The trial needs no instance.** The restore test now starts the running version once on the restored backup, in a container without network or port, and removes both afterwards. Nobody can sign in to the copy, so it needs no password (ADR 0033).
+- **Not dropped, and not reduced to a file check.** Only a real start shows that the running version can open the backup and migrate it.
+- **What is lost:** a place on the Pi to try something with real data. Before a big step there is a labelled snapshot to go back to.
