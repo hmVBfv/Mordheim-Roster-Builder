@@ -18,6 +18,7 @@ import { cachedCampaign, dayName, getCampaign, type CampaignRole } from '../camp
 import { db, type OutboxItem } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
 import { useNotice } from '../ui/Notice.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import {
@@ -396,7 +397,7 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
           void enqueue({ key: pid, op: 'proposal.put', userId: user.id, campaignId: cid, battleId: bid, targetId: pid, body: { entryId, text } })
             .then(() => { notify('Sent to the leader.'); void refresh(); });
         }} />
-      <dialog ref={dropRef} className={ui.sheet} aria-labelledby="drop-title">
+      <SheetDialog dialogRef={dropRef} labelledBy="drop-title">
         <div className={ui.page}>
           <h2 id="drop-title">Delete {battleTitle(view.battle)}?</h2>
           <ul className={styles.closeList}>
@@ -412,8 +413,8 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
             <button type="button" className={ui.button} disabled={!online} onClick={() => drop(held)}>{held ? 'Delete the battle and everything on it' : 'Delete the battle'}</button>
           </div>
         </div>
-      </dialog>
-      <dialog ref={closeRef} className={ui.sheet} aria-labelledby="close-title">
+      </SheetDialog>
+      <SheetDialog dialogRef={closeRef} labelledBy="close-title">
         <div className={ui.page}>
           <h2 id="close-title">Close {battleTitle(view.battle)}?</h2>
           <ul className={styles.closeList}>
@@ -429,7 +430,7 @@ function GameNight({ cid, bid, user, role, view, setView, error, refresh }: {
             <button type="button" className={ui.button} disabled={waiting > 0 || !online} onClick={() => closeClose(close)}>Close the battle</button>
           </div>
         </div>
-      </dialog>
+      </SheetDialog>
       <PictureSheet dialogRef={pictureRef} close={closePicture} formKey={formKey} battles={[{ id: bid, label: `battle ${view.battle.round}`, open: !closed }]}
         fixed={{ battleId: bid, turn: shownTurn }} canLead={lead}
         onSave={(meta, bytes) => { void pictures.send(newId(), meta, bytes).catch((e: unknown) => notify(errorText(e))); }} />

@@ -10,6 +10,7 @@ import { errorText } from '../account/api.ts';
 import { createBattle } from '../battle/api.ts';
 import { newId } from '../db/ids.ts';
 import { useGameData } from '../game/useGameData.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import type { CampaignView } from './api.ts';
@@ -51,7 +52,7 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
   return (
     <>
       <button type="button" className={ui.button} onClick={() => { setNumber(String(Math.max(next, first))); setTitle(''); setDistrict(''); setFighting(ready.map((e) => e.warbandId)); setError(null); open(); }}>New battle</button>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="nb-title">
+      <SheetDialog dialogRef={ref} labelledBy="nb-title">
         <form className={ui.page} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <h2 id="nb-title">Battle {valid ? round : next}</h2>
           {ready.length === 0 && <p className={ui.muted}>No warband is confirmed yet: confirm them under Manage first.</p>}
@@ -90,7 +91,7 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
             <button type="submit" className={ui.button} disabled={busy || fighting.length === 0 || !valid}>Start the game night</button>
           </div>
         </form>
-      </dialog>
+      </SheetDialog>
     </>
   );
 }

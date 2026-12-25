@@ -15,6 +15,7 @@ import { campaignHouseState, declaration, houseView, ruleLabel, setBodyOnly, set
 import { RuleGroups, type RuleActs } from '../roster/HouseParts.tsx';
 import styles from '../roster/House.module.css';
 import trade from '../roster/Trade.module.css';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { cachedCampaign, endVanilla, getCampaign, setHouseRules, type CampaignView } from './api.ts';
@@ -37,7 +38,7 @@ function VanillaCard({ id, view, setView, lead }: { id: string; view: CampaignVi
       <h2 id="vanilla-h">Vanilla Mordheim</h2>
       <p>{view.campaign.name} plays only the rulebook: its warbands, its items and its skills.{lead ? ' A leader can allow every rule; it cannot be switched on again afterwards.' : ''}</p>
       {lead && <div className={ui.row}><button type="button" className={ui.buttonQuiet} onClick={() => { setError(null); open(); }}>Allow every rule</button></div>}
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="vanilla-end-h">
+      <SheetDialog dialogRef={ref} labelledBy="vanilla-end-h">
         <div className={ui.page}>
           <h2 id="vanilla-end-h">Allow every rule?</h2>
           <p>{view.campaign.name} stops playing Vanilla Mordheim: every warband, item and skill of the rules is open to it. This cannot be undone: a running campaign is never turned back to Vanilla.</p>
@@ -47,7 +48,7 @@ function VanillaCard({ id, view, setView, lead }: { id: string; view: CampaignVi
             <button type="button" className={ui.button} onClick={go}>Allow every rule</button>
           </div>
         </div>
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }

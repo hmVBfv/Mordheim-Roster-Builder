@@ -17,6 +17,7 @@ import type { Segment } from '../timeline/build.ts';
 import { chapterPlace, guessLang, readChapterFile, readText, splitFrontMatter, type ChapterKind, type Lang } from '../timeline/chapters.ts';
 import { between } from '../timeline/order.ts';
 import { Empty } from '../art/Pixels.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { cachedDrafts, discardDraft, getDrafts, MAX_DRAFT_TEXT, publishDraft, putDraft, staleDraft, type Draft, type DraftBody } from './api.ts';
@@ -85,13 +86,13 @@ export function DraftsSection({ id, view, chapters, onPublished }: { id: string;
         <button type="button" className={ui.button} onClick={() => edit(null)}>Bring in a chapter</button>
       </div>
 
-      <dialog ref={formRef} className={ui.sheet} aria-labelledby="draft-form-title">
+      <SheetDialog dialogRef={formRef} labelledBy="draft-form-title">
         {editing && (
           <DraftForm key={editing.key} close={closeForm} cid={id} view={view} draft={editing.draft} online={online}
             onSaved={(d) => { put(d); setNotice({ text: `Draft “${d.title}” saved. Only leaders can see it.`, error: false }); }} />
         )}
-      </dialog>
-      <dialog ref={reviewRef} className={ui.sheet} aria-labelledby="draft-review-title">
+      </SheetDialog>
+      <SheetDialog dialogRef={reviewRef} labelledBy="draft-review-title">
         {reviewing && (
           <ReviewForm key={reviewing.key} close={closeReview} cid={id} view={view} draft={reviewing.draft} chapters={chapters} online={online}
             onEdit={() => closeReview(() => edit(reviewing.draft))}
@@ -102,7 +103,7 @@ export function DraftsSection({ id, view, chapters, onPublished }: { id: string;
             }}
             onDiscarded={(d) => { drop(d); setNotice({ text: `Draft “${d.title}” thrown away.`, error: false }); }} />
         )}
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }
@@ -353,8 +354,8 @@ function ReviewForm({ close, cid, view, draft, chapters, online, onEdit, onPubli
   return (
     <div className={ui.page}>
       <div>
-        <small className={styles.meta}>{KIND_NAMES[draft.kind]} · {draft.refKey} · {LANG_NAMES[draft.lang]} · <span className={styles.hidden}>⚑ Leaders only</span></small>
         <h2 id="draft-review-title" lang={draft.lang}>{draft.title}</h2>
+        <small className={styles.meta}>{KIND_NAMES[draft.kind]} · {draft.refKey} · {LANG_NAMES[draft.lang]} · <span className={styles.hidden}>⚑ Leaders only</span></small>
       </div>
       <details>
         <summary className={ui.fold}>Read the text</summary>

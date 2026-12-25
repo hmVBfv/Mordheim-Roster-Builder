@@ -1,3 +1,8 @@
+/* one month of changes; folded up, only its name is left */
+.month > .entry {
+  margin-top: var(--space-4);
+}
+
 .entry h3 {
   margin: 0 0 var(--space-1);
   font-size: 0.95rem;

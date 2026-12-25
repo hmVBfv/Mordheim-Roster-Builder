@@ -12,6 +12,7 @@ import { newId } from '../db/ids.ts';
 import { MAX_PROFILES } from '../opponents/api.ts';
 import opp from '../opponents/Opponents.module.css';
 import { ProfileEditor, TemplatePicker, statline } from '../opponents/ProfileTools.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { MAX_NAME, putGroup, removeItem, staleItem, type GroupBody, type LibraryGroup, type LibraryItem } from './api.ts';
@@ -96,7 +97,7 @@ function GroupForm({ group, items, online, close, onSaved, onRemoved }: {
       <p className={ui.muted}>Only you see the Library. In a campaign a leader sets the group against the warbands from here, as a copy.</p>
       {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
       {asking ? (
-        <div className={ui.page}>
+        <div className={ui.ask}>
           <p>Remove it for good? It is gone on every device. Campaigns that already have a copy keep it.</p>
           <div className={ui.actions}>
             <button type="button" className={ui.buttonQuiet} onClick={() => setAsking(false)}>Keep it</button>
@@ -151,13 +152,13 @@ export function GroupsTab({ notify }: { notify: (t: string) => void }) {
           )} />
       )}
       <div className={ui.row}><button type="button" className={ui.button} onClick={() => edit(null)}>New group</button></div>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="group-form-title">
+      <SheetDialog dialogRef={ref} labelledBy="group-form-title">
         {editing && (
           <GroupForm key={editing.key} group={editing.group} items={items} online={reachable} close={close}
             onSaved={(g) => { setItems((cur) => [g, ...(cur ?? []).filter((x) => x.id !== g.id)]); notify('Group saved. Only you see it.'); }}
             onRemoved={(g) => { setItems((cur) => (cur ?? []).filter((x) => x.id !== g.id)); notify('Group removed.'); }} />
         )}
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }

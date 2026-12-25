@@ -4,6 +4,7 @@
    – sealed, without its words. Used on the Notes tab and at the game night. */
 import { useId, useState, type RefObject } from 'react';
 import type { Pick } from '../battle/sides.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { isSealed, KIND_NAMES, type FullNote, type Kind, type Mention, type Note, type NoteBody, type Visibility } from './api.ts';
 import styles from './Notes.module.css';
@@ -79,9 +80,9 @@ interface FormProps {
 
 export function NoteSheet({ dialogRef, close, formKey, ...rest }: { dialogRef: RefObject<HTMLDialogElement | null>; close: (then?: () => void) => void; formKey: number } & FormProps) {
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby="note-title">
+    <SheetDialog dialogRef={dialogRef} labelledBy="note-title">
       <NoteForm key={formKey} close={close} {...rest} />
-    </dialog>
+    </SheetDialog>
   );
 }
 

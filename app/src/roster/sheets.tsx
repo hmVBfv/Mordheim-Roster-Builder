@@ -3,6 +3,7 @@
    once it has closed, so a following sheet or an undo notice is not hidden
    behind it, and Back never lands on a closed sheet (useSheet). */
 import { useId, useState } from 'react';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { useSheet } from '../ui/useSheet.ts';
 import styles from './Roster.module.css';
@@ -47,9 +48,9 @@ function NameForm({ close, naming, titleId }: { close: Sheet['close']; naming: N
 export function NameSheet({ dialogRef, close, naming }: SheetProps & { naming: Naming | null }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {naming && <NameForm key={naming.key} close={close} naming={naming} titleId={id} />}
-    </dialog>
+    </SheetDialog>
   );
 }
 
@@ -93,9 +94,9 @@ function ExpForm({ close, e, titleId }: { close: Sheet['close']; e: ExpSetting; 
 export function ExpSheet({ dialogRef, close, setting }: SheetProps & { setting: ExpSetting | null }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {setting && <ExpForm key={setting.key} close={close} e={setting} titleId={id} />}
-    </dialog>
+    </SheetDialog>
   );
 }
 
@@ -120,7 +121,7 @@ function UnitButton({ u, onPick }: { u: RecruitUnit; onPick: () => void }) {
 export function RecruitSheet({ dialogRef, close, v, onRecruit }: SheetProps & { v: RosterView; onRecruit: (u: RecruitUnit) => void }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       <div className={ui.page}>
         <div>
           <h2 id={id}>Recruit</h2>
@@ -134,7 +135,7 @@ export function RecruitSheet({ dialogRef, close, v, onRecruit }: SheetProps & { 
         ))}
         <div className={ui.actions}><button type="button" className={ui.buttonQuiet} onClick={() => close()}>Close</button></div>
       </div>
-    </dialog>
+    </SheetDialog>
   );
 }
 
@@ -146,9 +147,9 @@ export function MoreMenSheet({ dialogRef, close, view, onAdd }: SheetProps & {
 }) {
   const id = useId();
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {view && <MoreMenBody key={view.key} v={view} close={close} onAdd={onAdd} titleId={id} />}
-    </dialog>
+    </SheetDialog>
   );
 }
 

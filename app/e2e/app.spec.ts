@@ -74,7 +74,7 @@ for (const theme of THEMES) {
     await expect(news.locator('li').first()).toBeVisible();
     await noSideScroll(page); await tapTargets(page);
     await shot(page, `${theme}-whats-new`);
-    await news.getByRole('button', { name: 'Close' }).click();
+    await news.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(news).toBeHidden();
   });
 }
@@ -655,7 +655,7 @@ for (const theme of THEMES) {
     await sheet.getByRole('button', { name: 'One Great Claw less' }).click();
     await noSideScroll(page); await tapTargets(page);
     await shot(page, `${theme}-mutations`);
-    await sheet.getByRole('button', { name: 'Close' }).click();
+    await sheet.getByRole('button', { name: 'Close', exact: true }).click();
     const grell = page.getByRole('article', { name: 'Grell' });
     await expect(grell).toContainText('Great Claw');
     await expect(grell).toContainText('Cloven Hooves');
@@ -1577,7 +1577,7 @@ test('one who may not join says why, and cannot be hired', async ({ page }) => {
   const sheet = page.locator('dialog[open]');
   await expect(sheet).toContainText('Not now: not available to this warband type');
   await expect(sheet.getByRole('button', { name: 'Hire', exact: true })).toBeDisabled();
-  await sheet.getByRole('button', { name: 'Close' }).click();
+  await sheet.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
 });
 

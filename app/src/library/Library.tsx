@@ -10,6 +10,7 @@ import { stamp } from '../account/time.ts';
 import { useOnline } from '../app/SyncState.tsx';
 import { newId } from '../db/ids.ts';
 import { useNotice } from '../ui/Notice.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useTabLine } from '../ui/useTabLine.ts';
 import { useSheet } from '../ui/useSheet.ts';
@@ -91,7 +92,7 @@ function IdeaForm({ idea, items, online, close, onSaved, onRemoved }: {
       <p className={ui.muted}>Only you see it. Later an idea can become a faction, a campaign or a warband.</p>
       {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
       {asking ? (
-        <div className={ui.page}>
+        <div className={ui.ask}>
           <p>Remove it for good? It is gone on every device.</p>
           <div className={ui.actions}>
             <button type="button" className={ui.buttonQuiet} onClick={() => setAsking(false)}>Keep it</button>
@@ -140,13 +141,13 @@ function IdeasTab({ notify }: { notify: (t: string) => void }) {
           )} />
       )}
       <div className={ui.row}><button type="button" className={ui.button} onClick={() => edit(null)}>New idea</button></div>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="idea-form-title">
+      <SheetDialog dialogRef={ref} labelledBy="idea-form-title">
         {editing && (
           <IdeaForm key={editing.key} idea={editing.idea} items={items} online={reachable} close={close}
             onSaved={(i) => { setItems((cur) => [i, ...(cur ?? []).filter((x) => x.id !== i.id)]); notify('Idea saved. Only you see it.'); }}
             onRemoved={(i) => { setItems((cur) => (cur ?? []).filter((x) => x.id !== i.id)); notify('Idea removed.'); }} />
         )}
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }
@@ -219,7 +220,7 @@ function FactionForm({ faction, items, online, close, onSaved, onRemoved }: {
       <p className={ui.muted}>Only you see the Library. In a campaign’s World a leader adds the faction from here: the names and what the players may read go along as a copy; the lore stays with you.</p>
       {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
       {asking ? (
-        <div className={ui.page}>
+        <div className={ui.ask}>
           <p>Remove it for good? It is gone on every device. Campaigns that already have a copy keep it; a warrior who belongs to it keeps its name.</p>
           <div className={ui.actions}>
             <button type="button" className={ui.buttonQuiet} onClick={() => setAsking(false)}>Keep it</button>
@@ -269,13 +270,13 @@ function FactionsTab({ notify }: { notify: (t: string) => void }) {
           )} />
       )}
       <div className={ui.row}><button type="button" className={ui.button} onClick={() => edit(null)}>New faction</button></div>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="faction-form-title">
+      <SheetDialog dialogRef={ref} labelledBy="faction-form-title">
         {editing && (
           <FactionForm key={editing.key} faction={editing.faction} items={items} online={reachable} close={close}
             onSaved={(f) => { setItems((cur) => [f, ...(cur ?? []).filter((x) => x.id !== f.id)]); notify('Faction saved. Only you see it.'); }}
             onRemoved={(f) => { setItems((cur) => (cur ?? []).filter((x) => x.id !== f.id)); notify('Faction removed.'); }} />
         )}
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }

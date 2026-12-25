@@ -3,6 +3,7 @@
    refuses, the Save/Cancel row, the dialog around a form, the removal prompt. */
 import { useId, useState } from 'react';
 import { errorText } from '../account/api.ts';
+import { SheetDialog } from './SheetDialog.tsx';
 import ui from './ui.module.css';
 import type { useSheet } from './useSheet.ts';
 
@@ -49,5 +50,5 @@ export function RemoveForm({ r, close, titleId }: { r: Removing; close: () => vo
 /** `wide`: a form with many parts (an NPC's values, a scenario) – on a desktop it takes more of the screen. */
 export function FormSheet({ dialogRef, wide = false, children }: { dialogRef: Sheet['ref']; wide?: boolean; children: (titleId: string) => React.ReactNode }) {
   const id = useId();
-  return <dialog ref={dialogRef} className={wide ? `${ui.sheet} ${ui.sheetWide}` : ui.sheet} aria-labelledby={id}>{children(id)}</dialog>;
+  return <SheetDialog dialogRef={dialogRef} wide={wide} labelledBy={id}>{children(id)}</SheetDialog>;
 }

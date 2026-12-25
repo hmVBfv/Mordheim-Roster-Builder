@@ -7,6 +7,7 @@ import { errorText } from '../account/api.ts';
 import { useSession } from '../account/session.ts';
 import { useGameData } from '../game/useGameData.ts';
 import { useWarbands } from '../sync/local.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { ruleLabel } from '../roster/house.ts';
 import { useSheet } from '../ui/useSheet.ts';
@@ -49,12 +50,13 @@ export function EnterSheet({ id, rules, vanilla = false, onDone }: { id: string;
       close(() => void navigate(`/warbands/${r.id}`, { state: entered(r.campaign) }));
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   };
-  // with a warband to copy, a new one is the other way and stands below; without, it is what the sheet offers
-  const newOne = <button type="button" className={free.length > 0 ? ui.buttonQuiet : ui.button} onClick={() => close(() => void navigate(`/warbands/new?campaign=${id}`))}>New warband for this campaign</button>;
+  // with a warband to choose, a new one is the other way and stands under the list; without, it is what the sheet offers
+  const other = free.length > 0 || !!late;
+  const newOne = <button type="button" className={other ? ui.buttonQuiet : ui.button} onClick={() => close(() => void navigate(`/warbands/new?campaign=${id}`))}>New warband for this campaign</button>;
   return (
     <>
       <button type="button" className={ui.button} onClick={() => { setChosen(''); setOwn(''); setError(null); open(); }}>Enter a warband</button>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="enter-title">
+      <SheetDialog dialogRef={ref} labelledBy="enter-title">
         <form className={ui.page} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <h2 id="enter-title">Enter a warband</h2>
           <p className={ui.muted}>A copy goes into the campaign, under the campaign’s house rules; the warband you pick stays as it is, for other games. A leader confirms the copy, and its start is marked.</p>
@@ -81,6 +83,7 @@ export function EnterSheet({ id, rules, vanilla = false, onDone }: { id: string;
               ))}
             </fieldset>
           )}
+          {other && <div className={ui.row}>{newOne}</div>}
           {late && (
             <Suspense fallback={<p className={ui.muted}>Loading the rules…</p>}>
               <Latecomer key={late.id} id={id} rec={late} onClose={() => close()}
@@ -102,14 +105,14 @@ export function EnterSheet({ id, rules, vanilla = false, onDone }: { id: string;
             </fieldset>
           )}
           {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
-          <div className={ui.actions}>
+          {/* a latecomer brings its own bar of buttons */}
+          {!late && <div className={ui.actions}>
             <button type="button" className={ui.buttonQuiet} onClick={() => close()}>Cancel</button>
-            {free.length > 0 && !late && <button type="submit" className={ui.button} disabled={busy || !chosen || (ownRules.length > 0 && !own)}>Enter a copy</button>}
+            {free.length > 0 && <button type="submit" className={ui.button} disabled={busy || !chosen || (ownRules.length > 0 && !own)}>Enter a copy</button>}
             {free.length === 0 && newOne}
-          </div>
-          {free.length > 0 && <div className={ui.actions}>{newOne}</div>}
+          </div>}
         </form>
-      </dialog>
+      </SheetDialog>
     </>
   );
 }

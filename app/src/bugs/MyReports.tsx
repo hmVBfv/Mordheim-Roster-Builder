@@ -9,6 +9,7 @@ import { Link } from 'react-router';
 import accountStyles from '../account/Account.module.css';
 import { accountLabel } from '../app/nav.ts';
 import { stamp } from '../account/time.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { shownVersion } from '../version.ts';
@@ -111,7 +112,7 @@ export function MyReports() {
           </table>
         </div>
       )}
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="my-report-title">
+      <SheetDialog dialogRef={ref} labelledBy="my-report-title">
         {chosen && (
           <div className={ui.page}>
             <h2 id="my-report-title">{chosen.headline || chosen.title}</h2>
@@ -125,7 +126,7 @@ export function MyReports() {
             <div className={ui.actions}><button type="button" className={ui.buttonQuiet} onClick={() => close()}>Close</button></div>
           </div>
         )}
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }

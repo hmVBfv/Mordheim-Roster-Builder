@@ -47,7 +47,8 @@ unverändert auf Pages.
    die App zu verlassen; wer einen Bereich anders schließt, hinterlässt keinen
    Schritt im Verlauf (`app/src/ui/useSheet.ts`). Ein Bereich, den man nur **liest** („What's new“, eine Meldung ansehen), schließt auch
    mit einem **Klick daneben** (`useSheet(name, { outside: true })`; Wunsch #179, Rob, 1.11.2026); ein Bereich, in den man **schreibt**, nicht:
-   ein versehentlicher Klick würde das Geschriebene wegwerfen.
+   ein versehentlicher Klick würde das Geschriebene wegwerfen. „What's new“ zeigt den neuesten Monat offen, jeden früheren
+   eingeklappt unter seinem Namen (Rob, 25.12.2026).
 
 ## 2. Navigation
 
@@ -718,8 +719,15 @@ wenig.
   Die Blase verdeckt keine Knöpfe dauerhaft und hält nichts auf. Die Texte
   kommen aus `core` (`itemInfo`, `skillInfo`, `abilityInfo`, Zaubertexte,
   Verletzungstabelle) – dieselben wie im Trading Post.
-- **Sheets:** Die Knöpfe eines Sheets (Hire, Save, Start …) stehen am unteren
-  Rand fest und sind ohne Scrollen erreichbar (Rob, 02.10.2026: „Hire“ lag
+- **Sheets:** Alle Sheets haben **einen Rahmen** (`app/src/ui/SheetDialog.tsx`; Rob, 25.12.2026): oben der
+  Titel und rechts daneben ein Kreuz, unten **eine Leiste** mit den Knöpfen (`ui.actions`), rechtsbündig,
+  der Hauptknopf ganz rechts. Titel, Kreuz und Leiste bleiben stehen, während der Inhalt dazwischen
+  scrollt; nur auf einem quer gehaltenen Handy scrollen Titel und Leiste mit, das Kreuz bleibt. Die
+  Leiste ist das Letzte im Sheet, darunter steht nichts; eine Rückfrage („Remove it for good?“,
+  `ui.ask`) tritt an ihre Stelle. Das Kreuz tut dasselbe wie Esc und Zurück. Den ersten Fokus bekommt das erste
+  Feld, nicht das Kreuz; die Antwort auf einen Druck in der Leiste (ein Fehler, „Copied“) wird in den
+  sichtbaren Bereich gescrollt. `app/src/ui/sheetFrame.test.ts` prüft das am Quelltext für jedes Sheet,
+  `app/e2e/sheets.spec.ts` misst es (früher schon: Rob, 02.10.2026: „Hire“ lag
   unter langen Werten). Nach dem Anheuern steht die Liste wieder oben bei den
   Filtern. Am Handy ist ein Sheet ein Blatt vom unteren Rand; ab 900 px ein
   Fenster in der Mitte (bis 920 px breit, `ui.sheetWide` bis 1180 px), dessen

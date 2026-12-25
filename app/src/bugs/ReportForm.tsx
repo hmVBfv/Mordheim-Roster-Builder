@@ -102,7 +102,7 @@ export function ReportForm({ snap, close, onSent }: { snap: Snapshot; close: () 
       <div className={ui.page}>
         <h2 id="report-title" data-handle className={styles.handle}>Saved</h2>
         <p className={ui.message} role="status">Saved on this device. It goes out by itself as soon as the campaign server answers; you can see that it waits under Account → Your reports.</p>
-        <div className={ui.row}><button type="button" className={ui.button} onClick={close}>Done</button></div>
+        <div className={ui.actions}><button type="button" className={ui.button} onClick={close}>Done</button></div>
       </div>
     );
   }
@@ -112,7 +112,7 @@ export function ReportForm({ snap, close, onSent }: { snap: Snapshot; close: () 
       <div className={ui.page}>
         <h2 id="report-title" data-handle className={styles.handle}>Sent</h2>
         <p className={ui.message} role="status">Thank you – Rob will look at it. You can follow it under Account → Your reports.</p>
-        <div className={ui.row}><button type="button" className={ui.button} onClick={close}>Done</button></div>
+        <div className={ui.actions}><button type="button" className={ui.button} onClick={close}>Done</button></div>
       </div>
     );
   }
@@ -160,6 +160,7 @@ export function ReportForm({ snap, close, onSent }: { snap: Snapshot; close: () 
         <summary className={ui.fold}>What goes along</summary>
         <pre className={styles.preview} tabIndex={0}>{reportText(doc)}</pre>
       </details>
+      <p className={ui.muted}>App version {shownVersion(__APP_VERSION__)}.</p>
       {why && <p className={ui.muted}>{why}</p>}
       {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
       {copied && <p className={ui.message} role="status">{copied}</p>}
@@ -168,7 +169,6 @@ export function ReportForm({ snap, close, onSent }: { snap: Snapshot; close: () 
         <button type="button" className={ui.buttonQuiet} onClick={close}>Cancel</button>
         {FLAVOUR === 'campaign' && <button type="submit" className={ui.button} disabled={!canSend}>{phase === 'sending' ? 'Sending…' : later ? 'Save to send later' : 'Send'}</button>}
       </div>
-      <p className={ui.muted}>App version {shownVersion(__APP_VERSION__)}.</p>
     </form>
   );
 }

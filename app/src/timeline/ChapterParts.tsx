@@ -6,6 +6,7 @@ import { useEffect, useId, useState, type RefObject } from 'react';
 import { errorText } from '../account/api.ts';
 import type { BattleSummary } from '../battle/api.ts';
 import { newId } from '../db/ids.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { getChapter, putChapter, type Chapter, type ChapterSummary } from './api.ts';
 import type { Segment } from './build.ts';
@@ -39,9 +40,9 @@ export function ChapterSheet({ dialogRef, close, cid, chapter, lang, canRemove, 
   chapter: ChapterSummary | null; lang: Lang; canRemove: boolean; onRemove: (c: ChapterSummary) => void;
 }) {
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby="chapter-title">
+    <SheetDialog dialogRef={dialogRef} labelledBy="chapter-title">
       {chapter && <ChapterReader key={`${chapter.id}:${chapter.updatedAt}:${lang}`} close={close} cid={cid} c={chapter} first={lang} canRemove={canRemove} onRemove={onRemove} />}
-    </dialog>
+    </SheetDialog>
   );
 }
 
@@ -59,8 +60,8 @@ function ChapterReader({ close, cid, c, first, canRemove, onRemove }: { close: (
   return (
     <div className={ui.page} lang={lang}>
       <div>
-        <small className={styles.meta}>{shown?.label}{shown?.icDate ? ` · ${shown.icDate}` : ''}{shown?.place ? ` · ${shown.place}` : ''}</small>
         <h2 id="chapter-title">{shown?.title}</h2>
+        <small className={styles.meta}>{shown?.label}{shown?.icDate ? ` · ${shown.icDate}` : ''}{shown?.place ? ` · ${shown.place}` : ''}</small>
       </div>
       {langsOf(c).length > 1 && (
         <div className={ui.row} role="group" aria-label="Language">
@@ -78,9 +79,9 @@ function ChapterReader({ close, cid, c, first, canRemove, onRemove }: { close: (
               : <p key={i}>{p.pieces.map((x, j) => (x.strong ? <strong key={j}>{x.text}</strong> : <span key={j}>{x.text}</span>))}</p>))}
         </div>
       )}
-      <div className={ui.row}>
-        <button type="button" className={ui.button} onClick={() => close()}>Done</button>
+      <div className={ui.actions}>
         {canRemove && <button type="button" className={ui.buttonQuiet} onClick={() => close(() => onRemove(c))}>Take the chapter out</button>}
+        <button type="button" className={ui.button} onClick={() => close()}>Done</button>
       </div>
     </div>
   );
@@ -99,9 +100,9 @@ interface ImportProps { cid: string; segs: Segment[]; battles: BattleSummary[]; 
 
 export function ImportChaptersSheet({ dialogRef, close, formKey, ...rest }: { dialogRef: RefObject<HTMLDialogElement | null>; close: (then?: () => void) => void; formKey: number } & ImportProps) {
   return (
-    <dialog ref={dialogRef} className={ui.sheet} aria-labelledby="import-chapters-title">
+    <SheetDialog dialogRef={dialogRef} labelledBy="import-chapters-title">
       <ImportForm key={formKey} close={close} {...rest} />
-    </dialog>
+    </SheetDialog>
   );
 }
 

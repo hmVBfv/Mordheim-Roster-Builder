@@ -296,11 +296,11 @@ describe('the overview', () => {
     await user.click(await screen.findByRole('button', { name: 'Enter a warband' }));
     const sheet = screen.getByRole('dialog', { name: 'Enter a warband' });
     await user.click(within(sheet).getByRole('radio', { name: /The Silver Caravan/ }));
-    // Cancel and the main button keep one line; starting a new warband stands below them (K10)
+    // Cancel and the main button keep one line, the sheet's bar; starting a new warband stands under the list, not among them (K10)
     const main = within(sheet).getByRole('button', { name: 'Enter a copy' });
     expect([...main.parentElement!.children].map((x) => x.textContent)).toEqual(['Cancel', 'Enter a copy']);
     const other = within(sheet).getByRole('button', { name: 'New warband for this campaign' });
-    expect(main.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(main.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     await user.click(main);
     expect(await screen.findByRole('heading', { level: 1, name: 'The Silver Caravan' })).toBeTruthy();
     const all = await db.warbands.toArray();

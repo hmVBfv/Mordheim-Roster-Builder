@@ -7,6 +7,7 @@ import { errorText } from '../account/api.ts';
 import { stamp } from '../account/time.ts';
 import { useOnline } from '../app/SyncState.tsx';
 import { newId } from '../db/ids.ts';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import type { ScenarioNpc } from '@mordheim/core';
@@ -89,7 +90,7 @@ function ScenarioForm({ scenario, items, online, close, onSaved, onRemoved, onNp
       <p className={ui.muted}>Only you see the Library. In a campaign a leader adds the scenario from here as a draft: only leaders read it until it is released to a battle.</p>
       {error && <p className={`${ui.message} ${ui.error}`} role="alert">{error}</p>}
       {asking ? (
-        <div className={ui.page}>
+        <div className={ui.ask}>
           <p>Remove it for good? It is gone on every device. Campaigns that already have a copy keep it.</p>
           <div className={ui.actions}>
             <button type="button" className={ui.buttonQuiet} onClick={() => setAsking(false)}>Keep it</button>
@@ -138,14 +139,14 @@ export function ScenariosTab({ notify }: { notify: (t: string) => void }) {
           )} />
       )}
       <div className={ui.row}><button type="button" className={ui.button} onClick={() => edit(null)}>New scenario</button></div>
-      <dialog ref={ref} className={ui.sheet} aria-labelledby="scenario-form-title">
+      <SheetDialog dialogRef={ref} labelledBy="scenario-form-title">
         {editing && (
           <ScenarioForm key={editing.key} scenario={editing.scenario} items={items} online={reachable} close={close}
             onNpcMade={(n) => setItems((cur) => [n, ...(cur ?? []).filter((x) => x.id !== n.id)])}
             onSaved={(s) => { setItems((cur) => [s, ...(cur ?? []).filter((x) => x.id !== s.id)]); notify('Scenario saved. Only you see it.'); }}
             onRemoved={(s) => { setItems((cur) => (cur ?? []).filter((x) => x.id !== s.id)); notify('Scenario removed.'); }} />
         )}
-      </dialog>
+      </SheetDialog>
     </section>
   );
 }
