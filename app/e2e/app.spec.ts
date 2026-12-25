@@ -441,7 +441,8 @@ test('the Trading Post to look at has a titled group and tidy rows on a phone', 
   expect(heading.y - (above.y + above.height), 'room above the heading').toBeGreaterThan(
     text.y - (heading.y + heading.height),
   );
-  const row = look.getByRole('list', { name: 'Rare items' }).getByRole('listitem').first();
+  // the row is the box in the list item; under it can stand the way to the rest of a cut text (#272)
+  const row = look.getByRole('list', { name: 'Rare items' }).getByRole('listitem').first().locator(':scope > div');
   const cells = await row.evaluate((li) =>
     [...li.children].map((c) => {
       const r = c.getBoundingClientRect();
