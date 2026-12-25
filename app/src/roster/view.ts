@@ -362,7 +362,7 @@ function hire(ctx: core.Ctx, rec: HireRecord, kind: HireView['kind']): HireView 
     xp: hs && adv ? track(core.HS_ADV, 0, core.hsExp(rec), core.HS_XP_MAX, Math.max(0, adv.earned - adv.applied)) : null,
     advanceDue: !!adv?.due,
     stats: statCells(core.hsEffProfile(rec, e), e.profile),
-    save: core.svLabel(core.svOfEntry(ctx, e, rec)),
+    save: core.svLabel(core.svOfEntry(ctx, e, rec)) + core.svMark(e),
     max: ((mx) => maxRow(ctx, e.race ? raceName(ctx, e.race) : null, mx))(core.hsRaceMax(ctx, e)),
     ...facts,
   };

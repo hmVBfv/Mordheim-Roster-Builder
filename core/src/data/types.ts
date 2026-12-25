@@ -67,6 +67,9 @@ export interface UnitDef {
   sv?: number;
   /** `sv` comes from this piece of the unit's `gear`: sold, the unit has the save of his other equipment and text. */
   svWith?: string;
+  /** The save its text states holds only under a condition (mounted, in close combat, against missiles or magic): what holds
+      always, `null` for nothing; a save shown is then marked with an asterisk. */
+  svAlways?: number | null;
   /** Gains no experience (animals, vehicles). */
   noxp?: boolean;
   /** Skill lists by subtype, instead of `sk`. */
@@ -224,6 +227,8 @@ export interface Persona {
 export interface HireEntry {
   name: string;
   grade: string;
+  /** As `UnitDef.svAlways`: it replaces the saves its equipment line and special rules state. */
+  svAlways?: number | null;
   /** The race mordheimer.net lists the warband under (Human, Undead, Chaos Human/Demon …); not the stat race of WBRACE. */
   siteRace?: string;
   /** Demon-like (Rob, 14.11.2026: the Possessed and the Carnival): the places of the Exploration chart that ask for "Possessed" mean these. */

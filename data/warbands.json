@@ -8677,6 +8677,7 @@
     },
     {
      "id": "snotmob",
+     "svAlways": null,
      "mob": true,
      "t": "hen",
      "name": "Snotling Mob",
@@ -11777,6 +11778,7 @@
     },
     {
      "id": "domnu",
+     "svAlways": null,
      "t": "hero",
      "name": "Domnu",
      "cost": 30,

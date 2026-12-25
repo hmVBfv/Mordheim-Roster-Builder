@@ -423,3 +423,9 @@ Anwenden im Warband-Tab und bei der Erstellung folgen mit einem späteren Wunsch
 
 Nicht geprüft und nicht geändert: Fertigkeiten und Gegenstände, die nur eine Warband hat (Sonderfertigkeiten, eigene Listen).
 Das Riding/Draft Horse der Kerntabelle (40 gc, Rare 8, nur Menschen) steht seit dem 30.10.2026 als Eintrag des Regelbuchs im Katalog, neben den Varianten je Setting.
+
+## 8. Regeldaten: bedingter Rüstungswurf (`svAlways`)
+
+Einheiten (`data/warbands/…`), Hired Swords und Dramatis Personae können `svAlways` tragen: ihr Text nennt einen Wurf, der nur unter einer
+Bedingung gilt (beritten, Nahkampf, Beschuss, Magie). Der Wert ist der Wurf, der immer gilt (`4`), oder `null` für keinen; er ersetzt die
+aus dem Text gelesenen Würfe, getragene Rüstung einer Einheit zählt daneben. Angezeigt wird er mit Stern. Kein Teil eines Spielstands.

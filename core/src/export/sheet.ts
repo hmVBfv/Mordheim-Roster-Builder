@@ -13,7 +13,7 @@ import { dpRatingTotal, hsChosenEq, hsEqParts, hsEquipOn, hsExp, hsRatingTotal }
 import { isHeroModel, totalLarge, totalModels, totalRating } from '../rules/costs.ts';
 import { eqListFor, spellLabel, unitDef, unitGear } from '../rules/lookup.ts';
 import { aDisp, effProfile, isLeaderModel, maxInfo, noRacialMax } from '../rules/profile.ts';
-import { svLabel, svOfEntry, svOfModel } from '../rules/saves.ts';
+import { svLabel, svMark, svOfEntry, svOfModel } from '../rules/saves.ts';
 import { enItem, enRules, eqDisplayParts, houseDeviations, markRulesFor, skillText, skillTextFor } from './rulesText.ts';
 import { leaderRuleText } from '../rules/abilities.ts';
 import { safeName } from './text.ts';
@@ -187,7 +187,7 @@ export async function buildOfficialSheet(ctx: Ctx, PDFLib: PdfLib, template: Uin
       const p = (effProfile(ctx, m) || {}) as Profile;
       const pp: Record<string, unknown> = Object.assign({}, p);
       pp.A = aDisp(ctx, m, p);
-      stats(pg, f, pp, T + 65, 9, svLabel(svOfModel(ctx, m)));
+      stats(pg, f, pp, T + 65, 9, svLabel(svOfModel(ctx, m)) + svMark(unitDef(ctx, m.uid_def)));
       const mi = maxInfo(ctx, m);
       if (mi && mi.prof && !noRacialMax(ctx)) stats(pg, f, mi.prof as Record<string, unknown>, T + 75, 6.5);
       wrap(pg, f, eqDisplayParts(ctx, m).join(', '), 222, T + 16, 170, 5.5, 6.5, 5);
@@ -222,7 +222,7 @@ export async function buildOfficialSheet(ctx: Ctx, PDFLib: PdfLib, template: Uin
         const kw = x.kind === 'Hired Sword' ? ['Hired', 'Sword'] : ['Dramatis', 'Personae'];
         txt(pg, f, kw[0], 186, T + 19, 5.5);
         txt(pg, f, kw[1], 186, T + 25, 5.5);
-        stats(pg, f, (e.profile || {}) as Record<string, unknown>, T + 51, 9, svLabel(svOfEntry(ctx, e, x.rec)));
+        stats(pg, f, (e.profile || {}) as Record<string, unknown>, T + 51, 9, svLabel(svOfEntry(ctx, e, x.rec)) + svMark(e));
         const profile2 = e.profile2 as { p?: Record<string, unknown> } | undefined;
         if (e.pair && profile2) stats(pg, f, profile2.p || {}, T + 60, 6.5);
         else if (e.race && ctx.data.MAXPROF[e.race]) stats(pg, f, ctx.data.MAXPROF[e.race] as Record<string, unknown>, T + 60, 6.5);
@@ -247,7 +247,7 @@ export async function buildOfficialSheet(ctx: Ctx, PDFLib: PdfLib, template: Uin
       const p = (effProfile(ctx, m) || {}) as Profile;
       const pp: Record<string, unknown> = Object.assign({}, p);
       if (p && Object.keys(p).length) pp.A = aDisp(ctx, m, p);
-      if (!def?.vehicle) stats(pg, f, pp, T + 51, 9, svLabel(svOfModel(ctx, m)));
+      if (!def?.vehicle) stats(pg, f, pp, T + 51, 9, svLabel(svOfModel(ctx, m)) + svMark(unitDef(ctx, m.uid_def)));
       const mi = maxInfo(ctx, m);
       if (mi && mi.prof && !def?.vehicle && !noRacialMax(ctx)) stats(pg, f, mi.prof as Record<string, unknown>, T + 60, 6.5);
       wrap(pg, f, eqPerModel(m).join(', '), 222, T + 15, 170, 5.5, 6.5, 4);

@@ -65,7 +65,8 @@ export function svOfModel(ctx: Ctx, m: Model): number | null {
   // the armour his unit starts with and he still has (the Reavers' Heroes)
   const worn = svFromText(unitGear(ctx, m).join(', '));
   if (worn != null && (eqSv == null || worn < eqSv)) eqSv = worn;
-  const innate = svFromRule(def && def.sp);
+  // a save that holds only under a condition is not his (`svAlways`)
+  const innate = def && def.svAlways !== undefined ? def.svAlways : svFromRule(def && def.sp);
   const combinable = /combines?\s*with\s*armour|combined with o/i.test((def && def.sp) || '');
   let best = combinable ? svCombine(eqSv, innate) : eqSv == null ? innate : innate == null ? eqSv : Math.min(eqSv, innate);
   // `svWith`: the unit's own save is that of a piece of his gear (the Conqueror's masterwork armour, 4+): sold, it goes
@@ -89,12 +90,16 @@ export function svOfModel(ctx: Ctx, m: Model): number | null {
 const hasSeaDragonCloak = (ctx: Ctx, m: Model): boolean =>
   Object.entries(m.rare ?? {}).some(([de, r]) => (Number(r?.q) || 0) > 0 && String(ctx.data.EQEN[de] ?? de).toLowerCase() === 'sea dragon cloak');
 
+/** The asterisk behind the save of a unit or hireling whose text also states a save that holds only under a condition
+    (Rob, 25.12.2026). */
+export const svMark = (x: { svAlways?: number | null } | null | undefined): '*' | '' => (x && x.svAlways !== undefined ? '*' : '');
+
 /** The save a card shows (report #137, Rob, 29.10.2026): the Sea dragon cloak gives +2 against shooting and +1 in close
     combat on top of armour; the card counts the worse one, +1, and marks it with an asterisk. A model without armour has 6+
     with it, as with any one-point modifier. `svOfModel` itself stays as legacy has it (exports, parity). */
 export function svShown(ctx: Ctx, m: Model): { value: number | null; starred: boolean } {
   const base = svOfModel(ctx, m);
-  if (!hasSeaDragonCloak(ctx, m)) return { value: base, starred: false };
+  if (!hasSeaDragonCloak(ctx, m)) return { value: base, starred: !!svMark(unitDef(ctx, m.uid_def)) };
   return { value: base == null ? 6 : Math.max(2, base - 1), starred: true };
 }
 
@@ -103,11 +108,16 @@ export function svShownLabel(ctx: Ctx, m: Model): string {
   return svLabel(value) + (starred ? '*' : '');
 }
 
+/** The save an entry's equipment line and special rules give; `svAlways` stands for both where they state a condition. */
+export function entrySave(e: HireEntry | null | undefined, eq: string | null | undefined): number | null {
+  if (e && e.svAlways !== undefined) return e.svAlways;
+  const worn = svFromText(eq), rule = svFromRule(e && e.sp);
+  return worn == null ? rule : rule == null ? worn : Math.min(worn, rule);
+}
+
 /** The armour save of a Hired Sword or Dramatis Personae entry. */
 export function svOfEntry(ctx: Ctx, e: HireEntry | null | undefined, rec?: HireRecord | null): number | null {
-  let best = svFromText(rec ? hsChosenEq(ctx, rec, e) : e && e.eq);
-  const t = svFromRule(e && e.sp);
-  if (t != null && (best == null || t < best)) best = t;
+  let best = entrySave(e, rec ? hsChosenEq(ctx, rec, e) : e && e.eq);
   if (rec && hsEquipOn(ctx)) {
     const ex = svFromText(hsEqParts(ctx, rec).join(', '));
     if (ex != null && (best == null || ex < best)) best = ex;

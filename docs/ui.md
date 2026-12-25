@@ -206,8 +206,9 @@ Report a bug       überall erreichbar (Käfer mit dem Wort „Bug“ im Kopf je
   `filterWarbands`, `sortWarbands`; `app/src/routes/WarbandFinder.tsx`).
 - **Sea dragon cloak im Sv (Meldung #137, Rob, 29.10.2026):** der Umhang bessert Rüstungswürfe (+2 gegen Fernkampf, +1 im Nahkampf,
   kombiniert mit Rüstung). Die Karte zeigt den schlechteren Wert, also **+1, mit Sternchen** („5+*“ statt „6+“; ohne Rüstung „6+*“, nie besser
-  als 2+). Nur die Karte (`core/src/rules/saves.ts`, `svShown`); `svOfModel` bleibt wie im Legacy, damit Exporte und Paritätstests gleich
-  bleiben.
+  als 2+). Nur die Karte (`core/src/rules/saves.ts`, `svShown`); den Umhang rechnet `svOfModel` nicht ein, die Exporte also auch nicht.
+- **Bedingte Rüstungswürfe (Rob, 25.12.2026):** gilt ein Wurf nur beritten, nur im Nahkampf oder nur gegen Beschuss oder Magie, zeigen
+  Karte, PDF, TTS und Gegner-Vorlagen den Wert, der immer gilt, mit Sternchen („4+*“, ohne einen solchen „—*“; `svAlways`, `svMark`).
 - **Das Meldefenster ist verschiebbar (Wunsch #129, Rob, 28.10.2026):** ab 900 px Breite lässt sich „Report a problem“ an seiner Überschrift
   mit der Maus ziehen, um zu sehen, was dahinter steht (Einträge, Gold), ohne es zu schließen. Der Zeiger bleibt im Fenster des
   Browsers; beim Schließen springt das Blatt zurück. Am Handy bleibt es das Blatt von unten. Nur dieses Fenster, keine anderen Blätter

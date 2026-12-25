@@ -550,6 +550,16 @@ von Anfang an trägt (die Helden der Reavers), zählt aus ihrem `gear`, und verk
 liest die alte App an genau diesen zwei Stellen mit derselben Regel** (`legacyNamedArmour` in `core/vitest.config.ts`, verankert). Test:
 `core/test/named-armour.test.ts`.
 
+## Bedingte Rüstungswürfe (Rob, 25.12.2026)
+
+Die alte App nimmt den besten Wurf, den ein Text nennt, auch wenn er nur unter einer Bedingung gilt. In `core/` zeigen Karte, PDF, TTS und
+die Gegner-Vorlagen, was immer gilt, mit Stern dahinter: Freelancer 4+* (3+ nur beritten), Roadwarden 5+* (4+ nur beritten), Highwayman —*
+(6+ nur beritten), Cursed Hillman 6+* (5+ nur gegen Beschuss), Drenok 6+* (5+ nur gegen Fernkampf), Dark Jester —* (4+ nur im Nahkampf),
+Domnu (nur gegen Magie) und Snotling Mob (nur gegen Beschuss) ohne Rüstung —*. Die Angabe steht in den Daten (`svAlways`: was immer gilt,
+`null` für nichts). Würfe, die nur eine geweihte oder magische Waffe des Angreifers aufhebt (Chaos Fury, Kharmel, Akshoakhash, die Tiere
+der Order of the Mare), gelten als normaler Wurf und bleiben ohne Stern. **Der Vergleich der Parität läuft ohne `svAlways`**
+(`core/test/support/parityData.ts`). Test: `core/test/conditional-saves.test.ts`.
+
 ## Erfahrung der Nachbereitung: Underdog und Szenario (N4, Rob, 14.11.2026)
 
 `awardBattleXp` nimmt zwei neue, **optionale** Angaben: `underdog` (Bonus je Kämpfer) und `scenario` (Punkte für bestimmte Krieger,

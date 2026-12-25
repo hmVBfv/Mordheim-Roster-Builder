@@ -34,7 +34,7 @@ describe('armour that a rule only names', () => {
     expect(save('blackorcs', 'bboss')).toBe(6);
     expect(hireSave('HIREDSWORDS', 'imperialtactician')).toBe(4);
     expect(hireSave('HIREDSWORDS', 'ogre')).toBe(6);
-    expect(hireSave('HIREDSWORDS', 'freelancer')).toBe(3);
+    expect(hireSave('HIREDSWORDS', 'freelancer')).toBe(4); // on foot: what holds always (conditional-saves.test.ts)
   });
 
   it('is read from the starting gear instead, and goes when that is sold', () => {
