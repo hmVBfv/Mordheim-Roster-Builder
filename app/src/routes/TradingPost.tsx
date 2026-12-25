@@ -27,7 +27,7 @@ import {
   type ShopItem,
 } from '../roster/equipment.ts';
 import { filterRare, sortRare, type SortOrder, type StatFilter } from '../roster/rareFilter.ts';
-import { RareLine } from './RareLine.tsx';
+import { RareRow } from './RareRow.tsx';
 import { useEditor } from '../roster/useEditor.ts';
 import styles from '../roster/Trade.module.css';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
@@ -430,21 +430,25 @@ function Locked({ ed, ctx }: { ed: ReturnType<typeof useEditor>; ctx: core.Ctx }
             shown={findable.length}
             total={pool.length}
           />
-          <ul className={styles.rows}>
+          <ul className={styles.rows} aria-label="What can be found">
             {findable.slice(0, all ? undefined : SHORT).map((it) => (
               <li key={it.de}>
-                <button
-                  type="button"
-                  className={`${styles.item} ${styles.rareRow}`}
-                  title={it.text || undefined}
-                  disabled={!heroes.some((h) => !h.why)}
-                  onClick={() => {
-                    setSeeking((p) => ({ key: (p?.key ?? 0) + 1, uid: null, de: it.de }));
-                    openSearch();
-                  }}
-                >
-                  <RareLine it={it} />
-                </button>
+                <RareRow it={it}>
+                  {(line) => (
+                    <button
+                      type="button"
+                      className={`${styles.item} ${styles.rareRow}`}
+                      title={it.text || undefined}
+                      disabled={!heroes.some((h) => !h.why)}
+                      onClick={() => {
+                        setSeeking((p) => ({ key: (p?.key ?? 0) + 1, uid: null, de: it.de }));
+                        openSearch();
+                      }}
+                    >
+                      {line}
+                    </button>
+                  )}
+                </RareRow>
               </li>
             ))}
           </ul>
@@ -706,8 +710,14 @@ function Browse({ ctx }: { ctx: core.Ctx }) {
           />
           <ul className={styles.rows} aria-label="Rare items">
             {findable.slice(0, all ? undefined : SHORT).map((it) => (
-              <li key={it.de} className={`${styles.item} ${styles.rareRow}`} title={it.text || undefined}>
-                <RareLine it={it} />
+              <li key={it.de}>
+                <RareRow it={it}>
+                  {(line) => (
+                    <div className={`${styles.item} ${styles.rareRow}`} title={it.text || undefined}>
+                      {line}
+                    </div>
+                  )}
+                </RareRow>
               </li>
             ))}
           </ul>
