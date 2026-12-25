@@ -289,8 +289,8 @@
 
   .table td {
     display: flex;
-    gap: var(--space-2);
-    justify-content: space-between;
+    /* the space between the parts of a value ("Player disabled"): the label takes the room that is left, so they stay together */
+    gap: 0.25em;
     border-bottom: 0;
     padding: var(--space-1) 0;
   }
@@ -335,6 +335,8 @@
     color: var(--text-muted);
     font-size: 0.85em;
     flex: none;
+    margin-right: auto;
+    padding-right: var(--space-2);
   }
 }
 

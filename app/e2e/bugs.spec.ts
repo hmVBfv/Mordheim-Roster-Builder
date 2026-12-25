@@ -107,6 +107,25 @@ for (const theme of ['ashes', 'codex'] as const) {
     await expect(sheet).toBeHidden();
     await expect(table.getByRole('row')).toHaveCount(2);
   });
+  test(`a report's card on a phone keeps "Fixed in …" together at its right end, in ${theme}`, async ({ page }) => {
+    await useTheme(page, theme);
+    const srv = await playServer(page, true, { admin: true });
+    srv.bugFrom({ title: 'Gold drifts after the second battle', text: 'x', reporterName: 'Ben', status: 'fixed', fixedIn: '3f2a9c1' });
+    await page.goto('admin/bugs');
+    await page.getByLabel('Status').selectOption('all');
+    const [between, short] = await page.getByRole('table', { name: 'Reports' }).locator('td[data-label="Status"]').evaluate((cell) => {
+      const word = cell.querySelector('span')!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(cell.lastChild!);
+      const rest = range.getBoundingClientRect();
+      return [rest.left - word.right, cell.getBoundingClientRect().right - rest.right];
+    });
+    expect(between).toBeLessThanOrEqual(8);
+    expect(short).toBeLessThanOrEqual(1);
+    await noSideScroll(page);
+    await shot(page, `${theme}-admin-report-fixed`);
+  });
+
   test(`the reports table of a desktop keeps its short cells on one line, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     await page.setViewportSize({ width: 860, height: 900 });
