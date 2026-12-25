@@ -5057,3 +5057,37 @@ Rob no longer used the test instance; deploys had not gone through it for a whil
 - **The trial needs no instance.** The restore test now starts the running version once on the restored backup, in a container without network or port, and removes both afterwards. Nobody can sign in to the copy, so it needs no password (ADR 0033).
 - **Not dropped, and not reduced to a file check.** Only a real start shows that the running version can open the backup and migrate it.
 - **What is lost:** a place on the Pi to try something with real data. Before a big step there is a labelled snapshot to go back to.
+
+## December 25, 2026 — the review, second half: what needed Rob's word
+
+The packages of the review that had waited for a decision (P8 to P14). Rob took the recommendation in every question, and each package became a pull request of its own again.
+
+- **Skipped is not done (P8, PR 496, ADR 0034).** A step after a battle counted as done as soon as its button was tapped: eleven ticks and "The sequence is done" with no experience granted and no upkeep paid. What is missing is read from what the round records anyway, so the save has no new key. The list before the mark leads to the open steps and blocks nothing. A round from before the exploration record shows "Skipped" when it is opened again; it is not recalculated.
+- **Late hires owe nothing (PR 503).** Found while working on P8: a Hired Sword hired late in the sequence made a new "Upkeep" step appear, and the sequence jumped back to it. Whoever was not on the roster when the battle was taken over owes no upkeep for it, nor the Troll's hunger or the Huckster's con. In doubt, without the snapshot that shows it, he owes it as before.
+- **One frame for every sheet (P9, PR 498).** "Save" of a new idea lay below the screen on a phone, and "What's new" could only be closed after 22,000 px. Title and cross stay at the top now, one bar of buttons at the lower right. This had a price: the bar no longer stands beside the message it causes, so the answer to a press is scrolled into view.
+- **Room belongs to the containers (P10, PR 502).** Paragraphs kept the browser's margin on top of every gap, so the same step was 8, 16, 34 or 46 px. They have none now. The change also explained an older fault: the paragraphs of a chapter in the Chronicle touched each other, because a rule of the page around them (`.chapter p`) beat the reader's own.
+- **Type, colour, arrows (P11, PR 505).** 39 font sizes became six, none under 12 px. The filled accent is left to the main buttons; what is chosen has an edge. Two tests fail on a size outside the scale, a filled choice or a second arrow, since the 39 had come one at a time.
+- **Words (P12, PR 500).** "Take the battle over" is "Start the aftermath". Merged beside P8, it broke a test there that looked for the old name: each pull request was green, master was not. PR 503 repaired it.
+- **Shorter ways (P13, PR 504).** Rules has its own place in the navigation, also without an account; it had been a tab of the Library at Rob's own wish (#236). With six or seven places the entries of a phone's bar can no longer share the columns of the roster's tiles, only their outer edges.
+- **The lore, folded (P14, PR 497).** 232 entries with a name and one line each: 17,300 px on a phone instead of 135,000. The content of an entry is drawn only while it is open.
+- **Found on the way (PR 506).** A screen reader heard all eight chapters of Rules as the current one, because `NavLink` compares the path and leaves out the query. They are plain links now.
+
+## December 25, 2026 — the save on the cards of hired warriors
+
+P5 had left the Sv of Hired Swords empty on the card, while the PDF and the Tabletop Simulator text printed one. Showing the same value brought its mistakes to light (PR 499).
+
+- **A rule that names armour is not armour.** Every piece named in the special rules counted as worn, even in "may not wear heavy armour"; the Cathayan Merchant wore the Gromril among his wares. Only a save stated outright counts now, and starting armour is read from the gear, so selling it takes the save away. A test had recorded the leftover save of a sold armour as correct.
+- **Saves that hold only sometimes.** Mounted, in close combat, against missiles or magic: the best number was shown. Rob chose the worse one, which always holds, with an asterisk. The data says which entries these are (`svAlways`).
+- **The frozen app keeps the old reading**, so parity reads its two places with the new rule (`docs/behaviour-changes.md`).
+
+## December 25, 2026 — one layout for the code, and errors that are said
+
+The last package (P15, PR 507) waited until no other branch was open, because it touches nearly every file of the new app, `core/` and `server/`.
+
+- **Prettier.** 832 files in one commit that changes nothing else; `.git-blame-ignore-revs` hides it from `git blame`, which is why the pull request had to be merged and not squashed. Nine files settled only on a second run. Some tests searched the sources line by line and would have hung on where a tag breaks; they read the JSX as a tree now, and that came first. Afterwards a comparison of the syntax trees found two regrouped `a || (b || c)` and `??` chains and a few unquoted keys, nothing else.
+- **72 of 324.** So many calls that run beside the screen dropped their error, and the player waited for something that never came. `attempt()` says what failed, `inBackground()` notes it for a problem report, and a lint rule forbids the bare form. The second reading before the merge found one new sentence that misled: an import file that cannot be read was reported as "could not store it, free some space".
+- **The budget** left out what Home always fetches a moment later. Counted honestly, the campaign app has 214 kB of 250, not 196. The changelog is part of it and grows with every entry.
+- **Styles.** The roster's sheet of 1,900 lines is eight, shared pieces live in `ui/`, and the widths at which the layout changes have names.
+- **Pictures against pictures.** All 657 screenshots were compared with those of master. That caught what the tests did not: removing "needless" `p { margin: 0 }` rules moved text in several places, because some of them held off another rule and some shared their selector list with a heading. It also led to a fault that was already there: between 900 and about 1,020 px the admin's reports ran over the edge, since the menu at the side takes room the width of the screen knows nothing of. The table asks for its own room now.
+
+The CI's image job, which had failed now and then on two days, had a cause after all: a proxy of the GitHub runner holds port 443 on 127.0.0.2, and the test's Caddy wanted that port on every address. The test listens on 127.0.0.1 only (PR 501); the Pi was never affected.
