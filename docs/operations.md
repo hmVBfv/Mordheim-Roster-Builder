@@ -508,7 +508,8 @@ echte Hostnamen.
 | [`Caddyfile`](../ops/Caddyfile) | `~/server/roster/Caddyfile` | TLS, Header, Weiterleitung an die App |
 | [`env/*.example`](../ops/env/) | `app.env`, `secrets/healthchecks.env` | nur angelegt, nie überschrieben |
 | [`bin/roster-deploy`](../ops/bin/roster-deploy), [`bin/roster-restore`](../ops/bin/roster-restore), [`bin/roster-caddy`](../ops/bin/roster-caddy), [`bin/roster-rulebook`](../ops/bin/roster-rulebook) | `/usr/local/bin/` | Deploy mit Rollback; Wiederherstellung; Caddy prüfen und neu starten; Regelverzeichnis aus seinem privaten Repository holen |
-| [`lib/`](../ops/lib/) | `/usr/local/lib/roster/` | Backup, Wiederherstellungstest, Totmannschalter, Herkunftsprüfung (`roster-verify`), GitHubs Host-Schlüssel (`github_known_hosts`) |
+| [`lib/`](../ops/lib/) | `/usr/local/lib/roster/` | Backup, Wiederherstellungstest, Totmannschalter, Herkunftsprüfung (`roster-verify`) |
+| [`github_known_hosts`](../ops/github_known_hosts) | `/usr/local/lib/roster/` | GitHubs Host-Schlüssel, für `roster-rulebook` |
 | [`systemd/`](../ops/systemd/) | `/etc/systemd/system/` | Timer und Dienste; Docker wartet auf die SSD |
 | [`fail2ban/`](../ops/fail2ban/) | `/etc/fail2ban/` | Filter und Jail `roster-auth` |
 | [`ddns/porkbun-ddns`](../ops/ddns/porkbun-ddns) | `/usr/local/sbin/` | DynDNS der Domain; nur, wenn `/etc/porkbun-ddns.env` existiert (Abschnitt 11) |
