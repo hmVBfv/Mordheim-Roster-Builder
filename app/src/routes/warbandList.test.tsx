@@ -37,11 +37,11 @@ describe('the list of warbands', () => {
     expect(created.textContent).not.toMatch(/Updated/);
   });
 
-  it('a warband never changed after it was made says so on the Updated line (#55)', () => {
+  it('a warband never changed after it was made has no Updated line (B15)', () => {
     render(<MemoryRouter><WarbandList warbands={[warband('b', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z')]} /></MemoryRouter>);
     const link = screen.getByRole('link');
     expect(within(link).getByText(/^Created 5 Oct, /)).toBeTruthy();
-    expect(within(link).getByText('Updated never').closest('small')).not.toBe(within(link).getByText(/^Created 5 Oct, /).closest('small'));
+    expect(within(link).queryByText(/Updated/)).toBeNull();
   });
 
   it('a planner says so (#77)', () => {
