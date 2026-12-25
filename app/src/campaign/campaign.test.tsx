@@ -13,6 +13,7 @@ import { AppRoutes } from '../app/App.tsx';
 import { OwnRatingLine } from './RatingLines.tsx';
 import { db, type StoredWarband } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
+import { holdUnsaved } from '../db/unsaved.ts';
 import { readSave, syncOnce } from '../sync/engine.ts';
 import { createFakeSync } from '../sync/fakeSync.ts';
 import { stopSync } from '../sync/runner.ts';
@@ -325,6 +326,19 @@ describe('the overview', () => {
     expect(within(within(sheet).getByRole('group', { name: 'Planners, to join late' })).getByRole('radio', { name: /The Late Company/ })).toBeTruthy();
     const { enterWarband } = await import('./enter.ts');
     await expect(enterWarband(data, c.id, planner)).rejects.toThrow(/planner/i);
+  });
+
+  it('a change this device could not store enters with the warband', async () => {
+    const srv = server();
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: [{ player: 'Anna', data: saveOf('The Grey Penitents'), role: 'leader' }] });
+    const w = record();
+    await db.warbands.add(w);
+    await syncOnce({ userId: KAI.id, data: async () => data });
+    holdUnsaved(w, { state: { ...w.state, name: 'Held' }, name: 'Held', updatedAt: '2099-01-01T00:00:00.000Z' });
+    const { enterWarband } = await import('./enter.ts');
+    const { id } = await enterWarband(data, c.id, (await db.warbands.get(w.id))!);
+    expect((await db.warbands.get(id))!.state.name).toBe('Held');
+    expect((await db.warbands.get(w.id))!.name).toBe('Held');
   });
 
   /* Wish #77: a planner joins a running campaign late. It is measured against the others (the median of those that have

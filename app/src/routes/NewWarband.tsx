@@ -13,6 +13,8 @@ import { errorText } from '../account/api.ts';
 import { useCampaignName, useCampaignVanilla } from '../campaign/name.ts';
 import { db, type StoredWarband } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
+import { askForNew } from '../db/persist.ts';
+import { storeErrorText } from '../db/unsaved.ts';
 import { newOwnership } from '../sync/local.ts';
 import { requestSync } from '../sync/runner.ts';
 import { FORMAT } from '@mordheim/core';
@@ -38,6 +40,7 @@ function Form({ campaignId }: { campaignId: string | null }) {
   const [trade, setTrade] = useState(false);
   const [plain, setPlain] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const navigate = useNavigate();
   const ids = { sub: useId(), name: useId() };
   const listed = [...finder.shown, ...facts.filter((f) => f.key === key && !finder.shown.some((s) => s.key === f.key))];
@@ -49,6 +52,7 @@ function Form({ campaignId }: { campaignId: string | null }) {
   const create = async () => {
     if (!choice) return;
     setBusy(true);
+    setFailed(null);
     // a warband made for a Vanilla campaign plays Vanilla; elsewhere a warband of the rulebook may choose it (#167)
     const s = createWarband(data, choice.key, subtype?.key ?? null, name, planner && !campaignId, planner && !campaignId && trade, !!vanilla || (plain && fromRulebook));
     const now = new Date().toISOString();
@@ -56,7 +60,8 @@ function Form({ campaignId }: { campaignId: string | null }) {
       id: newId(), name: s.name || choice.name, wb: choice.key, wbName: choice.name,
       state: s, format: FORMAT, createdAt: now, updatedAt: now, ...newOwnership('save'),
     };
-    await db.warbands.add(rec);
+    try { await db.warbands.add(rec); } catch (e) { setFailed(storeErrorText(e)); setBusy(false); return; }
+    void askForNew();
     requestSync();
     let open = rec.id;
     if (campaignId) {
@@ -133,6 +138,7 @@ function Form({ campaignId }: { campaignId: string | null }) {
       {vanilla && <p className={ui.muted}>This campaign plays Vanilla Mordheim: only the warbands of the rulebook.</p>}
       <WarbandFinder facts={facts} finder={finder} schoolInfo={schoolInfo} />
       <WarbandTable shown={listed} sort={finder.sort} chosen={key} onChoose={(k) => { setKey(k); setSub(null); }} detail={options} schoolInfo={schoolInfo} filtered={finder.active} />
+      {failed && <p className={`${ui.message} ${ui.error}`} role="alert">{failed}</p>}
       <div className={`${ui.actions} ${ui.stickyActions}`}>
         <Link to={campaignId ? `/campaign/${campaignId}` : '/warbands'} className={ui.buttonQuiet}>Cancel</Link>
         <button type="submit" className={ui.button} disabled={!choice || busy}>Start the warband</button>

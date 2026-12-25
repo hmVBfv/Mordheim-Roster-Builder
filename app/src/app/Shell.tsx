@@ -15,6 +15,7 @@ import { useNavChildren, useSideNav, type NavChild } from './navChildren.ts';
 import { ChevronIcon } from '../ui/icons.tsx';
 import styles from './Shell.module.css';
 import { SyncState } from './SyncState.tsx';
+import { NotSaved } from './NotSaved.tsx';
 import { UpdateBanner } from './UpdateBanner.tsx';
 import { ACCOUNT, HOME } from './paths.ts';
 
@@ -116,6 +117,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </ul>
       </nav>
       <main className={styles.main}>
+        <NotSaved />
         <UpdateBanner />
         {!bare && <Banner scene={sceneFor(pathname)} />}
         {children}

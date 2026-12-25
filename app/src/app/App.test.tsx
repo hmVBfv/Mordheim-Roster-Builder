@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../db/db.ts';
 import { data, sampleSave } from '../test/data.ts';
+import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 import { AppRoutes } from './App.tsx';
 
@@ -19,6 +20,7 @@ async function seed() {
 const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
 
 beforeAll(loadScreens, SCREENS_MS);
+beforeAll(polyfillDialog);
 beforeEach(async () => { await db.warbands.clear(); localStorage.clear(); });
 afterEach(() => cleanup());
 
@@ -58,15 +60,32 @@ describe('the app', () => {
     expect(await screen.findByRole('heading', { name: 'Not on this device' })).toBeTruthy();
   });
 
-  it('removing a warband can be undone', async () => {
+  it('a warband that is only on this device asks by its name before it goes (B1)', async () => {
     await seed();
     at('/warbands/w1');
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove from this device' }));
+    const user = userEvent.setup();
+    const ask = async () => {
+      await user.click(await screen.findByRole('button', { name: 'Remove from this device…' }));
+      return screen.findByRole('dialog', { name: 'Remove The Silver Caravan?' });
+    };
+    await user.click(within(await ask()).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await db.warbands.count()).toBe(1);
+    await user.click(within(await ask()).getByRole('button', { name: 'Remove the warband' }));
     expect(await screen.findByText('The Silver Caravan removed.')).toBeTruthy();
     expect(await db.warbands.count()).toBe(0);
-    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(await screen.findByRole('link', { name: /The Silver Caravan/ })).toBeTruthy();
     expect(await db.warbands.count()).toBe(1);
+  });
+
+  it('the question stays open when the sync brings the warband to the server meanwhile', async () => {
+    await seed();
+    at('/warbands/w1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove from this device…' }));
+    await db.warbands.update('w1', { serverRev: 1 });
+    expect(await screen.findByRole('button', { name: 'Remove from this device', hidden: true })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Remove The Silver Caravan?' })).toBeTruthy();
   });
 
   it('the theme can be chosen', async () => {

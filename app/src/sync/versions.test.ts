@@ -2,11 +2,13 @@
    blueprint for a campaign start, and a warband from the Quick Build – on
    the device and against the stand-in server. */
 import { FORMAT, ctxOf, writeSave } from '@mordheim/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { errorText } from '../account/api.ts';
 import { resetSession, signedIn } from '../account/session.ts';
 import { ME as KAI } from '../account/testServer.ts';
 import { db, type StoredWarband } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
+import { holdUnsaved, withUnsaved } from '../db/unsaved.ts';
 import { cleanServer, decodeSave, encodeSave, getServer, importLink } from '../share/link.ts';
 import { data, sampleSave } from '../test/data.ts';
 import { syncOnce } from './engine.ts';
@@ -39,6 +41,25 @@ describe('versions', () => {
 
     srv.versionElsewhere(w.id, writeSave(ctxOf(data, named('Laptop'))));
     expect(await saveVersion(data, local, '')).toEqual({ ok: false, headRev: 3 });
+  });
+
+  it('a change this device could not store is stored first, or no version is made', async () => {
+    const srv = fakeSyncServer();
+    const w = record();
+    await db.warbands.add(w);
+    await syncOnce(deps);
+    const stamp = '2099-01-01T00:00:00.000Z';
+    holdUnsaved(w, { state: named('Not stored'), name: 'Not stored', updatedAt: stamp });
+    const shown = withUnsaved((await db.warbands.get(w.id))!);
+    expect(shown.name).toBe('Not stored');
+    const blocked = vi.spyOn(db.warbands, 'update').mockRejectedValue(new DOMException('full', 'QuotaExceededError'));
+    const refused = await saveVersion(data, shown, '').catch((e: unknown) => errorText(e));
+    expect(refused).toMatch(/not saved on this device yet/);
+    expect(srv.state.warbands.get(w.id)!.headRev).toBe(1);
+    blocked.mockRestore();
+    expect(await saveVersion(data, shown, '')).toEqual({ ok: true, rev: 2 });
+    // nothing older is left to follow it as a draft
+    expect(await db.warbands.get(w.id)).toMatchObject({ name: 'Not stored', serverRev: 2, syncedAt: stamp, updatedAt: stamp });
   });
 
   it('an older version becomes the newest as a new version; the history stays', async () => {

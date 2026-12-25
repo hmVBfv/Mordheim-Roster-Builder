@@ -5,9 +5,10 @@
    lost, and after a restore of the server this device gives back what it
    has. */
 import { FORMAT, writeSave, ctxOf } from '@mordheim/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db, type StoredWarband } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
+import { holdUnsaved, settleUnsaved } from '../db/unsaved.ts';
 import { data, sampleSave } from '../test/data.ts';
 import { keepMine, takeTheirs } from './conflict.ts';
 import { isDirty, syncOnce, type SyncDeps } from './engine.ts';
@@ -30,7 +31,7 @@ async function edit(id: string, name: string) {
 const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
 
 beforeEach(async () => { await db.warbands.clear(); await db.meta.clear(); });
-afterEach(async () => { await db.warbands.clear(); await db.meta.clear(); });
+afterEach(async () => { vi.restoreAllMocks(); await db.warbands.clear(); await db.meta.clear(); });
 
 describe('sending', () => {
   it('a new warband goes up once; then a change goes as the draft', async () => {
@@ -130,6 +131,26 @@ describe('changed here and there: nothing is overwritten (ADR 0003)', () => {
     expect(local.name).toBe('Laptop again');
     expect(local.conflict).toBeUndefined();
     expect(isDirty(local)).toBe(false);
+  });
+
+  it('a change this device could not store counts as a change: the round stores it first, or takes nothing', async () => {
+    const srv = fakeSyncServer();
+    const w = record();
+    await db.warbands.add(w);
+    await syncOnce(deps());
+    const stamp = '2026-10-04T11:00:00.000Z';
+    holdUnsaved(w, { state: { ...w.state, name: 'Held' }, name: 'Held', updatedAt: stamp });
+    srv.versionElsewhere(w.id, saveOf('Laptop'));
+    const blocked = vi.spyOn(db.warbands, 'update').mockRejectedValue(new DOMException('full', 'QuotaExceededError'));
+    await expect(syncOnce(deps())).rejects.toThrow(/not saved on this device/);
+    blocked.mockRestore();
+    expect((await db.warbands.get(w.id))!.name).toBe(w.name);
+    // the store takes it again: both sides changed, and the player decides
+    await syncOnce(deps());
+    const local = (await db.warbands.get(w.id))!;
+    expect(local.name).toBe('Held');
+    expect(local.conflict).toMatchObject({ kind: 'behind', headRev: 2 });
+    settleUnsaved(w.id, stamp);
   });
 
   it('a newer version elsewhere while this device has changes', async () => {

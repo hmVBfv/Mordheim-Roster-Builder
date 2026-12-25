@@ -10,6 +10,8 @@ import { errorText } from '../account/api.ts';
 import { useSession } from '../account/session.ts';
 import { db } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
+import { askForNew } from '../db/persist.ts';
+import { storeErrorText } from '../db/unsaved.ts';
 import { useGameData } from '../game/useGameData.ts';
 import { decodeSave } from '../share/link.ts';
 import { newOwnership, useWarbands } from '../sync/local.ts';
@@ -46,7 +48,11 @@ function Preview({ state }: { state: WarbandState }) {
     setBusy(true);
     const now = new Date().toISOString();
     const id = newId();
-    await db.warbands.add({ id, name: state.name || wb?.name || 'Warband', wb: state.wb as string, wbName: wb?.name ?? String(state.wb), state, format: core.FORMAT, createdAt: now, updatedAt: now, ...newOwnership('import') });
+    setError(null);
+    try {
+      await db.warbands.add({ id, name: state.name || wb?.name || 'Warband', wb: state.wb as string, wbName: wb?.name ?? String(state.wb), state, format: core.FORMAT, createdAt: now, updatedAt: now, ...newOwnership('import') });
+    } catch (e) { setError(storeErrorText(e)); setBusy(false); return; }
+    void askForNew();
     requestSync();
     taken = '';
     void navigate(`/warbands/${id}`, { replace: true });

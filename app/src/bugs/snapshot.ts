@@ -4,6 +4,7 @@
 import { ctxOf, writeSave } from '@mordheim/core';
 import { deviceLabel } from '../account/device.ts';
 import { db } from '../db/db.ts';
+import { readRecord, withUnsaved } from '../db/unsaved.ts';
 import { FLAVOUR } from '../flavour.ts';
 import { buildContext, readSettings, type ReportContext } from './context.ts';
 import { recentErrors, recentSteps, type CapturedError } from './trail.ts';
@@ -45,10 +46,16 @@ const inView = (pathname: string, root: 'warbands' | 'campaign') => {
   return m && m[1] !== 'new' ? m[1]! : null;
 };
 
+/** The warband as the player sees it, with a change the device could not store. */
+const asSeen = async (id: string) => {
+  const rec = await readRecord(id);
+  return rec && withUnsaved(rec);
+};
+
 export async function takeSnapshot(pathname: string, now: Date = new Date()): Promise<Snapshot> {
   const warbandId = inView(pathname, 'warbands');
   const campaignId = FLAVOUR === 'campaign' ? inView(pathname, 'campaign') : null;
-  const rec = warbandId ? await db.warbands.get(warbandId) : undefined;
+  const rec = warbandId ? await asSeen(warbandId) : undefined;
   const seen = rec ? null : await campaignWarband(pathname);
   let role: string | null = null;
   let campaignHouse: unknown = null;
@@ -81,7 +88,7 @@ export async function takeSnapshot(pathname: string, now: Date = new Date()): Pr
 
 /** The save of the warband as it is on this device now, to travel along with a report. */
 export async function warbandCopy(id: string): Promise<{ warbandId: string; rev: number | null; save: Record<string, unknown> } | null> {
-  const rec = await db.warbands.get(id);
+  const rec = await asSeen(id);
   if (!rec) return null;
   const { loadGameData } = await import('../game/gameData.ts');
   return { warbandId: rec.id, rev: rec.serverRev ?? null, save: writeSave(ctxOf(await loadGameData(), rec.state), __APP_VERSION__) };
