@@ -8,6 +8,7 @@
    A sheet one only reads (`outside`: "What's new", a report one reads) also closes with a click beside it – on its backdrop –, as on a
    desktop one expects (wish #179, Rob, 1.11.2026). A sheet one writes in does not: a stray click would throw the words away. */
 import { useCallback, useEffect, useRef } from 'react';
+import { announceTitle } from '../app/title.ts';
 import { note } from '../bugs/trail.ts';
 
 const MARK = 'mordheimSheet';
@@ -76,6 +77,7 @@ export function useSheet(name?: string | false, opts: { outside?: boolean } = {}
     if (!d || d.open) return;
     if (label) note('sheet', `opened ${label}`);
     history.pushState({ ...(history.state as object | null), [MARK]: true }, '');
+    announceTitle(); // the sheet's history entry has the page's name
     // the browser gives the focus to the first thing that takes it: that is the sheet's first field, not the cross above it
     const cross = d.querySelector<HTMLButtonElement>(':scope > * > [data-sheet-close]');
     if (cross) cross.disabled = true;
