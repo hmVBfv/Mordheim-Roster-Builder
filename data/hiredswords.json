@@ -181,6 +181,7 @@
     "combat",
     "strength"
    ],
+   "svAlways": 4,
    "sp": "<b>Warhorse:</b> With the optional mounted rules he rides a Warhorse and has the Ride Warhorse skill. <b>Armour save:</b> 3+ when mounted, 4+ on foot.",
    "faq": "Freelancer errata (Ultimate FAQ p.150): rides a Warhorse under the optional mounted rules.",
    "rule": {
@@ -379,6 +380,7 @@
     "speed",
     "cavalry"
    ],
+   "svAlways": null,
    "sp": "<b>Expert Pistolier:</b> He combines the effects of the Pistolier and Trick Shooter skills. <b>Expert Rider:</b> While mounted he counts as stationary for shooting (no -1 to hit) and reloads quickly on horseback. <b>Unscrupulous:</b> At the end of each battle roll a D6 - on a 1 the warband receives one less piece of Treasure (he has stolen it; it is lost, not spent on him). <b>Conflict:</b> He will never join a warband that contains a Roadwarden. <b>Armour save:</b> 6+ mounted, none on foot (his cloak acts as a Buckler).",
    "rule": {
     "type": "except",
@@ -497,6 +499,7 @@
     "strength",
     "cavalry"
    ],
+   "svAlways": 5,
    "sp": "<b>Expert Rider:</b> He counts as having the Nimble skill while on horseback and suffers no modifiers for moving and shooting. <b>Lethal Marksman:</b> He combines the skills Trick Shooter and Eagle Eyes. <b>Stern:</b> He may re-roll any failed Leadership test for fear and is immune to the rules for being all alone. <b>Conflict:</b> He will never join a warband that contains a Highwayman. <b>Armour save:</b> 4+ mounted, 5+ on foot.",
    "rule": {
     "type": "good"
@@ -1982,6 +1985,7 @@
     "shooting",
     "speed"
    ],
+   "svAlways": 6,
    "sp": "<b>Hunter:</b> He may move at half rate and still fire his bow without penalty. <b>Thin Flesh:</b> He counts as having -1 Toughness in hand-to-hand combat. <b>Lycanthrope:</b> Whenever he loses a wound he must roll a D6 - on a 4+ the beast escapes and he transforms into a werewolf (ignore the injury roll). If he does not transform, roll on the injury table at -1 (knocked down 2-3, stunned 4-5, out of action only on a 6). In wolf-form he gains a bonus Bite attack resolved at -1 Strength. <b>Wolf-form:</b> M 7, WS 4, BS 0, S 4, T 4, W 2, I 5, A 2(3), Ld 6 - all garments and weapons are discarded (collected after the battle) and he fights with teeth and claws at no penalty. <b>Fur cloak:</b> 5+ save against shooting, 6+ in close combat.",
    "rule": {
     "type": "onlyWb",

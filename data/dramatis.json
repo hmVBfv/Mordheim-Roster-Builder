@@ -508,6 +508,7 @@
    "sk": [
     "combat"
    ],
+   "svAlways": 6,
    "sp": "<b>Berserker:</b> If reduced to zero wounds, roll a D6 — on a 4+ he fights on until the end of the turn (roll again every turn or he goes Out of Action). <b>Icefang Axe:</b> A double-handed axe that may also parry and adds +1 to injury rolls. <b>Sabertooth Tiger Hide:</b> 6+ save in close combat, 5+ against missile fire.",
    "rule": {
     "type": "human"
@@ -1131,6 +1132,7 @@
    "sk": [
     "speed"
    ],
+   "svAlways": null,
    "sp": "<b>Loner:</b> He never has to test for being All Alone. <b>Confound and Confuse:</b> At the start of each combat turn (his AND his opponent’s) he picks one trick for that round. <b>Sidestepper:</b> A special dodge save of 4+ in close combat that cannot be modified by the Strength of the attack. <b>Babbling Banter:</b> All enemies in base contact are at −1 to hit him in close combat — but their own opponents are at +1 to hit them. <b>Trip:</b> He may forgo rolling to wound after a single attack and instead trip his opponent: on a D6 roll of 2+ the enemy counts as knocked down.",
    "rule": {
     "type": "onlyWb",

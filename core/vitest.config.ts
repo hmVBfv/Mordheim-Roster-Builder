@@ -16,8 +16,31 @@ const legacyLeaderWording = {
   },
 };
 
+/* Intended difference from the legacy app (docs/behaviour-changes.md, "Rüstung, die eine Regel nur nennt"): in a unit's or hireling's special
+   rules a piece of armour that is only named gives no save, what a unit starts with counts from its gear. The parity suites read legacy's two
+   places with that, and only that, changed. Anchored and self-verifying, as above. */
+const ARMOUR_NAMES = String.raw`/(?:gromril|chaos|ithilmar|heavy|light)\s*armour|toughened\s*leathers|hardened\s*leathers/gi`;
+const LEGACY_ARMOUR: [string, string][] = [
+  ['const innate=svFromText(def&&def.sp);',
+    `const worn=svFromText(((def&&def.gear)||[]).join(', ')); if(worn!=null&&(eqSv==null||worn<eqSv)) eqSv=worn; const innate=svFromText(String((def&&def.sp)||'').replace(${ARMOUR_NAMES},''));`],
+  ['const t=svFromText(e&&e.sp);', `const t=svFromText(String((e&&e.sp)||'').replace(${ARMOUR_NAMES},''));`],
+];
+const legacyNamedArmour = {
+  name: 'legacy-named-armour',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!/[\\/]js[\\/]engine\.js$/.test(id)) return null;
+    let out = code;
+    for (const [anchor, core] of LEGACY_ARMOUR) {
+      if (out.split(anchor).length !== 2) throw new Error(`legacy-named-armour: anchor not found exactly once in js/engine.js: ${anchor}`);
+      out = out.replace(anchor, () => core);
+    }
+    return { code: out, map: null };
+  },
+};
+
 export default defineConfig({
-  plugins: [legacyLeaderWording],
+  plugins: [legacyLeaderWording, legacyNamedArmour],
   test: {
     include: ['test/**/*.test.ts'],
     environment: 'node',

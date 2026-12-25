@@ -100,6 +100,8 @@ export interface WarriorView {
 export interface HireView {
   key: string; uid: string; name: string; type: string; kind: 'Hired Sword' | 'Dramatis Personae';
   exp: number; /** The battles he has taken part in (#166). */ battles: number; xp: XpView | null; advanceDue: boolean; stats: StatCell[]; max: MaxLine | null;
+  /** The armour save the roster sheet and the Tabletop Simulator card print. */
+  save: string;
   rules: Fact[]; skills: Fact[]; spells: Fact[];
   lore: SpellLore | null;
 }
@@ -360,6 +362,7 @@ function hire(ctx: core.Ctx, rec: HireRecord, kind: HireView['kind']): HireView 
     xp: hs && adv ? track(core.HS_ADV, 0, core.hsExp(rec), core.HS_XP_MAX, Math.max(0, adv.earned - adv.applied)) : null,
     advanceDue: !!adv?.due,
     stats: statCells(core.hsEffProfile(rec, e), e.profile),
+    save: core.svLabel(core.svOfEntry(ctx, e, rec)) + core.svMark(e),
     max: ((mx) => maxRow(ctx, e.race ? raceName(ctx, e.race) : null, mx))(core.hsRaceMax(ctx, e)),
     ...facts,
   };
@@ -457,7 +460,7 @@ export function unitRow(u: WarriorView | HireView): UnitRow {
   return {
     key: u.key, kind: 'hired', name: u.name, count: null,
     sub: `${u.kind}${u.name !== u.type ? ` · ${u.type}` : ''}`,
-    stats: u.stats, save: null, xp: u.xp, exp: u.exp, ready: u.advanceDue,
+    stats: u.stats, save: u.save, xp: u.xp, exp: u.exp, ready: u.advanceDue,
     chips: [], chipsMore: 0,
     carries: u.rules.map((f) => f.label).join(' · '),
     away: false,

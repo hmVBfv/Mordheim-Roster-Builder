@@ -668,15 +668,15 @@ describe('the compact list of a phone', () => {
 
 /* Small hurdles on the roster (review of 25.12.2026, findings A4, A7 and B3). */
 describe('the cards share one grid', () => {
-  it('a Hired Sword has the ten columns of the others, with Sv left empty', () => {
+  it('a Hired Sword has the ten columns of the others, with the save the sheet prints', () => {
     width = 400;
     const { container } = show();
     const strips = [...container.querySelectorAll<HTMLElement>('li[data-kind] [role="img"][aria-label^="M "]')];
     expect(strips.map((s) => s.children.length)).toEqual([10, 10, 10]);
+    // the Ogre's light armour
     const hired = strips[2]!;
-    expect(hired.lastElementChild!.textContent!.trim()).toBe('Sv');
-    // nothing is said of a save the app does not show
-    expect(hired.getAttribute('aria-label')).not.toContain('Sv');
+    expect(hired.lastElementChild!.textContent).toBe('6+Sv');
+    expect(hired.getAttribute('aria-label')).toContain('Sv 6+');
   });
 
   it('the profile table of his card has the column too', () => {
@@ -686,6 +686,7 @@ describe('the cards share one grid', () => {
     const heads = within(card).getAllByRole('columnheader').map((h) => h.textContent);
     expect(heads).toHaveLength(10);
     expect(heads[9]).toBe('Sv');
+    expect(within(card).getAllByRole('cell')[9]!.textContent).toBe('6+');
   });
 
   it('the two counters of a card are built alike, each with its label between − and +', () => {

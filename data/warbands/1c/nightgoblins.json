@@ -186,6 +186,7 @@
       },
       {
         "id": "snotmob",
+        "svAlways": null,
         "mob": true,
         "t": "hen",
         "name": "Snotling Mob",

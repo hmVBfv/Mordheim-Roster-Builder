@@ -527,7 +527,8 @@ describe('the overview', () => {
     await user.click(screen.getByRole('button', { name: 'Leave the campaign…' }));
     await user.click(within(screen.getByRole('dialog', { name: 'Leave The Hel Fenn Campaign?' })).getByRole('button', { name: 'Leave the campaign' }));
     expect(await screen.findByText('The warband has left the campaign.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Remove the warband' })).toBeTruthy();
+    // the notice can be there before the page has read the changed record
+    expect(await screen.findByRole('button', { name: 'Remove the warband' })).toBeTruthy();
     expect(srv.state.campaigns.get(c.id)!.enrolments).toHaveLength(1);
   });
 });
