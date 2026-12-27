@@ -330,6 +330,53 @@ describe('the overview', () => {
   });
 
   /* #41: the warband's own page shows how full it is as a bar under "Models 12/12"; the campaign's view of it showed only the figures. */
+  it('has one button in the accent colour: entering for a leader without a warband, else the new battle', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }],
+    });
+    at(`/campaign/${c.id}`);
+    const enter = await screen.findByRole('button', { name: 'Enter a warband' });
+    expect(enter.className).not.toContain('buttonQuiet');
+    cleanup();
+    // the same leader, with a warband of their own in it
+    c.enrolments.push({ ...c.enrolments[0]!, id: 'e-kai', warbandId: 'w-kai', playerId: KAI.id });
+    await db.meta.clear();
+    at(`/campaign/${c.id}`);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Enter a warband' }).className).toContain('buttonQuiet'),
+    );
+    expect(screen.getByRole('button', { name: 'New battle' }).className).not.toContain('buttonQuiet');
+  });
+
+  /* The head says how many battles the campaign has moved past; a battle played since stands under it. */
+  it('says under the name how far the round is, while the campaign has not moved on', async () => {
+    const srv = server();
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: 'player',
+      round: 2,
+      others: [
+        { player: 'Anna', data: saveOf('The Grey Penitents'), role: 'leader' },
+        { player: 'Ben', data: saveOf('Clan Skrittle') },
+      ],
+    });
+    const b = srv.addBattle(c.id);
+    at(`/campaign/${c.id}`);
+    expect(await screen.findByText('Battle 3 · live')).toBeTruthy();
+    cleanup();
+    b.status = 'closed';
+    const [first] = c.enrolments;
+    first!.tags = [
+      ...(first!.tags ?? []),
+      { ...first!.tag!, id: 't-after', kind: 'after_battle', round: 3, battleId: b.id },
+    ];
+    await db.meta.clear();
+    at(`/campaign/${c.id}`);
+    expect(await screen.findByText('Battle 3 · 1 of 2 marked')).toBeTruthy();
+  });
+
   it('a warband in the campaign shows its models as a bar too, as its own page does', async () => {
     const srv = server();
     const c = srv.addCampaign({
@@ -830,7 +877,15 @@ describe('Manage', () => {
       ['The Grey Penitents', 'active'],
     ]);
 
-    await user.selectOptions(screen.getByLabelText('Who'), 'user-rob');
+    // a name only: the sign-in names of the accounts are nobody's business here
+    const who = screen.getByLabelText('Who');
+    expect(
+      within(who)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toContain('Rob');
+    expect(who.textContent).not.toMatch(/\(/);
+    await user.selectOptions(who, 'user-rob');
     await user.selectOptions(screen.getByLabelText('As'), 'viewer');
     await user.click(screen.getByRole('button', { name: 'Add' }));
     expect(await screen.findByText('Rob: Viewer.')).toBeTruthy();
