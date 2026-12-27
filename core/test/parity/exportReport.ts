@@ -8,6 +8,7 @@ import * as core from '../../src/index.ts';
 import type { Ctx, GameData, HireRecord, Model, WarbandState } from '../../src/index.ts';
 import type { Legacy } from '../legacy/loadLegacy.ts';
 import { legacyWeaponNames } from '../support/weaponNames.ts';
+import { legacyTtsText } from '../support/mutationLines.ts';
 
 const TODAY = '2026-09-27';
 
@@ -39,7 +40,7 @@ function coreReport(ctx: Ctx, canon: (s: unknown) => unknown): unknown {
     });
   return {
     text: splitText(core.buildText(ctx), canon),
-    tts: models.map((m) => [core.ttsName(ctx, m), core.ttsText(ctx, m)]),
+    tts: models.map((m) => [core.ttsName(ctx, m), legacyTtsText(ctx, m)]),
     hs: rec(s.hired, 'HIREDSWORDS'),
     dp: rec(s.dp, 'DRAMATIS'),
     eq: models.map((m: Model) => [

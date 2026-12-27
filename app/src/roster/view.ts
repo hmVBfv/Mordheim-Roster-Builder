@@ -105,6 +105,8 @@ export interface WarriorView {
   skills: Fact[];
   spells: Fact[];
   mutations: Fact[];
+  /** What the warband calls them: "Mutations" or "Blessings of Nurgle". */
+  mutationsName: string;
   /** The spell list of his school, if he casts (#68). */
   lore: SpellLore | null;
   /** Marauders: what the warband's Mark gives him (the Seer; the Chieftain once he took it). */
@@ -282,6 +284,7 @@ export function fallenView(ctx: core.Ctx): FallenView {
           p,
           core.unitDef(mc, e.m.statsOf ?? e.m.uid_def)?.profile,
           p ? core.aDisp(mc, e.m, p) : undefined,
+          core.giftAttacks(mc, e.m) > 0,
         ),
         skills: [...(e.m.skills ?? []), ...(e.m.spells ?? []).map((sp) => core.spellLabel(sp.name))],
       };
@@ -366,19 +369,27 @@ const lead = (v: unknown): number | null => {
   return m ? Number(m[1]) : null;
 };
 
-export function statCells(p: Profile | null, base: Profile | null | undefined, attacks?: string | number): StatCell[] {
+/** `attacks`: the Attacks as shown ("1+1"); `moreAttacks`: he has gained an extra attack of that kind (a mutation), which makes A better
+    unless it is worse already. */
+export function statCells(
+  p: Profile | null,
+  base: Profile | null | undefined,
+  attacks?: string | number,
+  moreAttacks = false,
+): StatCell[] {
   return STATS.map((k) => {
     const v = k === 'A' && attacks != null ? attacks : p?.[k];
-    const changed = base != null && p != null && String(p[k]) !== String(base[k]);
+    const gained = k === 'A' && moreAttacks;
+    const changed = base != null && p != null && (gained || String(p[k]) !== String(base[k]));
     const was = base ? lead(base[k]) : null,
       now = p ? lead(p[k]) : null;
+    const worse = was != null && now != null && now < was;
+    const better = gained || (was != null && now != null && now > was);
     return {
       key: k,
       value: show(v),
       changed,
-      ...(changed && was != null && now != null && now !== was
-        ? { tone: now > was ? ('better' as const) : ('worse' as const) }
-        : {}),
+      ...(changed && (worse || better) ? { tone: worse ? ('worse' as const) : ('better' as const) } : {}),
     };
   });
 }
@@ -448,7 +459,12 @@ function warrior(ctx: core.Ctx, m: Model): WarriorView {
     away: ((pt) => (pt.takesPart ? null : { text: pt.text, own: pt.own }))(core.participation(ctx, m)),
     battles: Number(m.battles) || 0,
     // marked against the profile he started with: a Prospect who took a Hero's place is compared with the Prospect, not with the Hero
-    stats: statCells(p, core.unitDef(ctx, m.statsOf ?? m.uid_def)?.profile, p ? core.aDisp(ctx, m, p) : undefined),
+    stats: statCells(
+      p,
+      core.unitDef(ctx, m.statsOf ?? m.uid_def)?.profile,
+      p ? core.aDisp(ctx, m, p) : undefined,
+      core.giftAttacks(ctx, m) > 0,
+    ),
     max: ((mi) => maxRow(ctx, mi ? raceName(ctx, mi.key) : null, mi?.prof))(core.maxInfo(ctx, m)),
     save: core.svShownLabel(ctx, m),
     ...facts,
@@ -599,7 +615,13 @@ export function unitRow(u: WarriorView | HireView, open = false): UnitRow {
       ready: u.advanceDue,
       chips: chips.slice(0, CHIPS_IN_ROW),
       chipsMore: Math.max(0, chips.length - CHIPS_IN_ROW),
-      carries: [...u.equipment, ...(u.leader ? u.rules.filter((f) => f.label !== LEADER) : u.rules)]
+      // what sets him apart comes first: the line is cut after two
+      carries: [
+        ...u.mutations,
+        ...u.mark,
+        ...u.equipment,
+        ...(u.leader ? u.rules.filter((f) => f.label !== LEADER) : u.rules),
+      ]
         .map((f) => f.label)
         .join(' · '),
       away: !!u.away,

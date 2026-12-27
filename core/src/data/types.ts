@@ -406,6 +406,8 @@ export interface GameData {
   MUTATIONS: EquipmentEntry[];
   MUTEN: Record<string, string>;
   MUTLABEL: Record<string, string>;
+  /** What one copy of a mutation or blessing adds for good: characteristics, and `bite`, an extra attack at other values or without a weapon ("1+1"). */
+  MUTMODS?: Record<string, Partial<Record<StatKey, number>> & { bite?: number }>;
   MUTSETS: Record<string, EquipmentEntry[]>;
   INJEN: Record<string, string>;
   INJURIES: InjuryDef[];
@@ -416,6 +418,8 @@ export interface GameData {
   HR_LABELS: Record<string, string>;
   MARAUDER_MARKS: [string, string, string][];
   MARK_RULES: Record<string, unknown>;
+  /** What the Mark of Chaos adds for good to the leader who took it. */
+  MARK_MODS?: Record<string, { leader?: Partial<Record<StatKey, number>> }>;
   SHEET: Record<string, unknown>;
   DISTRICTS: District[];
   PENDING_1A: unknown[];

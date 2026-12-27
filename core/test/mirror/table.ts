@@ -19,6 +19,7 @@ import * as core from '../../src/index.ts';
 import type { BattleDraft, CampaignFile, CasualtyDraft, Ctx, WarbandState } from '../../src/index.ts';
 import type { PdfLib } from '../../src/export/sheet.ts';
 import { canonOf, data, withoutNewHouseKeys } from '../support/canon.ts';
+import { legacyTtsText } from '../support/mutationLines.ts';
 import type { Legacy } from '../legacy/loadLegacy.ts';
 import { splitText } from '../parity/exportReport.ts';
 import {
@@ -451,14 +452,14 @@ export const TABLE: Record<string, Spec> = {
   }),
   'tts.ttsText': q((c) => {
     const m = model(c, (c.args[0] as { uid?: number } | null)?.uid ?? -1);
-    return m ? core.ttsText(ctx(c.w), m) : null;
+    return m ? legacyTtsText(ctx(c.w), m) : null;
   }),
   'tts.ttsOpen': ui('opens the Tabletop Simulator card of a warrior', (c) => {
     const m = model(c, c.args[0]);
     const lm = (c.L.state.S as WarbandState).models.find((x) => x.uid === c.args[0]);
     return m && lm
       ? [
-          [core.ttsName(ctx(c.w), m), core.ttsText(ctx(c.w), m)],
+          [core.ttsName(ctx(c.w), m), legacyTtsText(ctx(c.w), m)],
           [c.L.tts.ttsName(lm), c.L.tts.ttsText(lm)],
         ]
       : [null, null];
@@ -469,7 +470,7 @@ export const TABLE: Record<string, Spec> = {
     if (!m || !lm) return [null, null];
     const who = core.memberName(ctx(c.w), m, Number(c.args[1]) || 0);
     return [
-      [core.ttsNameFor(who, false), core.ttsText(ctx(c.w), m)],
+      [core.ttsNameFor(who, false), legacyTtsText(ctx(c.w), m)],
       [c.L.tts.ttsNameFor(c.L.app.memberName(lm, Number(c.args[1]) || 0), false), c.L.tts.ttsText(lm)],
     ];
   }),

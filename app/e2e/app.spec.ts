@@ -830,6 +830,13 @@ for (const theme of THEMES) {
     await expect(grell).toContainText('Great Claw');
     await expect(grell).toContainText('Cloven Hooves');
     await expect(page.getByRole('list', { name: 'Warnings' })).not.toContainText('Mutant needs');
+    // the Overview names them and counts what they give into the profile (#279, #280)
+    const overview = await unit(page, 'Grell', 'Overview');
+    await expect(overview.getByRole('heading', { name: 'Mutations' })).toBeVisible();
+    await expect(overview.getByRole('cell', { name: '1+1' })).toBeVisible();
+    await expect(overview.getByRole('cell', { name: '5', exact: true })).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, `${theme}-mutations-overview`);
   });
 
   test(`the Mark of Chaos, in ${theme}`, async ({ page }) => {

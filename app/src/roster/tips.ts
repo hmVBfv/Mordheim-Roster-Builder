@@ -256,6 +256,8 @@ export interface WarriorFacts {
   skills: Fact[];
   spells: Fact[];
   mutations: Fact[];
+  /** What the warband calls them: "Mutations" or "Blessings of Nurgle". */
+  mutationsName: string;
   mark: Fact[];
   injuries: Fact[];
   lore: SpellLore | null;
@@ -334,6 +336,7 @@ export function warriorFacts(ctx: core.Ctx, m: Model): WarriorFacts {
     ),
     lore: loreView(ctx, core.casterLore(ctx, m), m.spells ?? [], def ? core.spellStartCount(ctx, def, m) : 0),
     mutations,
+    mutationsName: data.MUTLABEL[core.mutKindFor(ctx, m) ?? 'chaos'] ?? 'Mutations',
     mark,
     injuries: (m.inj ?? []).map((j) => injury(data, j)),
   };

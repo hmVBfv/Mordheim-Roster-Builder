@@ -38,39 +38,60 @@ export function netMod(m: Model): Partial<Record<StatKey, number>> {
   return o;
 }
 
-/** The profile as it stands: base, subtype changes, advances and injuries.
+/* What changes a warrior for good without being an advance or an injury (reports #279/#280, Rob, 27.12.2026): his mutations or
+   Blessings of Nurgle, every copy, and the Mark's gift to the leader who took it (data MUTMODS, MARK_MODS). */
+export function giftMods(ctx: Ctx, m: Model): Partial<Record<StatKey, number>> {
+  const o: Partial<Record<StatKey, number>> = {};
+  const add = (mod: Partial<Record<StatKey, number>> | undefined) => {
+    for (const k of STATS) if (mod?.[k]) o[k] = (o[k] || 0) + mod[k];
+  };
+  for (const nm of m.mut || []) add(ctx.data.MUTMODS?.[nm]);
+  if (m.caster && isMarauderChief(ctx, unitDef(ctx, m.uid_def))) add(ctx.data.MARK_MODS?.[ctx.s.mark || '']?.leader);
+  return o;
+}
+
+/** The extra attacks his mutations give him at other values or without a weapon (Great Claw, Scorpion Tail). */
+export function giftAttacks(ctx: Ctx, m: Model): number {
+  return (m.mut || []).reduce((n, nm) => n + (ctx.data.MUTMODS?.[nm]?.bite || 0), 0);
+}
+
+/** The profile as it stands: base, subtype changes, advances, injuries and what changes him for good (giftMods).
     String values ("3(4)", "D6") get the change appended ("3(4)+1"). */
 export function effProfile(ctx: Ctx, m: Model): Profile | null {
   const def = unitDef(ctx, m.statsOf ?? m.uid_def);
   if (!def || !def.profile) return null;
-  const mod = netMod(m);
+  const mod = netMod(m),
+    gift = giftMods(ctx, m);
   const sub = (def.profSub && ctx.s.subtype != null && def.profSub[ctx.s.subtype]) || {};
   const out: Profile = {};
   for (const k of Object.keys(def.profile) as StatKey[]) {
     const base = def.profile[k] as number | string;
-    const b = (Number(mod[k]) || 0) + (Number((sub as Record<string, unknown>)[k]) || 0);
+    const b = (Number(mod[k]) || 0) + (Number((sub as Record<string, unknown>)[k]) || 0) + (gift[k] || 0);
     out[k] = b ? (typeof base === 'number' ? base + b : base + (b > 0 ? '+' : '') + b) : base;
   }
   return out;
 }
 
-/** Combined modifier for display colouring: net changes plus subtype. */
+/** Combined modifier for display colouring: net changes, subtype and gifts. */
 export function dispMod(ctx: Ctx, m: Model): Record<StatKey, number> {
   const def = unitDef(ctx, m.uid_def);
-  const mod = netMod(m);
+  const mod = netMod(m),
+    gift = giftMods(ctx, m);
   const sub = (def && def.profSub && ctx.s.subtype != null && def.profSub[ctx.s.subtype]) || {};
   const o = {} as Record<StatKey, number>;
   STATS.forEach((k) => {
-    o[k] = (Number(mod[k]) || 0) + (Number((sub as Record<string, unknown>)[k]) || 0);
+    o[k] = (Number(mod[k]) || 0) + (Number((sub as Record<string, unknown>)[k]) || 0) + (gift[k] || 0);
   });
   return o;
 }
 
-/** Attacks as shown: "1+1" for units with a bite. */
+/** Attacks as shown: "1+1" for a unit with a bite and for a warrior whose mutations give him an attack like it. */
 export function aDisp(ctx: Ctx, m: Model, p: Profile): string | number | undefined {
   const def = unitDef(ctx, m.uid_def);
   const a = p.A;
-  return def && def.bite ? a + '+' + def.bite : a;
+  const gift = giftAttacks(ctx, m);
+  const bite = gift ? (Number(def?.bite) || 0) + gift : def?.bite;
+  return bite ? a + '+' + bite : a;
 }
 
 /** The house rule that lifts the racial maximums when advancing (wish #106). */

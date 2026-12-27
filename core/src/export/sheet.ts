@@ -20,6 +20,7 @@ import {
   eqDisplayParts,
   houseDeviations,
   markRulesFor,
+  mutationRulesFor,
   skillText,
   skillTextFor,
 } from './rulesText.ts';
@@ -302,9 +303,13 @@ export async function buildOfficialSheet(
       });
       const isLeader = isLeaderModel(ctx, m);
       const mk = markRulesFor(ctx, m);
-      mk.forEach((x) => NOTES.set(x[0], x[1]));
+      const mut = mutationRulesFor(ctx, m);
+      [...mut, ...mk].forEach(([nm, t]) => {
+        if (t) NOTES.set(nm, t);
+      });
       const sp = [
         ...(isLeader ? ['Leader'] : []),
+        ...mut.map((x) => x[0]),
         ...mk.map((x) => x[0]),
         ...(m.skills || []),
         ...(m.spells || []).map((x) => spellLabel(x.name)),
@@ -386,11 +391,25 @@ export async function buildOfficialSheet(
         stats(pg, f, mi.prof as Record<string, unknown>, T + 60, 6.5);
       wrap(pg, f, eqPerModel(m).join(', '), 222, T + 15, 170, 5.5, 6.5, 4);
       const rules = enRules(ctx.data, def?.sp).map((r) => r.split(':')[0]);
+      const mut = mutationRulesFor(ctx, m);
+      mut.forEach(([nm, t]) => {
+        if (t) NOTES.set(nm, t);
+      });
       (m.skills || []).forEach((nm) => {
         const t = skillTextFor(ctx, m, nm);
         if (t) NOTES.set(nm, t);
       });
-      wrap(pg, f, [...(m.skills || []), ...rules].filter(Boolean).join(', '), 400, T + 15, 172, 6, 7, 6);
+      wrap(
+        pg,
+        f,
+        [...mut.map((x) => x[0]), ...(m.skills || []), ...rules].filter(Boolean).join(', '),
+        400,
+        T + 15,
+        172,
+        6,
+        7,
+        6,
+      );
       txt(pg, fb, m.exp || 0, 487, T + 62, 9);
       xpBoxes(pg, m.exp || 0, T, SHEET.henXP, [SHEET.henXP.top]);
     });
