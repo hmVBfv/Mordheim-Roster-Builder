@@ -44,12 +44,12 @@ function tipOf(i: RuleText | null | undefined, name: string, line: string): Tip[
 
 const fact = (label: string, tips: Tip[]): Fact => ({ label, tips });
 
-/** The bubble of a rule that names a disease also shows what the disease does. Not the Blessing of the same name: its own
-    text already says it. */
-export function withAfflictions(data: GameData, tips: Tip[]): Tip[] {
+/** The bubble of a rule that names a disease or a creature it calls up also shows that one's rules. Not the Blessing named
+    like its disease: its own text already says it. */
+export function withNamedRules(data: GameData, tips: Tip[]): Tip[] {
   const more = new Map<string, Tip>();
   for (const t of tips)
-    for (const p of core.splitByAffliction(data, t.text)) {
+    for (const p of core.splitByNamedRule(data, t.text)) {
       if (typeof p === 'string' || (t.name === p.info.name && t.line.startsWith('Blessing of Nurgle'))) continue;
       more.set(p.info.name, { name: p.info.name, line: p.info.line ?? '', text: p.info.text });
     }
@@ -57,7 +57,7 @@ export function withAfflictions(data: GameData, tips: Tip[]): Tip[] {
 }
 
 const explain = (data: GameData, facts: Fact[]): Fact[] =>
-  facts.map((f) => ({ ...f, tips: withAfflictions(data, f.tips) }));
+  facts.map((f) => ({ ...f, tips: withNamedRules(data, f.tips) }));
 
 /** A spell as the card names it: with the value it is cast on now, one step lower for each time he made it easier (#150). */
 const eased = (s: { name: string; red?: number }): string => {
@@ -236,7 +236,7 @@ export interface SpellLore {
     name: string;
     diff: string;
     text: string;
-    /** `text` cut at the diseases it names. */ parts: core.TextPart[];
+    /** `text` cut at the names with rules of their own. */ parts: core.TextPart[];
     known: boolean;
     /** Steps he made it easier to cast (#150); `diff` stays the printed value. */ red: number;
   }[];
@@ -259,7 +259,7 @@ export function loreView(
       name: core.spellLabel(n),
       diff: /\((\d+|auto)\)\s*$/i.exec(String(n))?.[1]?.toLowerCase() ?? '',
       text: upFirst(plain(t)),
-      parts: core.splitByAffliction(ctx.data, upFirst(plain(t))),
+      parts: core.splitByNamedRule(ctx.data, upFirst(plain(t))),
       known: known.some((s) => s.name === n),
       red: Number(known.find((s) => s.name === n)?.red) || 0,
     }));

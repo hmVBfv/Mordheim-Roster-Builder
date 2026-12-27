@@ -2,7 +2,7 @@
    Dramatis Personae while he is on the roster – derived from the roster, so a school goes with the man who brought it. */
 import type { UnitDef } from '../data/types.ts';
 import type { Ctx } from './context.ts';
-import { splitByAffliction, type TextPart } from './afflictions.ts';
+import { splitByNamedRule, type TextPart } from './namedRules.ts';
 import { casterMagic, markLore } from './profile.ts';
 import { warbandDef } from './lookup.ts';
 
@@ -11,7 +11,7 @@ export interface SpellEntry {
   /** "9", "Auto" – what stands in the brackets after the name; '' where nothing does. */
   difficulty: string;
   text: string;
-  /** `text` cut at the diseases it names, each with its rule. */
+  /** `text` cut at the names with rules of their own, each with that rule. */
   parts: TextPart[];
   /** The line of lore of the page on mordheimer.net, or null where the page has none. */
   lore: string | null;
@@ -47,7 +47,7 @@ function schoolOf(ctx: Ctx, key: string): SpellSchool | null {
           name: full.replace(/^▸\s*/, ''),
           difficulty: '',
           text,
-          parts: splitByAffliction(ctx.data, text),
+          parts: splitByNamedRule(ctx.data, text),
           lore: null,
           heading: true,
         };
@@ -55,7 +55,7 @@ function schoolOf(ctx: Ctx, key: string): SpellSchool | null {
         name,
         difficulty: m ? m[2]! : '',
         text,
-        parts: splitByAffliction(ctx.data, text),
+        parts: splitByNamedRule(ctx.data, text),
         lore: list.lore?.[name] ?? null,
       };
     }),

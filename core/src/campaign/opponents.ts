@@ -184,7 +184,7 @@ export function opponentTemplates(data: GameData): OpponentTemplate[] {
       kind: 'beast',
       source: `Bestiary · ${b.src}`,
       name: b.name,
-      type: 'Animal',
+      type: b.type ?? 'Animal',
       count: 1,
       profile: str(b.profile),
       sv: b.sv ?? '',

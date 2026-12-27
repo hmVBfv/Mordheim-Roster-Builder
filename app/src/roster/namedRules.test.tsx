@@ -86,3 +86,15 @@ describe("the word Nurgle's Rot says what the disease does", () => {
     expect(blessing.tips).toHaveLength(1);
   });
 });
+
+describe('a creature a spell calls up is a word that shows it', () => {
+  it("opens the Horror from the Seer's spell list", () => {
+    let s = createWarband(data, 'maraudersofchaos', null, 'The Painted Men');
+    s = structuredClone(core.addUnit(ctx(s), 'seer'));
+    s.mark = 'eagle';
+    show(s);
+    const list = screen.getByRole('list', { name: /^Spell list:/ });
+    fireEvent.click(within(list).getByRole('button', { name: 'Horror of Tzeentch' }));
+    expect(bubble().textContent).toMatch(/Fire of Tzeentch/);
+  });
+});
