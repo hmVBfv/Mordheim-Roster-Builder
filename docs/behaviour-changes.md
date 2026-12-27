@@ -609,3 +609,15 @@ Onogal (Marauders of Chaos). **Paritätsausnahmen:** der Vergleich läuft ohne `
 Die alte App kennt weder die Liste (`effects`) noch die Würfe (`postbattle[round].effects`). In `core/` zählen die Werte eines Effekts
 ins gezeigte Profil und in PDF, TTS-Karte, Text und Gegner-Vorlagen, und die Regeltexte stehen dort mit. Ohne einen Effekt im Stand ist
 alles wie in der alten App, deshalb braucht die Parität keine Ausnahme. Test: `core/test/effects.test.ts`.
+
+## Erfahrung für den letzten Überlebenden einer Gruppe
+
+Die alte App gibt einer Henchman-Gruppe nichts, wenn nach einem Tod nur noch ein Mann übrig ist: Sie zieht den Toten vom Bestand ab und
+zählt ihn beim Vergeben der Erfahrung ein zweites Mal. In `core/` hat eine Gruppe überlebt, solange ein Mann von ihr übrig ist; nichts
+bekommen nur ein gefallener Held und eine Gruppe, deren letzter Mann fiel. Tote, die erst notiert und noch nicht vom Roster genommen
+sind, zählen gegen die Männer, die noch dort stehen. Das gilt für den Punkt fürs Überleben und den Underdog-Bonus.
+
+Quelle: FAQ (Mordheim Annual 2002, S. 108, auf [mordheimer.net, FAQs](https://mordheimer.net/docs/faqs), Henchmen): „if at least one
+member from the Henchman group survived, the group gets +1 experience for surviving“. **Paritätsausnahme:** beim Vergeben werden der
+alten App genau die Tode verdeckt, die schon vom Roster genommen sind (`core/test/support/survivingGroups.ts`). Test:
+`core/test/battle-xp.test.ts`.
