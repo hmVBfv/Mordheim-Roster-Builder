@@ -2,6 +2,7 @@
    (The Lad's Got Talent), member names, spells and marks, the leader, and
    the same for Hired Swords (legacy app.js incExp … setLeader, addHsAdv …
    addHsSpellFromAdv). Every action returns a new state. */
+import { takeManEffects } from '../rules/effects.ts';
 import type { StatKey } from '../data/types.ts';
 import type { FallenRecord, HireRecord, Model, WarbandState } from '../state/types.ts';
 import { houseRules } from '../state/house.ts';
@@ -185,6 +186,9 @@ export function promoteHench(ctx: Ctx, uid: number, i?: number | null, text?: st
     const named = memberNamed(m, idx);
     let heroUid = m.uid;
     if (memberCount(m) > 1) {
+      // what sat on him goes with him, what sits on the whole group he takes along too
+      const shared = (m.effects ?? []).filter((e) => e.man == null);
+      const own = [...takeManEffects(m, idx), ...shared];
       m.qty = memberCount(m) - 1;
       dropMemberName(m, idx);
       heroUid = nextModelUid(d);
@@ -199,12 +203,14 @@ export function promoteHench(ctx: Ctx, uid: number, i?: number | null, text?: st
         adv: { ...(m.adv || {}) },
         skills: [...(m.skills || [])],
         inj: [...(m.inj || [])],
+        ...(own.length ? { effects: own.map((e) => ({ ...e })) } : {}),
         spells: [...(m.spells || [])],
         miss: Number(m.miss) || 0,
         promoted: true,
         promoCats: def?.promoCatsFixed ? [...def.promoCatsFixed] : [],
       });
     } else {
+      for (const e of m.effects ?? []) delete e.man;
       m.promoted = true;
       m.promoCats = def?.promoCatsFixed ? [...def.promoCatsFixed] : m.promoCats || [];
       if (named && !m.name) {

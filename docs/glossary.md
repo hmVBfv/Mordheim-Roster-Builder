@@ -134,6 +134,9 @@ Begriff einführt, trägt ihn hier ein.
 | Endgültig außer Gefecht | Out of action for good | `injure()` mit `11-15` |
 | Verletzungen korrigieren | Injuries – correct | `InjuriesSheet`, `removeInjury()`, `adjustMiss()` |
 | Gefangener, Gefangenschaft | Captive · Captivity | `m.captive`, `CaptiveSheet`, `releaseCaptive()` |
+| Dauerhafter Effekt (Nurgles Rot, Drogen-Nebenwirkung, Fluch) | Lasting effect | `m.effects`, `LastingEffect`, `LASTING_EFFECTS`, `addEffect()` |
+| Fluch auf der ganzen Warband | Warband effect | `state.effects`, `WarbandEffects` |
+| Wurf für einen Effekt oder eine Droge | Roll for … · Settle it | `effectTestsDue()`, `resolveEffectRoll()`, `EffectRollSheet` |
 
 ## Kampagne und Schlacht
 

@@ -13,6 +13,7 @@ import { houseDefaults, houseRules } from '../state/house.ts';
 import { ctxOf, type Ctx } from '../rules/context.ts';
 import { goldCurrent, isHeroModel, totalRating } from '../rules/costs.ts';
 import { unitDef } from '../rules/lookup.ts';
+import { effectName, modText } from '../rules/effects.ts';
 import { warbandWorth } from '../rules/worth.ts';
 
 export type ChangeKind =
@@ -27,6 +28,7 @@ export type ChangeKind =
   | 'skill'
   | 'spell'
   | 'injury'
+  | 'effect'
   | 'gear_added'
   | 'gear_removed'
   | 'rare_added'
@@ -148,6 +150,9 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
         return { code: j?.code ?? null, injury: data.INJEN[x] || j?.name || x };
       },
     );
+    const fx = (x: Model) =>
+      (x.effects ?? []).map((e) => `${effectName(data, e)}${e.mod ? ` (${modText(e.mod)})` : ''}`);
+    diffList(push, 'effect', m.uid, name, fx(p), fx(m), (x) => ({ effect: x }));
     diffQty(push, 'gear', m.uid, name, p.eq ?? {}, m.eq ?? {}, (de) => ({ item: de }));
     const rq = (r: Model['rare']) => Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, Number(v.q) || 1]));
     diffQty(push, 'rare', m.uid, name, rq(p.rare), rq(m.rare), (de) => ({
@@ -244,7 +249,7 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
 /* Added and removed entries of a list, with repeats numbered (#2, #3). */
 function diffList(
   push: (kind: ChangeKind, uid: number | null, name: string, detail: string, payload: Record<string, unknown>) => void,
-  kind: 'skill' | 'spell' | 'injury',
+  kind: 'skill' | 'spell' | 'injury' | 'effect',
   uid: number,
   name: string,
   before: string[],

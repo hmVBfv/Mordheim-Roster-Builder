@@ -90,6 +90,8 @@ export function describeChange(data: GameData, c: Change): string {
       return p.added ? `learned the spell ${p.spell}` : `lost the spell ${p.spell}`;
     case 'injury':
       return p.added ? `suffered ${p.injury}` : `recovered from ${p.injury}`;
+    case 'effect':
+      return p.added ? `is marked by ${p.effect}` : `is rid of ${p.effect}`;
     case 'gear_added':
       return `took up ${data.EQEN[p.item as string] || p.item}`;
     case 'gear_removed':

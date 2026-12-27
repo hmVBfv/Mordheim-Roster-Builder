@@ -2,7 +2,7 @@
    pbExploreDice, WYRD_PRICE … wyrdPrice, pbSetStepDone, pbSellWyrd,
    pbClearWyrd). A guided checklist, not a dice roller: the steps unlock in
    the rulebook's order; the wyrdstone sale only reads a price from a table. */
-import type { CampaignState, WarbandState } from '../state/types.ts';
+import type { CampaignState, WarbandState, LastingEffect } from '../state/types.ts';
 import type { Ctx } from '../rules/context.ts';
 import type { GameData } from '../data/types.ts';
 import { goldTreasury, isHeroModel } from '../rules/costs.ts';
@@ -85,6 +85,23 @@ export interface Find {
 
 /** What a round's post-battle sequence has recorded. Every field but `done` and `wyrd` is new in ADR 0032 and optional:
     older rounds hold only those two and are never recalculated. */
+export interface EffectRoll {
+  /** `effect:<id>` or `drug:<drug>:<uid>:<man>`. */
+  id: string;
+  text: string;
+  roll?: Rolled;
+  /** The effect as it was before (null: it did not exist) and where it sits. */
+  before?: LastingEffect | null;
+  /** Where it sits (core EffectTarget). */
+  target?: unknown;
+  /** The effect the roll changed or added. */
+  effectId?: number;
+  /** An effect passed on to another warrior. */
+  passed?: number;
+  /** Somebody died or left: only the editor's Undo brings him back. */
+  gone?: boolean;
+}
+
 export interface PostBattleState {
   done: Record<string, boolean>;
   wyrd: WyrdSale | null;
@@ -106,6 +123,8 @@ export interface PostBattleState {
       prevMark?: string;
     }[];
   };
+  /** The rolls for lasting effects and drugs settled this round, with what they changed so that they can be taken back. */
+  effects?: EffectRoll[];
   /** The place of the Exploration chart taken this round (N8) and the answers it was resolved with. */
   location?: { key: string; answers: Record<string, number | number[] | boolean | string> };
   [key: string]: unknown;

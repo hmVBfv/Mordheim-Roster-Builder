@@ -69,6 +69,18 @@ export const canonSchema = z.looseObject({
   name_en: z.optional(text(STORY_LIMITS.name)),
 });
 
+/** A lasting effect (data/effects.json, or the player's own words). */
+export const effectSchema = z.looseObject({
+  id: z.number(),
+  key: z.string().check(z.maxLength(64)),
+  name: z.optional(text(60)),
+  text: z.optional(text(500)),
+  mod: z.optional(stats),
+  man: z.optional(count),
+  round: z.optional(z.number()),
+  history: z.optional(z.array(z.looseObject({ round: z.number(), text: text(200) })).check(z.maxLength(500))),
+});
+
 export const modelSchema = z.looseObject({
   uid: z.number(),
   uid_def: z.string(),
@@ -94,6 +106,7 @@ export const modelSchema = z.looseObject({
   skills: z.optional(z.array(z.string())),
   spells: z.optional(z.array(spellSchema)),
   inj: z.optional(z.array(injurySchema)),
+  effects: z.optional(z.array(effectSchema)),
   promoted: z.optional(z.boolean()),
   promoCats: z.optional(z.array(z.string())),
   caster: z.optional(z.boolean()),
@@ -126,6 +139,7 @@ export const hireRecordSchema = z.looseObject({
   skills: z.optional(z.array(z.string())),
   spells: z.optional(z.array(spellSchema)),
   adv: z.optional(stats),
+  effects: z.optional(z.array(effectSchema)),
   opt: z.optional(z.string()),
   eq: z.optional(z.record(z.string(), count)),
   profile: z.optional(profileSchema),
@@ -280,6 +294,7 @@ export const warbandSaveSchema = z.looseObject({
   mark: z.optional(z.nullable(z.string())),
   fallen: z.optional(z.array(z.looseObject({ id: z.optional(z.number()), kind: z.string(), m: modelSchema }))),
   uidSeq: z.optional(z.number()),
+  effects: z.optional(z.array(effectSchema)),
   canon: z.optional(canonSchema),
   story: z.optional(storySchema),
   goldNow: z.optional(z.number()),

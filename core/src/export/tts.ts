@@ -14,6 +14,7 @@ import {
   enRules,
   eqDisplayParts,
   markRulesFor,
+  effectRulesFor,
   mutationRulesFor,
   rareDisplayParts,
   skillTextFor,
@@ -88,6 +89,7 @@ export function ttsText(ctx: Ctx, m: Model): string {
   const rules = enRules(ctx.data, def?.sp);
   mutationRulesFor(ctx, m).forEach(([n, t]) => rules.push(t ? `${n}: ${t}` : n));
   markRulesFor(ctx, m).forEach((x) => rules.push(x[0] + ': ' + x[1]));
+  effectRulesFor(ctx, m, m).forEach(([n, t]) => rules.push(t ? `${n}: ${t}` : n));
   (m.skills || []).forEach((sk) => {
     const t = skillTextFor(ctx, m, sk);
     rules.push(t ? `${sk}: ${t}` : sk);
@@ -152,6 +154,7 @@ export function ttsTextHS(
     .split(/(?<=\.)\s+/)
     .map((x) => x.trim())
     .filter(Boolean);
+  effectRulesFor(ctx, rec ?? {}).forEach(([n, t]) => rules.push(t ? `${n}: ${t}` : n));
   const rulesTxt = rules.length ? rules.map((r) => '• ' + r).join('\n') : '• None';
   const title = disp && disp !== hs.name ? `${disp} — ${hs.name}` : hs.name;
   return `${title}  [Hired Sword · ${hs.grade}]\n${statline}${opt}${xp}${adv}${sk}${spl}\n\nEquipment: ${rec ? hsChosenEq(ctx, rec, hs) : hs.eq}${extraEq}${psp}\n\nSpecial Rules:\n${rulesTxt}`;

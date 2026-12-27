@@ -24,6 +24,8 @@ export const SANITIZED = {
   notes: 'Notes.',
   /** what a player typed as the detail of a casualty */
   detail: 'Detail.',
+  /** the name of a lasting effect he wrote himself */
+  effect: 'Effect',
 } as const;
 
 type Rec = Record<string, unknown>;
@@ -73,6 +75,11 @@ export function sanitizeSave(data: GameData, raw: unknown): unknown {
     // a casualty: the detail is either an injury result or typed in the form
     if (isRec(out.victim) && 'result' in out && filled(out.detail) && !generated.has(out.detail as string))
       out.detail = SANITIZED.detail;
+    // a lasting effect the player wrote himself: its name and words are his
+    if (out.key === 'custom' && typeof out.id === 'number') {
+      if (filled(out.name)) out.name = SANITIZED.effect;
+      if (filled(out.text)) out.text = SANITIZED.notes;
+    }
     return out;
   };
 

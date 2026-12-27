@@ -1,0 +1,135 @@
+{
+ "EFFECTS_SOURCE": "mordheimer.net and the rulebook PDFs: lasting effects that are neither gear, advances nor injuries (Rob, 27.12.2026)",
+ "LASTING_EFFECTS": [
+  {
+   "key": "nurgles-rot",
+   "name": "Nurgle's Rot",
+   "scope": "warrior",
+   "test": { "when": "before", "kind": "toughness", "step": { "T": -1 } },
+   "text": "A deadly contagion with no known cure. It only affects the living, so Undead, Daemons and the Possessed are immune. Before each battle the warrior must pass a Toughness test (roll a D6: his Toughness or less passes, a 6 always fails). If he fails, he loses 1 Toughness for good; at 0 Toughness he dies. If the die shows a 6, he also passes the Rot on to another warrior of the warband, picked at random.",
+   "source": "mordheimer.net, Carnival of Chaos"
+  },
+  {
+   "key": "mandrake-root",
+   "name": "Mandrake Root side effect",
+   "scope": "warrior",
+   "mod": { "T": -1 },
+   "text": "The Mandrake Root has cost the warrior 1 Toughness for good.",
+   "source": "mordheimer.net, Poisons and Drugs"
+  },
+  {
+   "key": "mad-cap",
+   "name": "Mad Cap Mushrooms side effect",
+   "scope": "warrior",
+   "text": "The warrior is permanently subject to Stupidity: at the start of each of his turns he tests Leadership; if he fails, he casts no spells and does not fight in close combat, and outside combat he shambles forward or stands drooling.",
+   "source": "mordheimer.net, Poisons and Drugs"
+  },
+  {
+   "key": "crimson-addiction",
+   "name": "Addicted to Crimson Shade",
+   "scope": "warrior",
+   "text": "A new batch of Crimson Shade must be bought before each game, or the warrior leaves the warband.",
+   "source": "mordheimer.net, Poisons and Drugs"
+  },
+  {
+   "key": "crimson-initiative",
+   "name": "Crimson Shade side effect",
+   "scope": "warrior",
+   "mod": { "I": 1 },
+   "text": "The Crimson Shade has raised the warrior's Initiative by 1 for good.",
+   "source": "mordheimer.net, Poisons and Drugs"
+  },
+  {
+   "key": "chaos-icon",
+   "name": "Chaos Icon",
+   "scope": "warrior",
+   "test": { "when": "before", "kind": "table", "leaves": [1] },
+   "text": "The warrior wears a cursed amulet and is subject to Frenzy, which does not end when he is knocked down or stunned. At the start of each game roll a D6: on a 1 he heads north for the Chaos Wastes and is removed from the warband. The amulet can only be taken off once its curse is lifted.",
+   "source": "mordheimer.net, The Empire in Flames"
+  },
+  {
+   "key": "temple-of-skulls",
+   "name": "Temple of Skulls frenzy",
+   "scope": "warrior",
+   "test": { "when": "before", "kind": "table", "leaves": [1], "ends": [6] },
+   "text": "The warrior is subject to Frenzy. At the start of every game roll a D6: on a 1 he runs off to follow the path of the Chaos Gods and is removed with all his equipment; on a 6 the Frenzy ends for good.",
+   "source": "mordheimer.net, Border Town Burning"
+  },
+  {
+   "key": "lycanthropy",
+   "name": "Lycanthropy",
+   "scope": "warrior",
+   "test": { "when": "after", "kind": "table", "leaves": [1], "ask": "Did he turn into the Balewolf in this battle?" },
+   "text": "The curse of the Balewolf. In each battle after he was cursed, whenever he is wounded he takes a Leadership test; if he fails he turns into the Balewolf (M 5, WS 4, BS 0, S 5, T 5, W 3, I 4, A 2(3), Ld 7), loses his armour and weapons and charges the nearest model. After a battle in which he turned, roll a D6: on a 1 the beast takes hold and he is lost.",
+   "source": "mordheimer.net, The Empire in Flames"
+  },
+  {
+   "key": "curse-of-stone",
+   "name": "Curse of Stone",
+   "scope": "warrior",
+   "mod": { "M": -1 },
+   "text": "The curse turns the Sorcerer to stone from the feet up: he has lost 1 Movement.",
+   "source": "mordheimer.net, The Black Dwarfs"
+  },
+  {
+   "key": "liche-wound-lost",
+   "name": "Liche: Eternal",
+   "scope": "warrior",
+   "mod": { "W": -1 },
+   "text": "The Liche ignored a result on the Serious Injury chart by taking 1 Wound off his starting profile for good.",
+   "source": "The Restless Dead, Liche"
+  },
+  {
+   "key": "liche-wound-gained",
+   "name": "Liche: Feed Upon Magic",
+   "scope": "warrior",
+   "mod": { "W": 1 },
+   "text": "The Liche fed upon magic and added 1 Wound to his starting profile for good.",
+   "source": "The Restless Dead, Liche"
+  },
+  {
+   "key": "gingerbread-curse",
+   "name": "Curse of the hag",
+   "scope": "warband",
+   "text": "Until the curse is removed, the members of the warband must re-roll all successful hits in close combat or shooting.",
+   "source": "mordheimer.net, The Empire in Flames (Gingerbread House)"
+  },
+  {
+   "key": "faerie-curse",
+   "name": "Curse of the faeries",
+   "scope": "warband",
+   "text": "Until the curse is lifted, whenever a member of the warband is taken out of action, roll twice for his Serious Injury and apply the lower result.",
+   "source": "mordheimer.net, The Empire in Flames (Faerie Ring)"
+  }
+ ],
+ "DRUG_TESTS": [
+  {
+   "id": "mandrake-root",
+   "name": "Mandrake Root",
+   "item": "Alraunenwurzel",
+   "dice": 2,
+   "text": "He took Mandrake Root for the battle: roll 2D6. On 2–3 he loses 1 Toughness for good.",
+   "results": [{ "on": [2, 3], "give": "mandrake-root" }]
+  },
+  {
+   "id": "mad-cap",
+   "name": "Mad Cap Mushrooms",
+   "item": "Mad-Cap-Pilze",
+   "units": [{ "wb": "nightgoblins", "unit": "fanatic" }],
+   "dice": 1,
+   "text": "He took Mad Cap Mushrooms for the battle: roll a D6. On a 1 he is permanently stupid.",
+   "results": [{ "on": [1], "give": "mad-cap" }]
+  },
+  {
+   "id": "crimson-shade",
+   "name": "Crimson Shade",
+   "item": "Purpurschatten",
+   "dice": 2,
+   "text": "He took Crimson Shade for the battle: roll 2D6. On 2–3 he is addicted; on 12 his Initiative rises by 1 for good.",
+   "results": [
+    { "on": [2, 3], "give": "crimson-addiction" },
+    { "on": [12], "give": "crimson-initiative" }
+   ]
+  }
+ ]
+}
