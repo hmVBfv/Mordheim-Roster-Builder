@@ -1,4 +1,4 @@
-/* A rules text cut at the diseases it names (core splitByAffliction), each a word that opens its rule. */
+/* A rules text cut at the names with rules of their own (core splitByNamedRule), each a word that opens them. */
 import type { TextPart } from '@mordheim/core';
 import { TipWord } from './Tip.tsx';
 

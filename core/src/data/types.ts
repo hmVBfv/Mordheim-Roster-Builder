@@ -495,6 +495,10 @@ export interface SettingDef {
 export interface BeastDef {
   key: string;
   name: string;
+  /** The words a spell or rule calls it by; they open this entry. */
+  namedAs?: string;
+  /** What kind of creature, where it is no animal. */
+  type?: string;
   src: string;
   grade: string;
   /** The race mordheimer.net lists the warband under (Human, Undead, Chaos Human/Demon …); not the stat race of WBRACE. */

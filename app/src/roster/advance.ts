@@ -111,7 +111,7 @@ export interface Choice {
   key: string;
   name: string;
   text: string;
-  /** A spell's text cut at the diseases it names. */ parts?: core.TextPart[];
+  /** A spell's text cut at the names with rules of their own. */ parts?: core.TextPart[];
   known: boolean;
   /** A spell's casting value as written ("7", "auto"), with the step to come for a known one ("7 → 6"). */ diff?: string;
 }
@@ -185,7 +185,7 @@ function spellChoices(
           key: n,
           name: core.spellLabel(n),
           text: t,
-          parts: core.splitByAffliction(ctx.data, t),
+          parts: core.splitByNamedRule(ctx.data, t),
           known: !!mine,
           diff,
         };

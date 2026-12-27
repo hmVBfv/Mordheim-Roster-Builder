@@ -1,5 +1,5 @@
 {
-  "BESTIARY_SOURCE": "Animal Bestiary (mordheimer.net, as kept in the project's docs): animals and creatures for leaders' opponent profiles only – not hirable through these entries, not a warband's equipment.",
+  "BESTIARY_SOURCE": "Animal Bestiary (mordheimer.net, as kept in the project's docs): animals and creatures for leaders' opponent profiles only – not hirable through these entries, not a warband's equipment. The daemons of Border Town Burning (Beasts of the East) are also what a spell that calls them up shows (`namedAs`: the words it uses).",
   "BESTIARY": [
     { "key": "wardog", "name": "Wardog", "src": "Mordheim Rulebook", "grade": "Core",
       "profile": { "M": 6, "WS": 4, "BS": 0, "S": 4, "T": 3, "W": 1, "I": 4, "A": 1, "Ld": 5 },
@@ -43,6 +43,12 @@
       "rules": [["Ferocious Charge", "+2 Strength when charging (the boar only, not the rider)."], ["Thick Skinned", "+1 armour save bonus for the rider (+2 in total)."]] },
     { "key": "warhorse", "name": "Warhorse", "src": "Mordheim Rulebook", "grade": "Core",
       "profile": { "M": 8, "WS": 3, "BS": 0, "S": 3, "T": 3, "W": 1, "I": 3, "A": 1, "Ld": 5 },
-      "rules": [["Battle Schooled", "The rider may re-roll a failed loss of control test (one re-roll per test)."]] }
+      "rules": [["Battle Schooled", "The rider may re-roll a failed loss of control test (one re-roll per test)."]] },
+    { "key": "horror", "name": "Horror", "namedAs": "Horror of Tzeentch", "type": "Daemon", "src": "Border Town Burning", "grade": "1c",
+      "profile": { "M": 4, "WS": 2, "BS": 0, "S": 3, "T": 3, "W": 1, "I": 3, "A": 1, "Ld": 8 },
+      "rules": [["Daemonic", "Immune to all poisons and to psychology (passes all Leadership tests), causes fear, has a 5+ armour save that magic weapons and spells negate, and its attacks count as magical."], ["Fire of Tzeentch", "Roll 2D6 in its shooting phase: on 6+ the nearest model within 12\" is hit with Strength 1. If the Horror is in close combat, the Fire targets one random opponent in base contact."]] },
+    { "key": "plaguebearer", "name": "Plaguebearer", "namedAs": "Nurgle Plague Bearer", "type": "Daemon", "src": "Border Town Burning", "grade": "1c",
+      "profile": { "M": 4, "WS": 4, "BS": 0, "S": 4, "T": 4, "W": 1, "I": 4, "A": 2, "Ld": 10 },
+      "rules": [["Daemonic", "Immune to all poisons and to psychology (passes all Leadership tests), causes fear, has a 5+ armour save that magic weapons and spells negate, and its attacks count as magical."], ["Cloud of Flies", "Its close combat opponent suffers -1 to hit."]] }
   ]
 }
