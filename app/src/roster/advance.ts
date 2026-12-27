@@ -111,6 +111,7 @@ export interface Choice {
   key: string;
   name: string;
   text: string;
+  /** A spell's text cut at the diseases it names. */ parts?: core.TextPart[];
   known: boolean;
   /** A spell's casting value as written ("7", "auto"), with the step to come for a known one ("7 → 6"). */ diff?: string;
 }
@@ -180,7 +181,14 @@ function spellChoices(
         const base = /\((\d+|auto)\)\s*$/i.exec(String(n))?.[1]?.toLowerCase();
         const now = mine ? core.spellEffDiff(mine) : null;
         const diff = base == null ? undefined : mine && now != null && now > 2 ? `${now} → ${now - 1}` : base;
-        return { key: n, name: core.spellLabel(n), text: t, known: !!mine, diff };
+        return {
+          key: n,
+          name: core.spellLabel(n),
+          text: t,
+          parts: core.splitByAffliction(ctx.data, t),
+          known: !!mine,
+          diff,
+        };
       }),
   };
 }

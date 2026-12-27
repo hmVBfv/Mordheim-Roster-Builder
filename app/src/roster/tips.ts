@@ -44,6 +44,21 @@ function tipOf(i: RuleText | null | undefined, name: string, line: string): Tip[
 
 const fact = (label: string, tips: Tip[]): Fact => ({ label, tips });
 
+/** The bubble of a rule that names a disease also shows what the disease does. Not the Blessing of the same name: its own
+    text already says it. */
+export function withAfflictions(data: GameData, tips: Tip[]): Tip[] {
+  const more = new Map<string, Tip>();
+  for (const t of tips)
+    for (const p of core.splitByAffliction(data, t.text)) {
+      if (typeof p === 'string' || (t.name === p.info.name && t.line.startsWith('Blessing of Nurgle'))) continue;
+      more.set(p.info.name, { name: p.info.name, line: p.info.line ?? '', text: p.info.text });
+    }
+  return more.size ? [...tips, ...more.values()] : tips;
+}
+
+const explain = (data: GameData, facts: Fact[]): Fact[] =>
+  facts.map((f) => ({ ...f, tips: withAfflictions(data, f.tips) }));
+
 /** A spell as the card names it: with the value it is cast on now, one step lower for each time he made it easier (#150). */
 const eased = (s: { name: string; red?: number }): string => {
   const d = core.spellEffDiff(s);
@@ -221,6 +236,7 @@ export interface SpellLore {
     name: string;
     diff: string;
     text: string;
+    /** `text` cut at the diseases it names. */ parts: core.TextPart[];
     known: boolean;
     /** Steps he made it easier to cast (#150); `diff` stays the printed value. */ red: number;
   }[];
@@ -243,6 +259,7 @@ export function loreView(
       name: core.spellLabel(n),
       diff: /\((\d+|auto)\)\s*$/i.exec(String(n))?.[1]?.toLowerCase() ?? '',
       text: upFirst(plain(t)),
+      parts: core.splitByAffliction(ctx.data, upFirst(plain(t))),
       known: known.some((s) => s.name === n),
       red: Number(known.find((s) => s.name === n)?.red) || 0,
     }));
@@ -256,6 +273,8 @@ export interface WarriorFacts {
   skills: Fact[];
   spells: Fact[];
   mutations: Fact[];
+  /** What the warband calls them: "Mutations" or "Blessings of Nurgle". */
+  mutationsName: string;
   mark: Fact[];
   injuries: Fact[];
   lore: SpellLore | null;
@@ -315,26 +334,36 @@ export function warriorFacts(ctx: core.Ctx, m: Model): WarriorFacts {
   });
   const mark = core.markRulesFor(ctx, m).map(([n, t]) => fact(n, tipOf({ name: n, text: t }, n, 'Mark of Chaos')));
   return {
-    rules: def
-      ? warriorRules(
-          ctx,
-          def,
-          m,
-          [...mutations, ...mark].map((f) => f.label.replace(/ ×\d+$/, '')),
-        )
-      : [],
+    rules: explain(
+      data,
+      def
+        ? warriorRules(
+            ctx,
+            def,
+            m,
+            [...mutations, ...mark].map((f) => f.label.replace(/ ×\d+$/, '')),
+          )
+        : [],
+    ),
     equipment: equipment(ctx, m),
     // a skill as his own lists word it (the key modelAbilities gives it)
-    skills: (m.skills ?? []).map((nm) => {
-      const key = core.skillKey(data, ctx.s.wb, def ?? undefined, nm);
-      return fact(nm, tipOf(core.keyedInfo(data, key) ?? core.tooltipInfo(data, nm), nm, 'Skill'));
-    }),
-    spells: (m.spells ?? []).map((s) =>
-      fact(eased(s), tipOf(core.spellInfo(data, s.name), core.spellLabel(s.name), 'Spell')),
+    skills: explain(
+      data,
+      (m.skills ?? []).map((nm) => {
+        const key = core.skillKey(data, ctx.s.wb, def ?? undefined, nm);
+        return fact(nm, tipOf(core.keyedInfo(data, key) ?? core.tooltipInfo(data, nm), nm, 'Skill'));
+      }),
+    ),
+    spells: explain(
+      data,
+      (m.spells ?? []).map((s) =>
+        fact(eased(s), tipOf(core.spellInfo(data, s.name), core.spellLabel(s.name), 'Spell')),
+      ),
     ),
     lore: loreView(ctx, core.casterLore(ctx, m), m.spells ?? [], def ? core.spellStartCount(ctx, def, m) : 0),
-    mutations,
-    mark,
+    mutations: explain(data, mutations),
+    mutationsName: data.MUTLABEL[core.mutKindFor(ctx, m) ?? 'chaos'] ?? 'Mutations',
+    mark: explain(data, mark),
     injuries: (m.inj ?? []).map((j) => injury(data, j)),
   };
 }
@@ -359,27 +388,33 @@ export function hireFacts(ctx: core.Ctx, rec: HireRecord, e: HireEntry, kind: 'h
   const defs = [...core.ruleDefs(persSp, line), ...core.ruleDefs(e.sp, line)];
   const skills = [...core.fixedSkills(ctx, e, rec), ...(rec.skills ?? [])];
   return {
-    rules: rules(chips, defs, skills),
+    rules: explain(data, rules(chips, defs, skills)),
     // his own wording of the skill, a skill list's, or the rule his text defines by that name
-    skills: skills.map((nm) => {
-      const own = plain(core.hsSpecialText(e, nm));
-      if (own) return fact(nm, [{ name: nm, line: `Skill · ${e.name}`, text: own }]);
-      const listed = tipOf(core.tooltipInfo(data, nm), nm, 'Skill');
-      return fact(
-        nm,
-        listed.length
-          ? listed
-          : tipOf(
-              defs.find((d) => core.ruleKey(d.name) === core.ruleKey(nm)),
-              nm,
-              line,
-            ),
-      );
-    }),
-    spells: (rec.spells ?? []).map((s) => {
-      const lbl = core.spellLabel(s.name);
-      return fact(lbl, tipOf(core.spellInfo(data, s.name), lbl, 'Spell'));
-    }),
+    skills: explain(
+      data,
+      skills.map((nm) => {
+        const own = plain(core.hsSpecialText(e, nm));
+        if (own) return fact(nm, [{ name: nm, line: `Skill · ${e.name}`, text: own }]);
+        const listed = tipOf(core.tooltipInfo(data, nm), nm, 'Skill');
+        return fact(
+          nm,
+          listed.length
+            ? listed
+            : tipOf(
+                defs.find((d) => core.ruleKey(d.name) === core.ruleKey(nm)),
+                nm,
+                line,
+              ),
+        );
+      }),
+    ),
+    spells: explain(
+      data,
+      (rec.spells ?? []).map((s) => {
+        const lbl = core.spellLabel(s.name);
+        return fact(lbl, tipOf(core.spellInfo(data, s.name), lbl, 'Spell'));
+      }),
+    ),
     lore: loreView(ctx, e.magic ?? null, rec.spells ?? [], core.spellStartCount(ctx, e)),
   };
 }

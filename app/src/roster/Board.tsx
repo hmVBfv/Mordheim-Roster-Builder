@@ -5,6 +5,7 @@
    in a pane beside the list, every section open. The same board shows
    another player's warband, read-only (without `acts`). */
 import { ArrowIcon, IconEdit } from '../ui/icons.tsx';
+import { RuleWords } from '../ui/RuleWords.tsx';
 import ui from '../ui/ui.module.css';
 import {
   useEffect,
@@ -337,7 +338,9 @@ export function Board({ v, acts, after, panel, printing, reveal, founding }: Boa
                               <b>{sp.name}</b>
                               {sp.difficulty && <small>Difficulty {sp.difficulty}</small>}
                               {sp.lore && <em className={rulesCss.wbSpellLore}>{sp.lore}</em>}
-                              <span>{sp.text}</span>
+                              <span>
+                                <RuleWords parts={sp.parts} />
+                              </span>
                             </li>
                           ),
                         )}

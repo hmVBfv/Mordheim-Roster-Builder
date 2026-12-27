@@ -2028,7 +2028,7 @@
   ],
   [
    {
-    "__re": "nurgle.?s rot",
+    "__re": "(?<!cause )nurgle.?s rot",
     "__f": "i"
    },
    {
@@ -2169,5 +2169,12 @@
     "text": "May wield a single-handed weapon (or a shield/buckler) in the extra arm for +1 Attack in close combat."
    }
   ]
+ ],
+ "AFFLICTIONS": [
+  {
+   "name": "Nurgle's Rot",
+   "line": "Disease",
+   "text": "A deadly contagion with no known cure. It only affects the living, so Undead, Daemons and the Possessed are immune. A warrior who has contracted the Rot is marked on the warband roster and must pass a Toughness test before each battle. If he fails, he permanently loses 1 Toughness; at Toughness 0 he dies and is removed from the roster. If the die for the test shows a 6, he has also passed the Rot on to another member of the warband, chosen at random."
+  }
  ]
 }

@@ -4,6 +4,7 @@
    or a spell instead, or for a group "The lad's got talent". */
 import type { StatKey } from '@mordheim/core';
 import { useId, useState } from 'react';
+import { RuleWords } from '../ui/RuleWords.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { useSheet } from '../ui/useSheet.ts';
@@ -67,11 +68,8 @@ function Body({
   const talent = row?.kind === 'talent' ? v.talent : null;
   const talentOk = !!talent && 'men' in talent && (talent.fixed ? true : lists.length === 2);
   const all = v.skills.flatMap((g) => g.items);
-  const pickedText = pick?.startsWith('skill:')
-    ? all.find((s) => s.key === pick.slice(6))?.text
-    : pick?.startsWith('spell:')
-      ? v.spells?.items.find((s) => s.key === pick.slice(6))?.text
-      : null;
+  const pickedSpell = pick?.startsWith('spell:') ? v.spells?.items.find((s) => s.key === pick.slice(6)) : undefined;
+  const pickedText = pick?.startsWith('skill:') ? all.find((s) => s.key === pick.slice(6))?.text : pickedSpell?.text;
 
   let choice: AdvanceChoice | null = null;
   let text = '';
@@ -418,7 +416,11 @@ function Body({
                     </ul>
                   </div>
                 )}
-                {pickedText && <p className={styles.text}>{pickedText}</p>}
+                {pickedText && (
+                  <p className={styles.text}>
+                    <RuleWords parts={pickedSpell?.parts ?? [pickedText]} />
+                  </p>
+                )}
               </>
             )}
             {row.kind === 'talent' &&

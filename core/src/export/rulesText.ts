@@ -178,6 +178,16 @@ export function skillText(data: GameData, nm: string, e?: HireEntry | null): str
   return si.text || si.name || '';
 }
 
+/** A warrior's mutations or Blessings of Nurgle with their rules: [name, text][], one entry a kind ("Great Claw ×2"). */
+export function mutationRulesFor(ctx: Ctx, m: Model): [string, string][] {
+  const mut = m.mut ?? [];
+  return [...new Set(mut)].map((nm) => {
+    const en = mutEN(ctx.data, nm);
+    const n = mut.filter((x) => x === nm).length;
+    return [en + (n > 1 ? ` ×${n}` : ''), abilityInfo(ctx.data, en)?.text ?? ''];
+  });
+}
+
 /** The rules the Marauder mark gives this warrior: [name, text][]. */
 export function markRulesFor(ctx: Ctx, m: Model | null | undefined): [string, string][] {
   const k = ctx.s.mark;
