@@ -177,7 +177,7 @@ function EntryCard({
   canPropose,
   onCorrect,
   onRemove,
-  onPropose,
+  onMore,
 }: {
   e: Shown;
   names: Record<string, string>;
@@ -185,16 +185,29 @@ function EntryCard({
   canPropose: boolean;
   onCorrect: () => void;
   onRemove: () => void;
-  onPropose: () => void;
+  /** The ⋯ of an entry: what a player can do with it. */
+  onMore: () => void;
 }) {
   const what = e.kind === 'casualty' ? casualtyText(e.payload, names) : null;
   return (
     <li className={`${styles.entry} ${e.kind === 'event' ? styles.event : ''}`}>
-      <small>
-        Turn {e.turn} · {e.kind === 'casualty' ? 'Out of action' : 'Event'} · {e.author}
-        {e.state === 'pending' && <span className={styles.pending}> · ⏳ on this phone</span>}
-        {e.state === 'refused' && <span className={styles.refused}> · not taken: {e.refused}</span>}
-      </small>
+      <div className={styles.entryHead}>
+        <small>
+          Turn {e.turn} · {e.kind === 'casualty' ? 'Out of action' : 'Event'} · {e.author}
+          {e.state === 'pending' && <span className={styles.pending}> · ⏳ on this phone</span>}
+          {e.state === 'refused' && <span className={styles.refused}> · not taken: {e.refused}</span>}
+        </small>
+        {!lead && canPropose && e.state !== 'pending' && (
+          <button
+            type="button"
+            className={`${ui.iconButton} ${styles.entryMore}`}
+            aria-label={`More for ${what ? what.victim : `“${(e.payload as { text: string }).text}”`}, turn ${e.turn}`}
+            onClick={onMore}
+          >
+            ⋯
+          </button>
+        )}
+      </div>
       {what ? (
         <p>
           <strong>{what.victim}</strong> is out of action
@@ -211,23 +224,14 @@ function EntryCard({
       ) : (
         <p>{(e.payload as { text: string }).text}</p>
       )}
-      {(lead || canPropose) && (
+      {lead && (
         <div className={styles.row}>
-          {lead && (
-            <button type="button" className={ui.buttonQuiet} onClick={onCorrect}>
-              Correct
-            </button>
-          )}
-          {lead && (
-            <button type="button" className={ui.buttonQuiet} onClick={onRemove}>
-              Take out
-            </button>
-          )}
-          {!lead && canPropose && e.state !== 'pending' && (
-            <button type="button" className={ui.buttonQuiet} onClick={onPropose}>
-              Suggest a correction
-            </button>
-          )}
+          <button type="button" className={ui.buttonQuiet} onClick={onCorrect}>
+            Correct
+          </button>
+          <button type="button" className={ui.buttonQuiet} onClick={onRemove}>
+            Take out
+          </button>
         </div>
       )}
     </li>
@@ -308,6 +312,8 @@ function GameNight({
   const cas = useSheet();
   const ev = useSheet();
   const prop = useSheet();
+  const menu = useSheet();
+  const [menuFor, setMenuFor] = useState<Shown | null>(null);
   const { ref: closeRef, open: openClose, close: closeClose } = useSheet();
   const { ref: dropRef, open: openDropSheet, close: closeDrop } = useSheet();
   // notes, pictures … belong to the battle: the leader is asked once more before they go with it
@@ -608,10 +614,9 @@ function GameNight({
                       } else ev.open();
                     }}
                     onRemove={() => attempt(removeEntry(t.entry!), 'The entry was not taken out.')}
-                    onPropose={() => {
-                      setAbout(t.entry!);
-                      setFormKey((k) => k + 1);
-                      prop.open();
+                    onMore={() => {
+                      setMenuFor(t.entry!);
+                      menu.open();
                     }}
                   />
                 ) : (
@@ -863,6 +868,33 @@ function GameNight({
         entry={editing?.kind === 'event' ? (editing as Entry & { kind: 'event' }) : null}
         onSave={(text, t) => saveEntry({ turn: t, kind: 'event', payload: { text } })}
       />
+      <SheetDialog dialogRef={menu.ref} labelledBy="entry-title">
+        {menuFor && (
+          <div className={ui.page}>
+            <h2 id="entry-title">
+              Turn {menuFor.turn} · {menuFor.kind === 'casualty' ? 'Out of action' : 'Event'}
+            </h2>
+            <div className={ui.actions}>
+              <button type="button" className={ui.buttonQuiet} onClick={() => menu.close()}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={ui.button}
+                onClick={() =>
+                  menu.close(() => {
+                    setAbout(menuFor);
+                    setFormKey((k) => k + 1);
+                    prop.open();
+                  })
+                }
+              >
+                Suggest a correction
+              </button>
+            </div>
+          </div>
+        )}
+      </SheetDialog>
       <ProposalSheet
         dialogRef={prop.ref}
         close={prop.close}
