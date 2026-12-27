@@ -405,3 +405,16 @@ describe('a rule is listed once', () => {
     expect(rules.find((r) => /^nobody cares/i.test(r.label))!.tips[0]!.text).toMatch(/half a model/i);
   });
 });
+
+describe('a shield in the gear', () => {
+  it('says that the Sv on the card leaves it out', () => {
+    let s = core.newWarband(data, 'merc');
+    s = core.addUnit(ctx(s), 'capt');
+    s = core.setEqQty(ctx(s), s.models[0]!.uid, 'Schild', 1);
+    const w = rosterView(data, s).heroes[0]!;
+    expect(w.save).toBe('—*');
+    const shield = w.equipment.find((f) => f.label === 'Shield')!;
+    expect(shield.tips[0]!.line).toBe('Armour · not counted in Sv*');
+    expect(shield.tips[0]!.text).toContain('+1 to the armour save');
+  });
+});
