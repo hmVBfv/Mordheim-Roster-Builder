@@ -114,7 +114,8 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
   });
   const injureWarrior = (w: WarriorView, dice?: string) => {
     if (!w.hero) {
-      openInjury({ kind: 'hench', uid: w.uid, name: w.name, men: w.men });
+      // the sheet speaks of the group, also where the row is called by its one man
+      openInjury({ kind: 'hench', uid: w.uid, name: w.givenName || w.type, men: w.men });
       return;
     }
     const m = ctx.s.models.find((x) => x.uid === w.uid);
@@ -311,12 +312,12 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
         askName({
           title: w.hero ? `Name of this ${w.type}` : 'Name of the group',
           label: 'Name',
-          value: w.name === w.type ? '' : w.name,
+          value: w.givenName,
           fallback: w.type,
           save: (nm) => ed.edit((c) => core.setModelName(c, w.uid, nm || w.type), 'Name saved.'),
         }),
       nameLabel: w.hero ? `Name of this ${w.type}` : 'Name of the group',
-      nameValue: w.name === w.type ? '' : w.name,
+      nameValue: w.givenName,
       story: storyOf(w.uid),
       card: cardOf(w.uid),
       taken: w.xp ? takenOf(ctx, w.uid) : null,

@@ -59,6 +59,8 @@ export interface WarriorView {
   key: string;
   uid: number;
   name: string;
+  /** The name typed for him or for the group, '' where it has none of its own (`name` then says something else). */
+  givenName: string;
   type: string;
   /** Men in a henchman group (1 for a Hero). */
   count: number;
@@ -431,6 +433,27 @@ function addManBlock(ctx: core.Ctx, m: Model, def: UnitDef | null | undefined): 
   return '';
 }
 
+/** The name somebody typed for him or for the group. A recruit starts with his unit's name, which is none. */
+const ownName = (ctx: core.Ctx, m: Model): string =>
+  m.name && m.name !== titleDef(ctx, m)?.name && m.name !== core.unitDef(ctx, m.uid_def)?.name ? m.name : '';
+
+/** The name of the only man of a group, where he has one. */
+const loneName = (ctx: core.Ctx, m: Model, hero: boolean): string =>
+  !hero && core.memberCount(m) === 1 && core.memberNamed(m, 0) ? core.memberNames(ctx, m)[0]! : '';
+
+/** Who holds him: the warband of the battle he was taken in, where the stored words name only its type ("the Mercenaries") and one
+    warband of that type fought; else the stored words. */
+function captorName(ctx: core.Ctx, held: NonNullable<Model['captive']>): string {
+  const camp = ctx.s.campaign;
+  const taken = (camp?.casualties ?? []).find((c) => c.id === held.casualtyId);
+  const wb = taken?.attacker?.wb;
+  if (!taken || !wb || held.by !== `the ${core.wbName(ctx, wb)}`) return held.by;
+  const battle = (camp?.battles ?? []).find((b) => (b as { id?: unknown }).id === taken.battleId) as
+    { sides?: core.BattleSide[] } | undefined;
+  const theirs = (battle?.sides ?? []).filter((x) => x.key !== 'me' && x.wb === wb && x.name);
+  return theirs.length === 1 ? theirs[0]!.name! : held.by;
+}
+
 function warrior(ctx: core.Ctx, m: Model): WarriorView {
   const def = core.unitDef(ctx, m.uid_def);
   const hero = core.isHeroModel(ctx, m);
@@ -443,8 +466,10 @@ function warrior(ctx: core.Ctx, m: Model): WarriorView {
   return {
     key: String(m.uid),
     uid: m.uid,
-    // the Young'un who became a Black Orc with Proven Warrior still has the title of a Young'un
-    name: m.name || titleDef(ctx, m)?.name || m.uid_def,
+    // the Young'un who became a Black Orc with Proven Warrior still has the title of a Young'un; a group down to one man who has a
+    // name is called by it, the type standing behind
+    name: ownName(ctx, m) || loneName(ctx, m, hero) || titleDef(ctx, m)?.name || m.uid_def,
+    givenName: ownName(ctx, m),
     type: titleDef(ctx, m)?.name ?? m.uid_def,
     count,
     hero,
@@ -476,7 +501,7 @@ function warrior(ctx: core.Ctx, m: Model): WarriorView {
     effects: effectViews(ctx, m, m),
     giftChanges: giftLines(ctx, m),
     retire: (m.inj ?? []).filter((j) => j.code === '31').length >= 2,
-    captive: m.captive ? m.captive.by : null,
+    captive: m.captive ? captorName(ctx, m.captive) : null,
     men: hero ? [] : core.memberNames(ctx, m).map((name, i) => ({ i, name, named: core.memberNamed(m, i) })),
     addMan: hero ? null : block ? { why: block } : { cost: core.henchRecruitCost(ctx, m) },
     expNeeded: core.isPlanner(ctx.s) ? core.expNeeded(ctx, m) : null,
@@ -532,7 +557,7 @@ function recruitList(ctx: core.Ctx): RecruitGroup[] {
       exp: Number(u.exp) || 0,
       note: plainNote(u.sp),
       why,
-      stats: u.profile ? statCells(u.profile, null) : [],
+      stats: u.profile ? statCells(core.recruitProfile(ctx, u), u.profile) : [],
     };
   };
   const groups: [string, (u: UnitDef) => boolean, boolean][] = [
