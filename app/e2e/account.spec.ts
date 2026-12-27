@@ -361,7 +361,7 @@ for (const theme of THEMES) {
 test('an invite: the account made from the link, the token gone from the address bar', async ({ page }) => {
   await playServer(page, { stage: 'out', user: { ...PLAYER, totp: false } });
   await page.goto('invite#tok-123');
-  await expect(page.getByRole('heading', { name: 'Join the campaign' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
   expect(new URL(page.url()).hash).toBe('');
   await page.getByLabel('Username').fill('dana');
   await page.getByLabel('Name shown to the others (optional)').fill('Dana of Marienburg');
