@@ -1,10 +1,11 @@
 /* Statistics (plan P14): the numbers a chart plots for one warband at one
    moment. Pure and computed from the state alone, so a tag can freeze them
    (ADR 0003) and older tags can be filled in from their stored version. */
-import type { WarbandState } from '../state/types.ts';
+import type { StashItem, WarbandState } from '../state/types.ts';
 import type { PostBattleState } from './postbattle.ts';
 import type { Ctx } from '../rules/context.ts';
 import { goldCurrent, goldTreasury, isHeroModel } from '../rules/costs.ts';
+import { commonPrice, rareBasePrice, stashGoods } from '../trade/market.ts';
 import { unitDef } from '../rules/lookup.ts';
 import { warbandWorth } from '../rules/worth.ts';
 
@@ -13,7 +14,7 @@ export interface StageMetrics {
   value: number;
   /** Gold in hand. */
   gold: number;
-  /** What the stash holds: items at the price paid, as gold. */
+  /** What the stash holds, as gold: items at the price paid, an item that cost nothing (a find) at its list price. */
   stash: number;
   /** Everything owned in gold: treasury (gold in hand plus gear) plus the stash. */
   wealth: number;
@@ -55,6 +56,14 @@ export interface StageMetrics {
 
 const num = (x: unknown): number => Number(x) || 0;
 
+/** What one piece in the stash is worth: what was paid for it, else what it costs; a typed-in name no list knows, nothing. */
+function pieceValue(ctx: Ctx, it: StashItem): number {
+  if (num(it.paid) > 0) return num(it.paid);
+  const g = stashGoods(ctx, it);
+  if (g.rare) return rareBasePrice(ctx, g.key);
+  return commonPrice(ctx, g.key) ?? rareBasePrice(ctx, g.key);
+}
+
 /** The metrics of a warband as it stands now. */
 export function stageMetrics(ctx: Ctx): StageMetrics {
   const s: WarbandState = ctx.s;
@@ -66,7 +75,7 @@ export function stageMetrics(ctx: Ctx): StageMetrics {
     if (isHeroModel(ctx, m)) heroExp += e;
   }
   for (const h of s.fallen ?? []) exp += num(h.m?.exp ?? h.exp);
-  const stash = (s.stash?.items ?? []).reduce((t, it) => t + num(it.paid) * (num(it.qty) || 1), 0);
+  const stash = (s.stash?.items ?? []).reduce((t, it) => t + pieceValue(ctx, it) * (num(it.qty) || 1), 0);
   const rounds = Object.values(
     (s.campaign as { postbattle?: Record<string, PostBattleState> } | undefined)?.postbattle ?? {},
   );

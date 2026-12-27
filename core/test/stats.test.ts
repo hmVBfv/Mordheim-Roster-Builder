@@ -44,6 +44,25 @@ describe('stageMetrics', () => {
     expect(core.stageMetrics(ctx(dead)).exp).toBe(before + 5);
   });
 
+  it('values a stash piece that was paid nothing for at its list price', () => {
+    const s = edit(core.addUnit(ctx(core.newWarband(data, 'merc')), 'capt'), (d) => {
+      // one found (no price), one bought for 7, one typed in that no list knows
+      d.stash = {
+        wyrd: 0,
+        gold: 0,
+        items: [
+          { name: 'Sword', qty: 2, key: 'Schwert' },
+          { name: 'Dagger', qty: 1, key: 'Dolch', paid: 7 },
+          { name: 'A carved bone', qty: 1 },
+        ],
+      };
+    });
+    const list = core.commonPrice(ctx(s), 'Schwert')!;
+    expect(list).toBeGreaterThan(0);
+    expect(core.stageMetrics(ctx(s))).toMatchObject({ stash: 2 * list + 7, stashItems: 4 });
+    expect(core.stageMetrics(ctx(s)).wealth).toBe(core.goldTreasury(ctx(s)) + 2 * list + 7);
+  });
+
   it('adds the stash to wealth, and sold wyrdstone to what was found and earned', () => {
     const s = edit(warband(), (d) => {
       d.stash = {
