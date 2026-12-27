@@ -148,8 +148,10 @@ function RowView({
               +{r.chipsMore}
             </span>
           )}
-          <span className={rowCss.gear}>{r.carries || 'No equipment'}</span>
-          <ArrowIcon to="down" className={rowCss.chev} />
+          <span className={rowCss.tail}>
+            <span className={rowCss.gear}>{r.carries || 'No equipment'}</span>
+            <ArrowIcon to="down" className={rowCss.chev} />
+          </span>
         </span>
       </button>
       <span id={words} className="visually-hidden">
