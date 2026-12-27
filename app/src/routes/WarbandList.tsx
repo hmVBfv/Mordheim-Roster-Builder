@@ -3,7 +3,7 @@ import { WarbandStamps } from './WarbandStamps.tsx';
 import { Crest } from '../art/Crest.tsx';
 import { useCampaignName } from '../campaign/name.ts';
 import type { StoredWarband } from '../db/db.ts';
-import { CometIcon } from '../ui/icons.tsx';
+import { FavouritePennant, PlannerPennant } from '../ui/icons.tsx';
 import ui from '../ui/ui.module.css';
 
 /** Which campaign a warband is entered in – the copy, beside the free one it came from. */
@@ -20,7 +20,7 @@ export interface GroupChoice {
   disabled: boolean;
 }
 
-/** With `favourites` (someone signed in): which warbands are favourites, marked by a ribbon, and with `toggle` a button to change that. */
+/** With `favourites` (someone signed in): which warbands are favourites, marked by a pennant, and with `toggle` a button to change that. */
 export interface FavouriteChoice {
   has: (warbandId: string) => boolean;
   toggle?: (warbandId: string) => void;
@@ -50,13 +50,13 @@ export function WarbandList({
           <li key={w.id} className={tools ? ui.listEntry : undefined}>
             <Link to={`/warbands/${w.id}`} className={`${ui.listLink} ${ui.listLinkCrest}`}>
               {fav && (
-                <span className={`${ui.ribbon} ${ui.ribbonFavourite}`} aria-hidden="true">
-                  <CometIcon />
+                <span className={`${ui.pennant} ${ui.pennantFavourite}`} aria-hidden="true">
+                  <FavouritePennant />
                 </span>
               )}
               {w.state.planner && (
-                <span className={`${ui.ribbon} ${fav ? ui.ribbonFurther : ''}`} aria-hidden="true">
-                  P
+                <span className={`${ui.pennant} ${ui.pennantPlanner}`} aria-hidden="true">
+                  <PlannerPennant />
                 </span>
               )}
               {/* the crest's column, as wide as the Favourite button under it (#269): the text then starts where the group choice does */}
