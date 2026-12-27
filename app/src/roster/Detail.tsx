@@ -27,6 +27,7 @@ import controlsCss from './Controls.module.css';
 import bitsCss from './Bits.module.css';
 import rowCss from './Row.module.css';
 import detailCss from './Detail.module.css';
+import fxCss from './Effects.module.css';
 
 export type TabId = 'overview' | 'gear' | 'skills' | 'story';
 export const TAB_LABEL: Record<TabId, string> = {
@@ -303,34 +304,53 @@ function Gifts({ w }: { w: WarriorView }) {
   );
 }
 
-/** What changed him that is not gear, an advance or an injury (Rob, 27.12.2026): each effect with its rule and what happened, and below them
-    the numbers his mutations and Mark changed. Without anything and without a way to add, it is not there. */
+/** The latest thing that happened to an effect; what happened before it is put away. */
+function EffectHistory({ title, lines }: { title: string; lines: string[] }) {
+  if (!lines.length) return null;
+  const older = lines.slice(0, -1);
+  return (
+    <>
+      <ul className={detailCss.fxHistory} aria-label={`${title}: what happened`}>
+        <li>{lines[lines.length - 1]}</li>
+      </ul>
+      {older.length > 0 && (
+        <details className={fxCss.more}>
+          <summary className={ui.fold}>History ({older.length})</summary>
+          <ul className={detailCss.fxHistory}>
+            {older.map((h, i) => (
+              <li key={i}>{h}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}
+
+/** What changed him that is not gear, an advance or an injury (Rob, 27.12.2026): a line each effect, its rule in the bubble of its name, and
+    below them the numbers his mutations and Mark changed. Without anything and without a way to add, it is not there. */
 function Effects({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
   const gifts = isWarrior(u) ? u.giftChanges : [];
   if (!u.effects.length && !gifts.length && !acts?.addEffect) return null;
   return (
     <Section title="Lasting effects">
-      {u.effects.length + gifts.length === 0 && <p className={detailCss.empty}>None.</p>}
       {u.effects.length > 0 && (
         <ul className={detailCss.lore} aria-label={`Lasting effects of ${u.name}`}>
           {u.effects.map((e) => (
             <li key={e.id}>
               <span className={detailCss.loreHead}>
-                <b>{e.title}</b>
+                <b>
+                  <TipWord label={e.title} tips={e.text ? [{ name: e.title, line: '', text: e.text }] : []} />
+                </b>
+                {e.times > 1 && <span className={fxCss.times}>×{e.times}</span>}
                 {e.change && (
                   <span className={e.bad ? `${detailCss.fxChange} ${detailCss.fxBad}` : detailCss.fxChange}>
                     {e.change}
                   </span>
                 )}
               </span>
-              {e.text && <small>{e.text}</small>}
-              {e.history.length > 0 && (
-                <ul className={detailCss.fxHistory} aria-label={`${e.title}: what happened`}>
-                  {e.history.map((h, i) => (
-                    <li key={i}>{h}</li>
-                  ))}
-                </ul>
-              )}
+              {e.status && <p className={fxCss.status}>{e.status}</p>}
+              <EffectHistory title={e.title} lines={e.history} />
               {acts && (
                 <div className={controlsCss.acts}>
                   {e.due && acts.rollEffect && (
