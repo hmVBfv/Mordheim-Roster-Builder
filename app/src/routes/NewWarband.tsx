@@ -20,7 +20,7 @@ import { newOwnership } from '../sync/local.ts';
 import { requestSync } from '../sync/runner.ts';
 import { FORMAT } from '@mordheim/core';
 import { useGameData } from '../game/useGameData.ts';
-import { withAfflictions } from '../roster/tips.ts';
+import { withNamedRules } from '../roster/tips.ts';
 import { createWarband, newWarbandChoice } from '../roster/view.ts';
 import ui from '../ui/ui.module.css';
 import styles from './NewWarband.module.css';
@@ -44,7 +44,7 @@ function Form({ campaignId }: { campaignId: string | null }) {
           key,
           {
             name: school.name,
-            tips: withAfflictions(
+            tips: withNamedRules(
               data,
               school.spells
                 .filter(([n]) => !n.startsWith('▸'))
