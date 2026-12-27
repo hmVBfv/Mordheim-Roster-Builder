@@ -634,3 +634,13 @@
 .dicePaid input {
   max-width: 6rem;
 }
+
+/* the characteristics of a player's own effect, side by side */
+.statChanges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: var(--space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}

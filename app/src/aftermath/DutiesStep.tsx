@@ -5,6 +5,7 @@ import * as core from '@mordheim/core';
 import { useState } from 'react';
 import ui from '../ui/ui.module.css';
 import styles from './Aftermath.module.css';
+import { EffectRolls } from './EffectRolls.tsx';
 import { RollDuties } from './RollDuties.tsx';
 import type { AftermathView } from './view.ts';
 
@@ -209,6 +210,7 @@ export function DutiesStep({ a, acts }: { a: AftermathView; acts: DutyActs }) {
         <p className={styles.warn}>{due.filter((d) => !d.resolved).length} still to settle.</p>
       )}
       {rolls.length > 0 && <RollDuties lines={rolls} acts={acts} round={a.round} />}
+      <EffectRolls acts={acts} round={a.round} />
     </>
   );
 }

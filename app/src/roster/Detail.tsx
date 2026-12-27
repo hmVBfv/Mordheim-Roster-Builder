@@ -46,6 +46,10 @@ export interface UnitActs {
   setXp(): void;
   advance(): void;
   injury(): void;
+  /** Lasting effects (Nurgle's Rot, a curse): add one, take one off, roll the one that is due. */
+  addEffect?(): void;
+  removeEffect?(id: number): void;
+  rollEffect?(lineId: string): void;
   /** Held captive: how it ended. */
   captive?(): void;
   /** Another man in the group, or why not (the view says). */
@@ -299,6 +303,81 @@ function Gifts({ w }: { w: WarriorView }) {
   );
 }
 
+/** What changed him that is not gear, an advance or an injury (Rob, 27.12.2026): each effect with its rule and what happened, and below them
+    the numbers his mutations and Mark changed. Without anything and without a way to add, it is not there. */
+function Effects({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
+  const gifts = isWarrior(u) ? u.giftChanges : [];
+  if (!u.effects.length && !gifts.length && !acts?.addEffect) return null;
+  return (
+    <Section title="Lasting effects">
+      {u.effects.length + gifts.length === 0 && <p className={detailCss.empty}>None.</p>}
+      {u.effects.length > 0 && (
+        <ul className={detailCss.lore} aria-label={`Lasting effects of ${u.name}`}>
+          {u.effects.map((e) => (
+            <li key={e.id}>
+              <span className={detailCss.loreHead}>
+                <b>{e.title}</b>
+                {e.change && (
+                  <span className={e.bad ? `${detailCss.fxChange} ${detailCss.fxBad}` : detailCss.fxChange}>
+                    {e.change}
+                  </span>
+                )}
+              </span>
+              {e.text && <small>{e.text}</small>}
+              {e.history.length > 0 && (
+                <ul className={detailCss.fxHistory} aria-label={`${e.title}: what happened`}>
+                  {e.history.map((h, i) => (
+                    <li key={i}>{h}</li>
+                  ))}
+                </ul>
+              )}
+              {acts && (
+                <div className={controlsCss.acts}>
+                  {e.due && acts.rollEffect && (
+                    <button
+                      type="button"
+                      className={`${controlsCss.btn} ${controlsCss.gold}`}
+                      onClick={() => acts.rollEffect!(e.due!)}
+                    >
+                      Roll for {e.title}
+                    </button>
+                  )}
+                  {acts.removeEffect && (
+                    <button
+                      type="button"
+                      className={controlsCss.btn}
+                      aria-label={`Remove ${e.title} from ${u.name}`}
+                      onClick={() => acts.removeEffect!(e.id)}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {gifts.length > 0 && (
+        <ul className={detailCss.lines} aria-label={`Changes from the gifts of ${u.name}`}>
+          {gifts.map((g) => (
+            <li key={g.label}>
+              {g.label}: {g.change}
+            </li>
+          ))}
+        </ul>
+      )}
+      {acts?.addEffect && (
+        <div className={controlsCss.acts}>
+          <button type="button" className={controlsCss.btn} onClick={acts.addEffect}>
+            + Add effect
+          </button>
+        </div>
+      )}
+    </Section>
+  );
+}
+
 /** `alone`: the only section shown (a phone's tab); where all are, the gifts stand once, with the skills. */
 function Overview({ u, acts, alone }: { u: WarriorView | HireView; acts?: UnitActs; alone?: boolean }) {
   const w = isWarrior(u) ? u : null;
@@ -318,6 +397,8 @@ function Overview({ u, acts, alone }: { u: WarriorView | HireView; acts?: UnitAc
         <Stats cells={u.stats} save={u.save} max={u.max} />
       </Section>
       {w && alone && <Gifts w={w} />}
+      {/* on the overview only what there is; the way to add one stands with the skills and injuries */}
+      {alone && u.effects.length > 0 && <Effects u={u} acts={acts} />}
       {u.xp ? (
         <Section title="Experience" side={`${xpNote(u.xp)}${togo}`}>
           <Steps xp={u.xp} />
@@ -561,6 +642,7 @@ function Skills({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
           )}
         </Section>
       )}
+      <Effects u={u} acts={acts} />
       {acts && u.xp && (
         <Section title="Advances taken" side="correct a wrong entry">
           {adv.length > 0 ? (

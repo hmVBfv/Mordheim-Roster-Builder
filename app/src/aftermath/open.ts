@@ -26,10 +26,15 @@ export function openSteps(
     .join(' and ');
 
   const duties = [...core.dutiesDue(ctx, round), ...core.rollDutiesDue(ctx, round).filter((d) => !d.blocked)];
-  const dutiesOpen = duties.filter((d) => !d.resolved).length;
+  const effects = core.effectTestsDue(ctx, round).length;
+  const dutiesOpen = duties.filter((d) => !d.resolved).length + effects;
   const upkeep = core.upkeepDue(ctx, round);
   const upkeepOpen = upkeep.filter((u) => !u.paid).length;
-  const settled = duties.some((d) => d.resolved) || upkeep.some((u) => u.paid) || !!pb.upkeep?.dismissed.length;
+  const settled =
+    duties.some((d) => d.resolved) ||
+    core.effectRolls(ctx, round).length > 0 ||
+    upkeep.some((u) => u.paid) ||
+    !!pb.upkeep?.dismissed.length;
 
   return {
     injuries: o.toRoll > 0 ? { text: `${plural(o.toRoll, 'injury', 'injuries')} to roll`, begun: o.rolled > 0 } : null,

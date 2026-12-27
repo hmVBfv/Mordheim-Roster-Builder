@@ -2,6 +2,7 @@
    the React components so it can be tested without drawing anything. */
 import * as core from '@mordheim/core';
 import type { ChoiceRow, GameData, HireRecord, Model, Profile, UnitDef, WarbandState } from '@mordheim/core';
+import { effectViews, giftLines, type EffectView, type GiftLine } from './effects.ts';
 import { hireFacts, warbandRuleTexts, warriorFacts, type Fact, type SpellLore, type Tip } from './tips.ts';
 
 export type { Fact, Tip } from './tips.ts';
@@ -112,6 +113,9 @@ export interface WarriorView {
   /** Marauders: what the warband's Mark gives him (the Seer; the Chieftain once he took it). */
   mark: Fact[];
   injuries: Fact[];
+  /** Lasting effects (Nurgle's Rot, a drug, a curse) and the changes mutations and the Mark made. */
+  effects: EffectView[];
+  giftChanges: GiftLine[];
   /** Blinded in both eyes: he must retire from the warband (rulebook, 31). */
   retire: boolean;
   /** Held captive (61): by whom, or '' when unknown; null when free. */
@@ -142,6 +146,7 @@ export interface HireView {
   skills: Fact[];
   spells: Fact[];
   lore: SpellLore | null;
+  effects: EffectView[];
 }
 
 /** One line of the recruit list (legacy renderAddMenu). */
@@ -468,6 +473,8 @@ function warrior(ctx: core.Ctx, m: Model): WarriorView {
     max: ((mi) => maxRow(ctx, mi ? raceName(ctx, mi.key) : null, mi?.prof))(core.maxInfo(ctx, m)),
     save: core.svShownLabel(ctx, m),
     ...facts,
+    effects: effectViews(ctx, m, m),
+    giftChanges: giftLines(ctx, m),
     retire: (m.inj ?? []).filter((j) => j.code === '31').length >= 2,
     captive: m.captive ? m.captive.by : null,
     men: hero ? [] : core.memberNames(ctx, m).map((name, i) => ({ i, name, named: core.memberNamed(m, i) })),
@@ -498,6 +505,7 @@ function hire(ctx: core.Ctx, rec: HireRecord, kind: HireView['kind']): HireView 
     save: core.svLabel(core.svOfEntry(ctx, e, rec)) + core.svMark(e),
     max: ((mx) => maxRow(ctx, e.race ? raceName(ctx, e.race) : null, mx))(core.hsRaceMax(ctx, e)),
     ...facts,
+    effects: effectViews(ctx, rec),
   };
 }
 
@@ -580,7 +588,11 @@ const LEADER = 'Leader';
 
 /** What sets a warrior apart, in the order it matters (all of it; the row cuts it). */
 export function unitChips(u: WarriorView | HireView): Chip[] {
-  if (!isWarrior(u)) return [];
+  const fx: Chip[] = u.effects.map((e) => ({
+    label: e.change ? `${e.title} (${e.change})` : e.title,
+    tone: e.bad ? 'danger' : 'plain',
+  }));
+  if (!isWarrior(u)) return fx;
   const out: Chip[] = [];
   if (u.leader) out.push({ label: LEADER, tone: 'gold' });
   if (u.takePlace) out.push({ label: "Can take a fallen Hero's place", tone: 'gold' });
@@ -589,7 +601,7 @@ export function unitChips(u: WarriorView | HireView): Chip[] {
   if (u.retire) out.push({ label: 'Blind: must retire', tone: 'danger' });
   if (u.away) out.push({ label: u.away.text, tone: u.away.own ? 'danger' : 'plain' });
   for (const f of u.injuries) out.push({ label: f.label, tone: 'danger' });
-  return out;
+  return [...out, ...fx];
 }
 
 /** The chips on his opened card: without "Leader", which his special rules say there. */
@@ -638,8 +650,9 @@ export function unitRow(u: WarriorView | HireView, open = false): UnitRow {
     xp: u.xp,
     exp: u.exp,
     ready: u.advanceDue,
-    chips: [],
-    chipsMore: 0,
+    // a hired warrior has no chips but those of his lasting effects
+    chips: chips.slice(0, CHIPS_IN_ROW),
+    chipsMore: Math.max(0, chips.length - CHIPS_IN_ROW),
     carries: u.rules.map((f) => f.label).join(' · '),
     away: false,
   };
