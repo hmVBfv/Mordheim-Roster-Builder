@@ -1,0 +1,132 @@
+/* A row that can be pulled aside (SwipeRow.tsx). useSwipe.ts writes `--dx`, how far the row has gone, `data-swiping` while the finger is
+   on it and `data-zone`. */
+.head {
+  position: relative;
+  min-width: 0;
+}
+
+/* takes gestures: up and down is the page's, across is ours; iOS shows no preview of a link that is held */
+.live {
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+}
+
+/* holding must not mark a word; with nothing but a mouse there is no holding, and text can be marked as before */
+@media (any-pointer: coarse) {
+  .live {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+.pulled {
+  overflow: hidden;
+}
+
+.pulled > .body {
+  transform: translateX(var(--dx));
+}
+
+/* The strip lies where the row has gone from and nowhere else, so a row without a ground of its own hides nothing it should. */
+.strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-inline: var(--space-3);
+  font-size: var(--type-m);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.strip > span {
+  /* a long name takes a second line rather than run under the row */
+  max-width: 11rem;
+}
+
+.strip[data-side='right'] {
+  justify-content: flex-start;
+  clip-path: inset(0 calc(100% - var(--dx)) 0 0);
+}
+
+.strip[data-side='left'] {
+  justify-content: flex-end;
+  text-align: right;
+  clip-path: inset(0 0 0 calc(100% + var(--dx)));
+}
+
+/* what comes next, not reached yet */
+.strip[data-tone='next'] {
+  background: var(--bg);
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.strip[data-tone='next'] > span {
+  max-width: 7rem;
+}
+
+.strip[data-tone='more'] {
+  background: var(--surface-2);
+  color: var(--good);
+  box-shadow: inset 4px 0 var(--good);
+}
+
+.strip[data-tone='less'] {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  box-shadow: inset -4px 0 var(--text-muted);
+}
+
+.strip[data-tone='gone'] {
+  background: var(--danger);
+  color: var(--bg);
+}
+
+/* let go: back to its place (BACK_MS in SwipeRow.tsx) */
+.pulled:not([data-swiping]) > :is(.body, .strip) {
+  transition:
+    transform 150ms ease-out,
+    clip-path 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulled:not([data-swiping]) > :is(.body, .strip) {
+    transition: none;
+  }
+}
+
+/* the menu of a row: its actions one under the other, as wide as the sheet */
+.entries {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.entries > .entry {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.entry[data-tone='more'] {
+  color: var(--good);
+}
+
+.entry[data-tone='gone'] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.hint > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.hint > button {
+  flex: none;
+}
