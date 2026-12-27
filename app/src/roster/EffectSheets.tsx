@@ -1,11 +1,14 @@
-/* Adding a lasting effect (from the catalogue, or the player's own) and rolling for one (Rob, 27.12.2026). */
+/* Adding a lasting effect (from the catalogue, or the player's own) and rolling for one (Rob, 27.12.2026). The catalogue is a short
+   list whose rule text opens on a tap; the player's own effect is a step of its own. */
 import * as core from '@mordheim/core';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ArrowIcon } from '../ui/icons.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { useSheet } from '../ui/useSheet.ts';
+import controlsCss from './Controls.module.css';
 import { useEffectRoll } from './EffectRoll.tsx';
-import styles from './Roster.module.css';
+import css from './EffectSheets.module.css';
 
 type Sheet = ReturnType<typeof useSheet>;
 
@@ -16,6 +19,58 @@ export type EffectFor =
   | { kind: 'warband'; name: string };
 
 const STATS: core.StatKey[] = ['M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Ld'];
+const MOST = 9;
+
+/** The lowest a profile value can turn out: "—" counts as 0, dice as their lowest roll. Null if it cannot be told. */
+function lowestOf(v: unknown): number | null {
+  if (typeof v === 'number') return v;
+  const s = String(v ?? '');
+  if (s.startsWith('—')) return 0;
+  const m = /^(?:(\d*)D\d+|(\d+)(?:\(\d+\))?)((?:[+-]\d+)*)$/.exec(s);
+  if (!m) return null;
+  const base = m[2] != null ? Number(m[2]) : Number(m[1] || 1);
+  return (m[3]!.match(/[+-]\d+/g) ?? []).reduce((n, x) => n + Number(x), base);
+}
+
+/** How far a player's own effect may lower each value: none of the effective profile goes below 0. For a whole group the weakest man
+    counts. */
+function floors(ctx: core.Ctx, t: core.EffectTarget): core.Mods {
+  let profile: core.Profile | null = null;
+  let own: core.Mods[] = [{}];
+  if (t.kind === 'model') {
+    const m = ctx.s.models.find((x) => x.uid === t.uid);
+    profile = m ? core.effProfile(ctx, m) : null;
+    const n = m ? core.memberCount(m) : 1;
+    if (m && n > 1)
+      own = (t.man != null ? [t.man] : [...Array(n).keys()]).map((i) =>
+        core.sumEffects((m.effects ?? []).filter((e) => e.man === i)),
+      );
+  } else if (t.kind === 'hire') {
+    const h = [...(ctx.s.hired ?? []), ...(ctx.s.dp ?? [])].find((x) => x.uid === t.uid);
+    profile = h ? core.hsEffProfile(h, ctx.data.HIREDSWORDS[h.key] ?? ctx.data.DRAMATIS[h.key]) : null;
+  }
+  return Object.fromEntries(
+    STATS.map((k) => {
+      const value = lowestOf(profile?.[k]);
+      const least = value == null ? -MOST : Math.min(...own.map((o) => value + (o[k] ?? 0)));
+      return [k, Math.max(-MOST, Math.min(0, -least))];
+    }),
+  );
+}
+
+const signed = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0');
+
+/** What an entry of the catalogue changes, or else what it asks for. */
+function Chip({ def }: { def: core.GameData['LASTING_EFFECTS'][number] }) {
+  if (def.mod) {
+    const bad = Object.values(def.mod).some((v) => v! < 0);
+    return <span className={`${css.chip} ${bad ? css.bad : css.good}`}>{core.modText(def.mod)}</span>;
+  }
+  if (!def.test) return null;
+  return (
+    <span className={css.chip}>{def.test.when === 'before' ? 'test before each battle' : 'roll after the battle'}</span>
+  );
+}
 
 function AddPage({
   ctx,
@@ -33,9 +88,19 @@ function AddPage({
   const men = who.kind === 'model' && who.men.length > 1 ? who.men : [];
   const [man, setMan] = useState<number | 'all'>(men.length ? men[0]!.i : 'all');
   const [own, setOwn] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [text, setText] = useState('');
-  const [mod, setMod] = useState<Record<string, string>>({});
+  const [mod, setMod] = useState<core.Mods>({});
+  const nameRef = useRef<HTMLInputElement>(null);
+  const ownRef = useRef<HTMLButtonElement>(null);
+  const wasOwn = useRef(false);
+  // the focus follows the step: to the name, and back to where the player came from
+  useEffect(() => {
+    if (own) nameRef.current?.focus();
+    else if (wasOwn.current) ownRef.current?.focus();
+    wasOwn.current = own;
+  }, [own]);
   const target: core.EffectTarget =
     who.kind === 'model'
       ? { kind: 'model', uid: who.uid, ...(man === 'all' ? {} : { man }) }
@@ -43,15 +108,13 @@ function AddPage({
         ? { kind: 'hire', uid: who.uid }
         : { kind: 'warband' };
   const scope = who.kind === 'warband' ? 'warband' : 'warrior';
-  const input: core.EffectInput = {
-    key: 'custom',
-    name,
-    text,
-    mod: Object.fromEntries(STATS.map((k) => [k, Math.max(-9, Math.min(9, Math.trunc(Number(mod[k]) || 0)))])),
-  };
+  const floor = floors(ctx, target);
+  // another man may bear less than was set for the one before
+  const changes: core.Mods = Object.fromEntries(STATS.map((k) => [k, Math.max(floor[k]!, mod[k] ?? 0)]));
+  const input: core.EffectInput = { key: 'custom', name, text, mod: changes };
   const problem = core.addEffectProblem(ctx, target, input);
   return (
-    <div className={ui.page}>
+    <div className={`${ui.page} ${css.page}`}>
       <h2 id={id}>Lasting effect for {who.name}</h2>
       {men.length > 0 && (
         <label className={ui.field}>
@@ -70,29 +133,12 @@ function AddPage({
           </select>
         </label>
       )}
-      <div className={`${styles.pickRow} ${styles.pickCol}`} role="group" aria-label="Effects">
-        {ctx.data.LASTING_EFFECTS.filter((d) => d.scope === scope).map((d) => {
-          const why = core.addEffectProblem(ctx, target, { key: d.key });
-          return (
-            <button key={d.key} type="button" disabled={!!why} onClick={() => onAdd(target, { key: d.key }, d.name)}>
-              <strong>{d.name}</strong>
-              {d.mod ? ` (${core.modText(d.mod)})` : ''}
-              <br />
-              <small>{why ?? d.text}</small>
-            </button>
-          );
-        })}
-        <button type="button" aria-expanded={own} onClick={() => setOwn((v) => !v)}>
-          <strong>Own effect…</strong>
-          <br />
-          <small>A name, what it does and what it changes in the profile.</small>
-        </button>
-      </div>
-      {own && (
+      {own ? (
         <>
           <label className={ui.field}>
             <span>Name</span>
             <input
+              ref={nameRef}
               className={ui.input}
               value={name}
               maxLength={core.EFFECT_NAME_MAX}
@@ -111,31 +157,97 @@ function AddPage({
             />
           </label>
           {who.kind !== 'warband' && (
-            <fieldset className={styles.statChanges}>
-              <legend>Profile changes, like -1 or +1</legend>
+            <fieldset className={css.stats}>
+              <legend>Profile changes (no value goes below 0)</legend>
               {STATS.map((k) => (
-                <label key={k} className={ui.field}>
-                  <span>{k}</span>
-                  <input
-                    className={ui.input}
-                    inputMode="text"
-                    autoComplete="off"
-                    maxLength={2}
-                    value={mod[k] ?? ''}
-                    onChange={(e) =>
-                      setMod((m) => ({ ...m, [k]: e.target.value.replace('−', '-').replace(/[^+\-\d]/g, '') }))
-                    }
-                  />
-                </label>
+                <div key={k} className={css.stat} role="group" aria-label={k}>
+                  <span aria-hidden="true">{k}</span>
+                  <span className={controlsCss.stepper}>
+                    <button
+                      type="button"
+                      aria-label={`${k}: one less`}
+                      disabled={changes[k]! <= floor[k]!}
+                      onClick={() => setMod((m) => ({ ...m, [k]: changes[k]! - 1 }))}
+                    >
+                      −
+                    </button>
+                    <b>
+                      <output>{signed(changes[k]!)}</output>
+                    </b>
+                    <button
+                      type="button"
+                      aria-label={`${k}: one more`}
+                      disabled={changes[k]! >= MOST}
+                      onClick={() => setMod((m) => ({ ...m, [k]: changes[k]! + 1 }))}
+                    >
+                      +
+                    </button>
+                  </span>
+                </div>
               ))}
             </fieldset>
           )}
         </>
+      ) : (
+        <>
+          <ul className={css.list} aria-label="Effects">
+            <li>
+              <button ref={ownRef} type="button" className={css.row} onClick={() => setOwn(true)}>
+                <span className={css.words}>
+                  <strong>Own effect…</strong>
+                </span>
+                <ArrowIcon />
+              </button>
+            </li>
+            {ctx.data.LASTING_EFFECTS.filter((d) => d.scope === scope).map((d) => {
+              const why = core.addEffectProblem(ctx, target, { key: d.key });
+              const shown = open === d.key;
+              return (
+                <li key={d.key}>
+                  <button
+                    type="button"
+                    className={why ? `${css.row} ${css.blocked}` : css.row}
+                    aria-expanded={shown}
+                    onClick={() => setOpen(shown ? null : d.key)}
+                  >
+                    <span className={css.words}>
+                      <strong>{d.name}</strong> <Chip def={d} />
+                      {why && <small>{why}</small>}
+                    </span>
+                    <ArrowIcon to={shown ? 'down' : 'right'} />
+                  </button>
+                  {shown && (
+                    <div className={css.open}>
+                      <p>{d.text}</p>
+                      <button
+                        type="button"
+                        className={ui.button}
+                        aria-label={`Add ${d.name}`}
+                        disabled={!!why}
+                        onClick={() => onAdd(target, { key: d.key }, d.name)}
+                      >
+                        Add
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {who.kind === 'model' && <p className={css.note}>Missing a battle? Set “Next battles” on the card.</p>}
+        </>
       )}
       <div className={ui.actions}>
-        <button type="button" className={ui.buttonQuiet} onClick={onCancel}>
-          Cancel
-        </button>
+        {!own && (
+          <button type="button" className={ui.buttonQuiet} onClick={onCancel}>
+            Cancel
+          </button>
+        )}
+        {own && (
+          <button type="button" className={ui.buttonQuiet} onClick={() => setOwn(false)}>
+            Back
+          </button>
+        )}
         {own && (
           <button
             type="button"

@@ -2107,7 +2107,7 @@ for (const theme of THEMES) {
 }
 
 /* Lasting effects (Rob, 27.12.2026): Nurgle's Rot from the catalogue, its roll on the card, and a player's own effect with its profile change. */
-for (const theme of THEMES) {
+for (const theme of [...THEMES, 'chronicle']) {
   test(`a lasting effect is added, rolled and shown in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     await page.goto('./');
@@ -2118,7 +2118,14 @@ for (const theme of THEMES) {
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-effect-add`);
+    // the closed list, the own effect first, stands on a phone without scrolling
+    await expect(add.getByRole('list', { name: 'Effects' }).getByRole('listitem')).toHaveCount(12);
+    expect(await add.evaluate((d) => d.scrollHeight - d.clientHeight)).toBeLessThanOrEqual(0);
     await add.getByRole('button', { name: /^Nurgle's Rot/ }).click();
+    await noSideScroll(page);
+    await tapTargets(page);
+    await shot(page, `${theme}-effect-add-open`);
+    await add.getByRole('button', { name: "Add Nurgle's Rot" }).click();
 
     const list = card.getByRole('list', { name: 'Lasting effects of Ulrich the Grey' });
     await list.getByRole('button', { name: "Roll for Nurgle's Rot" }).click();
@@ -2132,9 +2139,11 @@ for (const theme of THEMES) {
 
     await card.getByRole('button', { name: '+ Add effect' }).click();
     await add.getByRole('button', { name: /^Own effect/ }).click();
+    await expect(add.getByRole('textbox', { name: 'Name' })).toBeInViewport({ ratio: 1 });
     await add.getByRole('textbox', { name: 'Name' }).fill('Blessed by the Lady');
-    await add.getByRole('textbox', { name: 'Ld' }).fill('+1');
+    await add.getByRole('button', { name: 'Ld: one more' }).click();
     await noSideScroll(page);
+    await tapTargets(page);
     await shot(page, `${theme}-effect-own`);
     await add.getByRole('button', { name: 'Add it' }).click();
     await expect(list.getByText('Ld +1', { exact: true })).toBeVisible();
