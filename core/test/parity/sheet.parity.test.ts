@@ -64,6 +64,13 @@ async function legacySheet(s: WarbandState): Promise<unknown[]> {
   return log;
 }
 
+/* Intended difference (docs/behaviour-changes.md, "Mutationen auf der Karte", #279): core's sheet names a warrior's mutations among his
+   special rules, legacy's does not. The sheets are compared for the warbands without them; core/test/mutation-profile.test.ts has the rest. */
+const withoutMutations = (s: WarbandState): WarbandState => ({
+  ...s,
+  models: s.models.map((m) => ({ ...m, mut: [] })),
+});
+
 async function coreSheet(s: WarbandState): Promise<unknown[]> {
   const log: unknown[] = [];
   await core.buildOfficialSheet(
@@ -86,7 +93,8 @@ const reversed = fixtures
 
 describe('official sheet parity: legacy app vs core', () => {
   it.each([...fixtures, ...reversed].map((f) => [f.label, f] as const))('%s', async (_l, f) => {
-    expect(await coreSheet(f.state)).toEqual(await legacySheet(f.state));
+    const s = withoutMutations(f.state);
+    expect(await coreSheet(s)).toEqual(await legacySheet(s));
   });
 
   it('fills the real template with the real pdf-lib', async () => {

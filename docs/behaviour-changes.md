@@ -585,3 +585,21 @@ ist, dass das Lösegeld beim ersten Würfeln „Captured, ransomed" ein Chronik-
 `lostGear`, `lostRansom`, `incomePit`, aus den Funden der Nachbereitung `lostLocations`, und `lostTotal` mit dem Verlust der Gefallenen.
 Marken von vorher tragen nur den Verlust der Gefallenen; ihr `lostTotal` ist dieser. **Der Vergleich der Parität lässt genau diese beiden
 Schlüssel und die Zeile des Lösegelds beim ersten Würfeln aus** (`CORE_ONLY_LOG_DATA` in `core/test/support/canon.ts`). Tests: `core/test/stats.test.ts`.
+
+## Mutationen auf der Karte (Meldungen #279 und #280, Rob, 27.12.2026)
+
+Die alte App nennt Mutationen und Segnungen nur im Lesetext; das Profil ändert sie nicht. In `core/`:
+
+- **Dauerhafte Werte stehen im Profil** (`effProfile`, `dispMod`; Daten `MUTMODS`, `MARK_MODS`): Cloven Hooves +1 M je Stück,
+  Bloated Foulness +1 W, +1 T, −1 M, Mark of Nurgle +1 W, Blessing of Onogal (Marauders-Anführer mit dem Mal) +1 T. Die Karte färbt
+  sie grün (besser) oder rot (schlechter); PDF, TTS-Karte und Gegner-Vorlagen rechnen mit denselben Werten.
+- **Bedingte Zusatzattacken, die immer möglich sind**, aber mit anderen Werten oder ohne Waffe, stehen wie der Saurus-Biss als
+  „1+1“ da (`aDisp`): Great Claw und Scorpion Tail, je Stück. Extra Arm braucht Waffe oder Schild und bleibt Regeltext.
+- **Die Namen stehen überall, wo ein Krieger ausgeschrieben wird:** zugeklappte Zeile und Übersicht in der App, TTS-Karte,
+  offizieller Bogen (mit Regeltext in den Notizen) und Gegner-Vorlage.
+
+Quelle: die Regeltexte der Mutationen und Segnungen (mordheimer.net, Cult of the Possessed, Carnival of Chaos) und das Blessing of
+Onogal (Marauders of Chaos). **Paritätsausnahmen:** der Vergleich läuft ohne `MUTMODS` und `MARK_MODS`
+(`core/test/support/parityData.ts`); aus der TTS-Karte von `core/` werden genau die Zeilen der Mutationen genommen
+(`core/test/support/mutationLines.ts`); die offiziellen Bögen werden für Warbands ohne Mutationen verglichen
+(`sheet.parity.test.ts`). Test: `core/test/mutation-profile.test.ts`, `app/src/roster/mutations.test.tsx`.

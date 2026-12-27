@@ -9,7 +9,15 @@ import { hsChosenEq, hsEqParts, hsEquipOn, hsPersona } from '../rules/hire.ts';
 import { spellLabel, unitDef } from '../rules/lookup.ts';
 import { aDisp, casterLore, effProfile, hsEffProfile, spellEffDiff, spellEffect } from '../rules/profile.ts';
 import { svMark, svOfEntry, svOfModel } from '../rules/saves.ts';
-import { attachedBlocks, enRules, eqDisplayParts, markRulesFor, rareDisplayParts, skillTextFor } from './rulesText.ts';
+import {
+  attachedBlocks,
+  enRules,
+  eqDisplayParts,
+  markRulesFor,
+  mutationRulesFor,
+  rareDisplayParts,
+  skillTextFor,
+} from './rulesText.ts';
 
 const STATS = ['M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Ld'] as const;
 /** Heroes (and hired characters) in a darker gold than the rank and file. */
@@ -78,6 +86,7 @@ export function ttsText(ctx: Ctx, m: Model): string {
       svMark(def)
     : '';
   const rules = enRules(ctx.data, def?.sp);
+  mutationRulesFor(ctx, m).forEach(([n, t]) => rules.push(t ? `${n}: ${t}` : n));
   markRulesFor(ctx, m).forEach((x) => rules.push(x[0] + ': ' + x[1]));
   (m.skills || []).forEach((sk) => {
     const t = skillTextFor(ctx, m, sk);

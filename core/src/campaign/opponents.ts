@@ -19,6 +19,7 @@ import {
   enRules,
   eqDisplayParts,
   markRulesFor,
+  mutationRulesFor,
   rareDisplayParts,
   skillText,
   skillTextFor,
@@ -207,6 +208,7 @@ export function warriorTemplates(ctx: Ctx, warbandId: string, warbandName: strin
     const sv = svOfModel(ctx, m);
     const rules = [
       ...enRules(ctx.data, def.sp),
+      ...mutationRulesFor(ctx, m).map(([n, t]) => (t ? `${n}: ${t}` : n)),
       ...markRulesFor(ctx, m).map(([n, t]) => `${n}: ${t}`),
       ...(m.inj ?? []).map((j) => String(ctx.data.INJEN[j.code as string] ?? j.name)),
     ];

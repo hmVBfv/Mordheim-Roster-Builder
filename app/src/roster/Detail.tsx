@@ -281,7 +281,26 @@ function NextBattles({ w, acts }: { w: WarriorView; acts?: UnitActs }) {
   );
 }
 
-function Overview({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
+/** His mutations or blessings and what the Mark of Chaos gives him: what sets him apart from others of his kind. */
+function Gifts({ w }: { w: WarriorView }) {
+  return (
+    <>
+      {w.mutations.length > 0 && (
+        <Section title={w.mutationsName}>
+          <Facts items={w.mutations} />
+        </Section>
+      )}
+      {w.mark.length > 0 && (
+        <Section title="Mark of Chaos">
+          <Facts items={w.mark} />
+        </Section>
+      )}
+    </>
+  );
+}
+
+/** `alone`: the only section shown (a phone's tab); where all are, the gifts stand once, with the skills. */
+function Overview({ u, acts, alone }: { u: WarriorView | HireView; acts?: UnitActs; alone?: boolean }) {
   const w = isWarrior(u) ? u : null;
   const group = !!w && !w.hero;
   const chips = cardChips(u);
@@ -298,6 +317,7 @@ function Overview({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
       <Section title="Profile" side={group ? 'same for the whole group' : undefined}>
         <Stats cells={u.stats} save={u.save} max={u.max} />
       </Section>
+      {w && alone && <Gifts w={w} />}
       {u.xp ? (
         <Section title="Experience" side={`${xpNote(u.xp)}${togo}`}>
           <Steps xp={u.xp} />
@@ -514,16 +534,7 @@ function Skills({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
           </ul>
         </Section>
       )}
-      {w && w.mutations.length > 0 && (
-        <Section title="Mutations">
-          <Facts items={w.mutations} />
-        </Section>
-      )}
-      {w && w.mark.length > 0 && (
-        <Section title="Mark of Chaos">
-          <Facts items={w.mark} />
-        </Section>
-      )}
+      {w && <Gifts w={w} />}
       {acts && acts.chaos.length > 0 && (
         <div className={controlsCss.acts}>
           {acts.chaos.map((c) => (
@@ -613,8 +624,8 @@ function Story({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
 }
 
 /** One section of the detail by its tab. */
-function Part({ id, u, acts }: { id: TabId; u: WarriorView | HireView; acts?: UnitActs }) {
-  if (id === 'overview') return <Overview u={u} acts={acts} />;
+function Part({ id, u, acts, alone }: { id: TabId; u: WarriorView | HireView; acts?: UnitActs; alone?: boolean }) {
+  if (id === 'overview') return <Overview u={u} acts={acts} alone={alone} />;
   if (id === 'gear') return isWarrior(u) ? <Gear w={u} acts={acts} /> : null;
   if (id === 'skills') return <Skills u={u} acts={acts} />;
   return <Story u={u} acts={acts} />;
@@ -653,7 +664,7 @@ export function Detail({
         </header>
       )}
       {shown.map((t) => (
-        <Part key={t} id={t} u={u} acts={acts} />
+        <Part key={t} id={t} u={u} acts={acts} alone={!!tab} />
       ))}
     </article>
   );
