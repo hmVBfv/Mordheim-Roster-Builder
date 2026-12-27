@@ -402,6 +402,8 @@ export interface GameData {
   SPELLS: Record<string, SpellList>;
   ABILEN: Record<string, string>;
   ABILITYINFO: [RegExp, ItemInfo][];
+  /** Diseases a spell or rule can inflict, each with its own rule. */
+  AFFLICTIONS: ItemInfo[];
   BLESSINGS: EquipmentEntry[];
   MUTATIONS: EquipmentEntry[];
   MUTEN: Record<string, string>;

@@ -20,6 +20,7 @@ import { newOwnership } from '../sync/local.ts';
 import { requestSync } from '../sync/runner.ts';
 import { FORMAT } from '@mordheim/core';
 import { useGameData } from '../game/useGameData.ts';
+import { withAfflictions } from '../roster/tips.ts';
 import { createWarband, newWarbandChoice } from '../roster/view.ts';
 import ui from '../ui/ui.module.css';
 import styles from './NewWarband.module.css';
@@ -43,13 +44,16 @@ function Form({ campaignId }: { campaignId: string | null }) {
           key,
           {
             name: school.name,
-            tips: school.spells
-              .filter(([n]) => !n.startsWith('▸'))
-              .map(([full, text]) => ({
-                name: full.replace(/\s*\([^)]*\)\s*$/, ''),
-                line: /\(([^)]*)\)\s*$/.test(full) ? `Difficulty ${/\(([^)]*)\)\s*$/.exec(full)![1]}` : 'Spell',
-                text,
-              })),
+            tips: withAfflictions(
+              data,
+              school.spells
+                .filter(([n]) => !n.startsWith('▸'))
+                .map(([full, text]) => ({
+                  name: full.replace(/\s*\([^)]*\)\s*$/, ''),
+                  line: /\(([^)]*)\)\s*$/.test(full) ? `Difficulty ${/\(([^)]*)\)\s*$/.exec(full)![1]}` : 'Spell',
+                  text,
+                })),
+            ),
           },
         ]),
       ),

@@ -2,6 +2,7 @@
    Dramatis Personae while he is on the roster – derived from the roster, so a school goes with the man who brought it. */
 import type { UnitDef } from '../data/types.ts';
 import type { Ctx } from './context.ts';
+import { splitByAffliction, type TextPart } from './afflictions.ts';
 import { casterMagic, markLore } from './profile.ts';
 import { warbandDef } from './lookup.ts';
 
@@ -10,6 +11,8 @@ export interface SpellEntry {
   /** "9", "Auto" – what stands in the brackets after the name; '' where nothing does. */
   difficulty: string;
   text: string;
+  /** `text` cut at the diseases it names, each with its rule. */
+  parts: TextPart[];
   /** The line of lore of the page on mordheimer.net, or null where the page has none. */
   lore: string | null;
   /** A line that only names a group of spells (the Marauders' Marks), not a spell. */
@@ -40,8 +43,21 @@ function schoolOf(ctx: Ctx, key: string): SpellSchool | null {
       const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(full);
       const name = m ? m[1]! : full;
       if (full.startsWith('▸'))
-        return { name: full.replace(/^▸\s*/, ''), difficulty: '', text, lore: null, heading: true };
-      return { name, difficulty: m ? m[2]! : '', text, lore: list.lore?.[name] ?? null };
+        return {
+          name: full.replace(/^▸\s*/, ''),
+          difficulty: '',
+          text,
+          parts: splitByAffliction(ctx.data, text),
+          lore: null,
+          heading: true,
+        };
+      return {
+        name,
+        difficulty: m ? m[2]! : '',
+        text,
+        parts: splitByAffliction(ctx.data, text),
+        lore: list.lore?.[name] ?? null,
+      };
     }),
   };
 }

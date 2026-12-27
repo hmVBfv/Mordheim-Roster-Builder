@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowIcon, IconEdit } from '../ui/icons.tsx';
+import { RuleWords } from '../ui/RuleWords.tsx';
 import { TipWord } from '../ui/Tip.tsx';
 import ui from '../ui/ui.module.css';
 import type { Taken } from './advance.ts';
@@ -496,7 +497,11 @@ function Skills({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
                   )}
                   {sp.known && <span className={detailCss.loreMark}>known</span>}
                 </span>
-                {sp.text && <small>{sp.text}</small>}
+                {sp.text && (
+                  <small>
+                    <RuleWords parts={sp.parts} />
+                  </small>
+                )}
                 {!sp.known && u.lore!.open > 0 && acts?.learnSpell && (
                   <button
                     type="button"
