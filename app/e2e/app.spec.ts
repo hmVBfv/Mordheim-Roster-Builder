@@ -1500,6 +1500,10 @@ test('the navigation fits the flavour', async ({ page }) => {
   await expect(page).toHaveTitle(
     test.info().project.name === 'quickbuild' ? 'Mordheim Quick Build' : 'Mordheim Campaign',
   );
+  // the tab is named after the page one went to, without a reload (title.ts)
+  const app = test.info().project.name === 'quickbuild' ? 'Mordheim Quick Build' : 'Mordheim Campaign';
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Warbands' }).click();
+  await expect(page).toHaveTitle(`Warbands · ${app}`);
 });
 
 /* Wish #77: a planner – no gold limit, its value shown, the experience its advances need. */

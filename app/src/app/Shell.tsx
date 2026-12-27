@@ -1,6 +1,6 @@
 /* The frame around every screen: title and sync state on top, navigation at
    the bottom on a phone and on the left from tablet width on. */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useMatch } from 'react-router';
 import { startSession, subscribeSession, getSession, useSession } from '../account/session.ts';
 import { Banner } from '../art/Pixels.tsx';
@@ -18,6 +18,7 @@ import styles from './Shell.module.css';
 import { SyncState } from './SyncState.tsx';
 import { NotSaved } from './NotSaved.tsx';
 import { UpdateBanner } from './UpdateBanner.tsx';
+import { usePageTitle } from './title.ts';
 import { ACCOUNT, HOME } from './paths.ts';
 
 /* Which groups of the side navigation the player opened or closed, on this device. */
@@ -91,7 +92,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const warband = useMatch('/warbands/:id');
   const roster = !!warband && warband.params.id !== 'new';
   // the screens the reporter passed, for a problem report (as patterns, never with the ids)
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
+  const main = useRef<HTMLElement>(null);
+  usePageTitle(main, key);
   useEffect(() => {
     note('screen', routePattern(pathname));
   }, [pathname]);
@@ -191,7 +194,7 @@ export function Shell({ children }: { children: ReactNode }) {
           })}
         </ul>
       </nav>
-      <main className={styles.main}>
+      <main className={styles.main} ref={main}>
         <NotSaved />
         <UpdateBanner />
         {!bare && <Banner scene={sceneFor(pathname)} low={roster} />}
