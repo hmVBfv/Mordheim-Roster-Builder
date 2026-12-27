@@ -5111,3 +5111,10 @@ One run over every open problem report, one branch and one pull request each.
 ## December 25, 2026 — the Pi fetches the rules index itself
 
 The rules index's texts are Games Workshop's and stay out of this repository and the image, so each new version was copied to the Pi by hand. Rob did not want that any more, and wanted the file at hand for other projects. It lives in a private repository now, and `roster-rulebook` on the Pi fetches it, by itself after every `roster-deploy` or on its own. The Pi holds a GitHub credential for the first time: a deploy key that can read that one repository and nothing else (ADR 0035). Whatever goes wrong, the file the Pi has stays and the deploy counts. Left alone: the image still needs no token, and without the setting nothing changes.
+
+## December 27, 2026 — mutations on the card, and what Nurgle's Rot does
+
+One run over the three open problem reports, in two packages side by side.
+
+- **Mutations on the card (#279, #280, PR 519).** Mutations and Blessings stood only under "Skills & injuries" and changed no profile; the TTS card and the official sheet did not name them at all. Core now counts in what is permanent (`MUTMODS`, `MARK_MODS`) and shows an extra attack that can always be made, at other values, like the Saurus bite. The legacy app knows neither; the parity tests run with named exceptions for exactly these places. Left as rule text: the Extra Arm, which needs a weapon or a shield.
+- **Nurgle's Rot is explained (#278, PR 518).** The spell said "or contract Nurgle's Rot" without saying what the disease does. It is a rule of its own now in `data/abilities.json` (`AFFLICTIONS`), and `splitByAffliction` in core finds the name in any rule text. Found on the way: through the pattern "Nurgle's Rot" the Plague Cart had been given the Blessing of the Tainted Ones as a rule.
