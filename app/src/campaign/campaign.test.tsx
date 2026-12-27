@@ -25,6 +25,7 @@ import { db, type StoredWarband } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
 import { holdUnsaved } from '../db/unsaved.ts';
 import { readSave, syncOnce } from '../sync/engine.ts';
+import { WORTH_TIP } from '../roster/worth.ts';
 import { createFakeSync } from '../sync/fakeSync.ts';
 import { stopSync } from '../sync/runner.ts';
 import { data, sampleSave } from '../test/data.ts';
@@ -311,6 +312,9 @@ describe('the overview', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'The Grey Penitents' })).toBeTruthy();
     expect(screen.getByText(/^Anna · /)).toBeTruthy();
     expect(screen.getByText(new RegExp(`Start marked .* \\(version 1\\): rating ${totals(anna).rating}`))).toBeTruthy();
+    // the word says what the number counts
+    await user.click(screen.getByRole('button', { name: 'Worth' }));
+    expect(screen.getByText(WORTH_TIP)).toBeTruthy();
     // one mark so far: no line yet (plan P7: a line needs two points)
     expect(screen.queryByRole('figure', { name: /Rating over the battles/ })).toBeNull();
     // to read only: a row each, and opened a card without any button to change something

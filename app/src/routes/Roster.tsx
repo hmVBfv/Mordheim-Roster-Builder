@@ -50,6 +50,8 @@ import { useSheet } from '../ui/useSheet.ts';
 import headCss from '../roster/Head.module.css';
 import controlsCss from '../roster/Controls.module.css';
 import { BackLink } from '../ui/BackLink.tsx';
+import { TipWord } from '../ui/Tip.tsx';
+import { WORTH_TIP } from '../roster/worth.ts';
 
 function RosterBody({ rec }: { rec: StoredWarband }) {
   const data = useGameData();
@@ -483,7 +485,9 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
             </div>
           ) : (
             <div className={headCss.tile}>
-              <dt>Worth</dt>
+              <dt>
+                <TipWord label="Worth" tips={[{ name: 'Worth', line: '', text: WORTH_TIP }]} />
+              </dt>
               <dd>{v.worth}</dd>
             </div>
           )}
