@@ -60,7 +60,8 @@ async function longCampaign(page: Page) {
 /** The sections the browser may skip, and how tall the page is. */
 const measure = (page: Page) =>
   page.evaluate(() => ({
-    skippable: [...document.querySelectorAll('*')].filter((e) => getComputedStyle(e).contentVisibility === 'auto').length,
+    skippable: [...document.querySelectorAll('*')].filter((e) => getComputedStyle(e).contentVisibility === 'auto')
+      .length,
     height: document.documentElement.scrollHeight,
   }));
 
