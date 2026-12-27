@@ -170,6 +170,27 @@ function useRole(cid: string): CampaignRole | null | undefined {
   return role;
 }
 
+/** What an entry says, on its card and in its menu. */
+function EntrySaid({ e, names }: { e: Shown; names: Record<string, string> }) {
+  const what = e.kind === 'casualty' ? casualtyText(e.payload, names) : null;
+  return what ? (
+    <p>
+      <strong>{what.victim}</strong> is out of action
+      {what.by ? (
+        <>
+          {' '}
+          – by <strong>{what.by}</strong>
+        </>
+      ) : (
+        ''
+      )}
+      .{(e.payload as CasualtyPayload).note ? ` ${(e.payload as CasualtyPayload).note}` : ''}
+    </p>
+  ) : (
+    <p>{(e.payload as { text: string }).text}</p>
+  );
+}
+
 function EntryCard({
   e,
   names,
@@ -208,22 +229,7 @@ function EntryCard({
           </button>
         )}
       </div>
-      {what ? (
-        <p>
-          <strong>{what.victim}</strong> is out of action
-          {what.by ? (
-            <>
-              {' '}
-              – by <strong>{what.by}</strong>
-            </>
-          ) : (
-            ''
-          )}
-          .{(e.payload as CasualtyPayload).note ? ` ${(e.payload as CasualtyPayload).note}` : ''}
-        </p>
-      ) : (
-        <p>{(e.payload as { text: string }).text}</p>
-      )}
+      <EntrySaid e={e} names={names} />
       {lead && (
         <div className={styles.row}>
           <button type="button" className={ui.buttonQuiet} onClick={onCorrect}>
@@ -874,6 +880,7 @@ function GameNight({
             <h2 id="entry-title">
               Turn {menuFor.turn} · {menuFor.kind === 'casualty' ? 'Out of action' : 'Event'}
             </h2>
+            <EntrySaid e={menuFor} names={names} />
             <div className={ui.actions}>
               <button type="button" className={ui.buttonQuiet} onClick={() => menu.close()}>
                 Cancel
