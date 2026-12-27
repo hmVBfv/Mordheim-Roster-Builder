@@ -20,6 +20,7 @@ import {
   eqDisplayParts,
   houseDeviations,
   markRulesFor,
+  effectRulesFor,
   mutationRulesFor,
   skillText,
   skillTextFor,
@@ -304,13 +305,15 @@ export async function buildOfficialSheet(
       const isLeader = isLeaderModel(ctx, m);
       const mk = markRulesFor(ctx, m);
       const mut = mutationRulesFor(ctx, m);
-      [...mut, ...mk].forEach(([nm, t]) => {
+      const fx = effectRulesFor(ctx, m, m);
+      [...mut, ...mk, ...fx].forEach(([nm, t]) => {
         if (t) NOTES.set(nm, t);
       });
       const sp = [
         ...(isLeader ? ['Leader'] : []),
         ...mut.map((x) => x[0]),
         ...mk.map((x) => x[0]),
+        ...fx.map((x) => x[0]),
         ...(m.skills || []),
         ...(m.spells || []).map((x) => spellLabel(x.name)),
       ];
@@ -392,7 +395,8 @@ export async function buildOfficialSheet(
       wrap(pg, f, eqPerModel(m).join(', '), 222, T + 15, 170, 5.5, 6.5, 4);
       const rules = enRules(ctx.data, def?.sp).map((r) => r.split(':')[0]);
       const mut = mutationRulesFor(ctx, m);
-      mut.forEach(([nm, t]) => {
+      const fx = effectRulesFor(ctx, m, m);
+      [...mut, ...fx].forEach(([nm, t]) => {
         if (t) NOTES.set(nm, t);
       });
       (m.skills || []).forEach((nm) => {
@@ -402,7 +406,7 @@ export async function buildOfficialSheet(
       wrap(
         pg,
         f,
-        [...mut.map((x) => x[0]), ...(m.skills || []), ...rules].filter(Boolean).join(', '),
+        [...mut.map((x) => x[0]), ...fx.map((x) => x[0]), ...(m.skills || []), ...rules].filter(Boolean).join(', '),
         400,
         T + 15,
         172,
@@ -435,6 +439,7 @@ export async function buildOfficialSheet(
               (m.inj || []).map((j) => j.name || j.code).join(', '),
           ),
         );
+      for (const [nm, t] of effectRulesFor(ctx, s)) notes.push('WARBAND — ' + nm + ': ' + t);
       houseDeviations(ctx).forEach((x) => notes.push('HOUSE RULE — ' + x.label + ': ' + x.value));
       let ny = 586;
       for (const line of notes) {

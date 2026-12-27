@@ -422,6 +422,10 @@ export interface GameData {
   MARK_RULES: Record<string, unknown>;
   /** What the Mark of Chaos adds for good to the leader who took it. */
   MARK_MODS?: Record<string, { leader?: Partial<Record<StatKey, number>> }>;
+  /** Lasting effects that are neither gear, advances nor injuries, and the drugs that can leave one (data/effects.json; the new app only). */
+  EFFECTS_SOURCE: string;
+  LASTING_EFFECTS: LastingEffectDef[];
+  DRUG_TESTS: DrugTestDef[];
   SHEET: Record<string, unknown>;
   DISTRICTS: District[];
   PENDING_1A: unknown[];
@@ -512,6 +516,42 @@ export interface BeastDef {
 }
 
 /** The data files, in the order legacy data/index.js loads them – and last the ones only the new app reads (bestiary, settings). */
+/** A lasting effect of the catalogue (data/effects.json). */
+export interface LastingEffectDef {
+  key: string;
+  name: string;
+  /** On a warrior, or on the warband as a whole (a curse). */
+  scope: 'warrior' | 'warband';
+  text: string;
+  source: string;
+  /** The change to the profile it brings when it is added; added again, it adds up. */
+  mod?: Partial<Record<StatKey, number>>;
+  /** A die to roll again and again: before each battle, or after one. */
+  test?: {
+    when: 'before' | 'after';
+    /** A Toughness test (failed: `step` applies, a 6 passes the effect on), or a D6 read against `leaves` and `ends`. */
+    kind: 'toughness' | 'table';
+    step?: Partial<Record<StatKey, number>>;
+    leaves?: number[];
+    ends?: number[];
+    /** The question to answer first: the die is only rolled if it happened. */
+    ask?: string;
+  };
+}
+
+/** A drug whose use before a battle asks for a roll after it. */
+export interface DrugTestDef {
+  id: string;
+  name: string;
+  /** The German catalogue name it is held under. */
+  item: string;
+  /** Units that take it without carrying it (the Night Goblin Fanatic). */
+  units?: { wb: string; unit: string }[];
+  dice: 1 | 2;
+  text: string;
+  results: { on: number[]; give: string }[];
+}
+
 export const DATA_FILES = [
   'races',
   'equipment',
@@ -531,6 +571,7 @@ export const DATA_FILES = [
   'postbattle',
   'bestiary',
   'settings',
+  'effects',
 ] as const;
 export type DataFile = (typeof DATA_FILES)[number];
 

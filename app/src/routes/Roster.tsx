@@ -3,6 +3,7 @@
    instead of asking first (docs/ui.md §1.6). */
 import { Crest } from '../art/Crest.tsx';
 import { ModelsTile } from '../roster/ModelsTile.tsx';
+import { WarbandEffects } from '../roster/WarbandEffects.tsx';
 import { StashSection } from '../roster/StashSection.tsx';
 import * as core from '@mordheim/core';
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -19,6 +20,7 @@ import type { UnitActs } from '../roster/Detail.tsx';
 import { AdvanceSheet, TakenSheet, type AdvanceChoice, type Correction } from '../roster/AdvanceSheet.tsx';
 import { advanceAction, advanceView, takenOf } from '../roster/advance.ts';
 import { EquipmentSheet } from '../roster/EquipmentSheet.tsx';
+import { AddEffectSheet, EffectRollSheet, type EffectFor } from '../roster/EffectSheets.tsx';
 import { injuryEnv } from '../roster/injury.ts';
 import { CaptiveSheet, InjuriesSheet, InjurySheet, type InjuryFor } from '../roster/InjurySheet.tsx';
 import { markRole, markView, mutationView } from '../roster/chaos.ts';
@@ -86,11 +88,28 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
 
   /* Injuries (V1): one roll, one action of core, from the card or the menu. */
   const { ref: injRef, open: openInjSheet, close: closeInj } = useSheet('injury');
+  const { ref: fxRef, open: openFxSheet, close: closeFx } = useSheet('effect');
+  const { ref: fxRollRef, open: openFxRollSheet, close: closeFxRoll } = useSheet('effect-roll');
+  const [fxFor, setFxFor] = useState<(EffectFor & { key: number }) | null>(null);
+  const [fxLine, setFxLine] = useState<string | null>(null);
   const [injFor, setInjFor] = useState<(InjuryFor & { key: number }) | null>(null);
   const openInjury = (w: InjuryFor) => {
     setInjFor((p) => ({ ...w, key: (p?.key ?? 0) + 1 }));
     openInjSheet();
   };
+  const addEffectFor = (who: EffectFor) => {
+    setFxFor((p) => ({ ...who, key: (p?.key ?? 0) + 1 }));
+    openFxSheet();
+  };
+  const rollFor = (lineId: string) => {
+    setFxLine(lineId);
+    openFxRollSheet();
+  };
+  const effectActs = (who: EffectFor) => ({
+    addEffect: () => addEffectFor(who),
+    removeEffect: (id: number) => ed.edit((c) => core.removeEffect(c, id), `${who.name}: effect removed.`),
+    rollEffect: rollFor,
+  });
   const injureWarrior = (w: WarriorView, dice?: string) => {
     if (!w.hero) {
       openInjury({ kind: 'hench', uid: w.uid, name: w.name, men: w.men });
@@ -268,6 +287,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
         : {}),
       advance: () => openAdvance(w.uid),
       injury: () => injureWarrior(w),
+      ...effectActs({ kind: 'model', uid: w.uid, name: w.name, men: w.men }),
       captive: () => openCaptive(w),
       addMan: () => {
         if (!w.addMan || !('cost' in w.addMan)) return;
@@ -364,6 +384,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
       },
       advance: () => openAdvance(h.uid),
       injury: () => openInjury({ kind: 'hire', uid: h.uid, name: h.name }),
+      ...effectActs({ kind: 'hire', uid: h.uid, name: h.name }),
       rename: (nm) => ed.edit((c) => (hs ? core.setHsName(c, h.uid, nm) : core.setDpName(c, h.uid, nm)), 'Name saved.'),
       editName: () =>
         askName({
@@ -542,6 +563,11 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
                   : `Recruit your Heroes and Henchmen: ${v.gold} gc to spend.`}
               </Empty>
             )}
+            <WarbandEffects
+              ctx={ctx}
+              onAdd={() => addEffectFor({ kind: 'warband', name: v.name })}
+              onRemove={(id) => ed.edit((c) => core.removeEffect(c, id), 'Warband effect removed.')}
+            />
             {locked && (
               <StashSection
                 ctx={ctx}
@@ -642,6 +668,24 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
         onRemove={(c, text) => {
           if (takenFor) correct(takenFor.id, c, text);
         }}
+      />
+      <AddEffectSheet
+        dialogRef={fxRef}
+        close={closeFx}
+        ctx={ctx}
+        who={fxFor}
+        onAdd={(target, input, label) =>
+          ed.edit((c) => core.addEffect(c, target, input), `${label} added.`, { gold: 'keep' })
+        }
+      />
+      <EffectRollSheet
+        dialogRef={fxRollRef}
+        close={closeFxRoll}
+        ctx={ctx}
+        lineId={fxLine}
+        onSettle={(round, id, input) =>
+          ed.edit((c) => core.resolveEffectRoll(c, round, id, input), 'Roll recorded.', { gold: 'keep' })
+        }
       />
       <InjurySheet
         dialogRef={injRef}

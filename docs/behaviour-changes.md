@@ -603,3 +603,9 @@ Onogal (Marauders of Chaos). **Paritätsausnahmen:** der Vergleich läuft ohne `
 (`core/test/support/parityData.ts`); aus der TTS-Karte von `core/` werden genau die Zeilen der Mutationen genommen
 (`core/test/support/mutationLines.ts`); die offiziellen Bögen werden für Warbands ohne Mutationen verglichen
 (`sheet.parity.test.ts`). Test: `core/test/mutation-profile.test.ts`, `app/src/roster/mutations.test.tsx`.
+
+## Dauerhafte Effekte (Rob, 27.12.2026)
+
+Die alte App kennt weder die Liste (`effects`) noch die Würfe (`postbattle[round].effects`). In `core/` zählen die Werte eines Effekts
+ins gezeigte Profil und in PDF, TTS-Karte, Text und Gegner-Vorlagen, und die Regeltexte stehen dort mit. Ohne einen Effekt im Stand ist
+alles wie in der alten App, deshalb braucht die Parität keine Ausnahme. Test: `core/test/effects.test.ts`.

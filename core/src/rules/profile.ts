@@ -6,6 +6,7 @@ import type { HireRecord, Model } from '../state/types.ts';
 import { houseRules } from '../state/house.ts';
 import type { Ctx } from './context.ts';
 import { isHeroModel } from './costs.ts';
+import { effectMods, sumEffects } from './effects.ts';
 import { hsExp, hsPersona } from './hire.ts';
 import { unitDef, warbandDef } from './lookup.ts';
 import { statNum } from './saves.ts';
@@ -55,13 +56,22 @@ export function giftAttacks(ctx: Ctx, m: Model): number {
   return (m.mut || []).reduce((n, nm) => n + (ctx.data.MUTMODS?.[nm]?.bite || 0), 0);
 }
 
-/** The profile as it stands: base, subtype changes, advances, injuries and what changes him for good (giftMods).
+/** Everything that changes him for good: his mutations and Mark (giftMods) and his lasting effects. */
+function extraMods(ctx: Ctx, m: Model): Partial<Record<StatKey, number>> {
+  const gift = giftMods(ctx, m),
+    fx = effectMods(m);
+  const o: Partial<Record<StatKey, number>> = {};
+  for (const k of STATS) if (gift[k] || fx[k]) o[k] = (gift[k] || 0) + (fx[k] || 0);
+  return o;
+}
+
+/** The profile as it stands: base, subtype changes, advances, injuries, what changes him for good (giftMods) and his lasting effects.
     String values ("3(4)", "D6") get the change appended ("3(4)+1"). */
 export function effProfile(ctx: Ctx, m: Model): Profile | null {
   const def = unitDef(ctx, m.statsOf ?? m.uid_def);
   if (!def || !def.profile) return null;
   const mod = netMod(m),
-    gift = giftMods(ctx, m);
+    gift = extraMods(ctx, m);
   const sub = (def.profSub && ctx.s.subtype != null && def.profSub[ctx.s.subtype]) || {};
   const out: Profile = {};
   for (const k of Object.keys(def.profile) as StatKey[]) {
@@ -72,11 +82,11 @@ export function effProfile(ctx: Ctx, m: Model): Profile | null {
   return out;
 }
 
-/** Combined modifier for display colouring: net changes, subtype and gifts. */
+/** Combined modifier for display colouring: net changes, subtype, gifts and lasting effects. */
 export function dispMod(ctx: Ctx, m: Model): Record<StatKey, number> {
   const def = unitDef(ctx, m.uid_def);
   const mod = netMod(m),
-    gift = giftMods(ctx, m);
+    gift = extraMods(ctx, m);
   const sub = (def && def.profSub && ctx.s.subtype != null && def.profSub[ctx.s.subtype]) || {};
   const o = {} as Record<StatKey, number>;
   STATS.forEach((k) => {
@@ -410,7 +420,8 @@ export function hsSkillCats(ctx: Ctx, rec: HireRecord, e: HireEntry): string[] {
   return (p && p.sk) || e.sk || [];
 }
 
-export function hsEffProfile(rec: HireRecord | null | undefined, e: HireEntry | null | undefined): Profile {
+/** A Hired Sword's profile with his advances only: what the racial maximum is measured against. */
+function hsAdvProfile(rec: HireRecord | null | undefined, e: HireEntry | null | undefined): Profile {
   const p: Record<string, unknown> = { ...((e && e.profile) || {}) };
   const adv = (rec && rec.adv) || {};
   STATS.forEach((k) => {
@@ -422,10 +433,21 @@ export function hsEffProfile(rec: HireRecord | null | undefined, e: HireEntry | 
   return p as Profile;
 }
 
+export function hsEffProfile(rec: HireRecord | null | undefined, e: HireEntry | null | undefined): Profile {
+  const p: Record<string, unknown> = { ...(hsAdvProfile(rec, e) as Record<string, unknown>) };
+  const fx = sumEffects(rec?.effects ?? []);
+  STATS.forEach((k) => {
+    const d = fx[k];
+    const b = Number(p[k]);
+    if (d && !isNaN(b)) p[k] = b + d;
+  });
+  return p as Profile;
+}
+
 export function hsCanAdv(ctx: Ctx, rec: HireRecord, e: HireEntry | null | undefined, stat: StatKey): boolean {
   const mx = noRacialMax(ctx) ? null : hsRaceMax(ctx, e);
   if (!mx) return true;
-  const cur = Number(hsEffProfile(rec, e)[stat]),
+  const cur = Number(hsAdvProfile(rec, e)[stat]),
     lim = Number(mx[stat]);
   return isNaN(cur) || isNaN(lim) ? true : cur < lim;
 }

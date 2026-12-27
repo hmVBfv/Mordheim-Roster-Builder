@@ -350,3 +350,32 @@ aside .sec {
     color: var(--text);
   }
 }
+
+/* what a lasting effect changed, in a chip of its own colour */
+.fxChange {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  font-size: var(--type-s);
+  font-weight: 700;
+  color: var(--good);
+}
+
+.fxBad {
+  color: var(--danger);
+}
+
+.fxHistory {
+  margin: 0;
+  padding-left: var(--space-3);
+  font-size: var(--type-s);
+  color: var(--text-muted);
+}
+
+/* what happened is a list inside an entry, not entries of its own */
+.fxHistory li {
+  padding: 0;
+  background: none;
+  border: 0;
+}

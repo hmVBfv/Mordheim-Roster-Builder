@@ -2105,3 +2105,41 @@ for (const theme of THEMES) {
     await shot(page, `${theme}-rules-index`);
   });
 }
+
+/* Lasting effects (Rob, 27.12.2026): Nurgle's Rot from the catalogue, its roll on the card, and a player's own effect with its profile change. */
+for (const theme of THEMES) {
+  test(`a lasting effect is added, rolled and shown in ${theme}`, async ({ page }) => {
+    await useTheme(page, theme);
+    await page.goto('./');
+    await importText(page, FOUGHT);
+    const card = await unit(page, 'Ulrich the Grey', 'Skills & injuries');
+    await card.getByRole('button', { name: '+ Add effect' }).click();
+    const add = page.getByRole('dialog', { name: 'Lasting effect for Ulrich the Grey' });
+    await noSideScroll(page);
+    await tapTargets(page);
+    await shot(page, `${theme}-effect-add`);
+    await add.getByRole('button', { name: /^Nurgle's Rot/ }).click();
+
+    const list = card.getByRole('list', { name: 'Lasting effects of Ulrich the Grey' });
+    await list.getByRole('button', { name: "Roll for Nurgle's Rot" }).click();
+    const roll = page.getByRole('dialog', { name: "Nurgle's Rot" });
+    await roll.getByRole('textbox', { name: 'D6' }).fill('5');
+    await noSideScroll(page);
+    await tapTargets(page);
+    await shot(page, `${theme}-effect-roll`);
+    await roll.getByRole('button', { name: 'Settle it' }).click();
+    await expect(list.getByText('T −1', { exact: true })).toBeVisible();
+
+    await card.getByRole('button', { name: '+ Add effect' }).click();
+    await add.getByRole('button', { name: /^Own effect/ }).click();
+    await add.getByRole('textbox', { name: 'Name' }).fill('Blessed by the Lady');
+    await add.getByRole('textbox', { name: 'Ld' }).fill('+1');
+    await noSideScroll(page);
+    await shot(page, `${theme}-effect-own`);
+    await add.getByRole('button', { name: 'Add it' }).click();
+    await expect(list.getByText('Ld +1', { exact: true })).toBeVisible();
+    await noSideScroll(page);
+    await tapTargets(page);
+    await shot(page, `${theme}-effects`);
+  });
+}

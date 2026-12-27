@@ -23,7 +23,7 @@ import { spellLabel } from '../rules/lookup.ts';
 import { characterRoster } from '../campaign/analysis.ts';
 import { districtsAt, snapRows, stageSnapshots, totalsAt } from '../campaign/stages.ts';
 import { districtName } from '../campaign/territory.ts';
-import { eqDisplayParts, mutEN } from './rulesText.ts';
+import { effectRulesFor, eqDisplayParts, mutEN } from './rulesText.ts';
 
 /** The save as exported: the state plus `goldNow`, the gold in hand as
     displayed, which an import adopts verbatim so later price changes can
@@ -95,6 +95,8 @@ export function buildText(ctx: Ctx, rosterNameGiven?: string | null): string {
     if (m.skills && m.skills.length) d.push('Skills: ' + m.skills.join(', '));
     if (m.inj && m.inj.length)
       d.push('Injuries: ' + m.inj.map((j) => ctx.data.INJEN[j.code as string] || j.name).join(', '));
+    const fx = effectRulesFor(ctx, m, m);
+    if (fx.length) d.push('Lasting effects: ' + fx.map((x) => x[0]).join(', '));
     const lore = casterLore(ctx, m);
     if (lore) {
       const sp = m.spells || [];
@@ -143,6 +145,11 @@ export function buildText(ctx: Ctx, rosterNameGiven?: string | null): string {
     if (st.wyrd) L.push(`• Wyrdstone shards: ${st.wyrd}`);
     if (st.gold) L.push(`• Gold in store: ${st.gold} gc`);
     (st.items || []).forEach((it) => L.push(`• ${it.qty}× ${it.name}`));
+  }
+  const curses = effectRulesFor(ctx, s);
+  if (curses.length) {
+    L.push('## Warband effects');
+    for (const [n, t] of curses) L.push(t ? `• ${n}: ${t}` : `• ${n}`);
   }
   L.push('');
   L.push(Array(20).fill('—').join(' '));

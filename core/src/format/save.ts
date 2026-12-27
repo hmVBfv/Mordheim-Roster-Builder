@@ -28,7 +28,7 @@ export type LoadResult =
    counter, the narrative fields of the new builder, the gold ledger and the
    planner mark and the vanilla option (data-model.md). None needs a default: a save without them is read as the
    Roster Builder reads it. */
-const KEPT = ['uidSeq', 'canon', 'story', 'ledger', 'planner', 'plannerTrade', 'vanilla'] as const;
+const KEPT = ['uidSeq', 'canon', 'story', 'ledger', 'planner', 'plannerTrade', 'vanilla', 'effects'] as const;
 
 /** An object with some keys renamed, in their order (data RENAMED: items
     that changed their name). A new name that is already there keeps the

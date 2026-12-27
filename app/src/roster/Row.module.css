@@ -115,11 +115,21 @@
 
 .r3 {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-width: 0;
   font-size: var(--type-s);
   color: var(--text-muted);
+}
+
+/* what he carries and the arrow: under the chips when they leave it no room */
+.tail {
+  display: flex;
+  flex: 1 1 12ch;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 /* up to two lines of equipment and rules, then cut (#266) */

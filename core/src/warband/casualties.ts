@@ -9,6 +9,7 @@
    Where legacy asked in a dialog (Robbed: apply?, Sold to the Pits: won?,
    Captured: coming back? ransom?, Deep Wound: D3?), the answer is an argument;
    the interface asks before it calls. */
+import { putManEffects, takeManEffects } from '../rules/effects.ts';
 import type { Casualty, CasualtySide, FallenRecord, Injury, Model, WarbandState } from '../state/types.ts';
 import type { Ctx } from '../rules/context.ts';
 import {
@@ -292,6 +293,13 @@ export function killHenchMemberOn(
   const snap = copy(m);
   snap.qty = 1;
   delete snap.names;
+  // his own effects go with him; the group's he carried too
+  if (m.effects) {
+    const own = m.effects.filter((e) => e.man == null || e.man === i).map((e) => ({ ...e }));
+    for (const e of own) delete e.man;
+    if (own.length) snap.effects = own;
+    else delete snap.effects;
+  }
   // only a man given a name of his own is remembered by it
   if (memberNamed(m, i)) snap.name = who;
   const last = memberCount(m) - 1 <= 0;
@@ -308,6 +316,7 @@ export function killHenchMemberOn(
   if (memberNamed(m, i)) rec.memberName = who;
   d.fallen = d.fallen || [];
   d.fallen.push(rec);
+  takeManEffects(m, i);
   m.qty = memberCount(m) - 1;
   dropMemberName(m, i);
   const wasPending = !!pendingCasualtyFor(c, m.uid, who);
@@ -375,6 +384,11 @@ export function undoFallen(ctx: Ctx): WarbandState {
       const grp = d.models.find((x) => !isHeroModel(c, x) && fallenEqSig(x) === sig);
       if (grp) {
         grp.qty = (Number(grp.qty) || 0) + 1;
+        const back = e.memberIdx == null ? memberCount(grp) - 1 : Math.min(e.memberIdx, memberCount(grp) - 1);
+        // what sat on him alone comes back with him
+        const shared = new Set((grp.effects ?? []).filter((x) => x.man == null).map((x) => x.id));
+        const own = (e.m.effects ?? []).filter((x) => !shared.has(x.id));
+        if (own.length || grp.effects) putManEffects(grp, back, own);
         if (e.memberName) {
           const at = e.memberIdx == null ? memberCount(grp) - 1 : Math.min(e.memberIdx, memberCount(grp) - 1);
           if (!Array.isArray(grp.names)) grp.names = [];

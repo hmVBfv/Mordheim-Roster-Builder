@@ -80,6 +80,8 @@ export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeL
       return { what: p.added ? 'New spell' : 'Spell gone', from: null, to: str(p.spell) };
     case 'injury':
       return { what: p.added ? 'Injury' : 'Injury taken back', from: null, to: str(p.injury) };
+    case 'effect':
+      return { what: p.added ? 'Lasting effect' : 'Effect gone', from: null, to: str(p.effect) };
     case 'gear_added':
       return {
         what: 'Equipment',

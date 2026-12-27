@@ -31,6 +31,7 @@ import warbands from '../../data/warbands.json' with { type: 'json' };
 import hiredswords from '../../data/hiredswords.json' with { type: 'json' };
 import dramatis from '../../data/dramatis.json' with { type: 'json' };
 import postbattle from '../../data/postbattle.json' with { type: 'json' };
+import effects from '../../data/effects.json' with { type: 'json' };
 import bestiary from '../../data/bestiary.json' with { type: 'json' };
 import settings from '../../data/settings.json' with { type: 'json' };
 
@@ -51,6 +52,7 @@ const RAW: RawGameData = {
   hiredswords,
   dramatis,
   postbattle,
+  effects,
   bestiary,
   settings,
 };

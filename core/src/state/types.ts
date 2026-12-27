@@ -3,6 +3,33 @@
    carried along untouched. See docs/data-model.md, section 2. */
 import type { StatKey } from '../data/types.ts';
 
+/** One thing that happened to a lasting effect, in words; `delta`: what it changed. */
+export interface EffectEvent {
+  round: number;
+  text: string;
+  delta?: Partial<Record<StatKey, number>>;
+  [key: string]: unknown;
+}
+
+/** A lasting effect on a warrior or the warband that is neither gear, an advance nor an injury (Nurgle's Rot, a drug's side effect, a curse). */
+export interface LastingEffect {
+  /** Unique within the warband. */
+  id: number;
+  /** A key of LASTING_EFFECTS, or 'custom'. */
+  key: string;
+  /** A custom effect's own name and words. */
+  name?: string;
+  text?: string;
+  /** What it has changed in the profile so far. */
+  mod?: Partial<Record<StatKey, number>>;
+  /** The man of a henchman group it sits on (by index); absent: the whole entry. */
+  man?: number;
+  /** The campaign round it was added in. */
+  round?: number;
+  history?: EffectEvent[];
+  [key: string]: unknown;
+}
+
 /** A rare / trading-post item held by a model: quantity, price paid, and for
     weapon upgrades the weapon it sits on. */
 export interface RareHolding {
@@ -54,6 +81,7 @@ export interface Model {
   skills?: string[];
   spells?: SpellPick[];
   inj?: Injury[];
+  effects?: LastingEffect[];
   promoted?: boolean;
   /** A hero who learned to cast (house rule / campaign), and his lore. */
   caster?: boolean;
@@ -103,6 +131,7 @@ export interface HireRecord {
   spells?: SpellPick[];
   adv?: Partial<Record<StatKey, number | string>>;
   inj?: Injury[];
+  effects?: LastingEffect[];
   /** Chosen option or persona. */
   opt?: string;
   /** Extra equipment (house rule): German item name → quantity. */
@@ -340,6 +369,8 @@ export interface WarbandState {
   plannerTrade?: boolean;
   /** Plays Vanilla Mordheim (wish #167): only the rulebook's items and skills; see rules/settings.ts. Only a warband of the rulebook (grade core); absent on every other. */
   vanilla?: boolean;
+  /** Lasting effects on the warband as a whole (curses). */
+  effects?: LastingEffect[];
   /** The gold ledger (V7); absent until the warband's first battle. */
   ledger?: LedgerEntry[];
   [key: string]: unknown;

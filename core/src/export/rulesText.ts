@@ -1,3 +1,6 @@
+import type { LastingEffect } from '../state/types.ts';
+import { memberCount, memberName } from '../rules/profile.ts';
+import { effectName, effectText, modText } from '../rules/effects.ts';
 /* Rule and item texts in English for exports and tooltips (legacy app.js
    enItem, abilityEN, translateTerms, ruleNameEN, enRules, mutEN, raceEN,
    injModText, skillText, markRulesFor, leaderRuleText, houseDeviations,
@@ -185,6 +188,16 @@ export function mutationRulesFor(ctx: Ctx, m: Model): [string, string][] {
     const en = mutEN(ctx.data, nm);
     const n = mut.filter((x) => x === nm).length;
     return [en + (n > 1 ? ` ×${n}` : ''), abilityInfo(ctx.data, en)?.text ?? ''];
+  });
+}
+
+/** A warrior's lasting effects, as the exports list them: ["Nurgle's Rot (T −1)", text][]; in a group with the man's name. `m` absent for a
+    hired one. */
+export function effectRulesFor(ctx: Ctx, x: { effects?: LastingEffect[] }, m?: Model): [string, string][] {
+  return (x.effects ?? []).map((e) => {
+    const change = modText(e.mod);
+    const man = m && e.man != null && memberCount(m) > 1 ? `${memberName(ctx, m, e.man)}: ` : '';
+    return [`${man}${effectName(ctx.data, e)}${change ? ` (${change})` : ''}`, effectText(ctx.data, e)];
   });
 }
 

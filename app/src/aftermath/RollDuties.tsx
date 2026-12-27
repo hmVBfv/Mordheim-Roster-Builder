@@ -2,54 +2,10 @@
    the table or rolled here (recorded as rolled in the app); core reads the numbers, says what they bring, and applies it. */
 import * as core from '@mordheim/core';
 import { useState } from 'react';
+import { DiceField, diceValues } from '../ui/DiceField.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './Aftermath.module.css';
 import type { DutyActs } from './DutiesStep.tsx';
-
-const rollDie = (): number => 1 + Math.floor(Math.random() * 6);
-const dieOf = (s: string): number | null => (/^[1-6]$/.test(s) ? Number(s) : null);
-
-function DiceField({
-  label,
-  n,
-  value,
-  onChange,
-}: {
-  label: string;
-  n: number;
-  value: string[];
-  onChange: (v: string[], by?: 'app') => void;
-}) {
-  return (
-    <div className={ui.row}>
-      {Array.from({ length: n }, (_, i) => (
-        <label key={i} className={ui.field}>
-          <span>{n > 1 ? `${label} ${i + 1}` : label}</span>
-          <input
-            className={ui.input}
-            inputMode="numeric"
-            maxLength={1}
-            autoComplete="off"
-            value={value[i] ?? ''}
-            onChange={(e) => onChange(value.map((v, j) => (j === i ? e.target.value.replace(/[^1-6]/g, '') : v)))}
-          />
-        </label>
-      ))}
-      <button
-        type="button"
-        className={ui.buttonQuiet}
-        onClick={() =>
-          onChange(
-            Array.from({ length: n }, () => String(rollDie())),
-            'app',
-          )
-        }
-      >
-        Roll {n === 1 ? 'it' : 'them'} here
-      </button>
-    </div>
-  );
-}
 
 function Line({ d, acts, round }: { d: core.RollDutyLine; acts: DutyActs; round: number }) {
   const [by, setBy] = useState<'entered' | 'app'>('entered');
@@ -62,12 +18,8 @@ function Line({ d, acts, round }: { d: core.RollDutyLine; acts: DutyActs; round:
   const [mark, setMark] = useState('');
   const [has, setHas] = useState(false);
   const eye = d.kind === 'eye';
-  const dice = (v: string[], n: number) => {
-    const x = v.slice(0, n).map(dieOf);
-    return x.every((k) => k !== null) && x.length === n ? (x as number[]) : null;
-  };
-  const rolled = dice(d1, eye ? 2 : 1),
-    goldDice = dice(gold, 2);
+  const rolled = diceValues(d1, eye ? 2 : 1),
+    goldDice = diceValues(gold, 2);
   const input: core.RollDutyInput = eye
     ? has
       ? { alreadyMarked: true }

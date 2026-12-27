@@ -152,21 +152,33 @@ export function aftermathView(data: GameData, s: WarbandState, battleId: string)
   // what the warband owes after the battle, and what it chooses about it – only for a warband that has either
   const duties = [...core.dutiesDue(ctx, round), ...core.rollDutiesDue(ctx, round)];
   const upkeep = core.upkeepDue(ctx, round);
+  // the rolls of lasting effects and drugs (Nurgle's Rot …) are asked in the same phase
+  const fxDone = core.effectRolls(ctx, round).length;
+  const fx = fxDone + core.effectTestsDue(ctx, round).length;
   const order: { key: string; title: string; link: string }[] = core.PB_STEPS.map(([key, title, link]) => ({
     key,
     title,
     link,
   }));
-  if (duties.length || upkeep.length)
+  if (duties.length || upkeep.length || fx)
     order.splice(order.findIndex((x) => x.key === 'wyrdstone') + 1, 0, {
       key: 'duties',
-      title: upkeep.length && duties.length ? 'Upkeep and duties' : duties.length ? 'Warband duties' : 'Upkeep',
+      title: upkeep.length
+        ? duties.length
+          ? 'Upkeep and duties'
+          : fx
+            ? 'Upkeep and effects'
+            : 'Upkeep'
+        : duties.length
+          ? 'Warband duties'
+          : 'Lasting effects',
       link: core.PB_LINK.wyrdstone,
     });
   summaries.duties =
     [
       duties.length ? `${duties.filter((d) => d.resolved).length} of ${duties.length} duties settled` : null,
       upkeep.length ? `upkeep ${upkeep.filter((u) => u.paid).length} of ${upkeep.length} paid` : null,
+      fx ? `${fxDone} of ${fx} effect rolls made` : null,
     ]
       .filter(Boolean)
       .join(' · ') || null;

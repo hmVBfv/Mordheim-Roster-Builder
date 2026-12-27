@@ -19,6 +19,7 @@ import {
   enRules,
   eqDisplayParts,
   markRulesFor,
+  effectRulesFor,
   mutationRulesFor,
   rareDisplayParts,
   skillText,
@@ -210,6 +211,7 @@ export function warriorTemplates(ctx: Ctx, warbandId: string, warbandName: strin
       ...enRules(ctx.data, def.sp),
       ...mutationRulesFor(ctx, m).map(([n, t]) => (t ? `${n}: ${t}` : n)),
       ...markRulesFor(ctx, m).map(([n, t]) => `${n}: ${t}`),
+      ...effectRulesFor(ctx, m, m).map(([n, t]) => (t ? `${n}: ${t}` : n)),
       ...(m.inj ?? []).map((j) => String(ctx.data.INJEN[j.code as string] ?? j.name)),
     ];
     out.push({

@@ -172,6 +172,7 @@ export const STORY_KINDS: ReadonlySet<ChangeKind> = new Set([
   'skill',
   'spell',
   'injury',
+  'effect',
   'rare_added',
   'hired',
   'district',

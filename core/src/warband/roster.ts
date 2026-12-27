@@ -1,6 +1,7 @@
 /* Building a roster: warband, subtype, units, equipment, rare items,
    mutations, gold and stash (legacy app.js pickSub, addUnit … toggleMut,
    stash*, setGoldCurrent). Every action returns a new state. */
+import { trimManEffects, takeManEffects } from '../rules/effects.ts';
 import type { EquipmentEntry } from '../data/types.ts';
 import type { Model, StashItem, WarbandState } from '../state/types.ts';
 import { houseRules } from '../state/house.ts';
@@ -148,6 +149,7 @@ export function setQty(ctx: Ctx, uid: number, v: unknown): WarbandState {
         .reduce((s, x) => s + (x.qty || 1), 0);
       q = Math.max(1, Math.min(q, (umx as number) - others));
     }
+    trimManEffects(m as Model, q);
     if (Array.isArray(m.names) && m.names.length > q) {
       m.names = m.names.slice(0, q);
       if (!m.names.some((x) => (x || '').trim())) delete m.names;
@@ -170,7 +172,9 @@ export function dismissMember(ctx: Ctx, uid: number, i: number): WarbandState {
   if (!m0 || q <= 1 || !Number.isInteger(i) || i < 0 || i >= q) return ctx.s;
   const named = update(ctx, (d) => {
     const m = findModel(d, uid);
-    if (!m || !Array.isArray(m.names)) return;
+    if (!m) return;
+    takeManEffects(m as Model, i);
+    if (!Array.isArray(m.names)) return;
     m.names.splice(i, 1);
     if (!m.names.some((x) => (x || '').trim())) delete m.names;
   });

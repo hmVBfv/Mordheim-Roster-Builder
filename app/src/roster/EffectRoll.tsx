@@ -1,0 +1,89 @@
+/* One roll a lasting effect or a drug asks for (core effectTestsDue): the question first, then the dice – typed or rolled here – and, when a
+   6 passes the effect on, to whom. Used on the warrior's card and in the post-battle sequence, so the fields and the buttons come apart. */
+import * as core from '@mordheim/core';
+import { useState, type ReactNode } from 'react';
+import { DiceField, diceValues } from '../ui/DiceField.tsx';
+import ui from '../ui/ui.module.css';
+
+export function useEffectRoll({
+  ctx,
+  round,
+  line,
+  onSettle,
+}: {
+  ctx: core.Ctx;
+  round: number;
+  line: core.EffectLine;
+  onSettle: (input: core.EffectRollInput) => void;
+}): { fields: ReactNode; buttons: ReactNode } {
+  const [dice, setDice] = useState<string[]>(Array<string>(line.dice).fill(''));
+  const [by, setBy] = useState<'entered' | 'app'>('entered');
+  const [to, setTo] = useState('');
+  const rolled = diceValues(dice, line.dice);
+  const passes = line.toughness != null && rolled?.[0] === 6 && line.effectId != null;
+  const candidates = passes ? core.passCandidates(ctx, line.effectId!) : [];
+  const input: core.EffectRollInput = {
+    roll: rolled ? { value: rolled, by } : undefined,
+    ...(to ? { passTo: to } : {}),
+  };
+  const problem = core.effectRollProblem(ctx, round, line.id, input);
+  const fields = (
+    <>
+      <p>{line.text}</p>
+      {line.toughness != null && (
+        <p>
+          {line.who} tests on Toughness <strong>{line.toughness}</strong>.
+        </p>
+      )}
+      {line.ask && <p>{line.ask}</p>}
+      <DiceField
+        label={line.dice === 1 ? 'D6' : '2D6, die'}
+        n={line.dice}
+        value={dice}
+        onChange={(v, b) => {
+          setDice(v);
+          setBy(b ?? 'entered');
+          setTo('');
+        }}
+      />
+      {candidates.length > 0 && (
+        <>
+          <label className={ui.field}>
+            <span>A 6: who catches it?</span>
+            <select className={ui.input} value={to} onChange={(e) => setTo(e.target.value)}>
+              <option value="">Choose…</option>
+              {candidates.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className={ui.row}>
+            <button
+              type="button"
+              className={ui.buttonQuiet}
+              onClick={() => setTo(candidates[Math.floor(Math.random() * candidates.length)]!.key)}
+            >
+              Pick at random
+            </button>
+          </div>
+        </>
+      )}
+      {problem && rolled && <p role="alert">{problem}</p>}
+    </>
+  );
+  const buttons = (
+    <>
+      {line.ask && (
+        <button type="button" className={ui.buttonQuiet} onClick={() => onSettle({ no: true })}>
+          No
+        </button>
+      )}
+      <button type="button" className={ui.button} disabled={!!problem} onClick={() => onSettle(input)}>
+        Settle it
+      </button>
+    </>
+  );
+  return { fields, buttons };
+}

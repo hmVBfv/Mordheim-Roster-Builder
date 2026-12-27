@@ -57,6 +57,7 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
 | `models[].qty`, `models[].eq`, `models[].rare[].q`, `models[].adv`, `hired[].adv`, `hired[].eq`, `stash.items[].qty` | nein | wie heute; seit der Sicherheitsprüfung (09.10.2026) höchstens 1000 je Sache (`MAX_COUNT`), als Zahl oder Text – die Regeln zählen sie einzeln ab. Text, der keine Zahl ist, bleibt erlaubt |
 | `hired[].battles` | nein | wie `models[].battles`: Zahl der Kämpfe einer Kampagne, an denen der Gekaufte teilnahm (Wunsch #166, fehlt = 0) |
 | `hired[]`: `key`, `uid` | nein | wie heute; seit der Sicherheitsprüfung (09.10.2026) nur Buchstaben, Ziffern, `_` und `-`, höchstens 64 Zeichen – das Legacy-Tool setzt beide in HTML ein. Echte Stände haben nie anderes (`hs` + Zeitstempel) |
+| `models[].effects`, `hired[].effects`, `effects` | ja | dauerhafte Effekte (Lasting effects, Rob, 27.12.2026): was einen Krieger oder die Warband verändert hat und weder Gegenstand noch Aufstieg noch Verletzung ist (Nurgles Rot, Nebenwirkungen von Drogen, Flüche). Eine Liste `[{ id, key, name?, text?, mod?, man?, round?, history? }]`: `key` ist ein Eintrag aus `LASTING_EFFECTS` (`data/effects.json`) oder `custom` mit eigenem `name` (höchstens 60 Zeichen), `text` (höchstens 500) und `mod` (Änderung je Wert); `man` ist bei einer Henchmen-Gruppe der Platz des Mannes (fehlt = alle); `history` hält je Runde, was geschah (`{ round, text, delta? }`). Wirkende Werte (`mod` und die `delta` der Würfe) stehen im Profil (`effectMods`), bei Henchmen-Gruppen nur, wenn sie für alle gelten. `id` kommt aus derselben Folge wie die Chronik. `npm run sanitize-save` ersetzt Name und Text eigener Effekte. Höchstens 500 Einträge; die alte App verwirft den Schlüssel oben im Stand und liest die an Kriegern nicht |
 | `campaign` | geändert | siehe unten |
 
 - Schlüssel mit `_` am Anfang sind Bedienzustand und werden vor dem Speichern
@@ -205,6 +206,10 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   **Würfel-Pflichten (15.11.2026):** `duties.rolled?: [{ id, rolls: Rolled[], total, outcome, text, uid?, prevMark? }]` hält die Regeln mit Wurf (`eye-of-the-gods`,
   `slick-operator`; `rollDutiesDue`, `resolveRollDuty`, `undoRollDuty`, `eyeThreshold`); Gold als Fund mit `source: 'duty:<id>'`, die Mark in `Warband.mark`.
   Ein neuer optionaler Schlüssel, kein FORMAT-Wechsel; die alte App kennt ihn nicht, die Läufe der Parität setzen ihn nicht.
+  **Würfe der dauerhaften Effekte und Drogen (Rob, 27.12.2026):** `postbattle[round].effects?: [{ id, text, roll?, before?, target?,
+  effectId?, passed?, gone? }]` hält, was gewürfelt wurde (`id`: `effect:<id>` oder `drug:<droge>:<ziel>`), damit die Seite es zeigt und
+  zurücknehmen kann (`effectTestsDue`, `resolveEffectRoll`, `undoEffectRoll`; `gone`: der Krieger ist daran gestorben, das nimmt nur das
+  Undo der Oberfläche zurück). Was ein Effekt für die Profile bedeutet, steht am Effekt selbst, nicht hier.
 - **Kampagnendatei** (eigenes Dokument, Quick Build): `{ type:
   'mordheim-campaign-file', version: 1, name, round, warbands: [{ id, player,
   name, wb, updated, roster }], battles: [...], log: [...] }`. `roster` ist
