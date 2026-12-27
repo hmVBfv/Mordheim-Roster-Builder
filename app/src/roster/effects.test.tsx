@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { data, sampleSave } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { useSheet } from '../ui/useSheet.ts';
-import { AddEffectSheet } from './EffectSheets.tsx';
+import { AddEffectSheet, EffectRollSheet } from './EffectSheets.tsx';
 import { Detail, type UnitActs } from './Detail.tsx';
 import { rosterView, unitRow } from './view.ts';
 
@@ -171,6 +171,36 @@ describe('an effect on the card is short', () => {
     const { s, uid } = captain();
     card(s, uid);
     expect(section().textContent).toBe('Lasting effects+ Add effect');
+  });
+});
+
+describe('the roll sheet', () => {
+  function Host({ s, lineId, onSettle }: { s: core.WarbandState; lineId: string; onSettle: () => void }) {
+    const { ref, open, close } = useSheet('effect-roll');
+    return (
+      <>
+        <button type="button" onClick={open}>
+          Open
+        </button>
+        <EffectRollSheet dialogRef={ref} close={close} ctx={ctx(s)} lineId={lineId} onSettle={onSettle} />
+      </>
+    );
+  }
+
+  it('folds the rule away and says what the roll will do before it is settled', async () => {
+    const { s, uid } = captain();
+    const rot = give(s, uid, 'nurgles-rot');
+    const onSettle = vi.fn();
+    render(<Host s={rot} lineId={core.effectTestsDue(ctx(rot), core.pbRound(ctx(rot)))[0]!.id} onSettle={onSettle} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    expect(screen.getByText(/deadly contagion/).closest('details')!.open).toBe(false);
+    expect(screen.getByText(/tests on Toughness/)).toBeTruthy();
+    await userEvent.type(screen.getByRole('textbox', { name: 'D6' }), '5');
+    const outcome = screen.getByText('Toughness test failed (rolled 5): T −1.');
+    expect(outcome.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(onSettle).not.toHaveBeenCalled();
+    await userEvent.clear(screen.getByRole('textbox', { name: 'D6' }));
+    expect(screen.queryByText(/test failed/)).toBeNull();
   });
 });
 
