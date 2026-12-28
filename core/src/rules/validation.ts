@@ -22,7 +22,8 @@ import {
 } from './costs.ts';
 import { eqWeaponLimit } from './equipment.ts';
 import { eqListFor, itemFamily, unitDef, unitGear, warbandDef } from './lookup.ts';
-import { isMarauderSeer, leaderUid } from './profile.ts';
+import { modelLabel } from './casualties.ts';
+import { isMarauderSeer, leaderTie, leaderUid } from './profile.ts';
 import { leaderUnitDied } from '../warband/roster.ts';
 
 const RANGED = ['bow', 'crossbow', 'sling', 'thrown', 'blowpipe', 'sunweapon', 'pistol', 'longgun', 'swivel'];
@@ -175,6 +176,19 @@ export function warbandWarnings(ctx: Ctx): string[] {
         );
     }
   }
+  if (leaderDead) {
+    // the successor the app names is only one of them: the D6 is the player's to roll
+    const names = leaderTie(ctx).map((uid) =>
+      modelLabel(
+        ctx,
+        s.models.find((m) => m.uid === uid)!,
+      ),
+    );
+    if (names.length)
+      w.push(
+        `Leader slain: ${names.slice(0, -1).join(', ')} and ${names.at(-1)} are equal in Leadership and experience – roll a D6 and choose who takes command (“Make leader”).`,
+      );
+  }
   for (const u of wb.units) {
     const umx = unitMax(ctx, u);
     if (umx != null && modelsOf(ctx, u.id) > umx) {
@@ -202,7 +216,12 @@ export function warbandWarnings(ctx: Ctx): string[] {
   }
   for (const m of s.models) {
     const d = unitDef(ctx, m.uid_def);
-    if (d && d.mutReq && (!m.mut || !m.mut.length)) w.push(`${m.name || d.name}: Mutant needs at least 1 mutation.`);
+    if (d && d.mutReq && (!m.mut || !m.mut.length))
+      w.push(
+        d.mut === 'nurgle'
+          ? `${m.name || d.name}: needs at least 1 Blessing of Nurgle.`
+          : `${m.name || d.name}: Mutant needs at least 1 mutation.`,
+      );
   }
   if (s.wb === 'maraudersofchaos' && !s.mark && s.models.some((x) => isMarauderSeer(ctx, unitDef(ctx, x.uid_def)))) {
     w.push('Seer without a Mark of Chaos — a Seer must choose one; the warband is not legal.');

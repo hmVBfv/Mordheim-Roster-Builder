@@ -69,6 +69,8 @@ export const ACTIONS = {
   'invites.read': { who: 'public' },
   'invites.accept': { who: 'public' },
   'account.password': { who: 'user' },
+  /** The name the others see: set, changed or cleared (then it is the username) – one's own only. */
+  'account.displayName': { who: 'user' },
   'account.totp': { who: 'user' },
   'admin.users.read': { who: 'admin' },
   'admin.users.write': { who: 'admin' },
@@ -122,6 +124,10 @@ export const ACTIONS = {
   'campaign.delete': { who: 'user', target: 'leader' },
   /** Filing the campaign away in one's own list, or taking it back – every member, for themselves. */
   'campaign.archive': { who: 'user', target: 'member' },
+  /** The campaign's map by hand: giving a foothold or taking it, deciding on suggestions – leaders alone, with a reason. Every member reads the map with the campaign. */
+  'map.correct': { who: 'user', target: 'leader' },
+  /** Suggesting such a correction to the leaders – leaders and players. */
+  'map.suggest': { who: 'user', target: 'player' },
   /** Setting up a battle and writing its protocol, deciding corrections – leaders only (ADR 0010). */
   'battle.write': { who: 'user', target: 'leader' },
   /** A correction of the protocol – leaders and players; they see it live and propose (concept.md 4.5). */
@@ -191,6 +197,7 @@ const SELF_CARE: ReadonlySet<Action> = new Set([
   'auth.sessions.read',
   'auth.sessions.revoke',
   'account.password',
+  'account.displayName',
   'account.totp',
 ]);
 

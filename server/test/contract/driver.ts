@@ -166,6 +166,18 @@ export function fakeSide(
   };
 }
 
+/** Fields of a campaign's view the server sends and the fake does not know yet, each with its reason. Only these, only where the fake leaves them
+    out altogether: as soon as it answers with one of them, the value is compared like any other. */
+const NOT_IN_FAKE: Record<string, string> = {
+  '.map': 'the campaign’s map (server/src/map.ts): the app does without it and shows the districts as before',
+  '.campaign.houseRules.mapReach': 'the reach rule of a new campaign, read from the map',
+};
+const notInFake = (line: string) =>
+  Object.keys(NOT_IN_FAKE).some((f) =>
+    // the view itself, or the view inside an answer that carries more (entering a warband)
+    [f, `.campaign${f}`].includes(line.replace(/: only in the server's answer$/, '')),
+  );
+
 /** What a scenario found: one line per difference, "step: where: server ≠ fake". A `known` entry ("step | path") is a difference that is meant, with
     the reason as its value; one that no longer shows is reported as unused. */
 export async function compare(
@@ -207,6 +219,7 @@ export async function compare(
       ),
     ];
     for (const l of lines) {
+      if (notInFake(l)) continue;
       const key = `${step.name} | ${l.split(':')[0]}`;
       if (key in known) used.add(key);
       else found.push(`${step.name}: ${l}`);

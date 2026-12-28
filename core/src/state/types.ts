@@ -346,6 +346,8 @@ export interface HouseRules {
   hireNewLeader: boolean;
   /** No racial characteristic maximums when advancing (wish #106). */
   noRacialMax: boolean;
+  /** Footholds and control on the campaign map give their benefits (prices, injuries); off, the districts are story only. */
+  districtBenefits: boolean;
   hsGrades: Record<string, boolean>;
   dpGrades: Record<string, boolean>;
   hsEquip: boolean;

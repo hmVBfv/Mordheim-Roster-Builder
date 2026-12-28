@@ -403,6 +403,48 @@ describe('the account', () => {
     ).toBe('a much longer passphrase');
   });
 
+  it('the name shown to the others: set, refused when taken, cleared to the username', async () => {
+    let me = { ...ME, displayName: 'kai' };
+    const s = fakeServer({
+      'GET /auth/me': () => ({ user: me, pending: false }),
+      'GET /auth/sessions': () => ({ sessions: [] }),
+      'POST /account/display-name': (b) => {
+        if (b.displayName === 'Anna') return [400, { error: 'invalid', problem: 'that shown name is taken' }];
+        me = { ...me, displayName: String(b.displayName) || me.username };
+        return { user: me };
+      },
+    });
+    const user = userEvent.setup();
+    at('/account');
+    expect(await screen.findByText('None of its own: the others see your username')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Change the shown name' }));
+    const sheet = screen.getByRole('dialog', { name: 'Name shown to the others' });
+    const field = within(sheet).getByLabelText('Shown name (optional)');
+    // the username is not offered as if it were a chosen name
+    expect(field).toHaveProperty('value', '');
+    await user.type(field, 'Anna');
+    await user.click(within(sheet).getByRole('button', { name: 'Save the name' }));
+    expect((await within(sheet).findByRole('alert')).textContent).toBe('That shown name is taken.');
+    await user.clear(field);
+    await user.type(field, 'Kai of Ulm');
+    await user.click(within(sheet).getByRole('button', { name: 'Save the name' }));
+    expect(await screen.findByText('The others now see “Kai of Ulm”.')).toBeTruthy();
+    const account = screen.getByRole('region', { name: 'Sign-in and security' });
+    expect(within(account).getAllByText('Kai of Ulm').length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: 'Change the shown name' }));
+    const again = screen.getByRole('dialog', { name: 'Name shown to the others' });
+    expect(within(again).getByLabelText('Shown name (optional)')).toHaveProperty('value', 'Kai of Ulm');
+    await user.clear(within(again).getByLabelText('Shown name (optional)'));
+    await user.click(within(again).getByRole('button', { name: 'Save the name' }));
+    expect(await screen.findByText('The others now see your username.')).toBeTruthy();
+    expect(s.calls.filter((c) => c.path === '/account/display-name').map((c) => c.body)).toEqual([
+      { displayName: 'Anna' },
+      { displayName: 'Kai of Ulm' },
+      { displayName: '' },
+    ]);
+  });
+
   it('an admin without the authenticator is told to set it up; the admin tools stay closed', async () => {
     fakeServer({
       'GET /auth/me': () => ({ user: { ...ADMIN, totp: false, mustSetUpTotp: true }, pending: false }),
