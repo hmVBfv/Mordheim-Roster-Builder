@@ -1,6 +1,7 @@
 /* A lasting effect on the card is one short line, and the roll says what it will do before it is settled – at phone size, in all three themes. */
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { dice } from './dice.ts';
 import { noSideScroll, shot, tapTargets, unit, useTheme } from './helpers.ts';
 
 const SAVE = JSON.parse(readFileSync(new URL('./fixtures/silver-caravan.json', import.meta.url), 'utf8')) as {
@@ -19,9 +20,11 @@ for (const theme of ['ashes', 'codex', 'chronicle']) {
     await page.getByRole('button', { name: 'Import', exact: true }).click();
     const card = await unit(page, 'Ulrich the Grey', 'Skills & injuries');
     const add = page.getByRole('dialog', { name: 'Lasting effect for Ulrich the Grey' });
-    for (const name of [/^Nurgle's Rot/, /^Crimson Shade side effect/, /^Crimson Shade side effect/]) {
+    for (const name of ["Nurgle's Rot", 'Crimson Shade side effect', 'Crimson Shade side effect']) {
       await card.getByRole('button', { name: '+ Add effect' }).click();
-      await add.getByRole('button', { name }).click();
+      // a tap opens the entry with its rule; its own button adds it
+      await add.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+      await add.getByRole('button', { name: `Add ${name}` }).click();
       await expect(add).toBeHidden();
     }
     const list = card.getByRole('list', { name: 'Lasting effects of Ulrich the Grey' });
@@ -32,7 +35,7 @@ for (const theme of ['ashes', 'codex', 'chronicle']) {
     await list.getByRole('button', { name: "Roll for Nurgle's Rot" }).click();
     const roll = page.getByRole('dialog', { name: "Nurgle's Rot" });
     await expect(roll.getByText(/deadly contagion/)).toBeHidden();
-    await roll.getByRole('textbox', { name: 'D6' }).fill('5');
+    await dice(roll, 'D6', [5]);
     await expect(roll.getByText('Toughness test failed (rolled 5): T −1.')).toBeVisible();
     await noSideScroll(page);
     await tapTargets(page);
