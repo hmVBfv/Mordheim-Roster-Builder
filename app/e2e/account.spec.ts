@@ -364,7 +364,7 @@ test('an invite: the account made from the link, the token gone from the address
   await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
   expect(new URL(page.url()).hash).toBe('');
   await page.getByLabel('Username').fill('dana');
-  await page.getByLabel('Name shown to the others').fill('Dana of Marienburg');
+  await page.getByLabel('Name shown to the others (optional)').fill('Dana of Marienburg');
   await page.getByLabel('Password', { exact: true }).fill('correct horse battery');
   await page.getByLabel('The password again').fill('correct horse batterz');
   await expect(page.getByText('Not the same as above.')).toBeVisible();

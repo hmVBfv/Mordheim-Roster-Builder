@@ -332,10 +332,10 @@ describe('one-time links', () => {
     expect((await accept(' Mia ')).json()).toMatchObject({ user: { username: 'newbie', displayName: 'Mia' } });
   });
 
-  it('register: without a shown name the others see a neutral, free one, never the username', async () => {
+  it('register: the shown name is optional; left out, it is the username', async () => {
     const s = await startAccounts();
-    const register = async (username: string, displayName?: string) => {
-      const res = await s.call({
+    const register = (username: string, displayName?: string) =>
+      s.call({
         url: '/api/v1/invites/accept',
         body: {
           token: s.invite().token,
@@ -344,14 +344,15 @@ describe('one-time links', () => {
           ...(displayName !== undefined && { displayName }),
         },
       });
-      expect(res.statusCode, res.body).toBe(200);
-      return (res.json() as { user: { displayName: string } }).user.displayName;
-    };
-    expect(await register('first')).toBe('Player 1');
-    // someone chose the next number for themselves: it is passed over
-    expect(await register('second', 'player 3')).toBe('player 3');
-    expect(await register('third', '   ')).toBe('Player 4');
-    expect(await register('fourth', '')).toBe('Player 5');
+    expect((await register('anna', 'Mia')).json()).toMatchObject({ user: { username: 'anna', displayName: 'Mia' } });
+    expect((await register('ben')).json()).toMatchObject({ user: { username: 'ben', displayName: 'ben' } });
+    expect((await register('cid', '   ')).json()).toMatchObject({ user: { username: 'cid', displayName: 'cid' } });
+    // a username somebody else already shows would make the two look alike: a shown name of one's own is asked for
+    expect((await register('mia')).json()).toEqual({
+      error: 'invalid',
+      problem: 'somebody else shows that name already: choose a name shown to the others',
+    });
+    expect((await register('mia', 'Mia of Ulm')).statusCode).toBe(200);
   });
 
   it('register: two invites taking the same shown name at once – one account, the other link stays good', async () => {
