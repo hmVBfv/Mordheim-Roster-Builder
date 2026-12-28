@@ -692,6 +692,23 @@ describe('leak-test matrix', () => {
       spareDraftId,
       bugId,
     };
+    // names one signs in with, unlike anything else in the answers: they are for their owner and the admin tools only (Rob, 28.12.2026)
+    const loginOf = new Map(
+      (s.db.prepare('SELECT id, username FROM users').all() as { id: string; username: string }[]).map((u) => [
+        u.id,
+        `login.${u.username}.name`,
+      ]),
+    );
+    for (const [id, login] of loginOf) s.db.prepare('UPDATE users SET username = ? WHERE id = ?').run(login, id);
+    ctx.username = loginOf.get(player.id)!;
+    const idOf: Partial<Record<Role, string>> = {
+      pending: pendingOne.id,
+      user: player.id,
+      admin: admin.id,
+      viewer: viewer.id,
+      leader: leader.id,
+      outsider: outsider.id,
+    };
     // a fresh session per request: a probe may sign its role out
     const tokenFor: Record<Role, () => string | null> = {
       anonymous: () => null,
@@ -781,6 +798,11 @@ describe('leak-test matrix', () => {
             unlogged.add(route);
           if (json) {
             const found = walk(json);
+            // the sign-in answers with the account it was given; the admin tools are about the accounts
+            if (action !== 'auth.login' && (ACTIONS[action] as { who: string }).who !== 'admin')
+              for (const [id, login] of loginOf)
+                if (id !== idOf[role] && found.values.some((v) => v.includes(login)))
+                  problems.push(`${where}: answer carries the login name of someone else (${login})`);
             for (const k of found.keys.filter((k) => SECRET_KEYS.includes(k)))
               problems.push(`${where}: answer carries "${k}"`);
             for (const v of found.values.filter((v) => SECRET_VALUES.some((re) => re.test(v))))

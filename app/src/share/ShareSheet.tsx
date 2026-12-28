@@ -107,10 +107,7 @@ export function ShareSheet({
                       checked={to === p.id}
                       onChange={() => setTo(p.id)}
                     />
-                    <span>
-                      {p.displayName}
-                      {p.displayName !== p.username && <small> · {p.username}</small>}
-                    </span>
+                    <span>{p.displayName}</span>
                   </label>
                 ))}
               </fieldset>
