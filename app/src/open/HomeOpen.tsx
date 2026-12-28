@@ -6,8 +6,6 @@
    stays, as it is. */
 import * as core from '@mordheim/core';
 import { useEffect, useState } from 'react';
-import { advancesNotRolled } from '../aftermath/open.ts';
-import { loadGameData } from '../game/gameData.ts';
 import { useOnAnyCampaign } from '../live/live.ts';
 import { cachedCampaign, cachedCampaigns, getCampaign, listCampaigns, type CampaignView } from '../campaign/api.ts';
 import { cachedQuestions, getQuestions, type Question } from '../questions/api.ts';
@@ -39,7 +37,8 @@ async function load(me: string, online: boolean): Promise<{ newcomer: boolean; l
   return { newcomer: known?.length === 0, loaded: all.filter((x): x is Loaded => x !== null) };
 }
 
-/** Which of these warbands have an advance to roll: the rules are asked for only where there is a warband to ask about. */
+/** Which of these warbands have an advance to roll. Home is part of the first load, so the rules are fetched only here, and only where there is
+    a warband to ask about. Without them (offline before they were ever fetched) Home goes without "Advance ready". */
 function useAdvanceReady(warbands: StoredWarband[]): ReadonlySet<string> {
   const [ready, setReady] = useState<ReadonlySet<string>>(new Set());
   const stamp = warbands.map((w) => `${w.id}@${w.updatedAt}`).join(' ');
@@ -47,10 +46,13 @@ function useAdvanceReady(warbands: StoredWarband[]): ReadonlySet<string> {
     if (!stamp) return;
     let live = true;
     inBackground(
-      loadGameData().then((data) => {
-        const due = warbands.filter((w) => advancesNotRolled(core.ctxOf(data, w.state)) > 0);
-        if (live) setReady(new Set(due.map((w) => w.id)));
-      }),
+      Promise.all([import('../aftermath/open.ts'), import('../game/gameData.ts').then((m) => m.loadGameData())]).then(
+        ([{ advancesNotRolled }, data]) => {
+          const due = warbands.filter((w) => advancesNotRolled(core.ctxOf(data, w.state)) > 0);
+          if (live) setReady(new Set(due.map((w) => w.id)));
+        },
+        () => undefined,
+      ),
     );
     return () => {
       live = false;
