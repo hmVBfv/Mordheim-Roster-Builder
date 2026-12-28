@@ -71,6 +71,8 @@ export interface ProbeContext {
   spareBattleId: string;
   ledEntryId: string;
   ledProposalIds: [string, string];
+  /** Two corrections of the map that the user role suggested in the admin's campaign. */
+  ledSuggestionIds: [string, string];
   /** The user role's warband confirmed in the admin's campaign. */
   ledWarbandId: string;
   /** A note of the user role's in the victim's campaign. */
@@ -145,7 +147,7 @@ export interface MatrixRow {
 
 const signedIn: Role[] = ['user', 'admin'];
 /** A campaign as its members see it. */
-const VIEW = ['campaign', 'role', 'members', 'enrolments', 'battles'];
+const VIEW = ['campaign', 'role', 'members', 'enrolments', 'battles', 'map'];
 /** A battle as its campaign's members see it. */
 const BATTLE = ['battle', 'seq', 'participants', 'entries', 'proposals', 'unchanged', 'marks'];
 const same = (roles: Role[], fields: string[]) =>
@@ -640,6 +642,40 @@ export const MATRIX: Record<Action, MatrixRow> = {
       }),
     },
     fields: { admin: [...VIEW, 'left', 'chapter', 'removed'] },
+  },
+  'map.correct': {
+    // the user role is a player there (403), the admin leads it
+    allowed: ['admin'],
+    routes: {
+      'PUT /api/v1/campaigns/:id/map/corrections/:cid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/map/corrections/${randomUUID()}`,
+        body: { district: 'gaol', warbandId: c.ledWarbandId, foothold: true, reason: 'Probing the map' },
+      }),
+      'POST /api/v1/campaigns/:id/map/suggestions/:cid/accept': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/map/suggestions/${c.ledSuggestionIds[0]}/accept`,
+        body: {},
+      }),
+      'POST /api/v1/campaigns/:id/map/suggestions/:cid/reject': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/map/suggestions/${c.ledSuggestionIds[1]}/reject`,
+        body: {},
+      }),
+    },
+    fields: { admin: VIEW },
+  },
+  'map.suggest': {
+    // the user role is a player in the victim's campaign, the admin no member of it
+    allowed: ['user'],
+    routes: {
+      'PUT /api/v1/campaigns/:id/map/suggestions/:cid': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.campaignId}/map/suggestions/${randomUUID()}`,
+        body: { district: 'gaol', warbandId: c.enteredWarbandId, foothold: true, reason: 'Probing the map' },
+      }),
+    },
+    fields: { user: VIEW },
   },
   'battle.write': {
     // the user role is a player there (403), the admin leads it

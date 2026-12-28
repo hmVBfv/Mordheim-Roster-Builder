@@ -28,6 +28,7 @@ import { registerQuestionRoutes } from './routes-questions.ts';
 import { registerScenarioRoutes } from './routes-scenarios.ts';
 import { registerBackstoryRoutes } from './routes-backstory.ts';
 import { registerPlanRoutes } from './routes-plans.ts';
+import { registerMapRoutes } from './routes-map.ts';
 import { registerNpcWarbandRoutes } from './routes-npc-warbands.ts';
 import { registerOpponentRoutes } from './routes-opponents.ts';
 import { registerRulebookRoutes } from './routes-rulebook.ts';
@@ -266,6 +267,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   registerRulebookRoutes(app, { dataDir: deps.config.dataDir ?? null });
   registerBackstoryRoutes(app, { db, now });
   registerPlanRoutes(app, { db, now });
+  registerMapRoutes(app, { db, now });
   registerOpponentRoutes(app, { db, now });
   registerDraftRoutes(app, { db, now });
   registerBugRoutes(app, { db, now, notify: deps.notify ?? null });

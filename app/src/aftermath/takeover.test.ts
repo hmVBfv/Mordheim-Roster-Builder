@@ -173,6 +173,25 @@ describe('taking a battle over', () => {
     expect(takeOverBattle(data, s, battle(), ME, '2026-10-06')).toBe(s);
   });
 
+  it('an enemy model of no warband carries no warband’s type behind its name, as victim or as attacker', () => {
+    const foe = (name: string): Side => ({ name, grade: 'hench' });
+    const view = battle([
+      cas(foe('Skeleton'), ours(1, 'Mercenary Captain', 'hero')),
+      cas(ours(2, 'Champion', 'hero'), foe('Grave Guard')),
+      cas(theirs(SK, 9, 'Gnawer', 'skaven'), ours(1, 'Mercenary Captain', 'hero')),
+    ]);
+    const s = takeOverBattle(data, sampleSave(), view, ME, '2026-10-05');
+    const [skeleton, guard, gnawer] = s.campaign!.casualties!;
+    expect(skeleton!.victim).toMatchObject({ name: 'Skeleton', uid: null, wb: '' });
+    expect(guard!.attacker).toMatchObject({ name: 'Grave Guard', uid: null, wb: '' });
+    expect(gnawer!.victim).toMatchObject({ name: 'Gnawer', wb: 'skaven' });
+    // the experience for it stays
+    expect(core.pendingXp(ctx(s)).map((x) => [x.uid, x.reason])).toEqual([
+      [1, 'put Skeleton out of action'],
+      [1, 'put Gnawer out of action'],
+    ]);
+  });
+
   it('a warrior picked from the Fallen is recorded dead and tied to his entry; one fallen since the game night is found by name', () => {
     const s0 = core.killHero(ctx(sampleSave()), 2);
     const view = battle([

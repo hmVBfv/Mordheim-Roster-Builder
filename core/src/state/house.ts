@@ -28,6 +28,7 @@ export function houseDefaults(): HouseRules {
     eqLimitOn: true,
     hireNewLeader: false,
     noRacialMax: false,
+    districtBenefits: true,
     hsGrades: { '1a': true, '1b': true, '1c': true, '2a': true },
     dpGrades: { core: true, '1a': true, '1b': true, '1c': true, '2a': true },
     hsEquip: false,
@@ -72,6 +73,14 @@ export function effectiveHouse(raw: unknown): HouseRules {
   if (!h.rangedCapOn) h.rangedCap = 0;
   if (Number(h.priceArmour) === 100) h.armourBodyOnly = false;
   return h;
+}
+
+/** The reach rule of a campaign's map (mapRules.ts battlefields): kept among
+    the campaign's house rules, but a matter of the campaign alone – no
+    warband carries it, so it is none of HOUSE_RULE_KEYS and no warband
+    differs in it. Off where nothing is said: a campaign from before it. */
+export function mapReach(campaignRules: unknown): boolean {
+  return (campaignRules as { mapReach?: unknown } | null | undefined)?.mapReach === true;
 }
 
 /** The rules in which two sets of house rules differ (keys of houseDefaults). */
