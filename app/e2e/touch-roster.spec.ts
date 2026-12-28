@@ -77,6 +77,8 @@ for (const theme of ['ashes', 'codex'] as const) {
     await load(page, SAVE, theme);
     const warriors = row(page, 'Warrior');
     await expect(page.getByRole('note').filter({ hasText: 'Swipe a row' })).toBeVisible();
+    // the hint takes room, and the first warrior is still on the screen, above the bar at its foot
+    expect((await row(page, 'Ulrich the Grey').boundingBox())!.y).toBeLessThan(660);
     await picture(page, `${theme}-swipe-hint`);
     await page.getByRole('button', { name: 'Got it' }).tap();
 
