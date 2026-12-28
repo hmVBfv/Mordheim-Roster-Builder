@@ -33,6 +33,24 @@
   position: relative;
 }
 
+/* a man of a group who can be swiped has a line to himself where there is a finger: a chip is too narrow for a long pull */
+@media (any-pointer: coarse) {
+  .man[data-swipe-row] {
+    flex: 1 0 100%;
+  }
+
+  /* his chip, not the buttons of his menu, which stands inside the row */
+  .man[data-swipe-row] button:not(dialog *) {
+    width: 100%;
+  }
+}
+
+/* what a lasting effect's card holds, moved as one */
+.effect {
+  display: grid;
+  gap: 2px;
+}
+
 /* the one just recruited: a ring that fades */
 .row[data-new] {
   outline: 3px solid var(--accent);

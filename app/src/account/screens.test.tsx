@@ -214,6 +214,8 @@ describe('a link from the admin', () => {
     expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeTruthy();
     expect(window.location.hash).toBe('');
     expect(s.calls.find((c) => c.path === '/invites/check')!.body).toEqual({ token: 'tok-123' });
+    // optional, and it says what the others see without it (Rob, 28.12.2026)
+    expect(screen.getByText(/Left empty, the others see your username/)).toBeTruthy();
     await user.type(screen.getByLabelText('Username'), 'taken');
     await user.type(screen.getByLabelText('Password'), 'short');
     await user.type(screen.getByLabelText('The password again'), 'short');
@@ -232,6 +234,7 @@ describe('a link from the admin', () => {
     expect(s.calls.filter((c) => c.path === '/invites/accept').at(-1)!.body).toMatchObject({
       token: 'tok-123',
       username: 'kai',
+      displayName: '',
       password: 'correct horse battery',
     });
   });

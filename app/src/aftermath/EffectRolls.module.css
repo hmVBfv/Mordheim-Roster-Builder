@@ -1,0 +1,76 @@
+/* The rolls of lasting effects and drugs, one box each and as short as it gets: the step holds one for every sick warrior. The fields inside
+   are those of the roll on the warrior's card (roster/EffectRoll.tsx), laid out tighter here: the dice beside their label – or, as six keys
+   under a finger, without one – and "Roll it here" on the line of "Settle it". */
+.when {
+  margin: 0;
+}
+
+.roll,
+.done {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.roll {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.roll > * {
+  grid-column: 1 / -1;
+}
+
+.roll p,
+.done p {
+  margin: 0;
+}
+
+/* the row of the dice (ui/DiceField.tsx) gives its parts to the box, so that its button can stand with the others */
+.roll div:has(> button):has(> label, > div) {
+  display: contents;
+}
+
+.roll div:has(> button) > :is(label, div) {
+  grid-column: 1 / -1;
+}
+
+.roll div:has(> label, > div) > button {
+  grid-column: 1;
+  order: 1;
+  align-self: end;
+}
+
+.roll > div:last-child {
+  grid-column: 2;
+  order: 1;
+}
+
+.roll label:has(> input) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.roll label > input {
+  width: 3.5rem;
+  text-align: center;
+}
+
+/* six keys say for themselves what they are; their name stays for the screen reader (on the group) */
+.roll div:has(> [role='radiogroup']) > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* no line held for the outcome before there is one: five empty lines are a thumb's scroll */
+.roll [aria-live]:empty {
+  min-height: 0;
+}

@@ -8,6 +8,8 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowIcon, IconEdit } from '../ui/icons.tsx';
 import { RuleWords } from '../ui/RuleWords.tsx';
+import type { Gone, Quick } from '../ui/swipe/quick.ts';
+import { SwipeRow } from '../ui/swipe/SwipeRow.tsx';
 import { TipWord } from '../ui/Tip.tsx';
 import ui from '../ui/ui.module.css';
 import type { Taken } from './advance.ts';
@@ -56,6 +58,10 @@ export interface UnitActs {
   /** Another man in the group, or why not (the view says). */
   addMan?(): void;
   man?(i: number): void;
+  /** Lets this man of a group go, without the sheet. */
+  dismissMan?(i: number): void;
+  /** What the gestures of his row call (ui/swipe/); each is an action of a button too. */
+  quick?: { more?: Quick; less?: Quick; gone?: Gone; menu?: Quick[] };
   lead?(): void;
   /** His own list while the warband is founded, the Trading Post after his first battle. */
   equipSheet?(): void;
@@ -328,52 +334,78 @@ function EffectHistory({ title, lines }: { title: string; lines: string[] }) {
 }
 
 /** What changed him that is not gear, an advance or an injury (Rob, 27.12.2026): a line each effect, its rule in the bubble of its name, and
-    below them the numbers his mutations and Mark changed. Without anything and without a way to add, it is not there. */
+    below them the standing advantages that are his (read only: they come and go in the steps after a battle) and the numbers his mutations and
+    Mark changed. Without anything and without a way to add, it is not there. */
 function Effects({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
   const gifts = isWarrior(u) ? u.giftChanges : [];
-  if (!u.effects.length && !gifts.length && !acts?.addEffect) return null;
+  const advantages = isWarrior(u) ? u.advantages : [];
+  if (!u.effects.length && !gifts.length && !advantages.length && !acts?.addEffect) return null;
   return (
     <Section title="Lasting effects">
       {u.effects.length > 0 && (
         <ul className={detailCss.lore} aria-label={`Lasting effects of ${u.name}`}>
           {u.effects.map((e) => (
-            <li key={e.id}>
-              <span className={detailCss.loreHead}>
-                <b>
-                  <TipWord label={e.title} tips={e.text ? [{ name: e.title, line: '', text: e.text }] : []} />
-                </b>
-                {e.times > 1 && <span className={fxCss.times}>×{e.times}</span>}
-                {e.change && (
-                  <span className={e.bad ? `${detailCss.fxChange} ${detailCss.fxBad}` : detailCss.fxChange}>
-                    {e.change}
+            <SwipeRow
+              key={e.id}
+              name={e.title}
+              gone={
+                acts?.removeEffect ? { label: 'Remove', run: () => acts.removeEffect!(e.id), safe: 'undo' } : undefined
+              }
+              head={
+                <div className={rowCss.effect}>
+                  <span className={detailCss.loreHead}>
+                    <b>
+                      <TipWord label={e.title} tips={e.text ? [{ name: e.title, line: '', text: e.text }] : []} />
+                    </b>
+                    {e.times > 1 && <span className={fxCss.times}>×{e.times}</span>}
+                    {e.change && (
+                      <span className={e.bad ? `${detailCss.fxChange} ${detailCss.fxBad}` : detailCss.fxChange}>
+                        {e.change}
+                      </span>
+                    )}
                   </span>
-                )}
-              </span>
-              {e.status && <p className={fxCss.status}>{e.status}</p>}
-              <EffectHistory title={e.title} lines={e.history} />
-              {acts && (
-                <div className={controlsCss.acts}>
-                  {e.due && acts.rollEffect && (
-                    <button
-                      type="button"
-                      className={`${controlsCss.btn} ${controlsCss.gold}`}
-                      onClick={() => acts.rollEffect!(e.due!)}
-                    >
-                      Roll for {e.title}
-                    </button>
-                  )}
-                  {acts.removeEffect && (
-                    <button
-                      type="button"
-                      className={controlsCss.btn}
-                      aria-label={`Remove ${e.title} from ${u.name}`}
-                      onClick={() => acts.removeEffect!(e.id)}
-                    >
-                      Remove
-                    </button>
+                  {e.status && <p className={fxCss.status}>{e.status}</p>}
+                  <EffectHistory title={e.title} lines={e.history} />
+                  {acts && (
+                    <div className={controlsCss.acts}>
+                      {e.due && acts.rollEffect && (
+                        <button
+                          type="button"
+                          className={`${controlsCss.btn} ${controlsCss.gold}`}
+                          aria-label={e.again ? `Roll again for ${e.title}` : undefined}
+                          onClick={() => acts.rollEffect!(e.due!)}
+                        >
+                          {e.again ? 'Roll again' : `Roll for ${e.title}`}
+                        </button>
+                      )}
+                      {acts.removeEffect && (
+                        <button
+                          type="button"
+                          className={controlsCss.btn}
+                          aria-label={`Remove ${e.title} from ${u.name}`}
+                          onClick={() => acts.removeEffect!(e.id)}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
+              }
+            />
+          ))}
+        </ul>
+      )}
+      {advantages.length > 0 && (
+        <ul className={detailCss.lore} aria-label={`Standing advantages of ${u.name}`}>
+          {advantages.map((a, i) => (
+            <li key={i}>
+              <span className={detailCss.loreHead}>
+                <b>
+                  <TipWord label={a.label} tips={[{ name: a.name, line: '', text: a.text }]} />
+                </b>
+              </span>
+              {a.from && <p className={fxCss.status}>{a.from}</p>}
             </li>
           ))}
         </ul>
@@ -418,7 +450,7 @@ function Overview({ u, acts, alone }: { u: WarriorView | HireView; acts?: UnitAc
       </Section>
       {w && alone && <Gifts w={w} />}
       {/* on the overview only what there is; the way to add one stands with the skills and injuries */}
-      {alone && u.effects.length > 0 && <Effects u={u} acts={acts} />}
+      {alone && (u.effects.length > 0 || (w && w.advantages.length > 0)) && <Effects u={u} acts={acts} />}
       {u.xp ? (
         <Section title="Experience" side={`${xpNote(u.xp)}${togo}`}>
           <Steps xp={u.xp} />
@@ -524,20 +556,31 @@ function Overview({ u, acts, alone }: { u: WarriorView | HireView; acts?: UnitAc
         <Section title="Men" side={`${w.count} in the group`}>
           <ul className={detailCss.men} aria-label={`Men of ${u.name}`}>
             {w.men.map((m) => (
-              <li key={m.i}>
-                {acts?.man ? (
-                  <button
-                    type="button"
-                    className={m.named ? undefined : detailCss.unnamed}
-                    aria-label={`${m.name}: name or dismiss`}
-                    onClick={() => acts.man!(m.i)}
-                  >
-                    {m.name}
-                  </button>
-                ) : (
-                  <span className={m.named ? undefined : detailCss.unnamed}>{m.name}</span>
-                )}
-              </li>
+              <SwipeRow
+                key={m.i}
+                className={rowCss.man}
+                name={m.name}
+                // the last man of a group goes with his group, not alone
+                gone={
+                  acts?.dismissMan && w.count > 1
+                    ? { label: `Dismiss ${m.name}`, run: () => acts.dismissMan!(m.i), safe: 'undo' }
+                    : undefined
+                }
+                head={
+                  acts?.man ? (
+                    <button
+                      type="button"
+                      className={m.named ? undefined : detailCss.unnamed}
+                      aria-label={`${m.name}: name or dismiss`}
+                      onClick={() => acts.man!(m.i)}
+                    >
+                      {m.name}
+                    </button>
+                  ) : (
+                    <span className={m.named ? undefined : detailCss.unnamed}>{m.name}</span>
+                  )
+                }
+              />
             ))}
           </ul>
         </Section>

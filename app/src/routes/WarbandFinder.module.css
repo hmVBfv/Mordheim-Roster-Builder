@@ -140,8 +140,10 @@
   cursor: pointer;
 }
 
-.table tbody tr:not(.grade):hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .table tbody tr:not(.grade):hover {
+    background: var(--surface-2);
+  }
 }
 
 .pickLabel {

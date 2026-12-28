@@ -225,13 +225,12 @@ export interface FakeCampaign {
   archivedBy?: string[];
   /** The last time a change was made to it (the server lists the campaigns by that). */
   touched?: number;
-  members: { userId: string; displayName: string; username: string; role: FakeRole }[];
+  members: { userId: string; displayName: string; role: FakeRole }[];
   enrolments: FakeEnrolment[];
 }
 
 export interface FakePerson {
   id: string;
-  username: string;
   displayName: string;
 }
 /** An entry of the background (4b1): leaders only, as server/src/background.ts keeps it. */
@@ -383,6 +382,8 @@ export interface FakeShare {
   mine: boolean;
 }
 const ME_NAME = 'Kai';
+/** A day as a leader gives it for a battle (YYYY-MM-DD). */
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** Seven days from the moment it is made, as on the server: a fixed date ran out on 11 Oct 2026, and every share in the tests counted as expired from then on. */
 const shareExpires = () => new Date(Date.now() + 7 * 24 * 3600_000).toISOString();
 const LIBRARY_KINDS = [
@@ -429,8 +430,8 @@ export function createFakeSync(
     /** Answer nothing at all (offline). */
     down: false,
     people: [
-      { id: 'user-ben', username: 'ben', displayName: 'Ben' },
-      { id: 'user-rob', username: 'rob', displayName: 'Rob' },
+      { id: 'user-ben', displayName: 'Ben' },
+      { id: 'user-rob', displayName: 'Rob' },
     ] as FakePerson[],
     shares: [] as FakeShare[],
     campaigns: new Map<string, FakeCampaign>(),
@@ -558,7 +559,7 @@ export function createFakeSync(
     format: 2,
     appVersion: '',
     source: v.source,
-    createdBy: me.username,
+    createdBy: me.displayName,
     createdAt: v.createdAt,
     note: v.note ?? '',
     bytes: JSON.stringify(v.data).length,
@@ -649,10 +650,49 @@ export function createFakeSync(
   /* ---- battles ---- */
   const nameOf = (warbandId: string) =>
     [...s.campaigns.values()].flatMap((c) => c.enrolments).find((e) => e.warbandId === warbandId);
+  /** When a battle was played (server/src/battles.ts playedOn). */
+  const playedOn = (b: FakeBattle) =>
+    b.takenOver
+      ? (b.playedAt ?? null)
+      : b.playedAt && DAY_RE.test(b.playedAt)
+        ? b.playedAt
+        : b.status === 'closed'
+          ? (b.closedAt ?? null)
+          : null;
+  /** The released scenario a battle names; a draft and a name typed by hand are none. */
+  const scenarioOfBattle = (b: FakeBattle) => {
+    const x = s.scenarios.get(b.scenario ?? '');
+    return x && x.campaignId === b.campaignId && x.visibility === 'public' && !x.deleted
+      ? { id: x.id, title: x.title }
+      : null;
+  };
+  const summaryTotals = (t: unknown) => {
+    if (!t) return null;
+    const { rating, gold, models } = t as { rating: number; gold: number; models: number };
+    return { rating, gold, models };
+  };
+  /** By warband: own models taken out, and others' – as the protocol says. */
+  const battleCasualties = (b: FakeBattle) => {
+    const out = Object.fromEntries(b.participants.map((p) => [p.warbandId, { suffered: 0, inflicted: 0 }]));
+    for (const e of b.entries.filter((x) => x.kind === 'casualty' && !x.deleted)) {
+      // (battle/api.ts is not imported: the server's contract test type-checks this file without a DOM)
+      const c = e.payload as {
+        victim: { warbandId?: string };
+        attacker: { warbandId?: string; env?: boolean } | null;
+      };
+      const victim = c.victim.warbandId ? out[c.victim.warbandId] : undefined;
+      if (victim) victim.suffered++;
+      const attacker = c.attacker && !c.attacker.env && c.attacker.warbandId ? out[c.attacker.warbandId] : undefined;
+      if (attacker) attacker.inflicted++;
+    }
+    return out;
+  };
   const battleSummary = (b: FakeBattle) => {
     const ws = b.participants
       .map((p) => ({ id: p.warbandId, name: liveName(p.warbandId, nameOf(p.warbandId)?.name ?? '') }))
       .sort((x, y) => x.name.localeCompare(y.name));
+    const marks = marksOf(b);
+    const counted = b.status === 'closed' && !b.takenOver;
     return {
       id: b.id,
       round: b.round,
@@ -661,12 +701,30 @@ export function createFakeSync(
       turn: b.turn,
       warbands: ws.map((w) => w.name),
       warbandIds: ws.map((w) => w.id),
-      marked: Object.keys(marksOf(b)),
+      marked: Object.keys(marks),
       confirmed: b.participants.filter((p) => p.confirm).map((p) => p.warbandId),
       createdAt: b.createdAt,
       closedAt: b.closedAt ?? null,
       takenOver: !!b.takenOver,
-      playedAt: b.playedAt ?? (b.takenOver ? null : b.createdAt),
+      playedAt: playedOn(b),
+      district:
+        b.district && (opts.districtOk?.(b.district) ?? true)
+          ? { id: b.district, name: opts.districtName?.(b.district) ?? b.district }
+          : null,
+      scenario: scenarioOfBattle(b),
+      outcomes: Object.fromEntries(b.participants.map((p) => [p.warbandId, p.outcome])),
+      casualties: counted ? battleCasualties(b) : {},
+      totals: counted
+        ? Object.fromEntries(
+            b.participants.map((p) => [
+              p.warbandId,
+              {
+                before: summaryTotals(p.confirm?.totals),
+                after: summaryTotals(marks[p.warbandId]?.totals),
+              },
+            ]),
+          )
+        : {},
     };
   };
   /** The marks that stand after a battle, by warband. */
@@ -705,7 +763,7 @@ export function createFakeSync(
       updatedAt: b.createdAt,
       closedAt: b.closedAt ?? null,
       takenOver: !!b.takenOver,
-      playedAt: b.playedAt ?? (b.takenOver ? null : b.createdAt),
+      playedAt: playedOn(b),
     },
     seq: b.seq,
     participants: b.participants.map((p) => {
@@ -1603,6 +1661,8 @@ export function createFakeSync(
       seq: next(),
     };
     s.scenarios.set(sc.id, sc);
+    const battle = s.battles.get(x.battleId ?? '');
+    if (battle) Object.assign(battle, { scenario: sc.id, seq: sc.seq });
     return sc;
   };
   const scenarioRoutes = (
@@ -1650,6 +1710,7 @@ export function createFakeSync(
         updatedAt: at(),
         seq: next(),
       });
+      Object.assign(battle, { scenario: cur.id, seq: cur.seq });
       return answer(cur);
     }
     if (method !== 'PUT' || m[2]) return json(404, { error: 'not_found' });
@@ -2698,7 +2759,11 @@ export function createFakeSync(
     }
     if (method === 'DELETE' && sub === '' && b.status === 'closed')
       return json(409, { error: 'closed', problem: 'a closed battle stays: it is part of the story and of the marks' });
-    if (b.status === 'closed') return json(409, { error: 'closed' });
+    const day = method === 'PATCH' && sub === '' ? body.playedAt : undefined;
+    if (day !== undefined && day !== null && !DAY_RE.test(String(day))) return json(400, { error: 'bad_request' });
+    // the day is no part of the protocol: set right after closing, too
+    const dayOnly = day !== undefined && !b.takenOver && Object.keys(body).length === 1;
+    if (b.status === 'closed' && !dayOnly) return json(409, { error: 'closed' });
     if (method === 'DELETE' && sub === '') {
       // what is written for it holds it back, unless the leader takes it out with it (?content=1; server/src/battles.ts)
       const written = [...s.notes.values()].filter((n) => n.battleId === b.id && !n.deleted);
@@ -2734,6 +2799,7 @@ export function createFakeSync(
       if (body.title !== undefined) b.title = String(body.title).trim();
       if (body.scenario !== undefined) b.scenario = String(body.scenario).trim();
       if (body.district !== undefined) b.district = String(body.district);
+      if (day !== undefined) b.playedAt = day as string | null;
       for (const [w, o] of outcomes) b.participants.find((q) => q.warbandId === w)!.outcome = o;
       b.seq = next();
       return json(200, battleView(b));
@@ -2833,7 +2899,7 @@ export function createFakeSync(
       ...(c.opening ? { opening: c.opening } : {}),
       round: c.round ?? 0,
       createdAt: at(),
-      members: [{ userId: me.id, username: me.username, displayName: me.displayName, role: c.role ?? 'leader' }],
+      members: [{ userId: me.id, displayName: me.displayName, role: c.role ?? 'leader' }],
       enrolments: [],
     };
     for (const [i, o] of (c.others ?? []).entries()) {
@@ -2841,7 +2907,6 @@ export function createFakeSync(
       if (!camp.members.some((m) => m.userId === userId))
         camp.members.push({
           userId,
-          username: o.player.toLowerCase(),
           displayName: o.player,
           role: o.role ?? 'player',
         });
@@ -3232,7 +3297,7 @@ export function createFakeSync(
         else {
           const p = s.people.find((q) => q.id === userId);
           if (!p) return json(400, { error: 'invalid', problem: 'no such player' });
-          c.members.push({ userId: p.id, username: p.username, displayName: p.displayName, role: r });
+          c.members.push({ userId: p.id, displayName: p.displayName, role: r });
         }
         return json(200, view(c));
       }
@@ -3341,7 +3406,7 @@ export function createFakeSync(
               note: `entered in ${c.name}`,
               format: 2,
               appVersion: '',
-              createdBy: e.player.toLowerCase(),
+              createdBy: e.player,
               bytes: JSON.stringify(dataOf(e)).length,
             },
         draft: w?.draft && w.draft.baseRev === w.headRev ? { data: w.draft.data, updatedAt: w.draft.updatedAt } : null,

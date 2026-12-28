@@ -20,6 +20,8 @@ import type { BattleDraft, CampaignFile, CasualtyDraft, Ctx, WarbandState } from
 import type { PdfLib } from '../../src/export/sheet.ts';
 import { canonOf, data, withoutNewHouseKeys } from '../support/canon.ts';
 import { legacyTtsText } from '../support/mutationLines.ts';
+import { deathsUnlinked, withoutMark } from '../support/henchDeaths.ts';
+import { gamesFromEarlier, noGamesToMiss, serveAndAdvance } from '../support/sitOuts.ts';
 import type { Legacy } from '../legacy/loadLegacy.ts';
 import { splitText } from '../parity/exportReport.ts';
 import {
@@ -137,7 +139,8 @@ function addInj(c: Call): Partial<World> {
     if (choices.captiveReturns) choices.ransom = c.io.prompts[0] ?? '0';
   }
   if (code === '35') choices.deepWoundGames = c.io.prompts[0] ?? '1';
-  return { s: core.addInjury(ctx(c.w), uid, code, choices) };
+  // a henchman's death is marked as carried out in core only (support/henchDeaths.ts; the two kill actions below too)
+  return { s: withoutMark(c.w.s, core.addInjury(ctx(c.w), uid, code, choices)) };
 }
 
 export const TABLE: Record<string, Spec> = {
@@ -173,23 +176,26 @@ export const TABLE: Record<string, Spec> = {
   /* ---- injuries, the Fallen, casualties, experience ---- */
   'app.addInj': act(addInj, { dom: ([u]) => [`inj-${u}`] }),
   'app.killHero': st((x, [u, msg]) => core.killHero(x, u, msg)),
-  'app.killHench': st((x, [u, i]) => core.killHench(x, u, i)),
-  'app.killHenchMember': st((x, [u, i]) => core.killHenchMember(x, u, i)),
+  'app.killHench': st((x, [u, i]) => withoutMark(x.s, core.killHench(x, u, i))),
+  'app.killHenchMember': st((x, [u, i]) => withoutMark(x.s, core.killHenchMember(x, u, i))),
   'app.undoFallen': st((x) => core.undoFallen(x)),
   'app.removeFallenAt': act((c) => (declined(c) ? {} : { s: core.removeFallenAt(ctx(c.w), c.args[0]) })),
   'app.addCasualty': st((x, [cas]) => core.addCasualty(x, cas)),
   'app.resolveCasualty': st((x, [id, r, d]) => core.resolveCasualty(x, id, r, d)),
   'app.resolveCasualtyRoll': st((x, [id, code]) => core.resolveCasualtyRoll(x, id, code)),
-  'app.applyBattleResults': act((c) => (declined(c) ? {} : { s: core.applyBattleResults(ctx(c.w)) })),
+  // legacy takes a second man for a death not marked (support/henchDeaths.ts)
+  'app.applyBattleResults': act((c) => (declined(c) ? {} : { s: core.applyBattleResults(deathsUnlinked(ctx(c.w))) })),
   'app.applyPendingXp': st((x) => core.applyPendingXp(x)),
   'app.clearPendingXp': act((c) => (declined(c) ? {} : { s: core.clearPendingXp(ctx(c.w)) })),
-  'app.awardBattleXp': st((x, [id, opts]) => core.awardBattleXp(x, id, opts)),
+  // legacy keeps everybody with games to miss out, also of the battle he was hurt in (support/sitOuts.ts)
+  'app.awardBattleXp': st((x, [id, opts]) => core.awardBattleXp(gamesFromEarlier(x), id, opts)),
 
   /* ---- the chronicle, stages, post-battle ---- */
   'app.addLogNote': st((x, [t, r]) => core.addLogNote(x, t, r)),
   'app.editLogText': st((x, [id, t]) => core.editLogText(x, id, t)),
   'app.removeLogAt': act((c) => (declined(c) ? {} : { s: core.removeLogEntry(ctx(c.w), c.args[0]) })),
-  'app.advanceRound': act((c) => ({ s: core.advanceRound(ctx(c.w), c.w.today) })),
+  // legacy serves the games to miss here, core when the battle is counted (support/sitOuts.ts)
+  'app.advanceRound': act((c) => ({ s: serveAndAdvance(ctx(c.w), c.w.today) })),
   'app.addBattle': st((x, [b]) => core.addBattle(x, b)),
   'app.removeBattle': act((c) => (declined(c) ? {} : { s: core.removeBattle(ctx(c.w), c.args[0]) })),
   'app.pbSetStepDone': st((x, [step, on, r]) => core.setPostBattleStep(x, step, on, r)),
@@ -284,8 +290,9 @@ export const TABLE: Record<string, Spec> = {
   'app.pbRound': q((c) => core.pbRound(ctx(c.w))),
   'app.pbActiveStep': q((c) => core.pbActiveStep(ctx(c.w), c.args[0])),
   'app.pbStepDone': q((c) => core.pbStepDone(ctx(c.w), c.args[0], c.args[1])),
-  'app.pbExploreDice': q((c) => core.pbExploreDice(ctx(c.w), c.args[0])),
-  'app.pbSearchingHeroes': q((c) => core.pbSearchingHeroes(ctx(c.w), c.args[0])),
+  // legacy lets one who sat the battle out search (support/sitOuts.ts)
+  'app.pbExploreDice': q((c) => core.pbExploreDice(noGamesToMiss(ctx(c.w)), c.args[0])),
+  'app.pbSearchingHeroes': q((c) => core.pbSearchingHeroes(noGamesToMiss(ctx(c.w)), c.args[0])),
   'app.stageSnapshots': q((c) => core.stageSnapshots(ctx(c.w))),
   'app.snapRows': q((c) => core.snapRows(ctx(c.w), c.args[0])),
   'app.diffStages': q((c) => core.diffStages(ctx(c.w), c.args[0], c.args[1])),
@@ -385,7 +392,7 @@ export const TABLE: Record<string, Spec> = {
     if (c.args[0] === 'rating')
       return [core.totalRating(ctx(c.w)), num(/<b>Rating<\/b><\/td><td><\/td><td><b>(\d+)<\/b>/)];
     if (c.args[0] === 'exploration')
-      return [core.pbExploreDice(ctx(c.w)).capped, num(/From the roster: <b>(\d+)<\/b>/)];
+      return [core.pbExploreDice(noGamesToMiss(ctx(c.w))).capped, num(/From the roster: <b>(\d+)<\/b>/)];
     return [null, null];
   }),
   'app.renderSidebar': ui('draws the sidebar', (c) => [coreScreens(ctx(c.w)), legacyScreens(c.L)]),

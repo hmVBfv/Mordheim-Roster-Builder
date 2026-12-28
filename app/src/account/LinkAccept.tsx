@@ -152,17 +152,23 @@ export function LinkAccept() {
                 3 to 32 letters, digits, dots, dashes or underscores. You sign in with it.
               </small>
             </div>
-            <label className={ui.field}>
-              <span>Name shown to the others (optional)</span>
-              <input
-                className={ui.input}
-                name="displayName"
-                autoComplete="nickname"
-                maxLength={64}
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-              />
-            </label>
+            <div className={ui.field}>
+              <label className={ui.field}>
+                <span>Name shown to the others (optional)</span>
+                <input
+                  className={ui.input}
+                  name="displayName"
+                  autoComplete="nickname"
+                  maxLength={64}
+                  aria-describedby="display-name-hint"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                />
+              </label>
+              <small id="display-name-hint" className={ui.muted}>
+                Left empty, the others see your username, the name you sign in with.
+              </small>
+            </div>
           </>
         ) : (
           <p>

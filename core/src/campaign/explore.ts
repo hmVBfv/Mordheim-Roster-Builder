@@ -10,7 +10,7 @@ import { isHeroModel } from '../rules/costs.ts';
 import { itemInfo } from '../rules/lookup.ts';
 import { logEvent } from '../warband/log.ts';
 import { update } from '../warband/update.ts';
-import { pbHeroesOOA, postbattleOn, type Find, type PostBattleState, type Rolled } from './postbattle.ts';
+import { pbHeroesOOA, postbattleOn, satOutBattle, type Find, type PostBattleState, type Rolled } from './postbattle.ts';
 
 /** At most six dice are picked out of all the dice rolled, even where more are allowed. */
 export const EXPLORE_DICE_MAX = 6;
@@ -89,7 +89,9 @@ export interface Allowance {
     in a sequence; which ones were used is kept with the roll. */
 export function exploreAllowances(ctx: Ctx, round: number): Allowance[] {
   const s = ctx.s;
+  // neither a Hero taken out of action nor one who sat the battle out searches
   const ooa = pbHeroesOOA(ctx, round);
+  for (const m of s.models) if (satOutBattle(s, m, round)) ooa.add(m.uid);
   const out: Allowance[] = [];
   const named = (m: { name?: string; uid_def: string }) =>
     m.name || ctx.data.WARBANDS[s.wb as string]?.units.find((u) => u.id === m.uid_def)?.name || m.uid_def;

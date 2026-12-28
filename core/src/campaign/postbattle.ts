@@ -2,7 +2,7 @@
    pbExploreDice, WYRD_PRICE … wyrdPrice, pbSetStepDone, pbSellWyrd,
    pbClearWyrd). A guided checklist, not a dice roller: the steps unlock in
    the rulebook's order; the wyrdstone sale only reads a price from a table. */
-import type { CampaignState, WarbandState, LastingEffect } from '../state/types.ts';
+import type { CampaignState, Model, WarbandState, LastingEffect } from '../state/types.ts';
 import type { Ctx } from '../rules/context.ts';
 import type { GameData } from '../data/types.ts';
 import { goldTreasury, isHeroModel } from '../rules/costs.ts';
@@ -123,6 +123,9 @@ export interface PostBattleState {
       prevMark?: string;
     }[];
   };
+  /** Who sat the round's battle out because of games to miss (uids), written when the battle is counted (countBattle): the games are served by
+      then and no longer say it. */
+  satOut?: number[];
   /** The rolls for lasting effects and drugs settled this round, with what they changed so that they can be taken back. */
   effects?: EffectRoll[];
   /** The place of the Exploration chart taken this round (N8) and the answers it was resolved with. */
@@ -194,11 +197,21 @@ export function pbHeroesOOA(ctx: Ctx, round?: number | null): Set<number> {
   return s;
 }
 
-/** The Heroes who may search for wyrdstone, by name. */
+/** Did he sit out the battle of this round because of games to miss? "Misses the next game" means the next battle of his own warband: an injury
+    of battle N keeps him out of the ones after it, never out of N itself. Once the battle is counted its record says who was out; before that,
+    he was if his games to miss come from an earlier round. Games without a round came up in the current stage, so not before this battle. */
+export function satOutBattle(s: WarbandState, m: Model, round: number): boolean {
+  const recorded = (s.campaign?.postbattle as Record<string, PostBattleState> | undefined)?.[round]?.satOut;
+  if (recorded) return recorded.includes(m.uid);
+  return (Number(m.miss) || 0) > 0 && m.missFrom != null && Number(m.missFrom) < round;
+}
+
+/** The Heroes who may search for wyrdstone, by name: who fought in the battle and was not taken out of action in it. */
 export function pbSearchingHeroes(ctx: Ctx, round?: number | null): string[] {
-  const ooa = pbHeroesOOA(ctx, round);
+  const r = round == null ? pbRound(ctx) : round;
+  const ooa = pbHeroesOOA(ctx, r);
   return ctx.s.models
-    .filter((m) => isHeroModel(ctx, m) && !ooa.has(m.uid))
+    .filter((m) => isHeroModel(ctx, m) && !ooa.has(m.uid) && !satOutBattle(ctx.s, m, r))
     .map((m) => (m.name || unitDef(ctx, m.uid_def)?.name) as string);
 }
 

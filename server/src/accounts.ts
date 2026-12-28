@@ -73,6 +73,16 @@ export function usernameProblem(name: unknown): string {
   return '';
 }
 
+const sameName = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** The shown name of a new account, `name` or else the username (Rob, 28.12.2026): nobody else may show it, since it is all that tells two
+    people apart. */
+export function shownNameProblem(db: DB, name: string, username: string): string {
+  const others = db.prepare('SELECT display_name FROM users').pluck().all() as string[];
+  if (!others.some((o) => sameName(o) === sameName(name || username))) return '';
+  return name ? 'that shown name is taken' : 'somebody else shows that name already: choose a name shown to the others';
+}
+
 export interface UserSummary {
   id: string;
   username: string;

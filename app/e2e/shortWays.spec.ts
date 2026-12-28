@@ -57,6 +57,8 @@ for (const theme of THEMES) {
     page,
   }) => {
     await useTheme(page, theme);
+    // the head as it stays: the hint of the swipes over the list is read once (touch-roster.spec.ts has it)
+    await page.addInitScript(() => localStorage.setItem('mordheim-swipe-hint', 'seen'));
     await page.route('**/api/v1/**', (r) => r.fulfill({ json: { user: null, pending: false } }));
     await open(page, 'warbands/new');
     await page.getByRole('radio', { name: 'Mercenaries', exact: true }).check();
