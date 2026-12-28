@@ -79,3 +79,17 @@ describe('a warrior with mutations', () => {
     expect(screen.getByRole('heading', { name: 'Mark of Chaos' })).toBeTruthy();
   });
 });
+
+describe('a district that gives the leader Leadership', () => {
+  it('shows his Ld better and names the statue, for him alone', () => {
+    let s = createWarband(data, 'merc', null, '');
+    for (const u of ['capt', 'champ']) s = core.addUnit(ctx(s), u);
+    s = { ...s, campaign: { on: true, round: 0, districts: { statuegotthard: 'control' } } };
+    const [leader, other] = rosterView(data, s).heroes;
+    expect(leader!.leader).toBe(true);
+    expect(cell(leader!, 'Ld').tone).toBe('better');
+    expect(leader!.giftChanges).toEqual([{ label: 'Statue of Count Gotthard', change: 'Ld +1' }]);
+    expect(cell(other!, 'Ld').tone).toBeUndefined();
+    expect(other!.giftChanges).toEqual([]);
+  });
+});

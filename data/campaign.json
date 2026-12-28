@@ -53,6 +53,8 @@
     },
     {
      "kind": "other",
+     "gives": "winShards",
+     "dice": "D3",
      "tier": "foothold",
      "label": "Abundance of Wyrdstone ☄ — winner of a battle here gains +1D3 wyrdstone shards"
     }
@@ -101,6 +103,8 @@
     },
     {
      "kind": "other",
+     "gives": "winShards",
+     "dice": "D3",
      "tier": "foothold",
      "label": "Abundance of Wyrdstone ☄ — winner of a battle here gains +1D3 wyrdstone shards"
     }
@@ -155,6 +159,8 @@
     },
     {
      "kind": "other",
+     "gives": "winShards",
+     "dice": "D3",
      "tier": "foothold",
      "label": "Abundance of Wyrdstone ☄ — winner of a battle here gains +1D3 wyrdstone shards"
     }
@@ -170,11 +176,15 @@
    "effects": [
     {
      "kind": "other",
+     "gives": "leaderLd",
+     "by": 1,
      "tier": "control",
      "label": "The warband's leader gains +1 Ld"
     },
     {
      "kind": "other",
+     "gives": "winShards",
+     "dice": "D3",
      "tier": "foothold",
      "label": "Abundance of Wyrdstone ☄ — winner of a battle here gains +1D3 wyrdstone shards"
     }
@@ -217,6 +227,8 @@
     },
     {
      "kind": "other",
+     "gives": "winShards",
+     "dice": "D3",
      "tier": "foothold",
      "label": "Abundance of Wyrdstone ☄ — winner of a battle here gains +1D3 wyrdstone shards"
     }
@@ -245,6 +257,8 @@
     },
     {
      "kind": "other",
+     "gives": "winShards",
+     "dice": "D3",
      "tier": "foothold",
      "label": "Abundance of Wyrdstone ☄ — winner of a battle here gains +1D3 wyrdstone shards"
     }
@@ -307,6 +321,8 @@
     },
     {
      "kind": "other",
+     "gives": "winShards",
+     "dice": "D3",
      "tier": "foothold",
      "label": "Abundance of Wyrdstone ☄ — winner of a battle here gains +1D3 wyrdstone shards"
     }
@@ -397,6 +413,8 @@
     },
     {
      "kind": "other",
+     "gives": "winShards",
+     "dice": "D3",
      "tier": "foothold",
      "label": "Abundance of Wyrdstone ☄ — winner of a battle here gains +1D3 wyrdstone shards"
     }
@@ -412,11 +430,15 @@
    "effects": [
     {
      "kind": "other",
+     "gives": "rareRoll",
+     "by": 2,
      "tier": "control",
      "label": "Add +2 on the rare items roll"
     },
     {
      "kind": "other",
+     "gives": "winShards",
+     "dice": "D3",
      "tier": "foothold",
      "label": "Abundance of Wyrdstone ☄ — winner of a battle here gains +1D3 wyrdstone shards"
     }
@@ -525,6 +547,8 @@
     },
     {
      "kind": "other",
+     "gives": "winShards",
+     "dice": "D3",
      "tier": "foothold",
      "label": "Abundance of Wyrdstone ☄ — winner of a battle here gains +1D3 wyrdstone shards"
     }
@@ -540,11 +564,15 @@
    "effects": [
     {
      "kind": "other",
+     "gives": "toll",
+     "dice": "2D6",
      "tier": "control",
      "label": "Toll: the controlling warband gains 2D6 gc at the end of any game if another warband passes through here to reach a battle"
     },
     {
      "kind": "other",
+     "gives": "winShards",
+     "dice": "D3",
      "tier": "foothold",
      "label": "Abundance of Wyrdstone ☄ — winner of a battle here gains +1D3 wyrdstone shards"
     }
@@ -564,6 +592,8 @@
     },
     {
      "kind": "other",
+     "gives": "winShards",
+     "dice": "D3",
      "tier": "foothold",
      "label": "Abundance of Wyrdstone ☄ — winner of a battle here gains +1D3 wyrdstone shards"
     }
@@ -586,6 +616,8 @@
     },
     {
      "kind": "other",
+     "gives": "gateFee",
+     "gc": 5,
      "tier": "foothold",
      "label": "Without a foothold at a gate you pay 5 gc to battle in a district beyond it"
     }
@@ -608,6 +640,8 @@
     },
     {
      "kind": "other",
+     "gives": "gateFee",
+     "gc": 5,
      "tier": "foothold",
      "label": "Without a foothold at a gate you pay 5 gc to battle in a district beyond it"
     }
@@ -630,6 +664,8 @@
     },
     {
      "kind": "other",
+     "gives": "gateFee",
+     "gc": 5,
      "tier": "foothold",
      "label": "Without a foothold at a gate you pay 5 gc to battle in a district beyond it"
     }
@@ -652,6 +688,8 @@
     },
     {
      "kind": "other",
+     "gives": "gateFee",
+     "gc": 5,
      "tier": "foothold",
      "label": "Without a foothold at a gate you pay 5 gc to battle in a district beyond it"
     }

@@ -126,8 +126,8 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   reason }] }`; `upkeep`: `{ paid: [{ uid, gc }], dismissed: [uid] }`;
   `finds`: `[{ id, kind: 'gold'|'wyrd'|'item'|'exp'|'note', source, amount?,
   item?, qty?, worth?, uid?, text }]` – was ein Schritt gebracht oder gekostet
-  hat, mit Herkunft (`source`: `explore`, `location:<Ort>`, `scenario`,
-  `wyrdstone`, `upkeep` …); `id` je Runde eindeutig und nie wiederverwendet.
+  hat, mit Herkunft (`source`: `explore`, `location:<Ort>`, `district:<Bezirk>`,
+  `scenario`, `wyrdstone`, `upkeep` …); `id` je Runde eindeutig und nie wiederverwendet.
   `ledger[]` und `stash.items[]` tragen dieselbe optionale `source`.
   `done[step]` heißt nur, dass der Spieler weitergegangen ist. Ob ein Schritt **erledigt oder übersprungen** ist, steht nicht im
   Spielstand: `openSteps` (`app/src/aftermath/open.ts`) leitet es aus den Verlusten, `battles[].xpAwarded`, `explore`, `location`, `upkeep`
@@ -212,6 +212,10 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   **Würfel-Pflichten (15.11.2026):** `duties.rolled?: [{ id, rolls: Rolled[], total, outcome, text, uid?, prevMark? }]` hält die Regeln mit Wurf (`eye-of-the-gods`,
   `slick-operator`; `rollDutiesDue`, `resolveRollDuty`, `undoRollDuty`, `eyeThreshold`); Gold als Fund mit `source: 'duty:<id>'`, die Mark in `Warband.mark`.
   Ein neuer optionaler Schlüssel, kein FORMAT-Wechsel; die alte App kennt ihn nicht, die Läufe der Parität setzen ihn nicht.
+  **Splitter eines reichen Bezirks (K7, 28.12.2026):** `postbattle[round].winShards?: [{ battle, district, rolled, shards, find }]` hält je
+  gewonnener Schlacht (`battle`: ihre Nummer in `campaign.battles`) den W6 (`rolled`, wie bei `explore`) und die Splitter des W3; `find` ist
+  die Nummer des Fundes in `finds` (`source: 'district:<id>'`). `recordWinShards` legt sie in den Stash, `clearWinShards` nimmt sie zurück,
+  solange sie noch dort sind. Ein neuer optionaler Schlüssel, kein FORMAT-Wechsel.
   **Aussetzer (28.12.2026):** `postbattle[round].satOut?: [uid]` nennt, wer die Schlacht der Runde wegen verpasster Spiele aussetzte.
   `countBattle` schreibt es (`serveSitOuts`), sobald die Schlacht gezählt wird und `miss` um eins sinkt; danach steht es nur noch dort.
   Fehlt es, setzte niemand aus oder die Schlacht ist noch nicht gezählt.
@@ -472,6 +476,21 @@ Das Riding/Draft Horse der Kerntabelle (40 gc, Rare 8, nur Menschen) steht seit 
 Kartenbreite und der Kartenhöhe (Karte im Verhältnis 3:2). `gate: true` tragen die vier Stadttore. `DISTRICT_LINKS` sind die
 63 Wege zwischen den Bezirken als Paare von Bezirks-Ids; ein Weg gilt in beide Richtungen und steht einmal da. Kein Teil eines
 Spielstands; die frühere App liest `coords` und die Wege nicht.
+
+`effects[]` sagt, was ein Bezirk bringt: `kind` (`hireHalf`, `itemHalf`, `unitCost` oder `other`), `tier` (ab Foothold oder nur mit
+Kontrolle) und `label`, der Text. Ein Effekt der Art `other` kann mit `gives` sagen, was die App daraus macht. `kind` bleibt dabei
+`other`, weil die frühere App nur diese Art als Text aufführt:
+
+| `gives` | dazu | Bedeutung |
+| --- | --- | --- |
+| `winShards` | `dice: "D3"` | Splitter für den Sieger einer Schlacht dort, gleich wer den Bezirk hält (`winShardsDue`) |
+| `rareRoll` | `by: 2` | auf den Wurf für seltene Gegenstände (`rareRollBonuses`, `searchModifiers`) |
+| `leaderLd` | `by: 1` | Leadership des Anführers (`leaderBoons`, `effProfile`) |
+| `gateFee` | `gc: 5` | Gebühr ohne Foothold an einem Tor, nur ein Hinweis (`gateFeeHint`) |
+| `toll` | `dice: "2D6"` | Zoll der Middle Bridge, nur ein Hinweis (`tollHint`) |
+
+Zusatzwürfel und ±1 bei der Erkundung stehen in `PB_EXPLORE_RULES` (`from.district`). Alles davon gilt nur, solange die Hausregel
+„District benefits“ an ist.
 
 **Quelle** (auch als `MAP_SOURCE` in der Datei): die „Mordheim Campaign Map“ (<https://mordheim-map.com/>), von Beyond the Tabletop
 nach einer Kampagnenkarte von Chrismish. Die Lage stammt aus den Positionen der Schaltflächen dort, die Wege sind die roten

@@ -14,6 +14,7 @@
 import type { CatalogItem, EquipmentEntry, UnitDef } from '../data/types.ts';
 import type { Model, RareHolding, StashItem, WarbandState } from '../state/types.ts';
 import { ctxOf, type Ctx } from '../rules/context.ts';
+import { rareRollBonuses } from '../rules/districts.ts';
 import { catalogAllowed, rareEligibleItems, rareEntryCost } from '../rules/equipment.ts';
 import { isVanillaOnly, itemIsVanilla } from '../rules/settings.ts';
 import { eqListFor, isUpgrade, stripParen, unitDef, unitGear, warbandDef } from '../rules/lookup.ts';
@@ -561,6 +562,8 @@ export function searchModifiers(ctx: Ctx, uid: number, de: string): SearchModifi
     if (v.except?.some((x) => x.toLowerCase() === en)) continue;
     out.push({ label: v.label, value: v.value, source: v.source });
   }
+  for (const b of rareRollBonuses(ctx))
+    out.push({ label: b.district, value: b.by, source: `${b.district}, controlled: "Add +2 on the rare items roll"` });
   return out;
 }
 

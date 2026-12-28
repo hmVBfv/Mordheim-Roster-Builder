@@ -6,6 +6,7 @@ import type { HireRecord, Model } from '../state/types.ts';
 import { houseRules } from '../state/house.ts';
 import type { Ctx } from './context.ts';
 import { isHeroModel } from './costs.ts';
+import { leaderLdBonuses, type DistrictBonus } from './districts.ts';
 import { effectMods, sumEffects } from './effects.ts';
 import { hsExp, hsPersona } from './hire.ts';
 import { unitDef, warbandDef } from './lookup.ts';
@@ -65,9 +66,21 @@ function extraMods(ctx: Ctx, m: Model): Partial<Record<StatKey, number>> {
   return o;
 }
 
-/** The profile as it stands: base, subtype changes, advances, injuries, what changes him for good (giftMods) and his lasting effects.
-    String values ("3(4)", "D6") get the change appended ("3(4)+1"). */
+/** What the districts the warband controls add to the Leadership of its leader; empty for everybody else. */
+export function leaderBoons(ctx: Ctx, m: Model): DistrictBonus[] {
+  const all = leaderLdBonuses(ctx);
+  return all.length && isLeaderModel(ctx, m) ? all : [];
+}
+const boonLd = (ctx: Ctx, m: Model): number => leaderBoons(ctx, m).reduce((n, b) => n + b.by, 0);
+
+/** The profile as it stands: base, subtype changes, advances, injuries, what changes him for good (giftMods), his lasting effects and,
+    for the leader, what the districts give him. String values ("3(4)", "D6") get the change appended ("3(4)+1"). */
 export function effProfile(ctx: Ctx, m: Model): Profile | null {
+  return profileOf(ctx, m, boonLd(ctx, m));
+}
+
+/** `ld`: what the leader gains. Who leads is worked out without it. */
+function profileOf(ctx: Ctx, m: Model, ld: number): Profile | null {
   const def = unitDef(ctx, m.statsOf ?? m.uid_def);
   if (!def || !def.profile) return null;
   const mod = netMod(m),
@@ -76,13 +89,17 @@ export function effProfile(ctx: Ctx, m: Model): Profile | null {
   const out: Profile = {};
   for (const k of Object.keys(def.profile) as StatKey[]) {
     const base = def.profile[k] as number | string;
-    const b = (Number(mod[k]) || 0) + (Number((sub as Record<string, unknown>)[k]) || 0) + (gift[k] || 0);
+    const b =
+      (Number(mod[k]) || 0) +
+      (Number((sub as Record<string, unknown>)[k]) || 0) +
+      (gift[k] || 0) +
+      (k === 'Ld' ? ld : 0);
     out[k] = b ? (typeof base === 'number' ? base + b : base + (b > 0 ? '+' : '') + b) : base;
   }
   return out;
 }
 
-/** Combined modifier for display colouring: net changes, subtype, gifts and lasting effects. */
+/** Combined modifier for display colouring: net changes, subtype, gifts, lasting effects and what the districts give the leader. */
 export function dispMod(ctx: Ctx, m: Model): Record<StatKey, number> {
   const def = unitDef(ctx, m.uid_def);
   const mod = netMod(m),
@@ -92,6 +109,7 @@ export function dispMod(ctx: Ctx, m: Model): Record<StatKey, number> {
   STATS.forEach((k) => {
     o[k] = (Number(mod[k]) || 0) + (Number((sub as Record<string, unknown>)[k]) || 0) + (gift[k] || 0);
   });
+  o.Ld += boonLd(ctx, m);
   return o;
 }
 
@@ -367,7 +385,7 @@ export function canBeLeader(ctx: Ctx, m: Model): boolean {
 }
 
 function leadership(ctx: Ctx, m: Model): number {
-  const p = effProfile(ctx, m);
+  const p = profileOf(ctx, m, 0);
   if (!p) return 0;
   return Number(statNum(p.Ld)) || 0;
 }

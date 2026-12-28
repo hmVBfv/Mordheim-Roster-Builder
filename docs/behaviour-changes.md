@@ -726,3 +726,20 @@ fehlt damit im Vergleich der Hausregeln, sonst nichts. Test: `core/test/follow-m
 Kam ein Verlust gegen ein Modell zustande, das zu keiner Warband der Schlacht gehört, setzte die App es beim Übernehmen auf die Seite der
 ersten Warband. Hinter seinem Namen stand dann deren Typ. Es steht jetzt auf keiner Seite, nur mit seinem Namen; die Erfahrung war und ist
 richtig. Die alte App kennt keine Übernahme vom Server, die Parität ist nicht berührt. Test: `app/src/aftermath/takeover.test.ts`.
+
+## Boni der Bezirke werden gerechnet (Paket K7, 28.12.2026)
+
+Die alte App zeigt diese Boni nur als Text. In `core/` rechnen sie mit; die Regeln stehen auf <https://mordheim-map.com/campaign-rules>:
+
+- **Abundance of Wyrdstone:** Der Sieger einer Schlacht in einem Bezirk mit Komet bekommt 1W3 Splitter, gleich wer den Bezirk hält
+  („The winner of a battle taking place in one of these districts gains 1D3 additional wyrdstone shards“).
+- **Market Square, Kontrolle:** +2 auf den Wurf für seltene Gegenstände („Add +2 on the rare items roll“).
+- **Statue of Count Gotthard, Kontrolle:** Der Anführer hat +1 Ld im Profil („The warband's leader gains +1 Ld“). Wer führt, wird ohne
+  diesen Bonus bestimmt.
+- **Erkundung:** Zusatzwürfel und ±1 (Executioner's Square, Poor Quarter, City Hall) gelten nicht mehr, wenn die Hausregel „District
+  benefits“ aus ist.
+- **Tor-Gebühr und Brückenzoll** nennt die App, bucht sie aber nicht.
+
+**Paritätsausnahme** (`core/test/support/parityData.ts`): Der Vergleich läuft auf Daten ohne `gives: 'leaderLd'`; die Splitter und der
+Bonus auf seltene Gegenstände haben in der alten App kein Gegenstück. Test: `core/test/district-bonuses.test.ts`,
+`core/test/explore-allowances.test.ts`, `app/src/aftermath/DistrictGifts.test.tsx`.
