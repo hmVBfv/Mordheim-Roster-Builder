@@ -571,3 +571,28 @@ describe('the post-battle steps', () => {
     expect(within(table).queryByText('To roll')).toBeNull();
   });
 });
+
+describe('a change after the mark', () => {
+  it('is said at the roster, with the way back to mark again', async () => {
+    const { b, mine } = await world();
+    b.status = 'closed';
+    const user = userEvent.setup();
+    at(`/warbands/${mine}/aftermath/${b.id}`);
+    await user.click(await screen.findByRole('button', { name: 'Start the aftermath' }));
+    await user.click(await screen.findByRole('button', { name: 'Looks right – mark after battle 1' }));
+    await screen.findByRole('button', { name: 'Mark after battle 1 again' });
+    cleanup();
+    at(`/warbands/${mine}`);
+    await screen.findByRole('link', { name: 'Export' });
+    expect(screen.queryByText(/Changed since the mark/)).toBeNull();
+    const rec = (await db.warbands.get(mine))!;
+    await db.warbands.update(mine, {
+      updatedAt: new Date(Date.now() + 60_000).toISOString(),
+      state: { ...rec.state, name: 'The Golden Caravan' },
+    });
+    const note = (await screen.findByText(/Changed since the mark/)).closest('div')!;
+    expect(within(note).getByRole('link', { name: 'Mark again' }).getAttribute('href')).toBe(
+      `/warbands/${mine}/aftermath/${b.id}`,
+    );
+  });
+});
