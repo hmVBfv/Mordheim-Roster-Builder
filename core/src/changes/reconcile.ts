@@ -4,27 +4,39 @@
    `unexplained`. That is a visible marker for everyone, never a block.
 
    Evidence comes from the warband's chronicle (the app's own action log)
-   and its casualty records (the battle protocol). Each piece of evidence
-   explains at most one change. Some changes need none: choices a player
-   makes freely in the post-battle sequence (buying and selling gear, hiring,
-   dismissing), names, and the totals that follow from everything else. */
-import type { Casualty, LogEntry, WarbandState } from '../state/types.ts';
-import type { Change, ChangeKind } from './diff.ts';
+   and its casualty records (the battle protocol), from what the rounds of
+   the post-battle sequence booked, and from the history of the lasting
+   effects. A piece of evidence that stands for one gain (an advance, a
+   result of an injury roll) explains one change; one that did several things
+   (Robbed, a place that was found) explains each of them. Some changes need
+   none: choices a player makes freely in the post-battle sequence (buying
+   and selling gear, hiring, dismissing), names, and the totals that follow
+   from everything else. */
+import type { GameData } from '../data/types.ts';
+import type { EffectEvent, Casualty, LastingEffect, LogEntry, WarbandState } from '../state/types.ts';
+import type { EffectRoll, Find, PostBattleState } from '../campaign/postbattle.ts';
+import type { HeroRoll } from '../warband/injury.ts';
+import { casualtiesSince, diffWarbands, injuryResults, type Change, type ChangeKind } from './diff.ts';
 
+/** `payload.cause`: the cause in words, where no entry of the save says it (`eventRef` then names a roll or an effect). */
 export interface ReconciledChange extends Change {
-  /** `evt:<log id>` or `cas:<casualty id>`; null without evidence. */
+  /** `evt:<log id>`, `cas:<casualty id>`, `duty:<round>:<id>` or `effect:<id>`; null without evidence. */
   eventRef: string | null;
   unexplained: boolean;
 }
 
 /** Changes that are free choices or follow from others: never unexplained. */
-const FREE: ReadonlySet<ChangeKind> = new Set([
+export const FREE_KINDS: ReadonlySet<ChangeKind> = new Set([
   'renamed',
   'gear_added',
   'gear_removed',
   'rare_removed',
   'hired',
   'released',
+  'leader',
+  'stash_added',
+  'stash_removed',
+  'perk',
   'gold',
   'rating',
   'worth',
@@ -33,19 +45,90 @@ const FREE: ReadonlySet<ChangeKind> = new Set([
 export interface Evidence {
   log: LogEntry[];
   casualties?: Casualty[];
+  /** What the rounds booked: things found, and rolls that cost a game. */
+  finds?: (Find & { round: number })[];
+  duties?: { id: string; round: number; uid?: number; outcome: string; text: string }[];
+  /** Why a lasting effect came, changed or went, by its number. */
+  effects?: ReadonlyMap<number, string>;
 }
 
-/** The evidence of one battle of the campaign server in a save (phase 4a4,
-    ADR 0016): the chronicle of its round, and the casualties of the battle
-    as the app took it over (the save's battle carries the server's id).
-    The app's preview and the server's mark read it alike. */
-export function battleEvidence(s: WarbandState, serverBattleId: string, round: number): Evidence {
-  const camp = s.campaign ?? {};
-  const local = (camp.battles ?? []).find((x) => (x as { serverId?: unknown }).serverId === serverBattleId);
+/** The entries of a list the save's schema does not check: anything but records is left out. */
+const list = <T>(x: T[] | undefined): T[] => (Array.isArray(x) ? x.filter((e) => e && typeof e === 'object') : []);
+const rounds = (s: WarbandState): [number, PostBattleState][] =>
+  Object.entries((s.campaign as { postbattle?: Record<string, PostBattleState> } | undefined)?.postbattle ?? {}).map(
+    ([r, p]) => [Number(r) || 0, p],
+  );
+/** The entries of the rounds `before` does not have yet. */
+function roundNews<T extends { id: unknown; text: string }>(
+  before: WarbandState,
+  after: WarbandState,
+  of: (p: PostBattleState) => T[] | undefined,
+): (T & { round: number })[] {
+  const key = (r: number, x: T) => `${r}:${String(x.id)}:${x.text}`;
+  const old = new Set(rounds(before).flatMap(([r, p]) => list(of(p)).map((x) => key(r, x))));
+  return rounds(after).flatMap(([r, p]) =>
+    list(of(p))
+      .filter((x) => !old.has(key(r, x)))
+      .map((x) => ({ ...x, round: r })),
+  );
+}
+
+/** A roll in the words of the change list, which names the warrior and the effect itself: "Toughness test failed (rolled 6)". */
+const rollWords = (r: EffectRoll): string =>
+  /Toughness test (?:passed|failed) \(rolled \d\)/.exec(String(r.text))?.[0] ?? String(r.text).replace(/\.$/, '');
+
+function effectCauses(before: WarbandState, after: WarbandState): Map<number, string> {
+  const held = (s: WarbandState): LastingEffect[] =>
+    [...s.models, ...(s.hired ?? []), ...(s.dp ?? []), s].flatMap((h) => h.effects ?? []);
+  const rolls = roundNews(before, after, (p) => p.effects);
+  const rolled = new Map<number, string[]>();
+  for (const r of rolls)
+    if (r.effectId != null) rolled.set(r.effectId, [...(rolled.get(r.effectId) ?? []), rollWords(r)]);
+  const out = new Map([...rolled].map(([id, texts]) => [id, texts.join('; ')]));
+  const known = new Map(held(before).map((e) => [e.id, list(e.history).length]));
+  for (const e of held(after)) {
+    if (out.has(e.id)) continue;
+    const news = list(e.history as EffectEvent[] | undefined).slice(known.get(e.id) ?? 0);
+    const text = news
+      .map((h) => (h.text === 'Added.' ? 'Added on the roster' : String(h.text ?? '').replace(/\.$/, '')))
+      .filter(Boolean)
+      .join('; ');
+    if (text) out.set(e.id, text);
+  }
+  return out;
+}
+
+/** Everything `after` recorded that `before` had not: what can have caused the changes between the two. */
+export function evidenceSince(before: WarbandState, after: WarbandState): Evidence {
+  const old = new Set((before.campaign?.log ?? []).map((e) => e.id));
   return {
-    log: (camp.log ?? []).filter((e) => Number(e.round) === round),
-    casualties: local ? (camp.casualties ?? []).filter((c) => c.battleId === local.id) : [],
+    log: (after.campaign?.log ?? []).filter((e) => !old.has(e.id)),
+    casualties: casualtiesSince(before, after),
+    finds: roundNews(before, after, (p) => p.finds),
+    duties: roundNews(before, after, (p) => p.duties?.rolled),
+    effects: effectCauses(before, after),
   };
+}
+
+/** The changes of a warband from one mark to the next, explained. `fought`: the version confirmed for the battle, if it is a later one than
+    the mark – the changes up to it then stand apart (`payload.between`), so that the rest counts from the version the battle's balance counts
+    from. The app's preview and the server's mark both ask here. */
+export function changesSinceMark(
+  data: GameData,
+  states: { before: WarbandState; fought?: WarbandState | null; after: WarbandState },
+  round: number,
+): ReconciledChange[] {
+  const part = (a: WarbandState, b: WarbandState) => reconcile(diffWarbands(data, a, b, round), evidenceSince(a, b));
+  const { before, fought, after } = states;
+  if (!fought) return part(before, after);
+  return [
+    ...part(before, fought).map((c) => ({
+      ...c,
+      changeKey: `${c.changeKey}@between`,
+      payload: { ...c.payload, between: true },
+    })),
+    ...part(fought, after),
+  ];
 }
 
 /** Matches changes with the events and casualty records of the same
@@ -68,12 +151,52 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
     return c ? take(`cas:${c.id}`) : null;
   };
   const d = (e: LogEntry) => (e.data ?? {}) as Record<string, unknown>;
+  const hurt = cas.filter((c) => c.result === 'injured').map((c) => [c, injuryResults(c)] as const);
+  /** One result of an injury roll; a record of the old app names one without its rolls. */
+  const findResult = (
+    uid: number | null,
+    is: (r: HeroRoll) => boolean,
+    old: (code: string) => boolean = () => true,
+  ) => {
+    for (const [c, rs] of hurt) {
+      if (c.victim.uid !== uid) continue;
+      const i = rs.findIndex((r, n) => is(r) && !used.has(`cas:${c.id}/${n}`));
+      if (i >= 0) {
+        used.add(`cas:${c.id}/${i}`);
+        return `cas:${c.id}`;
+      }
+      if (!rs.length && old(String(c.code ?? '')) && !used.has(`cas:${c.id}`)) return take(`cas:${c.id}`);
+    }
+    return null;
+  };
+  /** The place found in a round: the last one entered, as an earlier one was taken back. */
+  const placeOf = (round: unknown) => {
+    const e = log.findLast((x) => x.type === 'explore' && d(x).round === round && x.text.startsWith('Found a place'));
+    return e ? `evt:${e.id}` : null;
+  };
+  const taken = new Map<unknown, number>();
+  /** The place an item was found at: as many pieces as were found, for the stash and for who took it from there. */
+  const foundItem = (names: unknown[], qty: number, to: string) => {
+    const f = (evidence.finds ?? []).find(
+      (x) =>
+        x.kind === 'item' &&
+        x.source.startsWith('location:') &&
+        names.some((n) => typeof n === 'string' && n.toLowerCase() === x.item?.toLowerCase()) &&
+        (taken.get(`${to}:${x.round}:${x.id}`) ?? 0) < (Number(x.qty) || 1),
+    );
+    if (!f) return null;
+    const k = `${to}:${f.round}:${f.id}`;
+    taken.set(k, (taken.get(k) ?? 0) + qty);
+    return placeOf(f.round);
+  };
 
   const out: ReconciledChange[] = changes.map((c) => ({ ...c, eventRef: null, unexplained: false }));
   for (const c of out) {
-    if (FREE.has(c.kind)) continue;
     const p = c.payload;
     let ref: string | null = null;
+    /** His own, or that of the group he was promoted out of: what it earned before counts for both. */
+    const his = (e: LogEntry) => d(e).uid === c.uid;
+    const ofGroup = (e: LogEntry) => p.fromUid != null && d(e).uid === p.fromUid;
     switch (c.kind) {
       case 'recruited':
         ref = findEvent((e) => e.type === 'recruit' && d(e).uid === c.uid);
@@ -89,7 +212,7 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
       case 'injury':
         if (p.added === false) break;
         ref =
-          findCas((x) => x.victim.uid === c.uid && x.result === 'injured') ??
+          findResult(c.uid, (r) => LASTING[r.code]?.(r) === p.code || (r.code as string) === p.code) ??
           // the legacy app logged injuries by unit type only
           findEvent((e) => e.type === 'injury' && (d(e).uid === c.uid || (d(e).uid == null && d(e).uid_def != null)));
         break;
@@ -99,9 +222,12 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
         // crafted gain of 1e15 costs no more than the log is long (INPUT-1).
         const gained = Number(p.after) - Number(p.before);
         if (gained <= 0) break;
-        const refs: string[] = [];
+        const refs = log
+          .filter((e) => e.type === 'advance' && ofGroup(e) && d(e).stat === p.stat)
+          .map((e) => `evt:${e.id}`)
+          .slice(0, Math.min(gained, log.length));
         while (refs.length < gained) {
-          const r = findEvent((e) => e.type === 'advance' && d(e).uid === c.uid && d(e).stat === p.stat);
+          const r = findEvent((e) => e.type === 'advance' && his(e) && d(e).stat === p.stat);
           if (!r) break;
           refs.push(r);
         }
@@ -117,17 +243,73 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
           ref = findEvent((e) => e.type === 'advance' && d(e).uid === c.uid && d(e).spell === p.spell);
         break;
       case 'rare_added':
-        ref = findEvent((e) => e.type === 'item' && d(e).uid === c.uid && d(e).item === p.item);
+        ref =
+          findEvent((e) => e.type === 'item' && d(e).uid === c.uid && d(e).item === p.item) ??
+          foundItem([p.itemEn, p.item], Number(p.after) - Number(p.before), 'warrior');
         break;
+      case 'stash_added':
+        ref = foundItem([p.itemEn, p.item], Number(p.after) - Number(p.before), 'stash');
+        break;
+      case 'perk':
+        if (p.state === 'won') ref = placeOf(p.round);
+        break;
+      case 'gear_removed':
+      case 'rare_removed': {
+        const e = log.find(
+          (x) =>
+            x.type === 'injury' &&
+            his(x) &&
+            (d(x).cause === 'robbed' || (d(x).cause === 'pit-lost' && p.arms === true)),
+        );
+        ref = e ? `evt:${e.id}` : null;
+        break;
+      }
+      case 'misses':
+        if (Number(p.after) < Number(p.before)) {
+          ref = findEvent((e) => e.type === 'missed' && his(e));
+          break;
+        }
+        ref = findResult(
+          c.uid,
+          (r) => r.code === '35' || ((r.code === '23' || r.code === '25') && r.d6 !== 1),
+          (code) => ['23', '25', '35'].includes(code),
+        );
+        if (!ref) {
+          const f = (evidence.finds ?? []).find((x) => x.act === 'miss' && x.uid === c.uid);
+          if (f) ref = placeOf(f.round);
+        }
+        if (!ref) {
+          const r = (evidence.duties ?? []).find((x) => x.uid === c.uid && x.outcome === 'misses');
+          if (r) {
+            ref = `duty:${r.round}:${r.id}`;
+            c.payload = { ...p, cause: String(r.text) };
+          }
+        }
+        break;
+      case 'captive': {
+        // the way home is told by its own entry; a capture by the injury roll it came from
+        const e =
+          p.heldBy == null ? null : findEvent((x) => x.type === 'injury' && his(x) && /returns with/.test(x.text));
+        ref = e ?? (p.casualty != null && cas.some((x) => x.id === p.casualty) ? `cas:${p.casualty}` : null);
+        break;
+      }
+      case 'effect': {
+        const why = evidence.effects?.get(Number(p.id));
+        if (why) {
+          ref = `effect:${p.id}`;
+          c.payload = { ...p, cause: why.slice(0, 500) };
+        }
+        break;
+      }
       case 'experience': {
         const gained = Number(p.gained);
         if (gained <= 0) break;
         // what the battle awarded, as applied from the held experience
-        const xs = log.filter((e) => !used.has(`evt:${e.id}`) && e.type === 'xp' && d(e).uid === c.uid);
-        const sum = xs.reduce((a, e) => a + (Number(d(e).gained) || 0), 0);
+        const xs = log.filter((e) => earned(e) > 0 && (ofGroup(e) || (his(e) && !used.has(`evt:${e.id}`))));
+        const sum = xs.reduce((a, e) => a + earned(e), 0);
         if (xs.length && sum >= gained) {
-          xs.forEach((e) => used.add(`evt:${e.id}`));
-          ref = `evt:${(xs[0] as LogEntry).id}`;
+          for (const e of xs) if (his(e)) used.add(`evt:${e.id}`);
+          ref = `evt:${(xs.find(his) ?? (xs[0] as LogEntry)).id}`;
         }
         break;
       }
@@ -155,9 +337,28 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
         break;
     }
     c.eventRef = ref;
-    c.unexplained = ref == null;
+    c.unexplained = ref == null && !FREE_KINDS.has(c.kind);
   }
+  // a new leader, because the old one is gone
+  for (const c of out)
+    if (c.kind === 'leader')
+      c.eventRef = out.find((x) => x.uid === c.payload.beforeUid && x.kind === 'died')?.eventRef ?? null;
   return out;
+}
+
+/** The injury a result leaves on the roster, where its key is not the chart's. */
+const LASTING: Partial<Record<string, (r: HeroRoll) => string | null>> = {
+  '23': (r) => (r.d6 === 1 ? '23a' : null),
+  '24': (r) => (Number(r.d6) <= 3 ? '24a' : '24b'),
+  '25': (r) => (r.d6 === 1 ? '25a' : null),
+};
+
+/** The experience an entry of the chronicle stands for: what a battle awarded, or an injury that taught him something. */
+function earned(e: LogEntry): number {
+  if (e.type === 'xp') return Number(e.data?.gained) || 0;
+  if (e.type !== 'injury') return 0;
+  if (e.data?.cause === 'pit-won') return 2;
+  return e.text.includes('Survives Against the Odds') ? 1 : 0;
 }
 
 /** Changes that ask for the player's own words ("Sir Honnung +1 WS — what
@@ -172,6 +373,7 @@ export const STORY_KINDS: ReadonlySet<ChangeKind> = new Set([
   'skill',
   'spell',
   'injury',
+  'captive',
   'effect',
   'rare_added',
   'hired',

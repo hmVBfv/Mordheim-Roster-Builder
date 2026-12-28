@@ -31,8 +31,8 @@ const at = (path: string) =>
 const T0 = '2026-10-05T10:00:00.000Z';
 const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
 const totals = (save: unknown) => stageTotals(ctxOf(data, readSave(data, save)!));
-const changes = (before: unknown, after: unknown, b: { id: string; round: number }) =>
-  previewChanges(data, readSave(data, before)!, readSave(data, after)!, b.id, b.round) as FakeChange[];
+const changes = (before: unknown, after: unknown, b: { round: number }) =>
+  previewChanges(data, readSave(data, before)!, readSave(data, after)!, b.round) as FakeChange[];
 
 beforeAll(loadScreens, SCREENS_MS);
 beforeAll(polyfillDialog);
@@ -242,7 +242,7 @@ describe('the aftermath of one’s warband', () => {
         .getAllByRole('heading', { level: 3 })
         .map((h) => h.textContent),
     ).toContain('Mercenary Captain');
-    expect(screen.getByText(/^Since its start \(version 1\)\./)).toBeTruthy();
+    expect(screen.getByText(/^Compared with the start \(version 1\)\./)).toBeTruthy();
     // the note that it is a preview is a line of its own, not run on behind a dot
     expect(screen.getByText('A preview; nothing is marked yet.').tagName).toBe('SMALL');
     await user.click(screen.getByRole('button', { name: 'Looks right – mark after battle 1' }));
@@ -367,6 +367,37 @@ describe('the aftermath of one’s warband', () => {
     const kept = (await db.warbands.get(mine))!.state.story as { explain: Record<string, string> };
     expect(Object.values(kept.explain)).toEqual(['Three weeks of drill with the ferry guard.']);
     expect(Object.keys(kept.explain)[0]).toMatch(/^1:2:stat:/);
+  });
+
+  it('compares with the mark, and puts what changed up to the version of the battle into a group of its own', async () => {
+    const { srv, b, mine } = await world();
+    // after the start he advances at the table, and that version is confirmed for the battle
+    const save = saveOf('The Silver Caravan') as { models: { uid: number; adv?: Record<string, number> }[] };
+    const champion = save.models.find((m) => m.uid === 2)!;
+    champion.adv = { ...champion.adv, WS: (Number(champion.adv?.WS) || 0) + 1 };
+    const post = (path: string, body: Record<string, unknown>) =>
+      srv.handle('POST', path, new URLSearchParams(), body).status;
+    expect(post(`/warbands/${mine}/versions`, { baseRev: 1, data: save, source: 'save' })).toBeLessThan(300);
+    expect(post(`/campaigns/${b.campaignId}/battles/${b.id}/confirm`, { warbandId: mine, rev: 2 })).toBe(200);
+    b.status = 'closed';
+    await db.warbands.update(mine, { state: readSave(data, save)!, serverRev: 2 });
+    const user = userEvent.setup();
+    at(`/warbands/${mine}/aftermath/${b.id}`);
+    await user.click(await screen.findByRole('button', { name: 'Start the aftermath' }));
+    expect(
+      await screen.findByText(
+        /^Compared with the start \(version 1\)\. The battle was fought with version 2\.(?!.*Since)/,
+      ),
+    ).toBeTruthy();
+    const list = await screen.findByRole('list', { name: 'Changes' });
+    const between = within(list).getByRole('heading', { name: 'Between the battles' }).closest('article')!;
+    expect(between.textContent).toContain('Champion · WS');
+    expect(between.textContent).toContain('Worth');
+    // the advance is told once, and "Worth" says what it counts
+    expect(list.textContent!.match(/WS/g)).toHaveLength(1);
+    expect(within(between).getByRole('button', { name: 'Worth' })).toBeTruthy();
+    await user.click(within(between).getByRole('button', { name: 'Say what happened' }));
+    expect(await screen.findByRole('dialog', { name: 'Champion: WS +1' })).toBeTruthy();
   });
 
   it('waits while the battle is still being fought', async () => {

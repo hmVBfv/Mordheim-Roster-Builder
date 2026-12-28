@@ -258,7 +258,7 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
 | `code_attempts` | `id`, `user_id`, `ip`, `at` | falsche Teilen-Codes, für die Bremse (10 in 15 Minuten je Nutzer); einen Tag aufbewahrt |
 | `warband_autosaves` | `warband_id`, `user_id`, `base_rev`, `data`, `device`, `updated_at`, `seq` | ein Platz je Nutzer und Warband (Entwurf seit der letzten Version); eine neue Version desselben Nutzers leert ihn. Ein anderes Gerät desselben Nutzers überschreibt ihn nur, wenn es ihn gesehen hat (`afterSeq`) oder ausdrücklich (`force`). Im `audit_log` steht je Entwurf nur der letzte Eintrag (`warband.autosave`); die Admin-Ansicht zeigt Entwürfe nicht |
 | `tags` | `id`, `warband_id`, `rev`, `kind` (`start` · `after_battle` · `sat_out`), `campaign_id`, `battle_id`, `round`, `totals` (JSON, eingefroren), `summary` (JSON, eingefroren, nur `after_battle`: die Bilanz der Runde, N13), `metrics` (JSON, eingefroren beim ersten Lesen: die Zahlen der Statistik, P14), `created_by`, `created_at`, `superseded_by` | seit Migration 5. Korrektur = neuer Tag, alter bekommt `superseded_by`. `totals` rechnet der Server mit `core` (`stageTotals`: `rating`, `spent`, `models`, `heroes`, `gold`, `fallen` – dieselben Kennzahlen wie die Stufen-Snapshots der alten App), nie neu berechnet. `start` entsteht, wenn ein Leiter die Einschreibung bestätigt, auf der dann neuesten Version; `after_battle` setzt der Spieler auf eine Version seiner Wahl, sobald die Schlacht geschlossen ist (`battle_participants.rev_after`); `sat_out` setzt der Server beim Weiterschalten der Runde für jede eingetragene Warband ohne Schlacht in dieser Runde, auf ihre neueste Version. Eine Vorgeschichte (4a5, `battles.taken_over`) setzt `start` auf ihre letzte Runde: ein neuer Tag auf derselben Version mit denselben Kennzahlen, der alte bekommt `superseded_by`; `warband_name` (Migration 46, AUTHZ-6: der Name der Warband in dem Augenblick, in dem sie die Kampagne verlässt; vorher leer, dann zeigt die Kampagne ihren heutigen Namen) |
-| `changes` | `id`, `tag_id`, `warband_id`, `battle_id`, `seq_in_tag`, `kind`, `uid`, `change_key`, `payload` (JSON), `event_ref`, `unexplained` | seit Migration 8; eingefroren beim Markieren „After battle N“ (siehe Abschnitt 4): der Server vergleicht mit `core` (`diffWarbands`, `reconcile`) die markierte Version mit der Version der vorigen Markierung und gleicht mit Log und Verlusten dieser Schlacht im Speicherstand ab (ADR 0016). `uid`: Krieger-`uid` oder die eines Hired Sword; `payload` mit dem Namen. Eine zweite Markierung derselben Schlacht ersetzt die erste (`superseded_by`), die alte bleibt |
+| `changes` | `id`, `tag_id`, `warband_id`, `battle_id`, `seq_in_tag`, `kind`, `uid`, `change_key`, `payload` (JSON), `event_ref`, `unexplained` | seit Migration 8; eingefroren beim Markieren „After battle N“ (siehe Abschnitt 4): der Server vergleicht mit `core` (`changesSinceMark`) die markierte Version mit der Version der vorigen Markierung und gleicht mit allem ab, was der Speicherstand seither verbucht hat (ADR 0016). `uid`: Krieger-`uid` oder die eines Hired Sword; `payload` mit dem Namen. Eine zweite Markierung derselben Schlacht ersetzt die erste (`superseded_by`), die alte bleibt |
 
 ### Kampagne
 
@@ -348,7 +348,17 @@ Ständen:
 - **`kind`:** `recruited`, `died`, `injury`, `stat`, `skill`, `spell`,
   `promoted`, `experience`, `gear_added`, `gear_removed`, `rare_added`,
   `rare_removed`, `group_size`, `hired`, `released`, `renamed`, `gold`,
-  `rating`, `worth`, `district`, `house_rules`.
+  `rating`, `worth`, `district`, `house_rules`, `effect`; seit 28.12.2026
+  auch `misses` (Spiele, die er aussetzt), `captive` (gefangen,
+  ausgetauscht, freigekauft), `leader`, `stash_added`, `stash_removed` und
+  `perk` (Vorteil aus einem Ort). Ein Effekt, der sich ändert, ist ein
+  Eintrag mit `before` und `after`; wer aus einer Gruppe zum Helden wird,
+  zählt ab dem Stand seiner Gruppe (`fromUid`).
+- **`payload.between`:** Ist für die Schlacht eine spätere Version bestätigt
+  als die der vorigen Markierung, wird in zwei Schritten verglichen: von der
+  Markierung bis zu dieser Version (`between: true`, Schlüssel mit
+  angehängtem `@between`) und von ihr bis zur neuen Markierung. So zählt die
+  Liste ab demselben Stand wie die Bilanz der Schlacht.
 - **`change_key`:** `<round>:<uid|wb>:<kind>:<detail>` – stabil, damit die
   Erklärung des Spielers (`story.explain[changeKey]`) auch nach einer
   Korrektur des Tags an der richtigen Änderung hängt. Der Schlüssel entsteht
@@ -357,14 +367,21 @@ Ständen:
   vorangestelltes `-`; der n-te Tod eines Kriegers bzw. einer Gruppe ist `n`.
   Bei Hired Swords steht statt der Krieger-`uid` die `uid` des Eintrags.
 - **`event_ref`:** zugehöriges Ereignis (`evt:<id>`) oder Protokolleintrag
-  (`cas:<id>`); jeder Beleg erklärt höchstens eine Änderung, ein Wert +2
-  braucht zwei Aufstiege. Fehlt er, ist `unexplained = true`. Nie ohne
+  (`cas:<id>`), ein Wurf der Pflichten (`duty:<round>:<id>`) oder ein
+  Effekt (`effect:<id>`); bei den letzten beiden steht der Grund in Worten
+  in `payload.cause`. Als Beleg zählt, was seit der vorigen Markierung
+  verbucht wurde, gleich in welcher Runde. Ein Ergebnis, ein Aufstieg oder
+  ein Punkt erklärt höchstens eine Änderung, ein Wert +2 braucht zwei
+  Aufstiege; was mehreres auf einmal bewirkt (Multiple Injuries, Robbed, ein
+  Ort), erklärt jede davon. Fehlt er, ist `unexplained = true`. Nie ohne
   Anlass sind freie Entscheidungen und Summen: Umbenennen, Ausrüstung,
-  verkaufte Rare Items, Anheuern und Entlassen, Gold, Rating, Worth. Eine
+  Stash, verkaufte Rare Items, Anheuern und Entlassen, der Anführer,
+  Vorteile, Gold, Rating, Worth. Eine
   kleinere Gruppe ist durch ihre Toten und Beförderten erklärt.
 - **Erklärungen:** Das Briefing zählt fehlende Erklärungen für die Arten, aus
   denen eine Geschichte besteht (`STORY_KINDS`: neu, gefallen, gegangen,
-  befördert, Werte, Fertigkeiten, Zauber, Verletzungen, erworbene Rare Items,
+  befördert, Werte, Fertigkeiten, Zauber, Verletzungen, Gefangennahmen,
+  Effekte, erworbene Rare Items,
   Anheuern, Bezirke) – nicht für Erfahrung, Einkäufe oder Summen. Dass
   Erfahrung keine Erklärung braucht, hat Rob am 28.09.2026 bestätigt: In
   vielen Szenarien gibt schon das Ausschalten eines Gegners einen Punkt.

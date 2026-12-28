@@ -119,3 +119,25 @@ describe('buildBriefing', () => {
     expect(miss).toContain('- Clan Eshin Raiders: 1 (Assassin Adept suffered Chest Wound)');
   });
 });
+
+describe('describeChange', () => {
+  it.each([
+    ['gear_added', 'Dolch (1. gratis)', 'took up Dagger'],
+    ['gear_removed', 'Duellpistole', 'gave up Duelling pistol'],
+    ['gear_removed', 'Heilkräuter', 'gave up Healing herbs'],
+  ] as const)('%s of %s is told in English', (kind, item, text) => {
+    const c: core.Change = { kind, uid: 1, name: 'Finn', payload: { item }, changeKey: `1:1:${kind}:${item}` };
+    expect(core.describeChange(data, c)).toBe(text);
+  });
+
+  it('says that an effect grew, and how a captivity ended', () => {
+    const say = (kind: core.ChangeKind, payload: Record<string, unknown>) =>
+      core.describeChange(data, { kind, uid: 1, name: 'Finn', payload, changeKey: 'k' });
+    expect(say('effect', { effect: "Nurgle's Rot", before: 'T −1', after: 'T −2' })).toBe(
+      "carries Nurgle's Rot, now T −2 (before: T −1)",
+    );
+    expect(say('captive', { fate: 'ransomed', gold: 30 })).toBe('was captured and ransomed for 30 gc');
+    expect(say('captive', { fate: 'exchanged', heldBy: '' })).toBe('came back from captivity, exchanged');
+    expect(say('misses', { before: 0, after: 1 })).toBe('has to miss the next game');
+  });
+});

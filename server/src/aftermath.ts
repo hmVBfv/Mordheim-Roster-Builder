@@ -2,16 +2,16 @@
    leader closes it – the protocol is fixed, sealed notes open; each
    player marks their warband "after battle N" – the server compares the
    marked version with the one of the mark before, with core, and freezes
-   totals and changes; then a leader moves the campaign on to the next
-   round – warbands that did not fight are marked as having sat it out. */
+   totals and changes (those made before the battle, up to the version
+   confirmed for it, apart from the rest); then a leader moves the campaign
+   on to the next round – warbands that did not fight are marked as having
+   sat it out. */
 import { randomUUID } from 'node:crypto';
 import {
-  battleEvidence,
+  changesSinceMark,
   ctxOf,
-  diffWarbands,
   loadSave,
   postBattleSummary,
-  reconcile,
   stageTotals,
   type ReconciledChange,
   type WarbandState,
@@ -178,10 +178,9 @@ export function markAfterBattle(
     const sb = readState(versionOf(db, warbandId, before.rev)?.data);
     const sa = readState(v.data);
     if (!sb || !sa) return { ok: false, status: 400, error: 'invalid', problem: 'the rules cannot read this warband' };
-    const changes: ReconciledChange[] = reconcile(
-      diffWarbands(gameData(), sb, sa, b.round),
-      battleEvidence(sa, b.id, b.round),
-    );
+    const fought =
+      confirmed && confirmed.rev > before.rev ? readState(versionOf(db, warbandId, confirmed.rev)?.data) : null;
+    const changes: ReconciledChange[] = changesSinceMark(gameData(), { before: sb, fought, after: sa }, b.round);
     const totals = stageTotals(ctxOf(gameData(), sa));
     const summary = postBattleSummary(ctxOf(gameData(), sa), b.round);
     const old = db

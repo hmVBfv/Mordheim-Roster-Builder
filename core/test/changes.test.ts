@@ -24,12 +24,7 @@ function start(): WarbandState {
 
 /** The changes from `a` to `b`, matched with what `b` recorded since `a`. */
 function changes(a: WarbandState, b: WarbandState): core.ReconciledChange[] {
-  const since = (xs: { id: number }[] | undefined, ys: { id: number }[] | undefined) =>
-    (ys ?? []).filter((y) => !(xs ?? []).some((x) => x.id === y.id));
-  return core.reconcile(core.diffWarbands(data, a, b, 1), {
-    log: since(a.campaign?.log, b.campaign?.log) as core.LogEntry[],
-    casualties: since(a.campaign?.casualties, b.campaign?.casualties) as core.Casualty[],
-  });
+  return core.reconcile(core.diffWarbands(data, a, b, 1), core.evidenceSince(a, b));
 }
 const kinds = (cs: Change[]) => cs.map((c) => c.kind);
 const one = (cs: core.ReconciledChange[], kind: string) => {
@@ -218,20 +213,20 @@ describe('diffWarbands and reconcile', () => {
       expect.objectContaining({
         uid: null,
         hireUid: sword,
-        payload: { effect: 'Mandrake Root side effect (T −1)', added: true },
+        payload: expect.objectContaining({ effect: 'Mandrake Root side effect (T −1)', added: true }),
         changeKey: `1:${sword}:effect:Mandrake Root side effect (T −1)`,
       }),
       expect.objectContaining({
         uid: null,
         hireUid: persona,
-        payload: { effect: 'Curse of Stone (M −1)', added: true },
+        payload: expect.objectContaining({ effect: 'Curse of Stone (M −1)', added: true }),
       }),
       expect.objectContaining({
         uid: null,
         name: 'Silver Caravan',
-        payload: { effect: curse, added: true },
+        payload: expect.objectContaining({ effect: curse, added: true, cause: 'Added on the roster' }),
         changeKey: `1:wb:effect:${curse}`,
-        unexplained: true,
+        unexplained: false,
       }),
     ]);
     expect(added[2]).not.toHaveProperty('hireUid');
@@ -280,8 +275,14 @@ describe('diffWarbands over random walks', () => {
         const uids = new Set([...marked.models, ...s.models, ...(s.fallen ?? []).map((f) => f.m)].map((m) => m.uid));
         for (const c of cs) if (c.uid != null) expect(uids.has(c.uid), `${w.label}: ${c.changeKey}`).toBe(true);
         expect(core.diffWarbands(data, s, s, 2)).toEqual([]);
-        const rec = core.reconcile(cs, { log: s.campaign?.log ?? [], casualties: s.campaign?.casualties ?? [] });
-        const refs = rec.map((c) => c.eventRef).filter(Boolean);
+        const rec = core.reconcile(cs, core.evidenceSince(marked, s));
+        // one piece of evidence, one change – but one that did several things (an injury roll, Robbed, a place, a group's experience that a
+        // man takes along when he is promoted, a leader's death) may stand behind each of them
+        const refs = rec
+          .filter((c) => ['recruited', 'promoted', 'died', 'stat', 'skill', 'experience', 'district'].includes(c.kind))
+          .filter((c) => c.payload.fromUid == null || c.kind === 'promoted')
+          .map((c) => c.eventRef)
+          .filter(Boolean);
         expect(new Set(refs).size, `${w.label}: evidence used once`).toBe(refs.length);
         marked = s;
       }
