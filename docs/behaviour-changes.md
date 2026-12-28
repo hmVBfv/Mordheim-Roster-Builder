@@ -725,6 +725,14 @@ during the last battle may not look for rare items“), [Serious Injuries](https
 Wound). Die alte App kennt keinen der Schalter (Paritätstests: `NEW_HOUSE_KEYS`, `satOutGames`, `satOutLaidUp`). Test:
 `core/test/sat-out-choice.test.ts`.
 
+## Eigene Würfe einzelner Hired Swords nach der Schlacht (28.12.2026)
+
+Ein Hired Sword, der ausgeschaltet wurde, ist nach der allgemeinen Regel bei 1–2 weg. Vier Einträge auf mordheimer.net weichen ab: Human
+Scout („leave on a 1-3“), Chaos Fury („destroyed on a D6 roll of 1-3“), Ungor Trapper („leave the warband on a 1-3“, mit der Skill
+Fearless wieder 1–2) und Goblin Lantern Bearer („1 – Lost, 2-6 – Survives“). Die Daten nennen das als `lostOn` und `lostOnUnless`; core
+rechnet damit (`hireLostOn`), die alte App rechnet immer mit 1–2. In der Ausfalltabelle des Nachspiels steht bei Hired Swords „D6“ statt
+der Henchman-Spanne. Der Ninja trägt in den Daten jetzt `noXP` („cannot gain Experience“). Test: `core/test/hired-rolls.test.ts`.
+
 ## Tod eines Henchman nur einmal (28.12.2026)
 
 Wird ein Henchman auf seiner Karte als tot eingetragen, nimmt ihn die alte App aus der Gruppe, merkt sich am Verlusteintrag aber nicht,

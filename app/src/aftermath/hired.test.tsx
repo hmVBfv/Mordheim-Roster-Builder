@@ -125,8 +125,14 @@ describe('a Hired Sword in the protocol', () => {
   });
 });
 
-function Harness({ step }: { step: 'injuries' | 'experience' }) {
-  const [s, setS] = useState(taken);
+/** The same battle with a Human Scout in the Halfling Scout's place: his entry takes him on 1–3. */
+const humanScout = (): WarbandState => {
+  const s = taken();
+  return { ...s, hired: s.hired!.map((h) => ({ ...h, key: 'humanscout' })) };
+};
+
+function Harness({ step, start = taken }: { step: 'injuries' | 'experience'; start?: () => WarbandState }) {
+  const [s, setS] = useState(start);
   const a = aftermathView(data, s, 'b-1')!;
   const acts = {
     ctx: ctx(s),
@@ -156,6 +162,20 @@ describe('the aftermath screen', () => {
     await user.click(within(dlg).getByRole('button', { name: 'Apply', hidden: true }));
     expect(await screen.findByText('null')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Roll for Halfling Scout' })).toBeNull();
+  });
+
+  it('asks for a Human Scout’s own range: a 3 takes him', async () => {
+    const user = userEvent.setup();
+    render(<Harness step="injuries" start={humanScout} />);
+    await user.click(screen.getByRole('button', { name: 'Roll for Halfling Scout' }));
+    const dlg = screen.getByRole('textbox', { name: 'D6 as rolled', hidden: true }).closest('dialog')!;
+    expect(dlg.textContent).toContain('1–3 he is dead, 4–6 he fights on. This range is his own.');
+    await user.type(within(dlg).getByRole('textbox', { name: 'D6 as rolled', hidden: true }), '3');
+    expect(dlg.textContent).toContain('is dead and gone with his equipment');
+    await user.click(within(dlg).getByRole('button', { name: 'Apply', hidden: true }));
+    expect(await screen.findByText('null')).toBeTruthy();
+    // the record's own codes are the Henchman's: the table does not show them for him
+    expect(screen.queryByRole('cell', { name: '1-2' })).toBeNull();
   });
 
   it('has a line for him in the experience table, with a scenario point, and writes it', async () => {
