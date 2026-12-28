@@ -1,6 +1,7 @@
 /* The built app on a phone-sized screen. */
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { dice } from './dice.ts';
 import { noSideScroll, boxOf, shot, tapTargets, unfoldGrades, unit, useTheme } from './helpers.ts';
 // @ts-expect-error – a plain Node script without types
 import { afterStart, firstLoad } from '../scripts/size.mjs';
@@ -2123,7 +2124,7 @@ for (const theme of THEMES) {
     const list = card.getByRole('list', { name: 'Lasting effects of Ulrich the Grey' });
     await list.getByRole('button', { name: "Roll for Nurgle's Rot" }).click();
     const roll = page.getByRole('dialog', { name: "Nurgle's Rot" });
-    await roll.getByRole('textbox', { name: 'D6' }).fill('5');
+    await dice(roll, 'D6', [5]);
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-effect-roll`);
