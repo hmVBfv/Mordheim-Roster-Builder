@@ -28,7 +28,7 @@ export function Home() {
   const me = accountOf(session);
   const navigate = useNavigate();
   const campaigns = FLAVOUR === 'campaign';
-  // the ribbon of a favourite shows here too; changing it is done on the Warbands screen
+  // the pennant of a favourite shows here too; changing it is done on the Warbands screen
   const fav = useFavourites(campaigns && session.status === 'in');
   return (
     <section className={`${ui.page} ${styles.home} ${campaigns ? '' : styles.solo}`}>

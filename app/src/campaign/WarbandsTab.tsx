@@ -12,6 +12,7 @@ import ui from '../ui/ui.module.css';
 import type { CampaignView, Enrolment } from './api.ts';
 import styles from './Campaign.module.css';
 import { EnterSheet } from './EnterSheet.tsx';
+import { holdingsText } from './map.ts';
 import { NpcWarbands } from './NpcWarbands.tsx';
 
 export const stateWord = (e: Enrolment) => {
@@ -40,11 +41,10 @@ export function ranked(view: CampaignView): Enrolment[] {
     .map((x) => x.e);
 }
 
-function Card({ id, e, me, top }: { id: string; e: Enrolment; me: string; top: number }) {
+function Card({ id, e, me, top, held }: { id: string; e: Enrolment; me: string; top: number; held: string }) {
   const st = stateWord(e);
   const t = e.tag?.totals;
   const name = e.name || e.wbName;
-  const held = e.districts ?? [];
   return (
     <li>
       <Link
@@ -77,9 +77,7 @@ function Card({ id, e, me, top }: { id: string; e: Enrolment; me: string; top: n
         ) : (
           <small className={ui.muted}>No mark yet – its numbers come with the first one.</small>
         )}
-        {held.length > 0 && (
-          <small>Holds {held.map((d) => `${d.name}${d.hold === 'control' ? ' (control)' : ''}`).join(', ')}</small>
-        )}
+        {held && <small>{held[0]!.toUpperCase() + held.slice(1)}</small>}
         {(e.houseDiffers ?? []).length > 0 && <small className={styles.differs}>⚠ its own house rules differ</small>}
       </Link>
     </li>
@@ -113,7 +111,7 @@ export function WarbandsTab({
             </p>
             <ul className={styles.cards} aria-label="Warbands">
               {playing.map((e) => (
-                <Card key={e.id} id={id} e={e} me={me} top={top} />
+                <Card key={e.id} id={id} e={e} me={me} top={top} held={holdingsText(view, e)} />
               ))}
             </ul>
           </>
@@ -133,7 +131,7 @@ export function WarbandsTab({
           <h2 id="w-waiting">Waiting for a leader</h2>
           <ul className={styles.cards} aria-label="Waiting warbands">
             {waiting.map((e) => (
-              <Card key={e.id} id={id} e={e} me={me} top={top} />
+              <Card key={e.id} id={id} e={e} me={me} top={top} held={holdingsText(view, e)} />
             ))}
           </ul>
         </section>

@@ -676,7 +676,11 @@ test('a player at the game night sees the protocol and suggests a correction', a
     author: 'Anna',
   });
   await page.goto(`campaign/${c.id}/battles/${b.id}`);
-  await page.getByRole('list', { name: 'Protocol' }).getByRole('button', { name: 'Suggest a correction' }).click();
+  await page
+    .getByRole('list', { name: 'Protocol' })
+    .getByRole('button', { name: /^More for / })
+    .click();
+  await page.getByRole('button', { name: 'Suggest a correction' }).last().click();
   await page.getByLabel('What should it say?').fill('It was snow, not rain.');
   await page.getByRole('button', { name: 'Send to the leader' }).click();
   await expect(page.getByRole('list', { name: 'Corrections' })).toContainText('It was snow, not rain.');

@@ -156,6 +156,62 @@ describe('editing a roster', () => {
     expect(unit('warr').why).toBeNull();
   });
 
+  it('offers a recruit with the bonus of the warband’s city: a Reikland Marksman has BS 4', () => {
+    const bs = (subtype: string) => {
+      const mark = rosterView(data, createWarband(data, 'merc', subtype, ''))
+        .recruit.flatMap((g) => g.units)
+        .find((u) => u.id === 'mark')!;
+      return mark.stats.find((c) => c.key === 'BS')!;
+    };
+    expect(bs('reik')).toMatchObject({ value: '4', tone: 'better' });
+    expect(bs('mari')).toMatchObject({ value: '3', changed: false });
+  });
+
+  /* A captive is held by a warband, so the card names it, not only its type. */
+  it('names the warband that holds a captive, from the battle he was taken in', () => {
+    const base = core.addUnit(ctx(fresh()), 'capt');
+    let s = base;
+    const held = (by: string, sides: { key: string; name: string; wb: string }[]) => {
+      s = structuredClone(base);
+      s.models[0]!.captive = { by, round: 1, casualtyId: 5 };
+      s.campaign = {
+        ...s.campaign,
+        on: true,
+        casualties: [{ id: 5, battleId: 2, attacker: { uid: null, name: 'Sergeant', wb: 'merc' } }] as never,
+        battles: [{ id: 2, sides }] as never,
+      };
+      return rosterView(data, s).heroes[0]!.captive;
+    };
+    const us = { key: 'me', name: 'The Grey Company', wb: 'merc' };
+    const them = { key: '', name: 'The Iron Ravens', wb: 'merc' };
+    expect(held('the Mercenaries', [us, them])).toBe('The Iron Ravens');
+    expect(unitChips(rosterView(data, s).heroes[0]!).map((c) => c.label)).toContain('Captive of The Iron Ravens');
+    // two of that type fought: which of them is not known, so the words that were stored stay
+    expect(held('the Mercenaries', [us, them, { ...them, name: 'The Red Hand' }])).toBe('the Mercenaries');
+    // a name somebody typed stays as typed
+    expect(held('Gorbag', [us, them])).toBe('Gorbag');
+    s = structuredClone(s);
+    s.models[0]!.captive = { by: 'the Mercenaries', round: 1 };
+    expect(rosterView(data, s).heroes[0]!.captive).toBe('the Mercenaries');
+  });
+
+  it('keeps the name of the one man left in a group, with the type behind it', () => {
+    let s = core.addUnit(ctx(fresh()), 'mark');
+    const uid = s.models[0]!.uid;
+    s = core.setMemberName(ctx(s), uid, 0, 'Jörg');
+    let g = rosterView(data, s).henchmen[0]!;
+    expect(unitRow(g)).toMatchObject({ name: 'Jörg', sub: 'Marksman · group' });
+    // the group has no name of its own, so the field to name it stays empty
+    expect(g.givenName).toBe('');
+    // with a second man, or a name of its own, the group is called as before
+    s = core.setQty(ctx(s), uid, 2);
+    expect(unitRow(rosterView(data, s).henchmen[0]!).name).toBe('Marksman');
+    s = core.setModelName(ctx(core.setQty(ctx(s), uid, 1)), uid, 'The Eyes');
+    g = rosterView(data, s).henchmen[0]!;
+    expect(g.name).toBe('The Eyes');
+    expect(g.givenName).toBe('The Eyes');
+  });
+
   /* Report #137: the Sea dragon cloak improves the save, the card says so with a star. */
   it('shows the save one better, with a star, for a Sea dragon cloak (#137)', () => {
     let s = fresh();
