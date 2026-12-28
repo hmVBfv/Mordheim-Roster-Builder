@@ -265,6 +265,22 @@ describe('what was called "no cause found" although the app booked it', () => {
     });
   });
 
+  it('two effects of one warrior that end with the battle each name their own end', () => {
+    let a = core.setCampaignOn(ctx({ ...start(), campaign: undefined }), true);
+    const [capt] = uids(a);
+    const on = { kind: 'model', uid: capt } as const;
+    a = core.addEffect(ctx(a), on, { key: 'custom', name: 'Drugged', mod: { T: -1 }, traits: ['Stupidity'], lasts: 1 });
+    a = core.addEffect(ctx(a), on, { key: 'custom', name: 'Blessed', mod: { I: 1 }, lasts: 1 });
+    a = core.advanceRound(ctx(a), '2026-12-28');
+    a = core.addBattle(ctx(a), { round: 1, outcome: 'Defeat' });
+    const b = core.countBattle(ctx(a), (a.campaign!.battles as { id: number }[]).at(-1)!.id);
+    const gone = of(changes(a, b), 'effect', capt);
+    expect(gone.map((c) => [c.payload.effect, why(b, c), c.unexplained]).sort()).toEqual([
+      ['Blessed (I +1)', 'Mercenary Captain: Blessed is over.', false],
+      ['Drugged (T −1, Stupidity)', 'Mercenary Captain: Drugged is over.', false],
+    ]);
+  });
+
   it('an effect goes along with a man promoted out of his group, and away with one who dies', () => {
     let a = start();
     const warr = uids(a)[2];

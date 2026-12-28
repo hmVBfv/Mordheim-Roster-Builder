@@ -294,6 +294,9 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
         break;
       }
       case 'effect': {
+        // one that ended by itself with the battle has its entry in the chronicle
+        if (p.added === false) ref = findEvent((e) => e.type === 'effect-end' && Number(d(e).effect) === Number(p.id));
+        if (ref) break;
         const why = evidence.effects?.get(Number(p.id));
         if (why) {
           ref = `effect:${p.id}`;
@@ -330,11 +333,6 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
         ref = lost < 0 ? findEvent((e) => e.type === 'recruit' && d(e).uid === c.uid) : null;
         break;
       }
-      case 'effect':
-        // one that ended by itself with the battle; what a player adds or takes off has no event behind it
-        if (p.added === false)
-          ref = findEvent((e) => e.type === 'effect-end' && (d(e).uid ?? null) === (c.hireUid ?? c.uid));
-        break;
       case 'district':
         ref = findEvent((e) => e.type === 'district' && d(e).district === p.district);
         break;

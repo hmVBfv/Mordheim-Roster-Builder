@@ -13,7 +13,7 @@ import { houseDefaults, houseRules } from '../state/house.ts';
 import { ctxOf, type Ctx } from '../rules/context.ts';
 import { goldCurrent, isHeroModel, totalRating } from '../rules/costs.ts';
 import { eqListFor, unitDef } from '../rules/lookup.ts';
-import { effectName, modText } from '../rules/effects.ts';
+import { effectChange, effectName } from '../rules/effects.ts';
 import { wbName } from '../rules/casualties.ts';
 import { leaderUid } from '../rules/profile.ts';
 import { warbandWorth } from '../rules/worth.ts';
@@ -141,7 +141,10 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
   const isHeld = new Set(
     [...after.models, ...hireList(after), after].flatMap((h) => (h.effects ?? []).map((e) => e.id)),
   );
-  const label = (e: LastingEffect) => `${effectName(data, e)}${e.mod ? ` (${modText(e.mod)})` : ''}`;
+  const label = (e: LastingEffect) => {
+    const does = effectChange(data, e);
+    return `${effectName(data, e)}${does ? ` (${does})` : ''}`;
+  };
   const diffEffects = (
     uid: number | null,
     name: string,
@@ -163,8 +166,8 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
       else if (label(was) !== label(e))
         add(`~${effectName(data, e)}`, {
           effect: effectName(data, e),
-          before: modText(was.mod) || '—',
-          after: modText(e.mod) || '—',
+          before: effectChange(data, was) || '—',
+          after: effectChange(data, e) || '—',
           id: e.id,
         });
     }
