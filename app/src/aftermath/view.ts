@@ -84,7 +84,7 @@ function stepSummaries(
 ): Record<string, string | null> {
   const ours = o.casualties.filter((c) => c.ours);
   const rolled = ours.filter((c) => c.result !== 'pending').length;
-  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const plural = (n: number, w: string, many = `${w}s`) => `${n} ${n === 1 ? w : many}`;
   const bookings = (ctx.s.ledger ?? []).filter((e) => e.round === round);
   const searches = bookings.filter((e) => e.kind === 'search');
   const buys = bookings.filter((e) => e.kind === 'buy');
@@ -100,7 +100,7 @@ function stepSummaries(
     wyrdstone: o.sold ? `Sold ${plural(o.sold.shards, 'shard')} for ${o.sold.gc} gc` : null,
     veterans: vet ? `Roll ${vet.roll}, ${vet.spent} used` : null,
     rare: searches.length
-      ? `${plural(searches.length, 'search')}, ${searches.filter((e) => e.found).length} found`
+      ? `${plural(searches.length, 'search', 'searches')}, ${searches.filter((e) => e.found).length} found`
       : null,
     recruits: buys.length
       ? `${plural(buys.length, 'purchase')} for ${-buys.reduce((n, e) => n + e.amount, 0)} gc`

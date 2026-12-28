@@ -128,6 +128,23 @@ describe('what a step still waits for', () => {
     expect(open(core.payUpkeep(ctx(s), 1, ['hs1'])).duties).toEqual({ text: '2 rolls to make', begun: true });
   });
 
+  it('counts the searches of the rare items step in words', () => {
+    const summary = (found: boolean[]) => {
+      const ledger = found.map((f, i) => ({
+        id: i + 1,
+        kind: 'search',
+        round: 1,
+        amount: 0,
+        text: '',
+        uid: i + 2,
+        found: f,
+      }));
+      return view({ ...start(), ledger } as WarbandState).steps.find((x) => x.key === 'rare')!.summary;
+    };
+    expect(summary([false])).toBe('1 search, 0 found');
+    expect(summary([true, false])).toBe('2 searches, 1 found');
+  });
+
   it('an unusual place found but not settled leaves the exploration unfinished', () => {
     const s = core.recordExploration(ctx(start()), 1, { rolled: [3, 3, 5], by: 'entered' });
     expect(open(s).exploration).toEqual({ text: 'the unusual place is not settled', begun: true });
