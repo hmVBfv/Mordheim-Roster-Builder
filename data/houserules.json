@@ -25,6 +25,8 @@
   "hireNewLeader": "Allow hiring a replacement leader",
   "noRacialMax": "No racial maximums",
   "districtBenefits": "District benefits",
+  "satOutExplores": "Exploration die for Heroes who sat out",
+  "satOutNoSearch": "No rare item search for Heroes who sat out",
   "hsEquip": "HS/DP may buy equipment",
   "hsGrades": "Hired Sword grades",
   "dpGrades": "Dramatis Personae grades",

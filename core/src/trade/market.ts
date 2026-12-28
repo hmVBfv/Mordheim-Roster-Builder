@@ -25,6 +25,7 @@ import { dismissMember, removeUnit, trimUpgrades } from '../warband/roster.ts';
 import { unhireDP, unhireHS } from '../warband/hiring.ts';
 import { findModel, rememberUids, update, type WarbandDraft } from '../warband/update.ts';
 import { bookOn, ensureLedger, keepGold, syncTreasury, tradeLocked } from './ledger.ts';
+import { pbRound, satOutSearchBlock } from '../campaign/postbattle.ts';
 
 /** Where an item is: a warrior (model uid) or the warband's stash. */
 export type Holder = number | 'stash';
@@ -599,6 +600,8 @@ export function searchBlock(ctx: Ctx, uid: number): string | null {
   if (!m) return 'not in the roster';
   const def = unitDef(ctx, m.uid_def);
   if (!(def?.t === 'hero' || m.promoted)) return 'only Heroes search for rare items';
+  const kept = satOutSearchBlock(ctx, m, pbRound(ctx));
+  if (kept) return kept;
   const round = Number(ctx.s.campaign?.round) || 0;
   if ((ctx.s.ledger ?? []).some((e) => e.kind === 'search' && e.uid === uid && (Number(e.round) || 0) === round))
     return 'he has searched after this battle already';

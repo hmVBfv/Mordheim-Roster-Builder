@@ -348,6 +348,10 @@ export interface HouseRules {
   noRacialMax: boolean;
   /** Footholds and control on the campaign map give their benefits (prices, injuries); off, the districts are story only. */
   districtBenefits: boolean;
+  /** A Hero who sat a battle out for games to miss still rolls his exploration die. */
+  satOutExplores: boolean;
+  /** A Hero who sat a battle out for games to miss may not search for rare items. */
+  satOutNoSearch: boolean;
   hsGrades: Record<string, boolean>;
   dpGrades: Record<string, boolean>;
   hsEquip: boolean;

@@ -8,6 +8,7 @@ import type { GameData } from '../data/types.ts';
 import { goldTreasury, isHeroModel } from '../rules/costs.ts';
 import { bookOn } from '../trade/ledger.ts';
 import { unitDef } from '../rules/lookup.ts';
+import { houseRules } from '../state/house.ts';
 import { campState, logEvent } from '../warband/log.ts';
 import { update, type WarbandDraft } from '../warband/update.ts';
 
@@ -126,6 +127,10 @@ export interface PostBattleState {
   /** Who sat the round's battle out because of games to miss (uids), written when the battle is counted (countBattle): the games are served by
       then and no longer say it. */
   satOut?: number[];
+  /** Of those, who sat out for games to miss alone (not a captive, not kept away): the campaign's two choices are about them. */
+  satOutGames?: number[];
+  /** Of those, who may do nothing at all while he recovers (`DOES_NOTHING`). */
+  satOutLaidUp?: number[];
   /** The rolls for lasting effects and drugs settled this round, with what they changed so that they can be taken back. */
   effects?: EffectRoll[];
   /** The place of the Exploration chart taken this round (N8) and the answers it was resolved with. */
@@ -213,12 +218,51 @@ export function satOutBattle(s: WarbandState, m: Model, round: number): boolean 
   return (Number(m.miss) || 0) > 0 && m.missFrom != null && Number(m.missFrom) < round;
 }
 
-/** The Heroes who may search for wyrdstone, by name: who fought in the battle and was not taken out of action in it. */
+/* What a Hero who sat a battle out may still do after it. The wording leaves it open ("survives without going out of action";
+   "warriors taken out of action during the last battle may not look for rare items"), so each campaign chooses (Rob, 28.12.2026):
+   the house rules `satOutExplores` and `satOutNoSearch`. As played without them: no exploration die, but he may search. */
+
+/** The injuries whose own text forbids everything while he recovers, whatever the campaign chose. 35, Deep Wound: "He may do
+    nothing at all while recovering." */
+const DOES_NOTHING: readonly string[] = ['35'];
+
+/** Is he recovering from one of them, or did he sit this round's battle out because of one? */
+export function pbLaidUp(ctx: Ctx, m: Model, round: number): boolean {
+  if (postbattleState(ctx, round).satOutLaidUp?.includes(m.uid)) return true;
+  return (Number(m.miss) || 0) > 0 && DOES_NOTHING.some((code) => m.missWhy === ctx.data.INJEN[code]);
+}
+
+/** Did he sit out this round's battle for games to miss alone? A captive and one kept away until switched back are not asked about. */
+function satOutForGames(s: WarbandState, m: Model, round: number): boolean {
+  if (!satOutBattle(s, m, round)) return false;
+  const games = (s.campaign?.postbattle as Record<string, PostBattleState> | undefined)?.[round]?.satOutGames;
+  // not counted yet (or counted before this was kept): what keeps him away now tells
+  return games ? games.includes(m.uid) : !m.captive && !m.sitsOut;
+}
+
+/** Does this Hero stay out of the round's exploration for a battle he sat out, or because he may do nothing? (Out of action is
+    asked separately, `pbHeroesOOA`.) */
+export function pbStaysHome(ctx: Ctx, m: Model, round: number): boolean {
+  if (pbLaidUp(ctx, m, round)) return true;
+  if (!satOutBattle(ctx.s, m, round)) return false;
+  return !(houseRules(ctx.s).satOutExplores && satOutForGames(ctx.s, m, round));
+}
+
+/** Why a Hero may not search for rare items in this round for what kept him away, or null. */
+export function satOutSearchBlock(ctx: Ctx, m: Model, round: number): string | null {
+  if (pbLaidUp(ctx, m, round)) return 'Deep Wound: he may do nothing while recovering';
+  if (!houseRules(ctx.s).satOutNoSearch) return null;
+  // a stage without a battle yet: nothing has been sat out
+  if (!(camp(ctx).battles ?? []).some((b) => Number(b.round) === round)) return null;
+  return satOutForGames(ctx.s, m, round) ? 'sat the battle out' : null;
+}
+
+/** The Heroes who may search for wyrdstone, by name: who was not taken out of action and did not stay at home (`pbStaysHome`). */
 export function pbSearchingHeroes(ctx: Ctx, round?: number | null): string[] {
   const r = round == null ? pbRound(ctx) : round;
   const ooa = pbHeroesOOA(ctx, r);
   return ctx.s.models
-    .filter((m) => isHeroModel(ctx, m) && !ooa.has(m.uid) && !satOutBattle(ctx.s, m, r))
+    .filter((m) => isHeroModel(ctx, m) && !ooa.has(m.uid) && !pbStaysHome(ctx, m, r))
     .map((m) => (m.name || unitDef(ctx, m.uid_def)?.name) as string);
 }
 
