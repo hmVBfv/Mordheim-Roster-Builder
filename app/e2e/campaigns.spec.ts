@@ -1902,7 +1902,7 @@ test('after the battle: the leader closes it, the player starts the aftermath, g
   await expect(page.getByText(/^An unusual place:/).first()).toBeVisible();
   await shot(page, 'aftermath-place');
   // the shards of the roll go back, and the stash is corrected by hand to the two this test sells
-  await page.getByRole('button', { name: 'Take it back' }).click();
+  await page.getByRole('button', { name: 'Undo the whole exploration' }).click();
   await page.getByText('Correct the stash by hand').click();
   await page.getByRole('button', { name: 'One shard more' }).click();
   await page.getByRole('button', { name: 'One shard more' }).click();

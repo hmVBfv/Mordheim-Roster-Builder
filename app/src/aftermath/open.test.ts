@@ -50,10 +50,13 @@ const battle = {
   ],
 } as unknown as BattleView;
 const ctx = (s: WarbandState) => core.ctxOf(data, s);
+/** The sample warband with its advances rolled: an open advance is named with the experience step (see below). */
+const rolledUp = (s: WarbandState): WarbandState =>
+  ({ ...s, models: s.models.map((m) => ({ ...m, adv: { ...m.adv, I: 99 } })) }) as WarbandState;
 const start = (hired: string[] = [], add: Partial<WarbandState> = {}) =>
   takeOverBattle(
     data,
-    { ...sampleSave(), hired: hired.map((key, i) => ({ key, uid: `hs${i + 1}` })), ...add } as WarbandState,
+    { ...rolledUp(sampleSave()), hired: hired.map((key, i) => ({ key, uid: `hs${i + 1}` })), ...add } as WarbandState,
     battle,
     ME,
     '2026-12-25',
@@ -179,5 +182,19 @@ describe('what a step still waits for', () => {
     s = { ...s, hired: [...(s.hired ?? []), { key: 'beggar', uid: 'hs2' }] } as WarbandState;
     expect(open(doneAll(s)).duties).toBeUndefined();
     expect(open(doneAll(core.dismissUpkeep(ctx(start(['elfranger'])), 1, 'hs1'))).duties).toBeUndefined();
+  });
+});
+
+describe('advances that are not rolled', () => {
+  it('are named with the experience step, so the mark lists them', () => {
+    const s = takeOverBattle(data, sampleSave(), battle as unknown as BattleView, ME, '2026-12-25');
+    const granted = core.applyBattleResults(ctx(grantBattleXp(data, ctx(s), view(s).local.id)));
+    const a = aftermathView(data, granted, 'b-1')!;
+    const due = a.advanceList.length;
+    expect(due).toBeGreaterThan(0);
+    const xp = a.steps.find((x) => x.key === 'experience')!;
+    expect(xp.open?.text).toMatch(/^Advances: \d+ not rolled$/);
+    expect(xp.open?.begun).toBe(true);
+    expect(view(start()).steps.find((x) => x.key === 'experience')!.open?.text).toBe('not granted');
   });
 });

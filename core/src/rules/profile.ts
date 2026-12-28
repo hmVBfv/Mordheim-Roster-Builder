@@ -393,6 +393,22 @@ export function defaultLeaderUid(ctx: Ctx): number | null {
   return cands[0]?.uid ?? null;
 }
 
+/** The Heroes the choice of a leader falls between: equal in Leadership and in experience, where nobody was chosen and no rule names one.
+    The rules then ask for a D6 (mordheimer.net, Campaigns: Death of a leader); empty where there is nothing to roll for. `defaultLeaderUid`
+    keeps picking one of them until the player says who (`setLeader`). Whether the leader has died is for the caller to ask. */
+export function leaderTie(ctx: Ctx): number[] {
+  const chosen = ctx.s.models.find((m) => m.uid === ctx.s.leaderUid);
+  if (chosen && canBeLeader(ctx, chosen)) return [];
+  if (ctx.s.models.some((m) => /\bLeader:/.test(unitDef(ctx, m.uid_def)?.sp || ''))) return [];
+  if (ctx.s.wb === 'undead' && ctx.s.models.some((m) => m.uid_def === 'necro' && canBeLeader(ctx, m))) return [];
+  const rank = (m: Model) => [leadership(ctx, m), Number(m.exp) || 0] as const;
+  const cands = ctx.s.models.filter((m) => canBeLeader(ctx, m));
+  const best = cands.map(rank).sort((a, b) => b[0] - a[0] || b[1] - a[1])[0];
+  if (!best) return [];
+  const top = cands.filter((m) => rank(m)[0] === best[0] && rank(m)[1] === best[1]);
+  return top.length > 1 ? top.map((m) => m.uid) : [];
+}
+
 export function leaderUid(ctx: Ctx): number | null {
   if (ctx.s.leaderUid) {
     const m = ctx.s.models.find((x) => x.uid === ctx.s.leaderUid);
