@@ -4,6 +4,8 @@
    themselves: Questions not for viewers, Background and Manage for leaders
    (with or without the authenticator, ADR 0030). */
 import type { CampaignRole } from './api.ts';
+import { BATTLES_READY } from './battles/ready.ts';
+import { MAP_READY } from './map/ready.ts';
 
 export interface CampaignTab {
   to: string;
@@ -17,6 +19,8 @@ export function campaignTabs(id: string, role: CampaignRole): CampaignTab[] {
   return [
     { to: at(''), label: 'Overview', end: true },
     { to: at('/warbands'), label: 'Warbands' },
+    ...(BATTLES_READY ? [{ to: at('/battles'), label: 'Battles' }] : []),
+    ...(MAP_READY ? [{ to: at('/map'), label: 'Map' }] : []),
     { to: at('/notes'), label: 'Notes' },
     { to: at('/timeline'), label: 'Timeline' },
     { to: at('/chronicle'), label: 'Chronicle' },

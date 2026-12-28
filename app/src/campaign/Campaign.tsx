@@ -40,7 +40,6 @@ import { campaignTabs } from './tabs.ts';
 import { EnterSheet } from './EnterSheet.tsx';
 import { usePlaceName } from './place.ts';
 import { stateWord, WarbandsTab } from './WarbandsTab.tsx';
-import { NewBattleSheet } from './NewBattle.tsx';
 import { HistorySection } from './History.tsx';
 import { NotesTab } from '../notes/Notes.tsx';
 import { TimelineTab } from '../timeline/Timeline.tsx';
@@ -48,7 +47,13 @@ import { ChronicleTab } from '../chronicle/Chronicle.tsx';
 import { StatisticsTab } from '../statistics/StatisticsTab.tsx';
 import { StyleSection } from '../pack/StyleSection.tsx';
 import { CanonSection } from '../canon/CanonSection.tsx';
-import { campaignMap, holdingsText } from './map.ts';
+import { holdingsText } from './map.ts';
+import { BattlesTab } from './battles/BattlesTab.tsx';
+import { BattlesTeaser } from './battles/BattlesTeaser.tsx';
+import { BATTLES_READY } from './battles/ready.ts';
+import { MapTab } from './map/MapTab.tsx';
+import { MapTeaser } from './map/MapTeaser.tsx';
+import { MAP_READY } from './map/ready.ts';
 import { BackgroundTab } from '../background/Background.tsx';
 import { openItems } from '../open/items.ts';
 import { OpenList } from '../open/OpenList.tsx';
@@ -59,7 +64,6 @@ import { useWarbands } from '../sync/local.ts';
 import { requestSync } from '../sync/runner.ts';
 import { WorldTab } from '../world/World.tsx';
 import { AsPlayerTab } from '../notes/AsPlayer.tsx';
-import { battleTitle } from '../battle/api.ts';
 import { inBackground } from '../ui/attempt.tsx';
 
 /** The campaign as last seen on this device, then as the server has it now. */
@@ -207,64 +211,8 @@ function Overview({
         </section>
       </div>
       <div className={ui.page}>
-        <section className={ui.section} aria-labelledby="c-battles">
-          <h2 id="c-battles">Battles</h2>
-          {(view.battles ?? []).length === 0 && <Empty scene="battle" title="No battles yet." compact />}
-          {(view.battles ?? []).length > 0 && (
-            <ul className={styles.list} aria-label="Battles">
-              {[...(view.battles ?? [])].reverse().map((b) => (
-                <li key={b.id}>
-                  <Link to={`/campaign/${id}/battles/${b.id}`} className={styles.entry}>
-                    <span>
-                      {battleTitle(b)}
-                      <small>{b.warbands.join(' · ')}</small>
-                    </span>
-                    <span className={`${styles.chip} ${b.status === 'open' ? styles.ok : ''}`}>
-                      {b.takenOver
-                        ? 'before the app'
-                        : b.status === 'open'
-                          ? b.confirmed && b.warbandIds
-                            ? `live · ${b.confirmed.length}/${b.warbandIds.length} confirmed`
-                            : 'live'
-                          : b.marked && b.warbandIds
-                            ? `closed · ${b.marked.length}/${b.warbandIds.length} marked`
-                            : 'closed'}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {lead && (
-            <div className={ui.row}>
-              <NewBattleSheet id={id} view={view} />
-            </div>
-          )}
-        </section>
-        <section className={ui.section} aria-labelledby="c-map">
-          <h2 id="c-map">The map</h2>
-          {campaignMap(view).length === 0 && <Empty scene="map" title="No warband holds a district yet." compact />}
-          {campaignMap(view).length > 0 && (
-            <ul className={styles.list} aria-label="Districts held">
-              {campaignMap(view).map((d) => (
-                <li key={d.id} className={styles.member}>
-                  <span className={styles.who}>
-                    {d.crests.map((c, i) => (
-                      <Crest key={i} wb={c.wb} subtype={c.subtype} size={40} />
-                    ))}
-                    <span className={styles.heldBy}>
-                      {d.name}
-                      <small>{d.holders.join(', ')}</small>
-                    </span>
-                  </span>
-                  <span className={`${styles.chip} ${d.holders.length === 1 ? styles.ok : ''}`}>
-                    {d.holders.length === 1 ? 'control' : `${d.holders.length} footholds`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <BattlesTeaser id={id} view={view} me={me} lead={lead} />
+        <MapTeaser id={id} view={view} me={me} lead={lead} />
       </div>
     </div>
   );
@@ -692,6 +640,8 @@ export function Campaign() {
   const questions = tab === 'questions' && view.role !== 'viewer';
   const world = tab === 'world';
   const warbands = tab === 'warbands';
+  const battles = tab === 'battles' && BATTLES_READY;
+  const map = tab === 'map' && MAP_READY;
   // the background and the view as a player: leaders only (the server refuses anyone else)
   const background = tab === 'background' && lead;
   const asPlayer = tab === 'as-player' && lead;
@@ -699,6 +649,10 @@ export function Campaign() {
     <Manage id={id} view={view} me={user.id} onView={setView} onNotice={notify} />
   ) : warbands ? (
     <WarbandsTab id={id} view={view} me={user.id} onView={setView} />
+  ) : battles ? (
+    <BattlesTab id={id} view={view} me={user.id} lead={lead} />
+  ) : map ? (
+    <MapTab id={id} view={view} me={user.id} lead={lead} />
   ) : notes ? (
     <NotesTab id={id} view={view} user={user} lead={lead} />
   ) : world ? (
@@ -718,7 +672,7 @@ export function Campaign() {
   ) : (
     <Overview id={id} view={view} me={user.id} lead={lead} onView={setView} />
   );
-  // the tabs of text and forms keep a measure; those of cards and lists (overview, warbands, world) take the whole width
+  // the tabs of text and forms keep a measure; those of cards and lists (overview, warbands, battles, map, world) take the whole width
   const prose = manage || notes || timeline || chronicle || questions || background || asPlayer;
   return (
     <section className={`${ui.page} ${prose ? ui.measure : ''}`}>
