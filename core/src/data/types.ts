@@ -443,6 +443,8 @@ export interface GameData {
   /** Lasting effects that are neither gear, advances nor injuries, and the drugs that can leave one (data/effects.json; the new app only). */
   EFFECTS_SOURCE: string;
   LASTING_EFFECTS: LastingEffectDef[];
+  /** Who is Undead, a Daemon or one of the Possessed, by `fitsWarrior`'s keys: what a disease of the living cannot touch. */
+  CREATURES: Record<CreatureKind, string[]>;
   DRUG_TESTS: DrugTestDef[];
   SHEET: Record<string, unknown>;
   DISTRICTS: District[];
@@ -540,6 +542,9 @@ export interface BeastDef {
 /** A special rule a lasting effect can bring. */
 export type EffectTrait = 'Frenzy' | 'Stupidity' | 'Fear' | 'Hatred';
 
+/** What a warrior can be that an effect asks for. */
+export type CreatureKind = 'undead' | 'daemon' | 'possessed';
+
 /** A lasting effect of the catalogue (data/effects.json). */
 export interface LastingEffectDef {
   key: string;
@@ -550,6 +555,16 @@ export interface LastingEffectDef {
   source: string;
   /** The change to the profile it brings when it is added; added again, it adds up. */
   mod?: Partial<Record<StatKey, number>>;
+  /** `mod` lowers these values no further than this. */
+  least?: Partial<Record<StatKey, number>>;
+  /** It changes one value by this much, and the player says which: the rule rolls for it. */
+  pick?: { by: number; of: StatKey[] };
+  /** Whom the rule can strike; absent: anybody. `units`: a unit or a hired one as "warband/key", in any warband "*" + "/key". */
+  for?: { hero?: true; units?: string[] };
+  /** The optional rule it comes from: the list keeps these apart, as most groups play without them. */
+  optional?: string;
+  /** Who cannot get it. */
+  immune?: CreatureKind[];
   /** The number of battles it lasts, counted from the next one; absent: until it is removed. */
   lasts?: number;
   /** The special rules it brings. */
@@ -557,9 +572,12 @@ export interface LastingEffectDef {
   /** A die to roll again and again: before each battle, or after one. */
   test?: {
     when: 'before' | 'after';
-    /** A Toughness test (failed: `step` applies, a 6 passes the effect on), or a D6 read against `leaves` and `ends`. */
+    /** A Toughness test (failed: `step` applies, or `fails` says what happens), or a D6 read against `leaves` and `ends`. */
     kind: 'toughness' | 'table';
     step?: Partial<Record<StatKey, number>>;
+    fails?: string;
+    /** A Toughness test that shows a 6 passes the effect on. */
+    passes?: true;
     leaves?: number[];
     ends?: number[];
     /** The question to answer first: the die is only rolled if it happened. */
