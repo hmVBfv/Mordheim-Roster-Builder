@@ -3,7 +3,7 @@
    dice rolled are kept. Their total gives the shards found (chart), and two or more of a number an unusual place. The dice come in as numbers:
    core never rolls (the interface does, or the player types what the table showed). Everything the roll brought is recorded in the round
    (ADR 0032) and can be taken back. */
-import type { WarbandState } from '../state/types.ts';
+import type { Model, WarbandState } from '../state/types.ts';
 import type { Ctx } from '../rules/context.ts';
 import type { GameData } from '../data/types.ts';
 import { isHeroModel } from '../rules/costs.ts';
@@ -84,6 +84,22 @@ export interface Allowance {
   text: string;
 }
 
+/** Whether he carries an item of this English name. */
+export const carried = (ctx: Ctx, m: Model, want: string): boolean =>
+  [...Object.keys(m.eq ?? {}), ...Object.keys(m.rare ?? {})].some(
+    (k) => (itemInfo(ctx.data, k)?.name ?? k).toLowerCase() === want.toLowerCase(),
+  );
+
+/** Tarot cards are consulted before the battle and help in its exploration only if the test was passed. Where nothing was rolled for him, the
+    player is trusted to have done it at the table. */
+function cardsFavour(ctx: Ctx, uid: number, round: number): boolean {
+  const before = (ctx.s.campaign as { postbattle?: Record<string, PostBattleState> } | undefined)?.postbattle?.[
+    round - 1
+  ];
+  const rec = before?.effects?.find((r) => r.tarot && (r.target as { uid?: number } | undefined)?.uid === uid);
+  return !rec || rec.tarot === 'passed';
+}
+
 /** What skills, items, Hired Swords and districts let the warband do in this round's exploration (N6): extra dice, re-rolls, +/-1, dice to
     discard. Only what is on the roster, and – where the rule says so – only while its bearer was not taken out of action. Each is used once
     in a sequence; which ones were used is kept with the roll. */
@@ -96,10 +112,6 @@ export function exploreAllowances(ctx: Ctx, round: number): Allowance[] {
   const named = (m: { name?: string; uid_def: string }) =>
     m.name || ctx.data.WARBANDS[s.wb as string]?.units.find((u) => u.id === m.uid_def)?.name || m.uid_def;
   const heroes = s.models.filter((m) => isHeroModel(ctx, m) && !ooa.has(m.uid));
-  const carried = (m: (typeof s.models)[number], want: string): boolean =>
-    [...Object.keys(m.eq ?? {}), ...Object.keys(m.rare ?? {})].some(
-      (k) => (itemInfo(ctx.data, k)?.name ?? k).toLowerCase() === want.toLowerCase(),
-    );
   for (const r of ctx.data.PB_EXPLORE_RULES) {
     let from: string | null = null;
     if (r.from.skill) {
@@ -107,7 +119,11 @@ export function exploreAllowances(ctx: Ctx, round: number): Allowance[] {
       if (h) from = `skill of ${named(h)}`;
     } else if (r.from.item) {
       const h = s.models.find(
-        (m) => isHeroModel(ctx, m) && carried(m, r.from.item!) && (r.needs !== 'notOOA' || !ooa.has(m.uid)),
+        (m) =>
+          isHeroModel(ctx, m) &&
+          carried(ctx, m, r.from.item!) &&
+          (r.needs !== 'notOOA' || !ooa.has(m.uid)) &&
+          (r.id !== 'tarot' || cardsFavour(ctx, m.uid, round)),
       );
       if (h) from = `${r.name} of ${named(h)}`;
     } else if (r.from.hs) {
