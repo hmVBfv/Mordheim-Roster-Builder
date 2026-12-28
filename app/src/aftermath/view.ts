@@ -84,7 +84,7 @@ function stepSummaries(
 ): Record<string, string | null> {
   const ours = o.casualties.filter((c) => c.ours);
   const rolled = ours.filter((c) => c.result !== 'pending').length;
-  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const plural = (n: number, w: string, many = `${w}s`) => `${n} ${n === 1 ? w : many}`;
   const bookings = (ctx.s.ledger ?? []).filter((e) => e.round === round);
   const searches = bookings.filter((e) => e.kind === 'search');
   const buys = bookings.filter((e) => e.kind === 'buy');
@@ -100,7 +100,7 @@ function stepSummaries(
     wyrdstone: o.sold ? `Sold ${plural(o.sold.shards, 'shard')} for ${o.sold.gc} gc` : null,
     veterans: vet ? `Roll ${vet.roll}, ${vet.spent} used` : null,
     rare: searches.length
-      ? `${plural(searches.length, 'search')}, ${searches.filter((e) => e.found).length} found`
+      ? `${plural(searches.length, 'search', 'searches')}, ${searches.filter((e) => e.found).length} found`
       : null,
     recruits: buys.length
       ? `${plural(buys.length, 'purchase')} for ${-buys.reduce((n, e) => n + e.amount, 0)} gc`
@@ -240,6 +240,35 @@ export function aftermathView(data: GameData, s: WarbandState, battleId: string)
     exploreRecord: pb.explore ?? null,
     xpRecord: pb.xp ? { underdog: Number(pb.xp.underdog) || 0, scenario: pb.xp.scenario ?? [] } : null,
   };
+}
+
+/** A roll of a lasting effect or a drug: still to be made, or settled. */
+export type EffectRollEntry =
+  { id: string; due: core.EffectLine; done?: never } | { id: string; done: core.EffectRoll; due?: never };
+
+/** The rolls of the round, warrior by warrior in the order of the roster (Heroes, henchmen, hired; a man of a group by himself) – of each his
+    effects first, then his drugs. A settled roll keeps its place, so nothing jumps when it is settled; one whose warrior is gone stands first. */
+export function effectRollList(data: GameData, s: WarbandState, round: number): EffectRollEntry[] {
+  const ctx = core.ctxOf(data, s);
+  const entries: EffectRollEntry[] = [
+    ...core.effectRolls(ctx, round).map((done) => ({ id: done.id, done })),
+    ...core.effectTestsDue(ctx, round).map((due) => ({ id: due.id, due })),
+  ];
+  if (!entries.length) return entries;
+  const v = rosterView(data, s);
+  const roster = [...v.heroes, ...v.henchmen, ...v.hires].map((w) => String(w.uid));
+  const placeOf = (e: EffectRollEntry): number[] => {
+    const target = e.due ? e.due.target : (e.done.target as core.EffectTarget);
+    const warrior = target.kind === 'warband' ? roster.length : roster.indexOf(String(target.uid));
+    const man = target.kind === 'model' ? (target.man ?? 0) : 0;
+    const drug = data.DRUG_TESTS.findIndex((d) => e.id.startsWith(`drug:${d.id}:`));
+    // an effect's id is `effect:<number>`: the older one first
+    return drug < 0 ? [warrior, man, 0, Number(e.id.split(':')[1])] : [warrior, man, 1, drug];
+  };
+  return entries
+    .map((e) => ({ e, place: placeOf(e) }))
+    .sort((a, b) => a.place.map((x, i) => x - b.place[i]!).find((d) => d !== 0) ?? 0)
+    .map((x) => x.e);
 }
 
 /** Grants the battle's experience once, and counts the battle for those who took part: +1 to whoever survived, +1 to the leader if it was won
