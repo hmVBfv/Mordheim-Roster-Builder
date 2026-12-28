@@ -123,12 +123,12 @@ describe('what a step still waits for', () => {
     expect(['experience', 'exploration', 'duties'].map((k) => stateOf(s, k))).toEqual(['done', 'done', 'done']);
   });
 
-  it('the rolls of lasting effects are counted as rolls, not as duties', () => {
+  it('the rolls after a battle stand with the injuries; those before the next one are not asked here', () => {
     let s = start(['elfranger']);
     s = core.addEffect(ctx(s), { kind: 'model', uid: 2 }, { key: 'nurgles-rot' });
-    expect(open(s).duties).toEqual({ text: '1 not paid, 1 roll to make', begun: false });
-    s = core.addEffect(ctx(s), { kind: 'model', uid: 3 }, { key: 'temple-of-skulls' });
-    expect(open(core.payUpkeep(ctx(s), 1, ['hs1'])).duties).toEqual({ text: '2 rolls to make', begun: true });
+    expect(open(s).duties).toEqual({ text: '1 not paid', begun: false });
+    s = core.addEffect(ctx(s), { kind: 'model', uid: 3 }, { key: 'lycanthropy' });
+    expect(open(s).injuries).toEqual({ text: '2 injuries to roll, 1 roll to make', begun: false });
   });
 
   it('counts the searches of the rare items step in words', () => {

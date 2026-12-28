@@ -47,18 +47,28 @@ export function openSteps(
     .join('; ');
 
   const duties = [...core.dutiesDue(ctx, round), ...core.rollDutiesDue(ctx, round).filter((d) => !d.blocked)];
-  const effects = core.effectTestsDue(ctx, round).length;
+  // the drugs and curses that ask right after the battle belong to the injuries
+  const effects = core.effectTestsDue(ctx, round).filter((l) => l.when === 'after').length;
   const dutiesOpen = duties.filter((d) => !d.resolved).length;
   const upkeep = core.upkeepDue(ctx, round);
   const upkeepOpen = upkeep.filter((u) => !u.paid).length;
-  const settled =
-    duties.some((d) => d.resolved) ||
-    core.effectRolls(ctx, round).length > 0 ||
-    upkeep.some((u) => u.paid) ||
-    !!pb.upkeep?.dismissed.length;
+  const settled = duties.some((d) => d.resolved) || upkeep.some((u) => u.paid) || !!pb.upkeep?.dismissed.length;
+
+  const injuries = [
+    o.toRoll > 0 ? `${plural(o.toRoll, 'injury', 'injuries')} to roll` : null,
+    // lasting effects and drugs ask for dice
+    effects ? `${plural(effects, 'roll')} to make` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   return {
-    injuries: o.toRoll > 0 ? { text: `${plural(o.toRoll, 'injury', 'injuries')} to roll`, begun: o.rolled > 0 } : null,
+    injuries: injuries
+      ? {
+          text: injuries,
+          begun: o.rolled > 0 || core.effectRolls(ctx, round).some((r) => core.effectRollWhen(ctx.data, r) === 'after'),
+        }
+      : null,
     experience: due ? { text: due, begun: o.xpAwarded } : null,
     exploration: !pb.explore
       ? o.heroes > 0
@@ -68,13 +78,11 @@ export function openSteps(
         ? { text: 'the unusual place is not settled', begun: true }
         : null,
     duties:
-      dutiesOpen + upkeepOpen + effects > 0
+      dutiesOpen + upkeepOpen > 0
         ? {
             text: [
               upkeepOpen ? `${upkeepOpen} not paid` : null,
               dutiesOpen ? `${plural(dutiesOpen, 'duty', 'duties')} to settle` : null,
-              // lasting effects and drugs ask for dice, not for a choice
-              effects ? `${plural(effects, 'roll')} to make` : null,
             ]
               .filter(Boolean)
               .join(', '),

@@ -1,6 +1,7 @@
-/* The rolls lasting effects and drugs ask for after a battle (Rob, 27.12.2026): Nurgle's Rot before the next one, the Mandrake Root taken in
-   this one. Warrior by warrior, each short (the rule folded away); what is settled stays in its place; a roll that took a warrior is taken back
-   with the editor's Undo. */
+/* The rolls lasting effects and drugs ask for right after a battle (Rob, 27. and 28.12.2026): the Mandrake Root taken in it, Lycanthropy. They
+   follow the injuries, as a warrior who is dead rolls for nothing. Warrior by warrior, each short (the rule folded away); what is settled
+   stays in its place; a roll that took a warrior is taken back with the editor's Undo. What is rolled before a battle is on the roster
+   (roster/BeforeBattle.tsx). */
 import * as core from '@mordheim/core';
 import { useEffectRoll } from '../roster/EffectRoll.tsx';
 import ui from '../ui/ui.module.css';
@@ -8,13 +9,25 @@ import type { DutyActs } from './DutiesStep.tsx';
 import styles from './EffectRolls.module.css';
 import { effectRollList } from './view.ts';
 
-function Due({ acts, round, line }: { acts: DutyActs; round: number; line: core.EffectLine }) {
+export function Due({
+  acts,
+  round,
+  line,
+  free = false,
+}: {
+  acts: DutyActs;
+  round: number;
+  line: core.EffectLine;
+  /** The warband is in no campaign (core effectTestsDue). */
+  free?: boolean;
+}) {
   const roll = useEffectRoll({
     ctx: acts.ctx,
     round,
     line,
+    free,
     onSettle: (input) =>
-      acts.edit((c) => core.resolveEffectRoll(c, round, line.id, input), `${line.title}.`, { gold: 'keep' }),
+      acts.edit((c) => core.resolveEffectRoll(c, round, line.id, input, free), `${line.title}.`, { gold: 'keep' }),
   });
   return (
     <fieldset className={styles.roll}>
@@ -25,7 +38,7 @@ function Due({ acts, round, line }: { acts: DutyActs; round: number; line: core.
   );
 }
 
-function Done({ acts, round, roll }: { acts: DutyActs; round: number; roll: core.EffectRoll }) {
+export function Done({ acts, round, roll }: { acts: DutyActs; round: number; roll: core.EffectRoll }) {
   return (
     <div className={styles.done}>
       <p>
@@ -46,17 +59,22 @@ function Done({ acts, round, roll }: { acts: DutyActs; round: number; roll: core
   );
 }
 
-export function EffectRolls({ acts, round }: { acts: DutyActs; round: number }) {
-  const rolls = effectRollList(acts.ctx.data, acts.ctx.s, round);
+export function EffectRolls({ acts, round, waiting }: { acts: DutyActs; round: number; waiting: boolean }) {
+  const rolls = effectRollList(acts.ctx.data, acts.ctx.s, round, 'after');
   if (!rolls.length) return null;
+  const due = rolls.filter((r) => r.due).length;
   return (
     <>
-      <p className={styles.when}>Tests due before the next battle are rolled here, ahead of it.</p>
+      {waiting && due > 0 && (
+        <p className={styles.when}>
+          Drugs and curses come after the injuries: {due === 1 ? '1 roll' : `${due} rolls`} to make then.
+        </p>
+      )}
       {rolls.map((r) =>
-        r.due ? (
-          <Due key={r.id} acts={acts} round={round} line={r.due} />
-        ) : (
+        r.done ? (
           <Done key={r.id} acts={acts} round={round} roll={r.done} />
+        ) : waiting ? null : (
+          <Due key={r.id} acts={acts} round={round} line={r.due} />
         ),
       )}
     </>

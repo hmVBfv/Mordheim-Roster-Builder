@@ -162,33 +162,25 @@ export function aftermathView(data: GameData, s: WarbandState, battleId: string)
   // what the warband owes after the battle, and what it chooses about it – only for a warband that has either
   const duties = [...core.dutiesDue(ctx, round), ...core.rollDutiesDue(ctx, round)];
   const upkeep = core.upkeepDue(ctx, round);
-  // the rolls of lasting effects and drugs (Nurgle's Rot …) are asked in the same phase
-  const fxDone = core.effectRolls(ctx, round).length;
-  const fx = fxDone + core.effectTestsDue(ctx, round).length;
+  // the drugs and curses that ask right after the battle stand with the injuries (what is rolled before the next one is on the roster)
+  const after = effectRollList(data, s, round, 'after');
+  if (after.length)
+    summaries.injuries += `, ${after.filter((r) => r.done).length} of ${after.length} effect rolls made`;
   const order: { key: string; title: string; link: string }[] = core.PB_STEPS.map(([key, title, link]) => ({
     key,
     title,
     link,
   }));
-  if (duties.length || upkeep.length || fx)
+  if (duties.length || upkeep.length)
     order.splice(order.findIndex((x) => x.key === 'wyrdstone') + 1, 0, {
       key: 'duties',
-      title: upkeep.length
-        ? duties.length
-          ? 'Upkeep and duties'
-          : fx
-            ? 'Upkeep and effects'
-            : 'Upkeep'
-        : duties.length
-          ? 'Warband duties'
-          : 'Lasting effects',
+      title: upkeep.length ? (duties.length ? 'Upkeep and duties' : 'Upkeep') : 'Warband duties',
       link: core.PB_LINK.wyrdstone,
     });
   summaries.duties =
     [
       duties.length ? `${duties.filter((d) => d.resolved).length} of ${duties.length} duties settled` : null,
       upkeep.length ? `upkeep ${upkeep.filter((u) => u.paid).length} of ${upkeep.length} paid` : null,
-      fx ? `${fxDone} of ${fx} effect rolls made` : null,
     ]
       .filter(Boolean)
       .join(' · ') || null;
@@ -258,11 +250,22 @@ export type EffectRollEntry =
 
 /** The rolls of the round, warrior by warrior in the order of the roster (Heroes, henchmen, hired; a man of a group by himself) – of each his
     effects first, then his drugs. A settled roll keeps its place, so nothing jumps when it is settled; one whose warrior is gone stands first. */
-export function effectRollList(data: GameData, s: WarbandState, round: number): EffectRollEntry[] {
+export function effectRollList(
+  data: GameData,
+  s: WarbandState,
+  round: number,
+  when: 'before' | 'after',
+): EffectRollEntry[] {
   const ctx = core.ctxOf(data, s);
   const entries: EffectRollEntry[] = [
-    ...core.effectRolls(ctx, round).map((done) => ({ id: done.id, done })),
-    ...core.effectTestsDue(ctx, round).map((due) => ({ id: due.id, due })),
+    ...core
+      .effectRolls(ctx, round)
+      .filter((r) => core.effectRollWhen(data, r) === when)
+      .map((done) => ({ id: done.id, done })),
+    ...core
+      .effectTestsDue(ctx, round)
+      .filter((l) => l.when === when)
+      .map((due) => ({ id: due.id, due })),
   ];
   if (!entries.length) return entries;
   const v = rosterView(data, s);
