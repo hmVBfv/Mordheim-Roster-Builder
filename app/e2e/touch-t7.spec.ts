@@ -25,6 +25,8 @@ async function warband(page: Page, name: string, planner: boolean) {
     .getByRole('button', { name: /^Mercenary Captain/ })
     .click();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
+  // the sheet takes its history entry away with a step back; a navigation before that has landed would be undone by it
+  await expect.poll(() => page.evaluate(() => !!history.state?.mordheimSheet)).toBe(false);
 }
 
 test.describe('a tablet held sideways', () => {
