@@ -36,6 +36,7 @@ import { useNotice } from '../ui/Notice.tsx';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { useSheet } from '../ui/useSheet.ts';
+import { useKeepAwake, useWakeLock } from '../ui/useWakeLock.ts';
 import { FieldsSheet, type FieldsEdit } from '../story/FieldsSheet.tsx';
 import type { ChangeLine } from './changes.ts';
 import { MarkSection } from './MarkSection.tsx';
@@ -125,6 +126,7 @@ function TakeOver({ view, wid, onTake }: { view: BattleView; wid: string; onTake
 }
 
 function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
+  useWakeLock(useKeepAwake()); // dice are rolled at the table, the phone beside them
   const data = useGameData();
   const ed = useEditor(data, rec);
   const session = useSession();

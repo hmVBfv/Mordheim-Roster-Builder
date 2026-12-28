@@ -22,6 +22,7 @@ import { SheetDialog } from '../ui/SheetDialog.tsx';
 import { ArrowIcon } from '../ui/icons.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
+import { useKeepAwake, useWakeLock } from '../ui/useWakeLock.ts';
 import {
   battleTitle,
   cachedBattle,
@@ -408,6 +409,8 @@ function GameNight({
   const conf = useConfirm(cid, bid, user, view.battle.round, setView, notify);
   const waiting = outbox.filter((i) => !i.refused).length;
   const closed = view.battle.status === 'closed';
+  // the phone lies beside the table while the battle is fought
+  useWakeLock(useKeepAwake() && !closed);
   // a battle of the history (4a5): played before the app – who fought and how it ended is all there is
   const past = !!view.battle.takenOver;
   const problems = lead && !closed ? outcomeProblems(view.participants) : [];
