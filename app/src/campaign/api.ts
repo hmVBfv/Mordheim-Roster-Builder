@@ -42,7 +42,8 @@ export interface CampaignSummary {
 export interface Member {
   userId: string;
   displayName: string;
-  username: string;
+  /** No longer sent (the server keeps login names to itself); goes with its last reader in Campaign.tsx. */
+  username?: string;
   role: CampaignRole;
   joinedAt: string;
 }

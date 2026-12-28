@@ -73,6 +73,21 @@ export function usernameProblem(name: unknown): string {
   return '';
 }
 
+const sameName = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** Is this the name someone shows to the others? It is all that tells two people apart, since nobody else gets the username. */
+export function displayNameTaken(db: DB, name: string): boolean {
+  const others = db.prepare('SELECT display_name FROM users').pluck().all() as string[];
+  return others.some((o) => sameName(o) === sameName(name));
+}
+
+/** A free name for an account made without one; the username is not it, that would give it away. */
+export function neutralDisplayName(db: DB): string {
+  let n = (db.prepare('SELECT count(*) FROM users').pluck().get() as number) + 1;
+  while (displayNameTaken(db, `Player ${n}`)) n++;
+  return `Player ${n}`;
+}
+
 export interface UserSummary {
   id: string;
   username: string;

@@ -115,10 +115,10 @@ describe('requests at once', () => {
     const s = await startAccounts();
     const [a, b] = [s.invite(), s.invite()];
     const res = await Promise.all(
-      [a, b].map((inv) =>
+      [a, b].map((inv, i) =>
         s.call({
           url: '/api/v1/invites/accept',
-          body: { token: inv.token, username: 'twin', password: 'a long new password 5' },
+          body: { token: inv.token, username: 'twin', displayName: `Twin ${i}`, password: 'a long new password 5' },
         }),
       ),
     );
