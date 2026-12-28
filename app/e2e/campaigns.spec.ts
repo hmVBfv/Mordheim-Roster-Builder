@@ -304,6 +304,7 @@ for (const theme of ['ashes', 'codex'] as const) {
     await expect(sections.getByRole('link')).toHaveText([
       'Overview',
       'Warbands',
+      'Map',
       'Notes',
       'Timeline',
       'Chronicle',
