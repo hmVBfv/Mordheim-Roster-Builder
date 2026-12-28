@@ -321,8 +321,12 @@ describe('the protocol', () => {
     expect(screen.queryByRole('button', { name: '+ Casualty' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Next turn' })).toBeNull();
     expect(screen.queryByRole('combobox', { name: /Outcome for/ })).toBeNull();
-    await user.click(within(protocol).getByRole('button', { name: 'Suggest a correction' }));
-    const sheet = screen.getByRole('dialog', { name: 'Suggest a correction' });
+    // no wide button under each entry: it sits behind the entry's ⋯
+    expect(within(protocol).queryByRole('button', { name: 'Suggest a correction' })).toBeNull();
+    await user.click(within(protocol).getByRole('button', { name: 'More for “Rain.”, turn 2' }));
+    const menu = screen.getByRole('dialog', { name: 'Turn 2 · Event' });
+    await user.click(within(menu).getByRole('button', { name: 'Suggest a correction' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Suggest a correction' });
     expect(within(sheet).getByText(/About: “Rain.”/)).toBeTruthy();
     await user.type(within(sheet).getByLabelText('What should it say?'), 'It was snow.');
     await user.click(within(sheet).getByRole('button', { name: 'Send to the leader' }));

@@ -122,6 +122,17 @@ const hasSeaDragonCloak = (ctx: Ctx, m: Model): boolean =>
     ([de, r]) => (Number(r?.q) || 0) > 0 && String(ctx.data.EQEN[de] ?? de).toLowerCase() === 'sea dragon cloak',
   );
 
+const isShield = (ctx: Ctx, nm: string): boolean => {
+  const en = String(ctx.data.EQEN[nm] ?? nm);
+  return /shield|schild/i.test(en) && !/buckler/i.test(en);
+};
+
+/** Does the model carry a shield, from his list, as a rare item or as part of what his unit starts with? */
+const hasShield = (ctx: Ctx, m: Model): boolean =>
+  Object.entries(m.eq ?? {}).some(([nm, q]) => (Number(q) || 0) > 0 && isShield(ctx, nm)) ||
+  Object.entries(m.rare ?? {}).some(([nm, r]) => (Number(r?.q) || 0) > 0 && isShield(ctx, nm)) ||
+  unitGear(ctx, m).some((nm) => isShield(ctx, nm));
+
 /** The asterisk behind the save of a unit or hireling whose text also states a save that holds only under a condition
     (Rob, 25.12.2026). */
 export const svMark = (x: { svAlways?: number | null } | null | undefined): '*' | '' =>
@@ -129,10 +140,12 @@ export const svMark = (x: { svAlways?: number | null } | null | undefined): '*' 
 
 /** The save a card shows (report #137, Rob, 29.10.2026): the Sea dragon cloak gives +2 against shooting and +1 in close
     combat on top of armour; the card counts the worse one, +1, and marks it with an asterisk. A model without armour has 6+
-    with it, as with any one-point modifier. `svOfModel` itself stays as legacy has it (exports, parity). */
+    with it, as with any one-point modifier. A shield is not counted at all, so it is marked too: the figure is not the whole of
+    his save. `svOfModel` itself stays as legacy has it (exports, parity). */
 export function svShown(ctx: Ctx, m: Model): { value: number | null; starred: boolean } {
   const base = svOfModel(ctx, m);
-  if (!hasSeaDragonCloak(ctx, m)) return { value: base, starred: !!svMark(unitDef(ctx, m.uid_def)) };
+  if (!hasSeaDragonCloak(ctx, m))
+    return { value: base, starred: !!svMark(unitDef(ctx, m.uid_def)) || hasShield(ctx, m) };
   return { value: base == null ? 6 : Math.max(2, base - 1), starred: true };
 }
 

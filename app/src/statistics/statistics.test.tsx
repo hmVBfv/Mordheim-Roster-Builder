@@ -45,6 +45,12 @@ describe('the numbers', () => {
       expect(m.about.length, m.key).toBeGreaterThan(10);
     }
     expect(metricOf('wealth').label).toBe('Total gold value incl. stash');
+    // the number counts the dead, and a group once: its name says whom it counts
+    expect(metricOf('exp').label).toBe('Experience, roster and fallen');
+    expect(metricOf('exp').about).toBe(
+      'The experience of every Hero and group (a group counts once), the fallen included.',
+    );
+    expect(metricOf('stash').about).toBe('The items in the stash at the price paid, a find at its list price.');
     expect(metricOf('nonsense').key).toBe(METRICS[0]!.key);
   });
 

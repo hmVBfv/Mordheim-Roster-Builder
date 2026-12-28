@@ -72,4 +72,11 @@ describe('the balance of the round', () => {
     expect(row('Income').textContent).toMatch(/wyrdstone \d+/);
     expect(screen.getByRole('table', { name: 'What the round brought, with its origin' })).toBeTruthy();
   });
+
+  it('names the place of the Exploration chart, not only its dice', () => {
+    let s = core.openLedger(ctxOf(takeOverBattle(data, sampleSave(), battle(), ME, '2026-10-05')));
+    s = core.recordExploration(ctxOf(s), 1, { rolled: [1, 1, 2, 3, 4], by: 'entered' });
+    render(<BalanceStep ctx={ctxOf(s)} round={1} />);
+    expect(row('Exploration').textContent).toContain('5 dice = 11 → 2 shards, place: Well (double 1)');
+  });
 });

@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react';
 import { WhatsNewButton } from '../changelog/WhatsNew.tsx';
 import { cleanServer, getServer, setServer } from '../share/link.ts';
 import { useSession } from '../account/session.ts';
+import { DeviceSettings } from '../app/DeviceSettings.tsx';
 import { accountLabel } from '../app/nav.ts';
 import { APP_NAME, FLAVOUR } from '../flavour.ts';
 import { setChoice, THEME_CHOICES, useThemeChoice } from '../theme/theme.ts';
@@ -85,17 +86,23 @@ export function More() {
       </div>
     </fieldset>
   );
+  const device = (
+    <>
+      {theme}
+      <DeviceSettings />
+    </>
+  );
   return (
     <section className={`${ui.page} ${ui.measure}`}>
       <h1>{accountLabel()}</h1>
-      {/* the account puts the theme between the sign-in and the devices; the player's reports have a tab of their own */}
+      {/* the account puts both between the sign-in and the devices; the player's reports have a tab of their own */}
       {FLAVOUR === 'campaign' && (
-        <Suspense fallback={theme}>
-          <AccountSection theme={theme} />
+        <Suspense fallback={device}>
+          <AccountSection theme={device} />
         </Suspense>
       )}
       {FLAVOUR === 'quickbuild' && <CampaignServer />}
-      {FLAVOUR === 'quickbuild' && theme}
+      {FLAVOUR === 'quickbuild' && device}
       <StorageCard />
       <p className={`${ui.muted} ${styles.version}`}>
         {APP_NAME} · version <span title={__APP_VERSION__}>{shownVersion(__APP_VERSION__)}</span>

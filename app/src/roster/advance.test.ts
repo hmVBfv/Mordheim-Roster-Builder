@@ -56,7 +56,7 @@ describe('a Hero', () => {
     const v = advanceView(ctx(s), capt)!;
     expect(v.canRaise.WS).toBe(false);
     expect(v.canRaise.BS).toBe(true);
-    expect(v.maxNote).toMatch(/^Maximum \(/);
+    expect(v.maxNote).toMatch(/^Maximum \(Human\): /);
   });
 
   it('a caster may take a spell instead of a skill', () => {

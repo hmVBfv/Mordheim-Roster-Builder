@@ -121,3 +121,23 @@ describe('mutations', () => {
     expect(core.setMutationCount(ctx(s), s.models[0]!.uid, 'Stacheln', 1)).toBe(s);
   });
 });
+
+describe('the profile a recruit will have', () => {
+  const mark = (subtype: string) => {
+    const s = { ...core.newWarband(data, 'merc'), subtype };
+    return core.recruitProfile(ctx(s), core.unitDef(ctx(s), 'mark')!)!;
+  };
+
+  it('carries the bonus of the city: a Reikland Marksman has BS 4', () => {
+    expect(mark('reik').BS).toBe(4);
+    expect(mark('mari').BS).toBe(3);
+  });
+
+  it('is what the roster shows once he is recruited', () => {
+    let s = { ...core.newWarband(data, 'merc'), subtype: 'midd' } as WarbandState;
+    const capt = core.unitDef(ctx(s), 'capt')!;
+    const offered = core.recruitProfile(ctx(s), capt)!;
+    s = core.addUnit(ctx(s), 'capt');
+    expect(offered).toEqual(core.effProfile(ctx(s), s.models[0]!));
+  });
+});

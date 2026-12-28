@@ -45,6 +45,20 @@ describe('theme', () => {
     expect(applyTheme()).toBe(first);
   });
 
+  it.each(Object.entries(BAR_COLOURS))('the bar is coloured for %s before the app has loaded', (theme, colour) => {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = 'unset';
+    document.head.append(meta);
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+      new Function(boot)();
+      expect(meta.content).toBe(colour);
+    } finally {
+      meta.remove();
+    }
+  });
+
   it.each(Object.entries(BAR_COLOURS))('the browser’s bar has the ground of %s', (theme, colour) => {
     expect(css.split(`:root[data-theme='${theme}'] {`)[1]!.match(/--bg: (#\w+)/)![1]).toBe(colour);
   });

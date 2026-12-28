@@ -117,7 +117,7 @@ export function LinkAccept() {
 
   return (
     <section className={ui.page}>
-      <h1>{register ? 'Join the campaign' : 'A new password'}</h1>
+      <h1>{register ? 'Create your account' : 'A new password'}</h1>
       <form
         className={`${ui.card} ${ui.form}`}
         onSubmit={(e) => {
