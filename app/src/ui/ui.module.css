@@ -549,10 +549,11 @@
   inset: -5px -2px;
 }
 
-/* where a finger may tap, further: the word itself does not move */
+/* where a finger may tap, further, to at least 40 px high in small print too (a line of text is 1.15em or more): the word
+   itself does not move */
 @media (any-pointer: coarse) {
   .tip::after {
-    inset: -10px -4px;
+    inset: min(-10px, calc((1.15em - 40px) / 2)) -4px;
   }
 }
 

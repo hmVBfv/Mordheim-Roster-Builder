@@ -30,15 +30,21 @@ async function warband(page: Page, name: string, planner: boolean) {
 test.describe('a tablet held sideways', () => {
   test.use({ viewport: { width: 1180, height: 820 }, deviceScaleFactor: 1 });
 
-  test('nothing in Warbands or on the roster is smaller than a finger', async ({ page }) => {
-    // one planner and one warband of one's own: the side bar gives each kind a heading
-    await warband(page, 'The Planned', true);
+  // a picture at the end of each test only: in the CI's Chromium a full-page picture takes the touch screen with it
+  test('nothing on the roster is smaller than a finger', async ({ page }) => {
     await warband(page, 'The Free', false);
     await tapTargets(page);
     await shot(page, 'touch-t7-roster');
+  });
 
-    await open(page, 'warbands');
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Planners' })).toBeVisible();
+  test('nothing in Warbands is smaller than a finger, the headings in the side bar included', async ({ page }) => {
+    // one planner and one warband of one's own: the side bar gives each kind a heading
+    await warband(page, 'The Planned', true);
+    await warband(page, 'The Free', false);
+    const bar = page.getByRole('navigation', { name: 'Main' });
+    await bar.getByRole('link', { name: 'Warbands', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Warbands', level: 1 })).toBeVisible();
+    await expect(bar.getByRole('link', { name: 'Planners' })).toBeVisible();
     await tapTargets(page);
     await shot(page, 'touch-t7-warbands');
   });
@@ -54,8 +60,11 @@ test.describe('a tablet held sideways', () => {
       return found === el;
     });
     expect(hit).toBe(true);
-    const height = await word.evaluate((el) => parseFloat(getComputedStyle(el, '::after').height));
-    expect(height, 'the place to tap').toBeGreaterThanOrEqual(40);
+    // …and every such word, small print too, has a place to tap of at least 40 px
+    const heights = await page
+      .locator('button[data-tip]:visible')
+      .evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e, '::after').height)));
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(40);
   });
 });
 
