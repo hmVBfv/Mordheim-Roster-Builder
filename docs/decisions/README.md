@@ -54,3 +54,6 @@ Status: angenommen · Datum: JJJJ-MM-TT
 | [0033](0033-no-test-instance.md) | Keine Testinstanz mehr; der nächtliche Wiederherstellungstest läuft in einem Wegwerf-Container ohne Netz (vorgeschlagen, ersetzt Teile von 0007, 0009, 0028) |
 | [0034](0034-skipped-steps-are-derived.md) | Ein Schritt des Nachspiels ohne Eintrag gilt als übersprungen; abgeleitet aus dem Protokoll der Runde, kein neuer Schlüssel (angenommen, ergänzt 0032) |
 | [0035](0035-rulebook-from-a-private-repository.md) | Der Pi holt die Texte des Regelverzeichnisses selbst aus einem privaten Repository, mit einem Lese-Schlüssel nur dafür (vorgeschlagen) |
+| [0036](0036-one-gesture-language.md) | Eine Gesten-Sprache für alle Listen: kurz rechts mehr, kurz links weniger, weit links weg, Halten zeigt alles; nur Abkürzungen, nie mit der Maus, je Gerät abschaltbar (angenommen) |
+| [0037](0037-control-is-derived.md) | Stützpunkte und Kontrolle leitet der Server aus Schlachten und Korrekturen ab; von Hand ändert nur ein Leiter mit Begründung, Spieler schlagen vor (angenommen) |
+| [0038](0038-captors-propose-owner-confirms.md) | Der Fänger schlägt vor, der Besitzer bestätigt Lösegeld und Tausch; Verkauf, Zombie und Opfer gelten sofort; jede App bucht ihre Seite (angenommen, ergänzt 0016) |
