@@ -33,6 +33,8 @@ import {
   userById,
   userByName,
   usernameProblem,
+  displayNameTaken,
+  neutralDisplayName,
   type UserRow,
 } from './accounts.ts';
 import type { DB } from './db.ts';
@@ -503,20 +505,26 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountDeps): 
       if (!inv) return reply.code(404).send({ error: 'invalid_link' });
       if (inv.kind === 'register') {
         const username = (b.username ?? '').trim();
+        const displayName = (b.displayName ?? '').trim();
         const problem =
           usernameProblem(username) ||
           (userByName(db(), username) ? 'that username is taken' : '') ||
+          (displayName && displayNameTaken(db(), displayName) ? 'that shown name is taken' : '') ||
           passwordProblem(b.password, username);
         if (problem) return reply.code(400).send({ error: 'invalid', problem });
         const pwHash = await hashPassword(b.password, cost);
         let id: string | null;
+        let taken = false;
         try {
           id = db().transaction(() => {
+            // the shown name may have been taken while the password was hashed; the link stays unused
+            taken = !!displayName && displayNameTaken(db(), displayName);
+            if (taken) return null;
             // the link may have been used meanwhile (two taps at once)
             if (!useInvite(db(), inv.id, t)) return null;
             const uid = createUser(
               db(),
-              { username, displayName: (b.displayName ?? '').trim() || username, pwHash, isAdmin: !!inv.is_admin },
+              { username, displayName: displayName || neutralDisplayName(db()), pwHash, isAdmin: !!inv.is_admin },
               t,
             );
             audit(
@@ -538,6 +546,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountDeps): 
             return reply.code(400).send({ error: 'invalid', problem: 'that username is taken' });
           throw e;
         }
+        if (taken) return reply.code(400).send({ error: 'invalid', problem: 'that shown name is taken' });
         if (!id) return reply.code(404).send({ error: 'invalid_link' });
         recordAttempt(db(), { username, ip: req.ip, device: attemptDevice(req), ok: true, reason: 'registered' }, t);
         return signIn(req, reply, userById(db(), id)!, deviceOf(req, b.device));

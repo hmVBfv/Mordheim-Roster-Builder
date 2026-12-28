@@ -2,6 +2,7 @@
    the React components so it can be tested without drawing anything. */
 import * as core from '@mordheim/core';
 import type { ChoiceRow, GameData, HireRecord, Model, Profile, UnitDef, WarbandState } from '@mordheim/core';
+import { advantageViews, type AdvantageView } from './advantages.ts';
 import { effectViews, giftLines, type EffectView, type GiftLine } from './effects.ts';
 import { hireFacts, warbandRuleTexts, warriorFacts, type Fact, type SpellLore, type Tip } from './tips.ts';
 
@@ -118,6 +119,8 @@ export interface WarriorView {
   /** Lasting effects (Nurgle's Rot, a drug, a curse) and the changes mutations and the Mark made. */
   effects: EffectView[];
   giftChanges: GiftLine[];
+  /** The standing advantages that are his alone (Combat manual, Alchemist's notebook). */
+  advantages: AdvantageView[];
   /** Blinded in both eyes: he must retire from the warband (rulebook, 31). */
   retire: boolean;
   /** Held captive (61): by whom, or '' when unknown; null when free. */
@@ -500,6 +503,7 @@ function warrior(ctx: core.Ctx, m: Model): WarriorView {
     ...facts,
     effects: effectViews(ctx, m, m),
     giftChanges: giftLines(ctx, m),
+    advantages: advantageViews(ctx, m.uid),
     retire: (m.inj ?? []).filter((j) => j.code === '31').length >= 2,
     captive: m.captive ? captorName(ctx, m.captive) : null,
     men: hero ? [] : core.memberNames(ctx, m).map((name, i) => ({ i, name, named: core.memberNamed(m, i) })),

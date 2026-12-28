@@ -217,9 +217,12 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   Fehlt es, setzte niemand aus oder die Schlacht ist noch nicht gezählt.
 
   **Würfe der dauerhaften Effekte und Drogen (Rob, 27.12.2026):** `postbattle[round].effects?: [{ id, text, roll?, before?, target?,
-  effectId?, passed?, gone? }]` hält, was gewürfelt wurde (`id`: `effect:<id>` oder `drug:<droge>:<ziel>`), damit die Seite es zeigt und
-  zurücknehmen kann (`effectTestsDue`, `resolveEffectRoll`, `undoEffectRoll`; `gone`: der Krieger ist daran gestorben, das nimmt nur das
-  Undo der Oberfläche zurück). Was ein Effekt für die Profile bedeutet, steht am Effekt selbst, nicht hier.
+  effectId?, passed?, gone?, useDose?, dose? }]` hält, was gewürfelt wurde (`id`: `effect:<id>` oder `drug:<droge>:<ziel>`), damit die
+  Seite es zeigt und zurücknehmen kann (`effectTestsDue`, `resolveEffectRoll`, `undoEffectRoll`; `gone`: der Krieger ist daran gestorben, das
+  nimmt nur das Undo der Oberfläche zurück). Was ein Effekt für die Profile bedeutet, steht am Effekt selbst, nicht hier. Eine Droge lässt
+  sich einmal nehmen: `useDose` sagt, dass der Wurf eine Dosis verbraucht, und `dose: { item, rare? }` hält die Dosis, die er aus der
+  Ausrüstung genommen hat (`rare`: der Eintrag aus `models[].rare` davor, mit dem bezahlten Preis), damit Zurücknehmen sie wiedergibt. Bei
+  einer Henchmen-Gruppe zählt die Ausrüstung je Mann: Die Dosis geht erst mit dem Wurf des letzten Mannes, und `dose` steht an diesem Wurf.
 - **Kampagnendatei** (eigenes Dokument, Quick Build): `{ type:
   'mordheim-campaign-file', version: 1, name, round, warbands: [{ id, player,
   name, wb, updated, roster }], battles: [...], log: [...] }`. `roster` ist

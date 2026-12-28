@@ -7,7 +7,6 @@ import { api } from '../account/api.ts';
 
 export interface Person {
   id: string;
-  username: string;
   displayName: string;
 }
 export interface Share {
