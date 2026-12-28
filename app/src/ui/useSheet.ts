@@ -6,13 +6,40 @@
    screen, waits until it is gone, so it does not land on the sheet's entry.
 
    A sheet one only reads (`outside`: "What's new", a report one reads) also closes with a click beside it – on its backdrop –, as on a
-   desktop one expects (wish #179, Rob, 1.11.2026). A sheet one writes in does not: a stray click would throw the words away. */
+   desktop one expects (wish #179, Rob, 1.11.2026). A sheet one writes in does not: a stray click would throw the words away.
+   `data-outside` marks such a sheet: on a phone it has a handle too, to pull it down by (useSheetPull.ts).
+
+   A sheet can stand over another – the menu of a row in an open sheet. A step back is for one of them only: for the sheet that just
+   closed and takes its entry away, else, as Back, for the topmost. The sheets below stay. */
 import { useCallback, useEffect, useRef } from 'react';
 import { announceTitle } from '../app/title.ts';
 import { note } from '../bugs/trail.ts';
 
 const MARK = 'mordheimSheet';
 const marked = () => !!(history.state as Record<string, unknown> | null)?.[MARK];
+
+/** The sheets in the order they were opened. */
+let opened: HTMLDialogElement[] = [];
+/** Those that still stand open: one that left the page with its screen or its row did not close first. */
+const standing = () => opened.filter((d) => d.open && d.isConnected);
+
+/** Steps back that closed sheets have asked for and that have not arrived yet: no Back of the player's. */
+let ownSteps = 0;
+function stepBack(): void {
+  ownSteps++;
+  // added after the listeners of the sheets on the page, so they still count this step
+  window.addEventListener('popstate', () => ownSteps--, { once: true });
+  history.back();
+}
+
+/** The step a sheet has already closed by: the one below it is topmost now, but it is not meant. */
+let taken: Event | null = null;
+/** Whether this step back is a Back that closes `d`. */
+function closesBy(e: Event, d: HTMLDialogElement): boolean {
+  if (ownSteps || taken === e || standing().at(-1) !== d) return false;
+  taken = e;
+  return true;
+}
 
 /** `name`: what the sheet is called in the trail of a problem report (a fixed word, never a title or a name);
     without one it is "a sheet", with `false` it leaves no trace. */
@@ -26,7 +53,7 @@ export function useSheet(name?: string | false, opts: { outside?: boolean } = {}
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    const onPop = () => {
+    const onPop = (e: Event) => {
       if (leaving.current) {
         // our own step back after closing
         leaving.current = false;
@@ -35,7 +62,7 @@ export function useSheet(name?: string | false, opts: { outside?: boolean } = {}
         const f = after.current;
         after.current = null;
         if (f) setTimeout(f, 0);
-      } else if (d.open) {
+      } else if (closesBy(e, d)) {
         // Back while the sheet is open
         d.dataset.byBack = '1';
         d.close();
@@ -49,7 +76,7 @@ export function useSheet(name?: string | false, opts: { outside?: boolean } = {}
       }
       if (marked()) {
         leaving.current = true;
-        history.back();
+        stepBack();
         return;
       }
       const f = after.current;
@@ -64,11 +91,15 @@ export function useSheet(name?: string | false, opts: { outside?: boolean } = {}
     };
     window.addEventListener('popstate', onPop);
     d.addEventListener('close', onClose);
-    if (outside) d.addEventListener('click', onClick);
+    if (outside) {
+      d.dataset.outside = '';
+      d.addEventListener('click', onClick);
+    }
     return () => {
       window.removeEventListener('popstate', onPop);
       d.removeEventListener('close', onClose);
       d.removeEventListener('click', onClick);
+      delete d.dataset.outside;
     };
   }, [label, outside]);
 
@@ -82,6 +113,7 @@ export function useSheet(name?: string | false, opts: { outside?: boolean } = {}
     const cross = d.querySelector<HTMLButtonElement>(':scope > * > [data-sheet-close]');
     if (cross) cross.disabled = true;
     d.showModal();
+    opened = [...standing().filter((o) => o !== d), d];
     if (cross) cross.disabled = false;
   }, [label]);
 
