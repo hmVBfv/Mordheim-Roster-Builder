@@ -6,7 +6,7 @@
    not roll at the table. */
 import * as core from '@mordheim/core';
 import type { HeroCode, HeroRoll, InjuryRoll } from '@mordheim/core';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { useSheet } from '../ui/useSheet.ts';
@@ -188,6 +188,12 @@ function RollFields({
   );
 }
 
+/* The man a line of the battle's protocol names: the aftermath says so right before it opens the sheet of his group. */
+let named = '';
+export const nameTheMan = (name: string): void => {
+  named = name;
+};
+
 /** Whom the sheet is for. */
 export type InjuryFor =
   | { kind: 'hero'; uid: number; name: string; env: InjuryEnv; by: string | null; dice?: string }
@@ -259,7 +265,9 @@ function D6Body({
 }) {
   const preset = w.kind === 'hench' ? (w.dice ?? '') : '';
   const [roll, setRoll] = useState(preset);
-  const [man, setMan] = useState(0);
+  const [man, setMan] = useState(() => (w.kind === 'hench' ? (w.men.find((m) => m.name === named)?.i ?? 0) : 0));
+  // the name was meant for this sheet only
+  useEffect(() => nameTheMan(''), []);
   const inputId = useId();
   const r = Number(roll);
   const ok = roll !== '' && r >= 1 && r <= 6;

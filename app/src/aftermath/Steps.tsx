@@ -2,6 +2,7 @@
 import * as core from '@mordheim/core';
 import type { GameData, WarbandState } from '@mordheim/core';
 import { useEffect, useRef, useState } from 'react';
+import { nameTheMan } from '../roster/InjurySheet.tsx';
 import { RulesTable } from '../ui/RulesTable.tsx';
 import ui from '../ui/ui.module.css';
 import { LinkedAbove } from '../ui/linkedAbove.ts';
@@ -121,7 +122,14 @@ function StepBody({
             3–6 he fights on.
           </p>
           {a.casualties.length === 0 && <p className={ui.muted}>No casualties in this battle.</p>}
-          <CasualtyTable rows={a.casualties.filter((c) => c.ours)} caption="Your casualties" onRoll={acts.roll} />
+          <CasualtyTable
+            rows={a.casualties.filter((c) => c.ours)}
+            caption="Your casualties"
+            onRoll={(c) => {
+              nameTheMan(c.name);
+              acts.roll(c);
+            }}
+          />
           <CasualtyTable
             rows={a.casualties.filter((c) => !c.ours)}
             caption="The others’ casualties – their players roll for them"
