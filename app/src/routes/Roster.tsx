@@ -3,7 +3,7 @@
    instead of asking first (docs/ui.md §1.6). */
 import { Crest } from '../art/Crest.tsx';
 import { ModelsTile } from '../roster/ModelsTile.tsx';
-import { WarbandEffects } from '../roster/WarbandEffects.tsx';
+import { WarbandEffects, WarbandMarks } from '../roster/WarbandEffects.tsx';
 import { StashSection } from '../roster/StashSection.tsx';
 import * as core from '@mordheim/core';
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -103,6 +103,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
     setFxFor((p) => ({ ...who, key: (p?.key ?? 0) + 1 }));
     openFxSheet();
   };
+  const addWarbandEffect = () => addEffectFor({ kind: 'warband', name: v.name });
   const rollFor = (lineId: string) => {
     setFxLine(lineId);
     openFxRollSheet();
@@ -493,6 +494,11 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
             </div>
           )}
         </dl>
+        <WarbandMarks
+          ctx={ctx}
+          onAdd={addWarbandEffect}
+          onRemove={(id) => ed.edit((c) => core.removeEffect(c, id), 'Warband effect removed.')}
+        />
         <div
           className={`${controlsCss.toolbar} ${shareOn ? controlsCss.toolbarShare : ''}`}
           role="group"
@@ -568,11 +574,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
                   : `Recruit your Heroes and Henchmen: ${v.gold} gc to spend.`}
               </Empty>
             )}
-            <WarbandEffects
-              ctx={ctx}
-              onAdd={() => addEffectFor({ kind: 'warband', name: v.name })}
-              onRemove={(id) => ed.edit((c) => core.removeEffect(c, id), 'Warband effect removed.')}
-            />
+            <WarbandEffects ctx={ctx} onAdd={addWarbandEffect} />
             {locked && (
               <StashSection
                 ctx={ctx}
