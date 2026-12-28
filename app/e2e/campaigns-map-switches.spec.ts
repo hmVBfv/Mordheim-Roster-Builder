@@ -59,6 +59,21 @@ for (const theme of ['ashes', 'codex'] as const) {
   });
 }
 
+test('the two choices about a Hero who sat a battle out, moved by a leader', async ({ page }) => {
+  const srv = await playServer(page, true, { totp: true });
+  const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others });
+  await page.goto(`campaign/${c.id}/house-rules`);
+  const after = page.getByRole('region', { name: 'After a battle' });
+  await after.getByRole('checkbox', { name: 'Exploration die for Heroes who sat out' }).check();
+  await expect.poll(() => c.houseRules?.satOutExplores).toBe(true);
+  expect(c.houseRules?.satOutNoSearch).toBe(false);
+  await expect(after).toContainText('By default');
+  await noSideScroll(page);
+  await tapTargets(page);
+  await after.scrollIntoViewIfNeeded();
+  await shot(page, 'campaign-sat-out-choices');
+});
+
 test('the reach rule is chosen when a campaign starts', async ({ page }) => {
   const srv = await playServer(page, true, { totp: true });
   await page.goto('campaign');

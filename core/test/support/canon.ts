@@ -80,7 +80,7 @@ function canon(s: unknown): unknown {
 }
 
 /* Intended difference (docs/behaviour-changes.md, "Nachspiel als Protokoll", ADR 0032): the keys of a post-battle round only core writes. */
-const CORE_ONLY_POSTBATTLE = ['explore', 'xp', 'upkeep', 'finds', 'location', 'satOut'];
+const CORE_ONLY_POSTBATTLE = ['explore', 'xp', 'upkeep', 'finds', 'location', 'satOut', 'satOutGames', 'satOutLaidUp'];
 
 /* Intended difference (docs/behaviour-changes.md, "Goldverluste in der Statistik"): chronicle events that change gold carry the cause and the amount in
    their data, for the statistics; legacy writes the same text without them. */
@@ -182,10 +182,17 @@ export function draftCanon(dr: unknown, s: WarbandState): unknown {
   return d;
 }
 
-/* Intended difference (docs/behaviour-changes.md, "Startgold in drei Formen", report #36): core's house rules have four keys legacy
-   does not know (the third: "No racial maximums", wish #106; the fourth: "District benefits", the campaign's map). Left out of the
-   comparison of the house rules, these four and nothing else. */
-export const NEW_HOUSE_KEYS = ['startGoldPlus', 'startGoldPct', 'noRacialMax', 'districtBenefits'] as const;
+/* Intended difference (docs/behaviour-changes.md, "Startgold in drei Formen", report #36): core's house rules have six keys legacy
+   does not know (the third: "No racial maximums", wish #106; the fourth: "District benefits", the campaign's map; then the two
+   choices about a Hero who sat a battle out). Left out of the comparison of the house rules, these six and nothing else. */
+export const NEW_HOUSE_KEYS = [
+  'startGoldPlus',
+  'startGoldPct',
+  'noRacialMax',
+  'districtBenefits',
+  'satOutExplores',
+  'satOutNoSearch',
+] as const;
 export function withoutNewHouseKeys<T>(h: T): T {
   const o = { ...(h as Record<string, unknown>) };
   for (const k of NEW_HOUSE_KEYS) delete o[k];

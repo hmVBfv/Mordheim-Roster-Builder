@@ -29,6 +29,8 @@ export function houseDefaults(): HouseRules {
     hireNewLeader: false,
     noRacialMax: false,
     districtBenefits: true,
+    satOutExplores: false,
+    satOutNoSearch: false,
     hsGrades: { '1a': true, '1b': true, '1c': true, '2a': true },
     dpGrades: { core: true, '1a': true, '1b': true, '1c': true, '2a': true },
     hsEquip: false,

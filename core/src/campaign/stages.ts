@@ -10,7 +10,7 @@ import { unitDef } from '../rules/lookup.ts';
 import { campState, logEvent, logEventAt } from '../warband/log.ts';
 import { update, type WarbandDraft } from '../warband/update.ts';
 import { endEffectsOn } from './effectEnd.ts';
-import { postbattleOn, postbattleState, satOutBattle } from './postbattle.ts';
+import { pbLaidUp, postbattleOn, postbattleState, satOutBattle } from './postbattle.ts';
 import { districtName } from './territory.ts';
 
 const camp = (ctx: Ctx): CampaignState => ctx.s.campaign ?? {};
@@ -252,6 +252,9 @@ export function serveSitOutsOn(d: WarbandDraft, c: Ctx, round: number): void {
   const out = (d.models as Model[]).filter((m) => satOutBattle(d, m, round));
   const told = (uid: number) =>
     (campState(d).log ?? []).some((e) => e.type === 'missed' && e.round === round && e.data?.uid === uid);
+  // asked before the games are ticked down, which also drops why he missed them
+  const games = out.filter((m) => !m.captive && !m.sitsOut).map((m) => m.uid);
+  const laidUp = out.filter((m) => pbLaidUp(c, m, round)).map((m) => m.uid);
   for (const m of d.models as Model[]) {
     const who = m.name || unitDef(c, m.uid_def)?.name;
     if (!out.includes(m)) continue;
@@ -280,7 +283,11 @@ export function serveSitOutsOn(d: WarbandDraft, c: Ctx, round: number): void {
       delete m.missFrom;
     }
   }
-  if (out.length) postbattleOn(d, c, round).satOut = out.map((m) => m.uid);
+  if (!out.length) return;
+  const rec = postbattleOn(d, c, round);
+  rec.satOut = out.map((m) => m.uid);
+  rec.satOutGames = games;
+  if (laidUp.length) rec.satOutLaidUp = laidUp;
 }
 
 /** The same as an action, for a battle whose experience was never granted: the games it cost are served before the next one. */
