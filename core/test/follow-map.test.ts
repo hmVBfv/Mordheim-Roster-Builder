@@ -98,7 +98,7 @@ describe('a warband’s file follows the map', () => {
     ]);
     const why = (after: WarbandState) =>
       core
-        .reconcile(core.diffWarbands(data, before, after, 2), core.battleEvidence(after, 'b2', 2))
+        .reconcile(core.diffWarbands(data, before, after, 2), core.evidenceSince(before, after))
         .filter((c) => c.kind === 'district');
     const after = core.followMap(ctx(before), both, RAVENS, 2);
     const event = after.campaign!.log!.find((e) => e.type === 'district')!;
