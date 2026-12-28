@@ -148,7 +148,7 @@ function StepBody({
     case 'experience':
       return <ExperienceStep a={a} data={data} acts={acts} underdog={acts.underdog} rosterLink={`${roster}${from}`} />;
     case 'exploration':
-      return <ExplorationStep a={a} data={data} acts={acts} />;
+      return <ExplorationStep a={a} data={data} acts={acts} draftKey={`${wid}:${a.local.serverId}`} />;
     case 'wyrdstone':
       return <WyrdStep a={a} data={data} acts={acts} />;
     case 'duties':
