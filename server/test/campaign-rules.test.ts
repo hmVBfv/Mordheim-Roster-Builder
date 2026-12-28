@@ -1,7 +1,7 @@
 /* A campaign's house rules and what its overview shows of each warband
    (phase 4a4; concept.md 4.4): a leader sets the rules for every warband;
    every member sees whose own rules differ and which districts it holds –
-   read from its newest version, the mechanics open to all (ADR 0002). */
+   the mechanics open to all (ADR 0002). */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -93,7 +93,7 @@ describe('the campaign’s house rules', () => {
       expect((await anna('PUT', `/campaigns/${id}/house-rules`, { rules })).statusCode).toBe(400);
   });
 
-  it('every member sees whose rules differ and which districts a warband holds, from its newest version', async () => {
+  it('every member sees whose rules differ and which districts a warband holds', async () => {
     const { id, anna, kai, vic } = await world();
     await anna('PUT', `/campaigns/${id}/house-rules`, { rules: { freeDagger: true } });
     const own = randomUUID(),
@@ -116,7 +116,8 @@ describe('the campaign’s house rules', () => {
     const v = (await vic('GET', `/campaigns/${id}`)).json() as View;
     expect(v.enrolments.map((e) => [e.houseDiffers, e.districts.map((d) => [d.id, d.hold])])).toEqual([
       [['freeDagger'], []],
-      [[], [['artisanquarter', 'foothold']]],
+      // the only one there, so it controls the district (the map's rule, server/test/map.test.ts)
+      [[], [['artisanquarter', 'control']]],
     ]);
     expect(v.enrolments[1]!.districts[0]!.name).toMatch(/Artisan/);
     // the player takes the campaign's rules into a new version: no longer marked

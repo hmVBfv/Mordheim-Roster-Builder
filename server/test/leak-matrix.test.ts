@@ -8,6 +8,7 @@ import { ACTIONS, type Action } from '../src/policy.ts';
 import { createBattle, putEntry, putProposal } from '../src/battles.ts';
 import { confirmEnrolment, createCampaign, enrol, setMember } from '../src/campaigns.ts';
 import { putItem as putLibraryItem } from '../src/library.ts';
+import { suggestCorrection } from '../src/map.ts';
 import { putNote } from '../src/notes.ts';
 import { createShare } from '../src/shares.ts';
 import { createWarband, warbandById } from '../src/warbands.ts';
@@ -201,6 +202,22 @@ describe('leak-test matrix', () => {
       },
       t0,
     );
+    // two corrections of the map the player suggested
+    const ledSuggestionIds: [string, string] = [randomUUID(), randomUUID()];
+    for (const sid of ledSuggestionIds)
+      suggestCorrection(
+        s.db,
+        led,
+        {
+          id: sid,
+          district: 'cemetery',
+          warbandId: ledEntered.warband_id,
+          foothold: true,
+          reason: 'We won there.',
+          by: player.id,
+        },
+        t0,
+      );
     const spareBattle = createBattle(
       s.db,
       {
@@ -661,6 +678,7 @@ describe('leak-test matrix', () => {
       spareBattleId: spareBattle.id,
       ledEntryId,
       ledProposalIds,
+      ledSuggestionIds,
       ledWarbandId: ledEntered.warband_id,
       ownNoteId,
       ownLibraryItemId,
