@@ -31,8 +31,12 @@ unverändert auf Pages.
    eigenen Warbands, die Kampagnen und zuletzt „What's new“ als eine Zeile zum
    Aufklappen (Rob, 25.12.2026). Am Desktop stehen Kampagnen und „What's new“
    rechts daneben.
-6. **Rückgängig statt Nachfragen,** wo Versionen das erlauben. Bestätigung nur
-   bei Unumkehrbarem (z. B. Schlacht abschließen, oder ein Warband entfernen,
+6. **Rückgängig statt Nachfragen,** wo Versionen das erlauben. Eine Wisch-Geste
+   tut, was die Schaltfläche tut: mit „Undo“, wo diese eines anbietet, mit
+   Rückfrage, wo sie fragt. Handelt die Schaltfläche heute sofort und ohne
+   Undo (z. B. „Take out“ einer Notiz), fragt nach der Geste die **Zeile
+   selbst** („Take out?“, „Cancel“, „Take out“); die Schaltfläche bleibt, wie
+   sie ist. Bestätigung sonst nur bei Unumkehrbarem (z. B. Schlacht abschließen, oder ein Warband entfernen,
    das nur auf diesem Gerät liegt: Die Nachfrage nennt seinen Namen). Der Hinweis mit „Undo“
    steht nicht im Weg (Rob, 28.09.2026): Er verschwindet nach 5 Sekunden, lässt
    sich sofort wegtippen (✕), und nur seine Knöpfe fangen Tipps ab – was unter
@@ -63,9 +67,10 @@ unverändert auf Pages.
 ```
 Home         Open for you · Warbands · Campaigns · What's new
 Warband      Roster · Story · Versions · Share…
-Campaign     Overview · Warbands · Notes · Timeline · Chronicle · World
-             · Background* · Manage*   (4a1: Overview und Manage;
-             mehrere Kampagnen: erst die Liste, eine: gleich sie)
+Campaign     Overview · Warbands · Battles · Map · Notes · Timeline
+             · Chronicle · Statistics · World · Questions · Background*
+             · Manage*   (4a1: Overview und Manage; mehrere Kampagnen: erst
+             die Liste, eine: gleich sie)
 Game night   Vollbild, aus einer Schlacht heraus (4a2: /campaign/:id/battles/:bid,
              auf dem Handy ohne die Leiste unten)
 Profile      Devices · Authenticator · Password
@@ -173,7 +178,7 @@ Report a bug       überall erreichbar (Käfer mit dem Wort „Bug“ im Kopf je
   Gruppen sind Library-Einträge (`warband_group`, [ADR 0023](decisions/0023-library-per-account.md)):
   nur für einen selbst, auf jedem Gerät, lesbar auch ohne Verbindung; Ändern braucht
   sie. Ohne Anmeldung (und im Quick Build) gibt es keine Gruppen.
-- **Favoriten (Wunsch #95, Rob, 26.10.2026):** Wer angemeldet ist, kann jede Warband – auch einen Planner – über die Schaltfläche „Favourite“ unter ihrem Eintrag zum Favoriten machen (aria-pressed; erneutes Tippen nimmt es zurück). Favoriten stehen zusätzlich in einem eigenen Abschnitt **Favourites** ganz oben auf der Warband-Liste (sie bleiben auch an ihrem Platz in Gruppe, Planners oder In campaigns) und tragen ein **dunkelblaues Band mit einem goldenen Kometen** (zwei Schweife; nur der Komet ist die Medaille, Wunsch #103) in der Ecke; ein Planner, der Favorit ist, trägt beide Bänder – das blaue näher an der Ecke, das grüne „P“ weiter außen, beide von Kante zu Kante (Meldung #102), und die Zeile unter dem Namen nennt „Planner · Favourite“. Das Band zeigt auch Home. Gespeichert als Library-Eintrag `warband_favourites` (ADR 0023): nur für einen selbst, auf jedem Gerät, lesbar auch ohne Verbindung; Ändern braucht sie.
+- **Favoriten (Wunsch #95, Rob, 26.10.2026):** Wer angemeldet ist, kann jede Warband – auch einen Planner – über die Schaltfläche „Favourite“ unter ihrem Eintrag zum Favoriten machen (aria-pressed; erneutes Tippen nimmt es zurück). Favoriten stehen zusätzlich in einem eigenen Abschnitt **Favourites** ganz oben auf der Warband-Liste (sie bleiben auch an ihrem Platz in Gruppe, Planners oder In campaigns). Der Favorit trägt einen **goldenen Wimpel** mit Schwalbenschwanz und Wyrdstein-Splitter, der Planner einen Wimpel in der Flächenfarbe mit Stechzirkel, der Favorit näher an der Ecke, Farben aus den Tokens (28.12.2026, löst #103 ab; die Meldung #102 ist damit erledigt). Die Zeile unter dem Namen nennt nur noch „Planner“; „Favourite“ steht dort allein für Screenreader, Wimpel und Schaltfläche zeigen es. Den Wimpel zeigt auch Home. Gespeichert als Library-Eintrag `warband_favourites` (ADR 0023): nur für einen selbst, auf jedem Gerät, lesbar auch ohne Verbindung; Ändern braucht sie.
 - **Reihenfolge der Warband-Liste (Wunsch #157, Rob, 30.10.2026):** Favourites, dann **In campaigns** (die Warbands, die in einer Kampagne spielen), dann die übrigen (die eigenen Gruppen, sonst die ungeordnete Liste), zuletzt **Planners**. Das Seitenmenü behält seine Reihenfolge.
 - **Notes nur in einer Kampagne (Rob, 20.10.2026):** Notes hat keinen eigenen
   Eintrag in der Navigation mehr; es ist ein Reiter jeder Kampagne (unter
@@ -351,6 +356,31 @@ Report a bug       überall erreichbar (Käfer mit dem Wort „Bug“ im Kopf je
   Gerät; auf einem breiten Bildschirm fragt die App beim ersten Start einmal.
   Was am Desktop noch kein eigenes Panel hat, öffnet sich dort in einem
   großen Panel in der Mitte, nie als Handy-Seite.
+- **Reiter „Battles“ (28.12.2026):** für alle Mitglieder (Mechanik, ADR 0002).
+  Oben die **Suggested battles** (ab drei Warbands, solange keine Schlacht der
+  nächsten Nummer angelegt ist: bis zu drei Paarungen mit Begründung und Orten;
+  ein Ort öffnet die Karte mit dem Paar, ein Leiter legt die Schlacht vom Paar
+  aus an; wer ohne Gegner bleibt, „sits out“), darunter der **Stand** je
+  Warband, jede Schlacht mit Ausgang, Ausfällen und Rating (neueste zuerst,
+  Filter Warband, Runde, Bezirk) und **„Who met whom“**. Die Spalten dieser
+  Tabelle tragen Nummern: ein Wappen allein unterscheidet zwei Warbands
+  gleicher Art nicht. Die Übersicht der Kampagne zeigt die letzten drei
+  Schlachten. Den Spieltag einer Schlacht kann man in der App noch nicht ändern.
+- **Reiter „Map“ (28.12.2026):** die eigene Zeichnung aus den Bezirken und Wegen
+  der Regeldaten (kein Kartenbild eines Fans). Jeder Bezirk ist eine
+  Schaltfläche; die Karte lässt sich schieben und zoomen. Kontrolle ist ein Ring
+  mit großem Wappen, ein von Hand gesetzter Stützpunkt hat einen gestrichelten
+  Rand, außer Reichweite ist blass – nie sagt eine Farbe allein etwas. Neben der
+  Karte das **Bezirksblatt** (wer ihn hält und seit wann, was er bringt, wer da
+  war, Schlachten dort, Bedeutung für zwei gewählte Warbands, Wege) und unter
+  oder neben ihr die Liste; der gewählte Bezirk steht in der Adresse
+  (`?district=…`). Ein Leiter korrigiert hier sofort, ein Spieler schlägt vor,
+  immer mit Grund. „New battle“ zeigt je Bezirk, ob die angekreuzten Warbands
+  ihn erreichen, sperrt mit der Reichweiten-Regel die anderen (außer „Outside
+  the reach rule (leaders’ call)“) und lässt den Bezirk auf der Karte wählen. Die
+  beiden Schalter („Reach rule“, „District benefits“) stehen in den Hausregeln.
+  Am Handy sind die Tippflächen von Cemetery und Temple of Morr knapp unter
+  44 px, weil sie dicht beieinander liegen; Liste und Zoom sind der Ausweg.
 - **Quick Build (Pages):** nur Home (lokale Warbands), Warband (Roster),
   Import/Export und „Send to campaign server“.
 
@@ -768,9 +798,14 @@ wenig.
 - **Mit Maus oder Trackpad** (`hover: hover` und `pointer: fine`) sind
   Knöpfe, Felder und Reiter 36 px hoch
   (Rob, 19.10.2026: die Knöpfe am Desktop waren „zu groß und klobig“). Das
-  steuert allein die Variable `--tap` (`app/src/theme/tokens.css`); mit dem
-  Finger bleibt es bei 44 px. Die Desktop-Tests laufen ohne Touch und
-  verlangen dort mindestens 32 px.
+  steuert allein die Variable `--tap` (`app/src/theme/tokens.css`); sobald
+  **irgendein** Zeiger grob ist (`any-pointer: coarse`: ein Laptop mit
+  Touchscreen, ein Tablet mit Maus), bleibt es bei 44 px. Die Desktop-Tests
+  laufen ohne Touch und verlangen dort mindestens 32 px.
+- **Hover** hebt nur dort etwas hervor, wo ein Zeiger überfahren kann
+  (`hover: hover`); sonst bliebe die Hervorhebung nach einem Tipp stehen.
+- **Die Zeiger entscheiden, nicht die Breite:** Die Breite bestimmt die
+  Anordnung, der einzelne Zeiger (`pointerType`) die Bedienung.
 - **Knöpfe:** Hauptaktion gefüllt in der Akzentfarbe, alles andere ruhig auf
   der Fläche mit Rand; beim Darüberfahren etwas heller. Ein gesperrter Knopf
   ist grau mit gedämpfter Schrift, nicht eine verblasste Akzentfarbe. Was gewählt ist (Filter, Reiter, eine
@@ -810,9 +845,66 @@ wenig.
 - **Ein Rückweg je Seite** (Rob, 25.12.2026): oben, mit dem Pfeil aus `ui/icons.tsx` (`ui/BackLink.tsx`), nicht
   noch einmal als Knopf unten. Unter „Warband“ im Roster führen Zeilen mit Pfeil zu anderen Seiten; was sofort
   etwas tut (Make a copy …), ist ein Knopf ohne Pfeil.
+- **Gesten (Wischen und Halten), [ADR 0036](decisions/0036-one-gesture-language.md):**
+  In jeder Liste dieselbe Sprache:
+
+  | Geste | Bedeutung | Maß | Beim Loslassen |
+  | --- | --- | --- | --- |
+  | Antippen | öffnen, wie heute | – | – |
+  | kurz nach rechts | mehr (hinzufügen, +1, einschalten) | ab 72 px; oder ein Schnipp ab 24 px mit mindestens 0,5 px/ms | Aktion läuft, die Zeile springt zurück |
+  | kurz nach links | weniger (einen wegnehmen, −1, ausschalten) | wie rechts | wie rechts |
+  | weit nach links | weg (die ganze Zeile entfernen) | 60 % der Zeilenbreite, mindestens 200 px, höchstens 320 px; nie durch einen Schnipp | „Undo“ oder Rückfrage wie bei der Schaltfläche |
+  | weit nach rechts | unbelegt | – | die Zeile federt zurück |
+  | gedrückt halten | Menü der Zeile mit allen ihren Aktionen | 500 ms, der Finger wandert weniger als 10 px | ein Lese-Blatt öffnet |
+
+  Entschieden wird beim Loslassen. Die Richtung steht nach 10 px fest; die
+  ersten 24 px an beiden Bildschirmrändern gehören der Zurück-Geste des Systems.
+  Eine unbelegte Richtung folgt nur zu einem Drittel; nach rechts über die kurze
+  Schwelle hinaus auch. Unter der Zeile sagt ein Streifen den Namen der Aktion
+  (mit „gone“ ohne kurze Zone: „Keep pulling to remove“). Gesten gelten für
+  Finger und Stift (`pointerType`), **nie für die Maus** und nie abhängig von der
+  Fensterbreite; in Eingabefeldern und Elementen mit `data-no-swipe` gibt es
+  keine. Sie sind Abkürzungen: jede Aktion bleibt als Schaltfläche und im Menü
+  erreichbar (WCAG 2.5.1, 2.5.7). Die Seite einer Schlacht hat keine
+  Wisch-Gesten. Unter „This device“ schaltet „Swipe gestures“ Wischen und das
+  Menü aus. Einmal je Gerät steht über einer Liste ein wegklickbarer Hinweis
+  (`app/src/ui/swipe/`).
+
+  Listen mit Gesten: Roster (Henchmen-Gruppe: ein Mann mehr, der letzte geht,
+  Gruppe weg; Hero und Hired Sword: Erfahrung ±1, weg; Dramatis Personae, ein
+  Mann der offenen Gruppe und ein Effekt: nur weg), Warband-Liste (Favorit an und
+  aus, weg; eine Warband in einer Kampagne hat kein „weg“), Notizen, Bilder,
+  Mitglieder, Fragen, die World, Szenario-Entwürfe, Hintergrund und
+  Warband-Gruppen (nur „weg“ und Halten). Bei einer langen Karte bewegt sich nur
+  ihr Kopf.
+- **Hinweise ohne Maus:** Ein Element mit `title` zeigt seinen Hinweis beim
+  Gedrückthalten (außer im Kopf einer Wisch-Zeile, dort öffnet Halten das
+  Menü); Text in solchen Elementen lässt sich mit dem Finger nicht markieren.
+- **Würfel:** Mit grobem Zeiger (`any-pointer: coarse`) sind es je Würfel sechs
+  Tasten statt eines Feldes mit Bildschirmtastatur; mit Maus bleibt das Feld,
+  und der Fokus wandert weiter. Ein D66 sind zwei Würfel „Tens“ und „Units“. Die
+  Würfel der Fundorte im Nachspiel sind noch eigene Felder.
+- **Lese-Blatt wegziehen:** Ein Blatt, das man nur liest, hat am Handy oben einen
+  **Griff** und schließt, wenn man ihn nach unten zieht (ab 96 px oder mit
+  Schnipp); ein Blatt, in dem man schreibt, hat keinen (die Worte wären weg). Der
+  Griff fehlt auch, wenn „Swipe gestures“ aus ist, und scrollt bei langen
+  Blättern mit dem Inhalt weg. Liegt ein Blatt über einem anderen, schließt ein
+  Schritt nur das oberste.
+- **Querformat am Handy** (quer, höchstens 500 px hoch und unter 900 px breit):
+  Der Kopf scrollt mit weg, die Leiste unten ist 44 px hoch und zeigt nur
+  Symbole (die Wörter bleiben für Screenreader). Kopf, Inhalt und Navigation
+  halten Abstand zur Kerbe; Blätter von unten und Hinweise noch nicht.
+- **Am Spieltisch:** Während einer Schlacht und im Nachspiel bleibt der
+  Bildschirm an (Screen Wake Lock), abschaltbar unter „This device“ („Keep the
+  screen on during a battle“; der Quick Build hat den Schalter nicht). Auf einem
+  echten Handy noch nicht geprüft.
 - **Timeline:** langes Drücken zum Ziehen; zusätzlich ↑/↓ und „Move to …“
   (Auswahl des Segments). Verborgene Bausteine für Leiter gestreift
   hinterlegt und beschriftet.
+- **Lange Seiten:** Abschnitte der Timeline und Karten der Statistik werden erst
+  gezeichnet, wenn sie in die Nähe des Fensters kommen
+  (`content-visibility: auto`); eine vergrößerte Tippfläche oder ein Fokusring
+  muss innerhalb solcher Abschnitte bleiben.
 - **Änderungsansicht:** je Krieger eine Karte mit vorher → nachher;
   Änderungen ohne Anlass mit ⚠; Erklärungsfeld direkt darunter.
 - **Erwähnen:** `@` öffnet die Liste der Krieger und Warbands der Kampagne.

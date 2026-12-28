@@ -135,6 +135,21 @@ Begriff einführt, trägt ihn hier ein.
 | Verletzungen korrigieren | Injuries – correct | `InjuriesSheet`, `removeInjury()`, `adjustMiss()` |
 | Gefangener, Gefangenschaft | Captive · Captivity | `m.captive`, `CaptiveSheet`, `releaseCaptive()` |
 | Dauerhafter Effekt (Nurgles Rot, Drogen-Nebenwirkung, Fluch) | Lasting effect | `m.effects`, `LastingEffect`, `LASTING_EFFECTS`, `addEffect()` |
+| Dauer (eines Effekts, in Schlachten) | Lasts | `lasts`, `effectBattlesLeft()` |
+| Merkmale eines Effekts | Special rules | `traits` (`EffectTrait`) |
+| abgelaufener Effekt | Ended · „… is over“ | Chronik `effect-end`, `finds[].source` `effect-end:<id>` |
+| immun gegen einen Effekt (Untote, Dämonen, Besessene) | immune | `LastingEffectDef.immune`, `CREATURES` |
+| Effekt aus optionalen Regeln | From optional rules | `LastingEffectDef.optional` |
+| erneut würfeln (ohne Kampagne beliebig oft) | Roll again | `EffectView.again`, Parameter `free` |
+| Dosis verbraucht | The dose is used up | `postbattle[].effects[].dose`, `useDose`, `keepDose` |
+| dauerhafter Vorteil der Warband oder eines Helden | Standing advantage | `campaign.perks`, `AdvantageView` (`app/src/roster/advantages.ts`) |
+| Wert der Warband (Krieger und Ausrüstung, ohne Gold und Erfahrung) | Worth | `worth`, `WORTH_TIP` |
+| Aussetzer (verpasste Schlachten) | Misses next battle · sits it out | `miss`, `missFrom`, `satOut`, `satOutBattle()` |
+| Aussetzer erkundet bzw. sucht (Hausregeln) | Hero who sat out | `satOutExplores`, `satOutNoSearch`, `satOutGames` |
+| Gefangener / Fänger (zwischen zwei Spielern) | Captive · captors | `models[].captive`, `captors` |
+| Abmachung über einen Gefangenen (Lösegeld, Tausch, Verkauf, Zombie, Opfer) | ransom, exchange, sale, Zombie, sacrifice | `CaptiveDealing`, `captive_deals` |
+| Vor der nächsten Schlacht (Würfe) | Before the next battle | `BeforeBattle`, `core` `campaign/before.ts` |
+| Runen (der Dwarf Rangers) | Runes | `core` `campaign/runes.ts` |
 | Fluch auf der ganzen Warband | Warband effect | `state.effects`, `WarbandEffects` |
 | Wurf für einen Effekt oder eine Droge | Roll for … · Settle it | `effectTestsDue()`, `resolveEffectRoll()`, `EffectRollSheet` |
 
@@ -188,8 +203,38 @@ Begriff einführt, trägt ihn hier ein.
 | eingetreten nach Schlacht N | Entered after battle N | Tag `start` mit `round` > 0 |
 | eigene Datei weicht ab | its own house rules differ · own file differs | `houseDiffers`, `houseDifferences()` |
 | Regeln der Kampagne übernehmen | Take the campaign’s rules | `adoptHouse()` (app) |
-| Bezirke (einer Warband) | Districts · None / Foothold / Control | `/warbands/:id/districts`, `setDistrict()` |
-| Karte (der Kampagne) | The map · Districts held | `campaignMap()`; Kontrolle = einziger Foothold |
+| Bezirke (einer Warband) | Districts · None / Foothold / Control | `/warbands/:id/districts`, `setDistrict()`; in einer Kampagne kommt der Stand von der Karte (`followMap`) |
+| Karte (der Kampagne) | The map · Districts held | Reiter `campaign/map/` (`CityMap`), Server `map.ts` `mapOf`; Kontrolle = einziger Stützpunkt |
+| Halter eines Bezirks | Held by | `holders()`, `DistrictHolder` (`core` `campaign/mapRules.ts`) |
+| Kontrolle | Control | `control()` |
+| erkundet (ein Bezirk) | Explored by | `explored()` |
+| Reichweite | Reach | `reach()` |
+| Reichweiten-Regel (Wege-Regel) | Reach rule · Reach rule of the map | Hausregel der Kampagne `mapReach` |
+| Vorteile der Viertel | District benefits | Hausregel `districtBenefits` |
+| Schlachtfeld (erlaubte Bezirke) | – | `battlefields()` |
+| Entscheidung der Leitung außerhalb der Wege-Regel | Outside the reach rule (leaders’ call) | `outsideReach` |
+| Tor-Gebühr | Gate fee | `gateFee`, `fees()` |
+| Brückenzoll | Toll | `toll`, `fees().tollTo` |
+| reicher Bezirk (Splitter für den Sieger) | Abundance of Wyrdstone | `winShards` |
+| Weg (zwischen zwei Bezirken) | Path | `DISTRICT_LINKS`, `DistrictLink` |
+| Lage eines Bezirks | – | `coords` |
+| Stadttor | Gate | `gate` |
+| Bezirksblatt | – | `DistrictSheet` |
+| Korrektur der Karte | Correct the map · Suggest a correction | `district_corrections`, `map.correct`, `map.suggest`, `MapCorrection` |
+| übernommener Stützpunkt | carried over | `CARRIED_OVER` |
+| Stand je Warband (Reiter Battles) | Standing | `campaign/battles/Standing.tsx` |
+| Wer gegen wen | Who met whom | `meetings`, `Meetings.tsx` |
+| ausgeschaltete Gegner | Foes taken out | `casualties.inflicted` |
+| Paarungsvorschläge | Suggested battles | `suggestPairings()` (`core` `campaign/pairings.ts`) |
+| Freilos | sits out | `bye` |
+| Nachfolge bei Gleichstand | Who takes command? | `leaderTie`, `LeaderChoice` |
+| seit der Markierung geändert | Changed since the mark | `MarkNote` |
+| zwischen den Schlachten (Änderungsliste) | Between the battles | `payload.between` |
+| verpasstes Spiel (Änderungsliste) | Misses the next game | Art `misses` |
+| Vorteil (Änderungsliste) | Advantage | Art `perk` |
+| Gefangennahme (Änderungsliste) | Captured | Art `captive` |
+| Anzeigename | Name shown to the others | `users.display_name`, `displayName`, `POST /account/display-name` |
+| Anmeldename | Username | `users.username` |
 | Stilvorgaben | Style guide | `campaign_docs`, `kind: 'style'` |
 
 ## Erzählung
@@ -264,7 +309,7 @@ Begriff einführt, trägt ihn hier ein.
 | Zeigen (verborgener Teil) | Show / reveal | ein verborgener Teil wird aufgedeckt; nach der Freigabe der einzige erlaubte Weg, protokolliert als `scenario.reveal` |
 | Ruf | Reputation | `reputation_events` (Ereignis-Log; Stand = Summe) |
 | Ruf eintragen | Record reputation | `PUT …/world/reputation/:rid`; wird nie geändert, nur herausgenommen („Take out“) |
-| Bezirk | District | abgeleitet aus den Ständen der Warbands (`campaignMap`), keine Tabelle |
+| Bezirk | District | `DISTRICTS`; wer ihn hält, leitet der Server aus Schlachten und Korrekturen ab (`holders()`), keine Tabelle |
 | Szenario | Scenario | `scenarios` |
 
 **Achtung Namensgleichheit:** `notes/roter-faden.md` im Chronik-Repo ist eine
@@ -346,3 +391,16 @@ heißt deshalb **Hintergrund / Background**, nicht „Roter Faden“.
 | Wappen der Warband (Pixelbild) | Crest | App: `Crest` in `art/Crest.tsx`, Zuordnung `art/crests.ts` |
 | Pixelbild im Seitenkopf | Banner (picture) | App: `Banner` in `art/Pixels.tsx`, Szene aus `art/route.ts` |
 | Große Szene im leeren Zustand | Empty scene | App: `Empty` in `art/Pixels.tsx` |
+| Wisch-Geste (kurz rechts mehr, kurz links weniger, weit links weg) | Swipe gestures | `SwipeRow`, `useSwipe`, `app/src/ui/swipe/`, Gerät: `mordheim-gestures` |
+| Gedrückthalten (Menü der Zeile) | Hold a row | `useLongPress`, `RowMenu` |
+| Hinweis beim ersten Mal | – | `SwipeHint`, `mordheim-swipe-hint` |
+| Hinweis durch Gedrückthalten | – | `ui/swipe/holdTitle.ts` |
+| Griff eines Lese-Blatts | – | `data-sheet-handle`, `useSheetPull` |
+| Lese-Blatt (schließt auch daneben) | – | `useSheet(…, { outside: true })` |
+| Würfeltaste (ein Würfel als sechs Tasten) | the die key | `DieInput` |
+| Dieses Gerät | This device | `DeviceSettings` |
+| Bildschirm wach halten | Keep the screen on during a battle | `useWakeLock`, `mordheim-wake` |
+| App installieren | Install the app | `startInstall()`, `useInstall()` (`app/src/app/install.ts`) |
+| Wimpel (Favorit, Planner) | pennant | `pennant`, `FavouritePennant`, `PlannerPennant` |
+| Reiter „Battles“ | Battles | `campaign/battles/` |
+| Reiter „Map“ | Map | `campaign/map/` |
