@@ -76,6 +76,8 @@ export * from './rules/abilities.ts';
 export * from './rules/namedRules.ts';
 export * from './rules/effects.ts';
 export * from './campaign/effects.ts';
+export * from './campaign/runes.ts';
+export { faerieCursed, missesNext } from './campaign/before.ts';
 export * from './rules/choice.ts';
 export * from './rules/spellbook.ts';
 export * from './rules/participation.ts';

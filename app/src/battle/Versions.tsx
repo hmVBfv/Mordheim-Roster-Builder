@@ -13,6 +13,7 @@ import { saveVersion } from '../sync/versions.ts';
 import { BalanceTables } from '../aftermath/BalanceStep.tsx';
 import ui from '../ui/ui.module.css';
 import { confirmBattle, type BattleView, type Participant } from './api.ts';
+import { BeforeHint } from './BeforeHint.tsx';
 import styles from './Battle.module.css';
 
 export interface Totals {
@@ -148,6 +149,7 @@ export function VersionLine({
                 : `Confirm for ${p.player}`}
         </button>
       )}
+      {can && !confirmed(p) && mine && <BeforeHint warbandId={p.warbandId} />}
       {can && !confirmed(p) && mine && (
         <small className={ui.muted}>Takes the warband as it is now and fixes its numbers for this battle.</small>
       )}

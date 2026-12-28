@@ -123,12 +123,12 @@ describe('what a step still waits for', () => {
     expect(['experience', 'exploration', 'duties'].map((k) => stateOf(s, k))).toEqual(['done', 'done', 'done']);
   });
 
-  it('the rolls of lasting effects are counted as rolls, not as duties', () => {
+  it('the rolls after a battle stand with the injuries; those before the next one are not asked here', () => {
     let s = start(['elfranger']);
     s = core.addEffect(ctx(s), { kind: 'model', uid: 2 }, { key: 'nurgles-rot' });
-    expect(open(s).duties).toEqual({ text: '1 not paid, 1 roll to make', begun: false });
-    s = core.addEffect(ctx(s), { kind: 'model', uid: 3 }, { key: 'temple-of-skulls' });
-    expect(open(core.payUpkeep(ctx(s), 1, ['hs1'])).duties).toEqual({ text: '2 rolls to make', begun: true });
+    expect(open(s).duties).toEqual({ text: '1 not paid', begun: false });
+    s = core.addEffect(ctx(s), { kind: 'model', uid: 3 }, { key: 'lycanthropy' });
+    expect(open(s).injuries).toEqual({ text: '2 injuries to roll, 1 roll to make', begun: false });
   });
 
   it('counts the searches of the rare items step in words', () => {
@@ -146,6 +146,18 @@ describe('what a step still waits for', () => {
     };
     expect(summary([false])).toBe('1 search, 0 found');
     expect(summary([true, false])).toBe('2 searches, 1 found');
+  });
+
+  it('the shards of a battle won at a rich district are named with the exploration until they are rolled', () => {
+    const won = { ...battle, battle: { ...battle.battle, district: 'marketsquare' } } as BattleView;
+    let s = takeOverBattle(data, rolledUp(sampleSave()), won, ME, '2026-12-25');
+    const name = core.districtName(ctx(s), 'marketsquare');
+    expect(open(s).exploration).toEqual({ text: `not rolled, shards for ${name} not rolled`, begun: false });
+    s = core.recordExploration(ctx(s), 1, { rolled: [1, 2, 3], by: 'entered' });
+    expect(open(s).exploration).toEqual({ text: `shards for ${name} not rolled`, begun: true });
+    const [line] = core.winShardsDue(ctx(s), 1);
+    s = core.recordWinShards(ctx(s), 1, line!.battle, { value: [4], by: 'entered' });
+    expect(open(s).exploration).toBeUndefined();
   });
 
   it('an unusual place found but not settled leaves the exploration unfinished', () => {

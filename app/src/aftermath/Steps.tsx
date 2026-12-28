@@ -13,6 +13,7 @@ import { experienceTables, injuryTables, locationGroups, shardsTable, type Table
 import { BalanceStep } from './BalanceStep.tsx';
 import { DramatisStep, EquipmentStep, RareStep, RecruitsStep } from './BuyingSteps.tsx';
 import { DutiesStep } from './DutiesStep.tsx';
+import { EffectRolls } from './EffectRolls.tsx';
 import { ExperienceStep } from './ExperienceStep.tsx';
 import { ExplorationStep } from './ExplorationStep.tsx';
 import { LeaderChoice } from './LeaderChoice.tsx';
@@ -132,10 +133,12 @@ function InjuriesBody({ a, data, wid, acts }: { a: AftermathView; data: GameData
       ) : (
         <p className={ui.muted}>Nothing left to roll.</p>
       )}
+      <EffectRolls acts={acts} round={a.round} waiting={a.casualties.filter((c) => c.open && !c.noRoll).length > 0} />
       <InjurySheet
         dialogRef={sheet.ref}
         close={sheet.close}
         who={hire}
+        twice={core.faerieCursed(acts.ctx.s)}
         onApply={(r, text) => {
           if (hire && 'd6' in r)
             acts.edit((c) => rollHireCasualty(data, c, hire.casualtyId, r.d6), text, { gold: 'keep' });

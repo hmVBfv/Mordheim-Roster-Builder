@@ -40,7 +40,7 @@ export function useEffectRoll({
   const [by, setBy] = useState<'entered' | 'app'>('entered');
   const [to, setTo] = useState('');
   const [used, setUsed] = useState(true);
-  const rolled = diceValues(dice, line.dice);
+  const rolled = line.dice ? diceValues(dice, line.dice) : null;
   const passes = line.toughness != null && rolled?.[0] === 6 && line.effectId != null;
   const candidates = passes ? core.passCandidates(ctx, line.effectId!) : [];
   const input: core.EffectRollInput = {
@@ -50,7 +50,7 @@ export function useEffectRoll({
   };
   const man = line.target.kind === 'model' && line.target.man != null;
   const problem = core.effectRollProblem(ctx, round, line.id, input, free);
-  const outcome = rolled && !problem ? outcomeOf(ctx, round, line, input, free) : '';
+  const outcome = line.dice && rolled && !problem ? outcomeOf(ctx, round, line, input, free) : '';
   const fields = (
     <>
       {line.toughness != null && (
@@ -58,21 +58,28 @@ export function useEffectRoll({
           {line.who} tests on Toughness <strong>{line.toughness}</strong>.
         </p>
       )}
+      {line.ld != null && (
+        <p>
+          {line.who} tests on Leadership <strong>{line.ld}</strong> with 2D6.
+        </p>
+      )}
       <details className={styles.more}>
         <summary className={ui.fold}>Rule</summary>
         <p>{line.text}</p>
       </details>
       {line.ask && <p>{line.ask}</p>}
-      <DiceField
-        label={line.dice === 1 ? 'D6' : '2D6, die'}
-        n={line.dice}
-        value={dice}
-        onChange={(v, b) => {
-          setDice(v);
-          setBy(b ?? 'entered');
-          setTo('');
-        }}
-      />
+      {line.dice > 0 && (
+        <DiceField
+          label={line.dice === 1 ? 'D6' : '2D6, die'}
+          n={line.dice}
+          value={dice}
+          onChange={(v, b) => {
+            setDice(v);
+            setBy(b ?? 'entered');
+            setTo('');
+          }}
+        />
+      )}
       {candidates.length > 0 && (
         <>
           <label className={ui.field}>
@@ -120,7 +127,7 @@ export function useEffectRoll({
         </button>
       )}
       <button type="button" className={ui.button} disabled={!!problem} onClick={() => onSettle(input)}>
-        Settle it
+        {line.act ?? 'Settle it'}
       </button>
     </>
   );

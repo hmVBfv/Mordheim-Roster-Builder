@@ -4,6 +4,7 @@
 import { Crest } from '../art/Crest.tsx';
 import { ModelsTile } from '../roster/ModelsTile.tsx';
 import { WarbandEffects, WarbandMarks } from '../roster/WarbandEffects.tsx';
+import { BeforeBattle } from '../roster/BeforeBattle.tsx';
 import { StashSection } from '../roster/StashSection.tsx';
 import * as core from '@mordheim/core';
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -579,7 +580,9 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
           ctx={ctx}
           onAdd={addWarbandEffect}
           onRemove={(id) => ed.edit((c) => core.removeEffect(c, id), 'Warband effect removed.')}
+          free={free}
         />
+        <BeforeBattle acts={{ ctx, edit: ed.edit }} free={free} />
         <div
           className={`${controlsCss.toolbar} ${shareOn ? controlsCss.toolbarShare : ''}`}
           role="group"
@@ -780,6 +783,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
         dialogRef={injRef}
         close={closeInj}
         who={injFor}
+        twice={core.faerieCursed(ctx.s)}
         onApply={(r, text) => {
           if (injFor) {
             const id = injFor.uid;
