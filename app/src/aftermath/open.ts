@@ -54,6 +54,22 @@ export function openSteps(
   const upkeepOpen = upkeep.filter((u) => !u.paid).length;
   const settled = duties.some((d) => d.resolved) || upkeep.some((u) => u.paid) || !!pb.upkeep?.dismissed.length;
 
+  // the shards of a won battle at a rich district are rolled in the exploration step, beside its own dice
+  const shards = core.winShardsDue(ctx, round);
+  const shardsOf = [...new Set(shards.filter((l) => !l.taken).map((l) => l.name))];
+  const exploring = [
+    !pb.explore
+      ? o.heroes > 0
+        ? 'not rolled'
+        : null
+      : pb.explore.location && !pb.location
+        ? 'the unusual place is not settled'
+        : null,
+    shardsOf.length ? `shards for ${shardsOf.join(' and ')} not rolled` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   const injuries = [
     o.toRoll > 0 ? `${plural(o.toRoll, 'injury', 'injuries')} to roll` : null,
     // lasting effects and drugs ask for dice
@@ -70,13 +86,7 @@ export function openSteps(
         }
       : null,
     experience: due ? { text: due, begun: o.xpAwarded } : null,
-    exploration: !pb.explore
-      ? o.heroes > 0
-        ? { text: 'not rolled', begun: false }
-        : null
-      : pb.explore.location && !pb.location
-        ? { text: 'the unusual place is not settled', begun: true }
-        : null,
+    exploration: exploring ? { text: exploring, begun: !!pb.explore || shards.some((l) => l.taken) } : null,
     duties:
       dutiesOpen + upkeepOpen > 0
         ? {

@@ -148,6 +148,18 @@ describe('what a step still waits for', () => {
     expect(summary([true, false])).toBe('2 searches, 1 found');
   });
 
+  it('the shards of a battle won at a rich district are named with the exploration until they are rolled', () => {
+    const won = { ...battle, battle: { ...battle.battle, district: 'marketsquare' } } as BattleView;
+    let s = takeOverBattle(data, rolledUp(sampleSave()), won, ME, '2026-12-25');
+    const name = core.districtName(ctx(s), 'marketsquare');
+    expect(open(s).exploration).toEqual({ text: `not rolled, shards for ${name} not rolled`, begun: false });
+    s = core.recordExploration(ctx(s), 1, { rolled: [1, 2, 3], by: 'entered' });
+    expect(open(s).exploration).toEqual({ text: `shards for ${name} not rolled`, begun: true });
+    const [line] = core.winShardsDue(ctx(s), 1);
+    s = core.recordWinShards(ctx(s), 1, line!.battle, { value: [4], by: 'entered' });
+    expect(open(s).exploration).toBeUndefined();
+  });
+
   it('an unusual place found but not settled leaves the exploration unfinished', () => {
     const s = core.recordExploration(ctx(start()), 1, { rolled: [3, 3, 5], by: 'entered' });
     expect(open(s).exploration).toEqual({ text: 'the unusual place is not settled', begun: true });
