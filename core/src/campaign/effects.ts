@@ -108,6 +108,40 @@ export function targetName(ctx: Ctx, t: EffectTarget): string {
   return t.man != null && memberCount(m) > 1 ? memberName(ctx, m, t.man) : modelLabel(ctx, m);
 }
 
+/** The lowest a profile value can turn out: "—" counts as 0, dice as their lowest roll. Null if it cannot be told. */
+function lowestOf(v: unknown): number | null {
+  if (typeof v === 'number') return v;
+  const s = String(v ?? '');
+  if (s.startsWith('—')) return 0;
+  const m = /^(?:(\d*)D\d+|(\d+)(?:\(\d+\))?)((?:[+-]\d+)*)$/.exec(s);
+  if (!m) return null;
+  const base = m[2] != null ? Number(m[2]) : Number(m[1] || 1);
+  return (m[3]!.match(/[+-]\d+/g) ?? []).reduce((n, x) => n + Number(x), base);
+}
+
+/** The first value of the effective profile these changes would lower below 0; for a whole group the weakest man counts. */
+function belowZero(ctx: Ctx, t: EffectTarget, changes: Mods | undefined): keyof Mods | undefined {
+  const mod = addMods(changes, undefined);
+  let profile: Record<string, unknown> | null | undefined;
+  let own: Mods[] = [{}];
+  if (t.kind === 'model') {
+    const m = ctx.s.models.find((x) => x.uid === t.uid);
+    profile = m && effProfile(ctx, m);
+    const n = m ? memberCount(m) : 1;
+    if (m && n > 1)
+      own = (t.man != null ? [t.man] : [...Array(n).keys()]).map((i) =>
+        sumEffects((m.effects ?? []).filter((e) => e.man === i)),
+      );
+  } else if (t.kind === 'hire') {
+    const h = hireList(ctx.s).find((x) => x.uid === t.uid);
+    profile = h && hsEffProfile(h, ctx.data.HIREDSWORDS[h.key] ?? ctx.data.DRAMATIS[h.key]);
+  }
+  return (Object.keys(mod) as (keyof Mods)[]).find((k) => {
+    const value = lowestOf(profile?.[k]);
+    return value != null && mod[k]! < 0 && own.some((o) => value + (o[k] ?? 0) + mod[k]! < 0);
+  });
+}
+
 /** Why the effect cannot be added (null if it can). */
 export function addEffectProblem(ctx: Ctx, t: EffectTarget, input: EffectInput): string | null {
   const def = effectDef(ctx.data, input.key);
@@ -123,6 +157,8 @@ export function addEffectProblem(ctx: Ctx, t: EffectTarget, input: EffectInput):
     if (def?.test && n > 1 && t.man == null) return 'Say which man of the group.';
   }
   if (def && !def.mod && existing(ctx, t, input.key)) return 'He has it already.';
+  const low = input.key === 'custom' ? belowZero(ctx, t, input.mod) : undefined;
+  if (low) return `${low} cannot go below 0.`;
   return null;
 }
 
