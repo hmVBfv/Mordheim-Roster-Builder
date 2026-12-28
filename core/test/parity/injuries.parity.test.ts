@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as core from '../../src/index.ts';
 import type { Casualty, WarbandState } from '../../src/index.ts';
 import { loadLegacy, type Legacy } from '../legacy/loadLegacy.ts';
+import { withoutMark } from '../support/henchDeaths.ts';
 import { coreCanon, data, legacyCanon, useLegacy, withDialogs, withDom } from './walk.ts';
 
 let L: Legacy;
@@ -144,7 +145,8 @@ describe('injury chart parity: every result on a Hero and a henchman', () => {
                   withDom({ [`inj-${uid}`]: j.code }, () =>
                     withDialogs(v.confirms, v.prompts, () => L.app.addInj(uid)),
                   ),
-                (s) => (v.choices ? core.addInjury(ctx(s), uid, j.code, v.choices) : s),
+                // a henchman's death is marked as carried out in core only (support/henchDeaths.ts)
+                (s) => (v.choices ? withoutMark(s, core.addInjury(ctx(s), uid, j.code, v.choices)) : s),
               ];
               run(`${wb} ${on}`, b.s, [
                 apply,
@@ -207,7 +209,11 @@ describe("casualty roll parity: every code, ours and the enemy's", () => {
                 (s) => core.resolveCasualtyRoll(ctx(s), lastCas(s).id, j.code),
               ],
               ['undoFallen', () => L.app.undoFallen(), (s) => core.undoFallen(ctx(s))],
-              ['kill Hans', () => L.app.killHenchMember(b.hench, 1), (s) => core.killHenchMember(ctx(s), b.hench, 1)],
+              [
+                'kill Hans',
+                () => L.app.killHenchMember(b.hench, 1),
+                (s) => withoutMark(s, core.killHenchMember(ctx(s), b.hench, 1)),
+              ],
               ['undoFallen', () => L.app.undoFallen(), (s) => core.undoFallen(ctx(s))],
             ]);
           }

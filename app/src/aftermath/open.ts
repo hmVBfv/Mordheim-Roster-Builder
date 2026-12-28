@@ -27,7 +27,7 @@ export function openSteps(
 
   const duties = [...core.dutiesDue(ctx, round), ...core.rollDutiesDue(ctx, round).filter((d) => !d.blocked)];
   const effects = core.effectTestsDue(ctx, round).length;
-  const dutiesOpen = duties.filter((d) => !d.resolved).length + effects;
+  const dutiesOpen = duties.filter((d) => !d.resolved).length;
   const upkeep = core.upkeepDue(ctx, round);
   const upkeepOpen = upkeep.filter((u) => !u.paid).length;
   const settled =
@@ -51,11 +51,13 @@ export function openSteps(
         ? { text: 'the unusual place is not settled', begun: true }
         : null,
     duties:
-      dutiesOpen + upkeepOpen > 0
+      dutiesOpen + upkeepOpen + effects > 0
         ? {
             text: [
               upkeepOpen ? `${upkeepOpen} not paid` : null,
               dutiesOpen ? `${plural(dutiesOpen, 'duty', 'duties')} to settle` : null,
+              // lasting effects and drugs ask for dice, not for a choice
+              effects ? `${plural(effects, 'roll')} to make` : null,
             ]
               .filter(Boolean)
               .join(', '),

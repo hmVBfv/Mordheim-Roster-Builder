@@ -99,6 +99,8 @@ export function loadSave(data: GameData, raw: unknown): LoadResult {
     if (!m.skills) m.skills = [];
     if (!m.inj) m.inj = [];
     if (!m.spells) m.spells = [];
+    // games to miss of an older save count from the warband's next battle: the stage it stands at is where they came from
+    if ((Number(m.miss) || 0) > 0 && typeof m.missFrom !== 'number') m.missFrom = Number(s.campaign?.round) || 0;
     if (renamed) {
       m.eq = renameKeys(m.eq, renamed.eq);
       if (m.rare) m.rare = renameKeys(m.rare, renamed.rare);

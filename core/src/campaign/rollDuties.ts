@@ -13,7 +13,14 @@ import { addUnit } from '../warband/roster.ts';
 import { setMark } from '../warband/advance.ts';
 import { rememberUids, update } from '../warband/update.ts';
 import { bookGoldOn } from './locationApply.ts';
-import { joinedAfterBattle, postbattleOn, type Find, type PostBattleState, type Rolled } from './postbattle.ts';
+import {
+  joinedAfterBattle,
+  postbattleOn,
+  satOutBattle,
+  type Find,
+  type PostBattleState,
+  type Rolled,
+} from './postbattle.ts';
 
 export type RollDutyKind = 'eye' | 'slick';
 export interface RollDutyLine {
@@ -91,7 +98,7 @@ export function markedLeader(ctx: Ctx): number | null {
 }
 
 /** What the battle record says: the result, our Heroes out of action (dead ones included), the casualties the leader dealt to others, and whether he fought
-    (a man who must miss games did not). The player confirms or corrects it. */
+    (a man who sat it out because of games to miss did not). The player confirms or corrects it. */
 export function eyeSuggest(ctx: Ctx, round: number): EyeSuggest {
   const lead = leaderUid(ctx);
   const cas = ((ctx.s.campaign?.casualties ?? []) as Casualty[]).filter((c) => c.round === round);
@@ -105,7 +112,7 @@ export function eyeSuggest(ctx: Ctx, round: number): EyeSuggest {
   const kills = cas.filter((c) => lead != null && c.attacker?.uid === lead && c.victim?.uid == null).length;
   const result = outcomeOf(ctx, round);
   const leader = ctx.s.models.find((m) => m.uid === lead);
-  const fought = !leader || !(Number(leader.miss) > 0);
+  const fought = !leader || !satOutBattle(ctx.s, leader, round);
   return {
     result,
     count: result === 'won' ? kills : result === 'lost' ? heroes : 0,

@@ -114,6 +114,7 @@ export const modelSchema = z.looseObject({
   lore: z.optional(z.string()),
   magic: z.optional(z.string()),
   miss: z.optional(num),
+  missFrom: z.optional(num),
   sitsOut: z.optional(z.boolean()),
   missWhy: z.optional(z.string()),
   joined: z.optional(num),
@@ -207,6 +208,7 @@ export const campaignSchema = z.looseObject({
       z.string(),
       z.looseObject({
         done: z.optional(z.record(z.string(), z.boolean())),
+        satOut: z.optional(z.array(z.number())),
         wyrd: z.optional(z.unknown()),
         explore: z.optional(
           z.looseObject({

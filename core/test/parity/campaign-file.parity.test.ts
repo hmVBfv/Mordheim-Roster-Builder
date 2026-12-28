@@ -14,6 +14,7 @@ import { loadLegacy, type Legacy } from '../legacy/loadLegacy.ts';
 import { generateFixtures } from '../support/fixtures.ts';
 import { rng, type Rng } from '../support/random.ts';
 import { cfCanon, draftCanon } from '../support/canon.ts';
+import { serveAndAdvance } from '../support/sitOuts.ts';
 import { coreCfReport, legacyCfReport } from './cfReport.ts';
 import { coreCanon, data, hash, legacyCanon, randomStep, useLegacy, withDialogs } from './walk.ts';
 
@@ -553,7 +554,8 @@ const O = {
   advance: (): Op => [
     'advanceRound',
     () => A().advanceRound(),
-    (x) => ({ ...x, s: core.advanceRound(ctx(x.s), TODAY) }),
+    // legacy serves the games to miss here, core when the battle is counted (support/sitOuts.ts)
+    (x) => ({ ...x, s: serveAndAdvance(ctx(x.s), TODAY) }),
   ],
 };
 

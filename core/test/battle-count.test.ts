@@ -34,7 +34,11 @@ describe('counting a battle', () => {
   it('leaves out the one who sat it out (games to miss)', () => {
     const { s, capt, champ, battle } = band();
     const t = structuredClone(s);
-    t.models.find((m) => m.uid === champ)!.miss = 1;
+    // from before the battle
+    Object.assign(
+      t.models.find((m) => m.uid === champ)!,
+      { miss: 1, missFrom: 0 },
+    );
     const u = core.countBattle(ctx(t), battle);
     expect(battlesOf(u, champ)).toBeUndefined();
     expect(battlesOf(u, capt)).toBe(1);
