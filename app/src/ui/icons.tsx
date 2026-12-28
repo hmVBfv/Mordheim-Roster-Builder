@@ -141,11 +141,36 @@ export const EyeOffIcon = (): ReactElement => (
   </svg>
 );
 
-/** A comet with two tails, the sign of a favourite warband (wish #95, #103): a round head and two broad tails that sweep back and part, so it reads as a comet and not as a chain; only the comet, as other sites use a star, in the colour of the text around it. */
-export const CometIcon = (): ReactElement => (
-  <svg width="56" height="34" viewBox="0 0 40 24" fill="currentColor" aria-hidden="true">
-    <path d="M28 5C19 1.5 10 1.5 0.5 3.5C10 6 20 8 28 11Z" />
-    <path d="M28 13C20 16 12 19 6 23.5C15 21 22 20.5 28 19Z" />
-    <circle cx="31" cy="12" r="7" />
+/** A favourite's pennant (24 × 32): a swallow-tailed flag with a shard of wyrdstone.
+    The ground is the element's background; the drawing takes `currentColor`. */
+export const FavouritePennant = (): ReactElement => (
+  <svg width="24" height="32" viewBox="0 0 24 32" fill="currentColor" aria-hidden="true">
+    <path d="M0 0h24v3H0z" opacity=".3" />
+    <path d="M2.5 5.5v22.9M21.5 5.5v22.9" fill="none" stroke="currentColor" opacity=".45" />
+    <g transform="translate(4 4.5) scale(.6667)">
+      <path d="M12.7 1.2 5.4 9.5l6.3 1.3z" />
+      <path d="M12.7 1.2l-1 9.6 7.2.5z" opacity=".6" />
+      <path d="M5.4 9.5l6.3 1.3-.6 12z" opacity=".8" />
+      <path d="M11.7 10.8l7.2.5-7.8 11.5z" opacity=".4" />
+    </g>
+  </svg>
+);
+
+/** A planner's pennant (24 × 32): a shield-shaped tag with a stitched seam and a pair of dividers. */
+export const PlannerPennant = (): ReactElement => (
+  <svg width="24" height="32" viewBox="0 0 24 32" fill="currentColor" aria-hidden="true">
+    <path d="M0 0h24v3H0z" opacity=".22" />
+    <path d="M.5 0v25.7L12 31.4l11.5-5.7V0" fill="none" stroke="currentColor" opacity=".65" />
+    <path d="M3.5 5.5v18.4l8.5 4.2 8.5-4.2V5.5" fill="none" stroke="currentColor" strokeDasharray="2 2" opacity=".65" />
+    <g transform="translate(4.5 5.5) scale(.625)">
+      <path d="M11 1h2v2.5h-2z" />
+      <path
+        fillRule="evenodd"
+        d="M12 2.9a2.7 2.7 0 1 1 0 5.4 2.7 2.7 0 0 1 0-5.4zm0 1.8a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"
+      />
+      <path d="M10.1 7.2l2 1.1L6.9 23l-1-.5z" />
+      <path d="M13.9 7.2l-2 1.1L17.1 23l1-.5z" />
+      <path d="M8 16.3q4-2.8 8 0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </g>
   </svg>
 );
