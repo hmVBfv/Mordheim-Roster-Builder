@@ -303,9 +303,11 @@ a.bannerAction {
     cursor: pointer;
   }
 
-  .toggle:hover {
-    background: var(--surface-2);
-    color: var(--text);
+  @media (hover: hover) {
+    .toggle:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
   }
 
   .toggle svg {
@@ -349,9 +351,11 @@ a.bannerAction {
     overflow-wrap: anywhere;
   }
 
-  .subLink:hover {
-    background: var(--surface-2);
-    color: var(--text);
+  @media (hover: hover) {
+    .subLink:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
   }
 
   /* a heading over warbands (#92): small, spaced out, not a page of its own */

@@ -55,7 +55,12 @@
   cursor: pointer;
 }
 
-.headerButton:hover,
+@media (hover: hover) {
+  .headerButton:hover {
+    color: var(--text);
+  }
+}
+
 .headerButton:focus-visible {
   color: var(--text);
 }

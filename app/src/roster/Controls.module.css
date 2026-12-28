@@ -122,9 +122,11 @@
     border-color 0.12s;
 }
 
-.btn:hover {
-  background: var(--surface-2);
-  border-color: color-mix(in srgb, var(--border) 60%, var(--text));
+@media (hover: hover) {
+  .btn:hover {
+    background: var(--surface-2);
+    border-color: color-mix(in srgb, var(--border) 60%, var(--text));
+  }
 }
 
 .btn:disabled {
@@ -141,9 +143,11 @@
   font-weight: 600;
 }
 
-.primary:hover {
-  background: color-mix(in srgb, var(--accent) 88%, var(--text));
-  border-color: color-mix(in srgb, var(--accent) 88%, var(--text));
+@media (hover: hover) {
+  .primary:hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--text));
+    border-color: color-mix(in srgb, var(--accent) 88%, var(--text));
+  }
 }
 
 .btn.gold {

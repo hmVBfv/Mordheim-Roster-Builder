@@ -113,8 +113,10 @@
   cursor: pointer;
 }
 
-.tools button:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .tools button:hover {
+    background: var(--surface-2);
+  }
 }
 
 .tools button:disabled {

@@ -77,8 +77,10 @@
     color 0.12s;
 }
 
-.button:hover {
-  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+@media (hover: hover) {
+  .button:hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--text));
+  }
 }
 
 .buttonQuiet {
@@ -88,9 +90,11 @@
   font-weight: 400;
 }
 
-.buttonQuiet:hover {
-  background: var(--surface-2);
-  border-color: color-mix(in srgb, var(--border) 60%, var(--text));
+@media (hover: hover) {
+  .buttonQuiet:hover {
+    background: var(--surface-2);
+    border-color: color-mix(in srgb, var(--border) 60%, var(--text));
+  }
 }
 
 /* one of several that is on (`--chosen` in tokens.css) */
@@ -545,7 +549,13 @@
   inset: -5px -2px;
 }
 
-.tip:hover,
+@media (hover: hover) {
+  .tip:hover {
+    color: var(--accent);
+    text-decoration-color: var(--accent);
+  }
+}
+
 .tip[aria-expanded='true'] {
   color: var(--accent);
   text-decoration-color: var(--accent);
@@ -609,9 +619,11 @@
   background: var(--surface);
 }
 
-.sheetCross > .iconButton:hover {
-  background: var(--surface-2);
-  color: var(--text);
+@media (hover: hover) {
+  .sheetCross > .iconButton:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
 }
 
 /* a title with its lines in a <div>, and a page in the page that ends it: only a grouping, so that title and bar hold on to the whole sheet */
@@ -722,8 +734,10 @@ details > .fold ~ p {
   margin-block: var(--space-2);
 }
 
-.fold:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .fold:hover {
+    background: var(--surface-2);
+  }
 }
 
 .fold:focus-visible {

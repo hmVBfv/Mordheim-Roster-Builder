@@ -113,8 +113,10 @@
   cursor: pointer;
 }
 
-.eye:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .eye:hover {
+    background: var(--surface-2);
+  }
 }
 
 .eyeOn {
