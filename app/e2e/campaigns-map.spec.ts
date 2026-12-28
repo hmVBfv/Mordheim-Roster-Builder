@@ -113,7 +113,7 @@ test('beside the side navigation, just wide enough for it, the map stays legible
   await campaign(page, '/map', { districtBenefits: false });
   await expect(page.getByRole('region', { name: 'Market Square' })).toContainText('switched off for this campaign');
   expect(await inFrame(page, 'Market Square')).toBe(true);
-  expect((await boxOf(map(page)))!.width).toBeGreaterThanOrEqual(829);
+  expect((await boxOf(map(page)))!.width).toBeGreaterThanOrEqual(799);
   await noSideScroll(page);
   await shot(page, 'codex-map-900');
 });

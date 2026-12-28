@@ -210,7 +210,7 @@ export function DistrictSheet({
   const d = data.DISTRICTS.find((x) => x.id === district);
   if (!d)
     return (
-      <section className={`${ui.card} ${ui.stack}`} aria-labelledby="map-district">
+      <section className={`${ui.card} ${ui.stack} ${styles.district}`} aria-labelledby="map-district">
         <h2 id="map-district" ref={titleRef} tabIndex={-1}>
           District
         </h2>
@@ -223,7 +223,7 @@ export function DistrictSheet({
     (b.warbandIds ?? []).flatMap((w, i) => (b.outcomes?.[w] === 'victory' ? [b.warbands[i] ?? ''] : []));
   const tags = [d.area, d.gate && 'Gate', d.hardFought && 'Hard fought', d.abundance && 'Abundance of wyrdstone'];
   return (
-    <section className={`${ui.card} ${ui.stack}`} aria-labelledby="map-district">
+    <section className={`${ui.card} ${ui.stack} ${styles.district}`} aria-labelledby="map-district">
       <h2 id="map-district" className={styles.title} ref={titleRef} tabIndex={-1}>
         {d.name}
       </h2>
@@ -258,7 +258,7 @@ export function DistrictSheet({
             {fought.map((b) => (
               <li key={b.id}>
                 <Link to={`/campaign/${id}/battles/${b.id}`}>
-                  {battleTitle(b)}
+                  <span>{battleTitle(b)}</span>
                   <small>
                     {b.status === 'open' ? 'live' : winners(b).length ? `won by ${both(winners(b))}` : 'nobody won'}
                   </small>
