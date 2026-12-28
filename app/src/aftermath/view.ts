@@ -280,7 +280,8 @@ export function grantBattleXp(
   opts?: core.BattleXpOptions,
 ): WarbandState {
   const s = core.awardBattleXp(ctx, localId, opts);
-  // the same step counts the battle for each who took part (#166); the button is gone once it was granted, so it is counted once
+  // the same step counts the battle for each who took part (#166) and serves a game of each who sat it out; the button is gone once it was
+  // granted, so it is counted once
   return core.editBattle(core.ctxOf(data, core.countBattle(core.ctxOf(data, s), localId)), localId, {
     xpAwarded: true,
   });

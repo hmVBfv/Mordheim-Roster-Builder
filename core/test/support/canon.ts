@@ -80,7 +80,7 @@ function canon(s: unknown): unknown {
 }
 
 /* Intended difference (docs/behaviour-changes.md, "Nachspiel als Protokoll", ADR 0032): the keys of a post-battle round only core writes. */
-const CORE_ONLY_POSTBATTLE = ['explore', 'xp', 'upkeep', 'finds', 'location'];
+const CORE_ONLY_POSTBATTLE = ['explore', 'xp', 'upkeep', 'finds', 'location', 'satOut'];
 
 /* Intended difference (docs/behaviour-changes.md, "Goldverluste in der Statistik"): chronicle events that change gold carry the cause and the amount in
    their data, for the statistics; legacy writes the same text without them. */
@@ -149,6 +149,8 @@ function canonCommon(c: Rec & { campaign?: Rec; hired?: { uid: string }[]; dp?: 
     ...fallenModels,
   ] as Rec[]) {
     for (const k of Object.keys(x)) if (/^_.*Open$/.test(k)) delete x[k];
+    // where games to miss come from is core's own (docs/behaviour-changes.md, "Aussetzer zählen zur richtigen Schlacht")
+    delete x.missFrom;
   }
   return c;
 }

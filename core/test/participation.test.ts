@@ -128,10 +128,10 @@ describe('what staying out leaves unchanged', () => {
 
   it('is served by the battle: a missed battle ticks down, a unit kept away stays away', () => {
     let s = band('darkelves', 'highborn', 'beastmaster', 'coldone');
-    s = { ...s, campaign: { ...s.campaign!, on: true, round: 1, districts: {} } };
+    s = { ...s, campaign: { ...s.campaign!, on: true, round: 0, districts: {} } };
     s = core.setParticipation(ctx(s), uidOf(s, 'beastmaster'), { miss: 2 });
     s = core.setParticipation(ctx(s), uidOf(s, 'highborn'), { sitsOut: true });
-    s = core.advanceRound(ctx(s), '2026-11-09');
+    s = core.countBattle(ctx(core.advanceRound(ctx(s), '2026-11-09')), null);
     expect(s.models.find((m) => m.uid_def === 'beastmaster')!.miss).toBe(1);
     expect(s.models.find((m) => m.uid_def === 'highborn')!.sitsOut).toBe(true);
     expect(s.models.find((m) => m.uid_def === 'coldone')!.miss ?? 0).toBe(0);

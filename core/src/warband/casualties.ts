@@ -325,6 +325,8 @@ export function killHenchMemberOn(
     linkFallenOn(d, cas, d.fallen.length - 1);
     rec.casualtyId = cas.id;
     rec.casFromDeath = !wasPending;
+    // carried out here: applyBattleResults must not take a second man of the group for the same death
+    cas.applied = true;
   } else
     logEvent(d, 'death', `${who} was slain.`, {
       uid: m.uid,
@@ -554,7 +556,10 @@ export function setParticipation(ctx: Ctx, uid: number, v: { miss?: number; sits
     const m = findModel(d, uid) as Model;
     if (v.miss !== undefined) {
       m.miss = Math.max(0, Math.round(Number(v.miss) || 0));
-      if (!m.miss) delete m.missWhy;
+      if (!m.miss) {
+        delete m.missWhy;
+        delete m.missFrom;
+      }
     }
     if (v.sitsOut !== undefined) {
       if (v.sitsOut) m.sitsOut = true;
@@ -566,7 +571,9 @@ export function setParticipation(ctx: Ctx, uid: number, v: { miss?: number; sits
 export function adjustMiss(ctx: Ctx, uid: number, delta: number): WarbandState {
   return update(ctx, (d) => {
     const m = findModel(d, uid);
-    if (m) m.miss = Math.max(0, (Number(m.miss) || 0) + delta);
+    if (!m) return;
+    m.miss = Math.max(0, (Number(m.miss) || 0) + delta);
+    if (!m.miss) delete m.missFrom;
   });
 }
 
@@ -695,6 +702,11 @@ export function applyBattleResults(ctx: Ctx): WarbandState {
     for (const cas of outstandingCasualties(c, round)) {
       const m = d.models.find((x) => x.uid === cas.victim.uid);
       if (!m) continue;
+      // a henchman's death of an older save, carried out on his card but not marked: he is among the Fallen already
+      if (!isHeroModel(c, m) && (cas.fallenRef != null || cas.fallenId != null)) {
+        cas.applied = true;
+        continue;
+      }
       if (isHeroModel(c, m)) killHeroOn(d, c, m.uid, null, cas);
       else killHenchMemberOn(d, c, m.uid, casualtyMemberIndex(c, cas, m), cas);
       const fallen = d.fallen as FallenRecord[];

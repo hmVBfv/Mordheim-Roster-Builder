@@ -91,6 +91,9 @@ export interface Model {
   magic?: string;
   /** Games to miss (injuries, or marked by hand). */
   miss?: number;
+  /** The round of the battle the games to miss come from: he fought in it and sits out the warband's next `miss` battles. Absent: they came
+      up in the stage the warband stands at (core advanceRound writes it down when that stage closes). */
+  missFrom?: number;
   /** Stays out of battles until switched back (marked by hand): no count to tick down. */
   sitsOut?: boolean;
   /** The battles of a campaign he (or the group) has taken part in, counted when a battle's experience is granted (wish #166). */
