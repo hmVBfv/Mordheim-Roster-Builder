@@ -23,6 +23,8 @@ interface RuleDef {
   std: string | ((plain: core.Ctx) => string);
   /** What the rule does when on, if the label does not say it. */
   on?: string;
+  /** The wording leaves it open: `std` is how the app plays it unless chosen otherwise, not what the rules say. */
+  open?: boolean;
   start?: number;
   step?: number;
   min?: number;
@@ -37,6 +39,7 @@ export const GROUPS = [
   ['cost', 'Prices'],
   ['access', 'What may be bought and carried'],
   ['hire', 'Hired Swords and Dramatis Personae'],
+  ['after', 'After a battle'],
   ['map', 'The map'],
   ['show', 'Display'],
 ] as const;
@@ -223,6 +226,25 @@ const RULES: RuleDef[] = [
     std: 'their equipment is fixed',
     on: 'from the warband’s Hero equipment list',
   },
+  // "survived without going out of action" leaves a Hero who sat the battle out open: each campaign chooses (Rob, 28.12.2026)
+  {
+    key: 'satOutExplores',
+    group: 'after',
+    label: 'Exploration die for Heroes who sat out',
+    kind: 'bool',
+    open: true,
+    std: 'no die for a Hero who missed the battle',
+    on: 'a Hero with games to miss still rolls his die (not with a Deep Wound)',
+  },
+  {
+    key: 'satOutNoSearch',
+    group: 'after',
+    label: 'No rare item search for Heroes who sat out',
+    kind: 'bool',
+    open: true,
+    std: 'a Hero who missed the battle may still search (not with a Deep Wound)',
+    on: 'only Heroes who did not miss the battle search',
+  },
   // on by default in core: offered the other way round, like the equipment list
   {
     key: 'districtBenefits',
@@ -247,6 +269,8 @@ export interface RuleView {
   tag: string;
   kind: Kind;
   std: string;
+  /** How `std` is announced: "As written", or "By default" where the wording leaves it open. */
+  stdWord: string;
   on: boolean;
   /** What it does when on, if the label does not say it. */
   effect: string;
@@ -317,6 +341,7 @@ export function houseView(
       tag: 'house rule',
       kind: r.kind,
       std: typeof r.std === 'function' ? (o.campaign ? 'each warband’s own' : r.std(plain)) : r.std,
+      stdWord: r.open ? 'By default' : 'As written',
       on,
       effect: r.on ?? '',
       value: on ? valueOf(h, r) : '',
@@ -437,6 +462,7 @@ export function reachRule(campaignRules: unknown): RuleView {
     tag: '',
     kind: 'bool',
     std: 'battles only at a gate, in a district a warband has fought in, or next to one',
+    stdWord: 'As written',
     on: off,
     effect: 'a battle may be set in any district',
     value: '',

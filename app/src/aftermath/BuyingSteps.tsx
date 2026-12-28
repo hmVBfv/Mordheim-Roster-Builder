@@ -63,6 +63,7 @@ export function RareStep({
       <p>
         A Hero not taken out of action in the last battle looks for one rare item: he rolls 2D6 against its rarity and
         may find one. What he finds is bought and goes into the stash.
+        {core.houseRules(ctx.s).satOutNoSearch && ' Here a Hero who sat the battle out does not search.'}
         {bonuses.map(
           (b) => ` The warband controls ${b.district}: +${b.by} on this roll, already counted in the search.`,
         )}
