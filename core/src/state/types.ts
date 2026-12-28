@@ -1,7 +1,7 @@
 /* The warband save format — what the legacy app keeps in `S` and exports as
    JSON. Fields are listed as the rules code reads them; unknown fields are
    carried along untouched. See docs/data-model.md, section 2. */
-import type { StatKey } from '../data/types.ts';
+import type { EffectTrait, StatKey } from '../data/types.ts';
 
 /** One thing that happened to a lasting effect, in words; `delta`: what it changed. */
 export interface EffectEvent {
@@ -22,6 +22,10 @@ export interface LastingEffect {
   text?: string;
   /** What it has changed in the profile so far. */
   mod?: Partial<Record<StatKey, number>>;
+  /** Of a custom effect: the battles it lasts, counted from the one after `round`; absent: until it is removed. */
+  lasts?: number;
+  /** The special rules a custom effect brings. */
+  traits?: EffectTrait[];
   /** The man of a henchman group it sits on (by index); absent: the whole entry. */
   man?: number;
   /** The campaign round it was added in. */

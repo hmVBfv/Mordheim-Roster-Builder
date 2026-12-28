@@ -8,7 +8,7 @@ import ui from '../ui/ui.module.css';
 import type { useSheet } from '../ui/useSheet.ts';
 import styles from './Roster.module.css';
 import type { RecruitUnit, RosterView } from './view.ts';
-import { moreMenVerdict, type MoreMenView } from './men.ts';
+import { moreMenText, moreMenVerdict, type MoreMenView } from './men.ts';
 
 type Sheet = ReturnType<typeof useSheet>;
 /** The dialog's ref and its close(), from useSheet in the screen. */
@@ -267,7 +267,7 @@ function MoreMenBody({
   const verdict = moreMenVerdict(v, n, v.veterans ? r : null);
   const total = n * v.each;
   const who = Array.from({ length: n }, (_, i) => (names[i] ?? '').trim() || v.fallbacks[i]!);
-  const text = `${who.join(', ')} join${n === 1 ? 's' : ''} ${v.name} (${total} gc).`;
+  const text = moreMenText(v, n, names);
   return (
     <form
       className={ui.page}

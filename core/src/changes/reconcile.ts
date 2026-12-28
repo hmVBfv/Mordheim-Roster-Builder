@@ -330,6 +330,11 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
         ref = lost < 0 ? findEvent((e) => e.type === 'recruit' && d(e).uid === c.uid) : null;
         break;
       }
+      case 'effect':
+        // one that ended by itself with the battle; what a player adds or takes off has no event behind it
+        if (p.added === false)
+          ref = findEvent((e) => e.type === 'effect-end' && (d(e).uid ?? null) === (c.hireUid ?? c.uid));
+        break;
       case 'district':
         ref = findEvent((e) => e.type === 'district' && d(e).district === p.district);
         break;

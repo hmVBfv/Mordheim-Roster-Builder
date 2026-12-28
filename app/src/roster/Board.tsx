@@ -6,6 +6,8 @@
    another player's warband, read-only (without `acts`). */
 import { ArrowIcon, IconEdit } from '../ui/icons.tsx';
 import { RuleWords } from '../ui/RuleWords.tsx';
+import { SwipeHint } from '../ui/swipe/SwipeHint.tsx';
+import { SwipeRow } from '../ui/swipe/SwipeRow.tsx';
 import ui from '../ui/ui.module.css';
 import {
   useEffect,
@@ -68,6 +70,7 @@ function RowView({
   onSeen,
   onPick,
   rename,
+  quick,
   children,
 }: {
   r: UnitRow;
@@ -77,10 +80,11 @@ function RowView({
   onSeen: () => void;
   onPick: () => void;
   rename?: () => void;
+  quick?: UnitActs['quick'];
   children?: ReactNode;
 }) {
   const stack = layout === 'stack';
-  const li = useRef<HTMLLIElement>(null);
+  const li = useRef<HTMLElement>(null);
   const words = useId();
   const label = [r.name, r.count != null ? men(r.count) : null, r.sub].filter(Boolean).join(', ');
   // the row one taps stays where the finger is (report of 9.11.2026): where it moves – the row that was open above it closes – the page follows by as much
@@ -102,7 +106,7 @@ function RowView({
     return () => clearTimeout(t);
   }, [fresh]);
   return (
-    <li
+    <SwipeRow
       ref={li}
       className={rowCss.row}
       data-new={fresh || undefined}
@@ -110,65 +114,71 @@ function RowView({
       data-open={stack && current}
       data-away={r.away || undefined}
       aria-current={!stack && current ? 'true' : undefined}
+      name={r.name}
+      {...quick}
+      head={
+        <>
+          <button
+            type="button"
+            className={rowCss.rowBtn}
+            aria-label={label}
+            aria-describedby={words}
+            aria-expanded={stack ? current : undefined}
+            aria-pressed={stack ? undefined : current}
+            onClick={() => {
+              tapped.current = li.current?.getBoundingClientRect().top ?? null;
+              onPick();
+            }}
+          >
+            <span className={rowCss.r1}>
+              <span className={rowCss.who}>
+                <span className={rowCss.nm}>
+                  {r.name}
+                  {r.count != null && <span className={rowCss.count}> ×{r.count}</span>}
+                </span>
+                {r.sub && <span className={rowCss.ty}>{r.sub}</span>}
+              </span>
+              {r.xp && (
+                <span className={`${bitsCss.xpc} ${r.ready ? bitsCss.ready : ''}`}>
+                  <XpLabel xp={r.xp} ready={r.ready} />
+                  <XpBar xp={r.xp} />
+                </span>
+              )}
+            </span>
+            <Strip cells={r.stats} save={r.save} />
+            <span className={rowCss.r3}>
+              {r.chips.map((c, i) => (
+                <ChipView key={i} chip={c} />
+              ))}
+              {r.chipsMore > 0 && (
+                <span className={bitsCss.chip} title="More on the card">
+                  +{r.chipsMore}
+                </span>
+              )}
+              <span className={rowCss.tail}>
+                <span className={rowCss.gear}>{r.carries || 'No equipment'}</span>
+                <ArrowIcon to="down" className={rowCss.chev} />
+              </span>
+            </span>
+          </button>
+          <span id={words} className="visually-hidden">
+            {rowWords(r)}
+          </span>
+          {stack && current && rename && (
+            <button
+              type="button"
+              className={`${ui.iconButton} ${rowCss.rowPencil}`}
+              aria-label={`Rename ${r.name}`}
+              onClick={rename}
+            >
+              <IconEdit />
+            </button>
+          )}
+        </>
+      }
     >
-      <button
-        type="button"
-        className={rowCss.rowBtn}
-        aria-label={label}
-        aria-describedby={words}
-        aria-expanded={stack ? current : undefined}
-        aria-pressed={stack ? undefined : current}
-        onClick={() => {
-          tapped.current = li.current?.getBoundingClientRect().top ?? null;
-          onPick();
-        }}
-      >
-        <span className={rowCss.r1}>
-          <span className={rowCss.who}>
-            <span className={rowCss.nm}>
-              {r.name}
-              {r.count != null && <span className={rowCss.count}> ×{r.count}</span>}
-            </span>
-            {r.sub && <span className={rowCss.ty}>{r.sub}</span>}
-          </span>
-          {r.xp && (
-            <span className={`${bitsCss.xpc} ${r.ready ? bitsCss.ready : ''}`}>
-              <XpLabel xp={r.xp} ready={r.ready} />
-              <XpBar xp={r.xp} />
-            </span>
-          )}
-        </span>
-        <Strip cells={r.stats} save={r.save} />
-        <span className={rowCss.r3}>
-          {r.chips.map((c, i) => (
-            <ChipView key={i} chip={c} />
-          ))}
-          {r.chipsMore > 0 && (
-            <span className={bitsCss.chip} title="More on the card">
-              +{r.chipsMore}
-            </span>
-          )}
-          <span className={rowCss.tail}>
-            <span className={rowCss.gear}>{r.carries || 'No equipment'}</span>
-            <ArrowIcon to="down" className={rowCss.chev} />
-          </span>
-        </span>
-      </button>
-      <span id={words} className="visually-hidden">
-        {rowWords(r)}
-      </span>
-      {stack && current && rename && (
-        <button
-          type="button"
-          className={`${ui.iconButton} ${rowCss.rowPencil}`}
-          aria-label={`Rename ${r.name}`}
-          onClick={rename}
-        >
-          <IconEdit />
-        </button>
-      )}
       {children}
-    </li>
+    </SwipeRow>
   );
 }
 
@@ -359,6 +369,8 @@ export function Board({ v, acts, after, panel, printing, reveal, founding }: Boa
             </button>
           )}
         </div>
+        {/* only where there is something to swipe: another player's warband is read */}
+        {acts && all.length > 0 && <SwipeHint />}
         {groups.map((g) => (
           <section key={g.id} aria-labelledby={`board-${g.id}`}>
             <div className={boardCss.groupHead}>
@@ -378,6 +390,7 @@ export function Board({ v, acts, after, panel, printing, reveal, founding }: Boa
                     onSeen={() => setFresh(null)}
                     onPick={() => pick(u)}
                     rename={acts?.(u).editName}
+                    quick={acts?.(u).quick}
                   >
                     {stack && open && (
                       <div className={detailCss.open}>
