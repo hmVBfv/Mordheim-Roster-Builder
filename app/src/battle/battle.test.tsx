@@ -84,7 +84,8 @@ const others = () => [
 describe('setting up a battle', () => {
   it('a leader picks who fights and opens the game night; members see it listed', async () => {
     const srv = server({ totp: true });
-    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    // without the map's reach rule (campaign/newBattle.test.tsx has it)
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others(), mapReach: false });
     const user = userEvent.setup();
     at(`/campaign/${c.id}`);
     await user.click(await screen.findByRole('button', { name: 'New battle' }));
@@ -595,6 +596,8 @@ describe('who is ticked in a new battle', () => {
     const c = srv.addCampaign({
       name: 'The Hel Fenn Campaign',
       others: [...others(), { player: 'Cleo', data: saveOf('The Drowned Men') }],
+      // only the ticks of who fights, not the reach rule's
+      mapReach: false,
     });
     const [penitents] = c.enrolments.map((e) => e.warbandId) as [string];
     srv.addBattle(c.id, { title: 'Among the graves', warbandIds: [penitents] });

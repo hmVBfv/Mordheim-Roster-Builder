@@ -203,6 +203,24 @@ describe('the district of a new battle', () => {
     expect(hints).toBe('Defend the Find (scenario 1): both hold a foothold here.');
   });
 
+  it('shows the two switches of the map as every member reads them', async () => {
+    const { sheet } = await openSheet(map({ districtBenefits: false }));
+    const rules = sheet.getByRole('list', { name: 'The rules of the map' }).textContent;
+    expect(rules).toContain('Reach ruleAs written');
+    expect(rules).toContain('District benefitsSwitched off');
+  });
+
+  it('picks the district on the map, where only what is within reach can be chosen', async () => {
+    const { user, sheet, field, tick } = await openSheet(map());
+    await tick('The Troupe');
+    await user.click(sheet.getByRole('button', { name: 'Pick on the map' }));
+    const far = await sheet.findByRole('button', { name: new RegExp(`^${name('marketsquare')},.*out of reach$`) });
+    expect(far.getAttribute('aria-disabled')).toBe('true');
+    await user.click(sheet.getByRole('button', { name: new RegExp(`^${name('cemetery')},.*within reach$`) }));
+    expect((field as HTMLSelectElement).value).toBe('cemetery');
+    expect(sheet.queryByRole('button', { name: 'Close the map' })).toBeNull();
+  });
+
   it('opens at the district it is called for, under its own name', async () => {
     const { field } = await openSheet(map(), { district: 'gaol', label: 'New battle here…' });
     expect((field as HTMLSelectElement).value).toBe('gaol');

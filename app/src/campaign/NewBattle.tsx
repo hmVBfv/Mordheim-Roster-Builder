@@ -7,10 +7,11 @@
    The district follows the campaign's map (core mapRules.ts): per district
    whether the ticked warbands reach it, the others locked while the reach
    rule is on unless it is the leaders' call, and under it what the place
-   brings. The server asks the same. */
+   brings. The server asks the same. The district can be picked on the map
+   itself (map/CityMap.tsx, loaded when asked for). */
 import { battlefields, explored, fees, scenarioHint, type GameData } from '@mordheim/core';
 import { Crest } from '../art/Crest.tsx';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { errorText } from '../account/api.ts';
 import { useSession } from '../account/session.ts';
@@ -24,6 +25,9 @@ import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import type { CampaignMap, CampaignView } from './api.ts';
 import styles from './Campaign.module.css';
+import { Switches } from './map/Switches.tsx';
+
+const CityMap = lazy(() => import('./map/CityMap.tsx').then((m) => ({ default: m.CityMap })));
 
 export function Districts({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const data = useGameData();
@@ -109,6 +113,7 @@ export function NewBattleSheet({ id, view, district: here = '', label = 'New bat
   const [district, setDistrict] = useState(here);
   /** A district out of reach, all the same: the leaders' call. */
   const [outside, setOutside] = useState(false);
+  const [onMap, setOnMap] = useState(false);
   /** What the leader ticked or unticked by hand; everyone else follows the battle number. */
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
@@ -166,6 +171,7 @@ export function NewBattleSheet({ id, view, district: here = '', label = 'New bat
           setTitle('');
           setDistrict(here);
           setOutside(false);
+          setOnMap(false);
           setTicked({});
           setError(null);
           open();
@@ -173,7 +179,7 @@ export function NewBattleSheet({ id, view, district: here = '', label = 'New bat
       >
         {label}
       </button>
-      <SheetDialog dialogRef={ref} labelledBy="nb-title">
+      <SheetDialog dialogRef={ref} labelledBy="nb-title" wide={onMap}>
         <form
           className={ui.page}
           onSubmit={(e) => {
@@ -244,6 +250,17 @@ export function NewBattleSheet({ id, view, district: here = '', label = 'New bat
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>
+          {/* a link in it leaves for the house rules: the sheet closes first */}
+          <div
+            onClickCapture={(e) => {
+              const link = (e.target as Element).closest('a');
+              if (!link) return;
+              e.preventDefault();
+              close(() => void navigate(`/campaign/${id}/house-rules`));
+            }}
+          >
+            <Switches id={id} view={view} />
+          </div>
           <label className={ui.field}>
             <span>District</span>
             <select className={ui.select} value={district} onChange={(e) => setDistrict(e.target.value)}>
@@ -262,6 +279,26 @@ export function NewBattleSheet({ id, view, district: here = '', label = 'New bat
               ))}
             </select>
           </label>
+          {map && (
+            <button type="button" className={ui.buttonQuiet} aria-expanded={onMap} onClick={() => setOnMap((o) => !o)}>
+              {onMap ? 'Close the map' : 'Pick on the map'}
+            </button>
+          )}
+          {onMap && (
+            <Suspense fallback={<p className={ui.muted}>Loading the map…</p>}>
+              <CityMap
+                view={view}
+                me={me ?? ''}
+                selected={district}
+                onSelect={(d) => {
+                  setDistrict(d);
+                  setOnMap(false);
+                }}
+                open={reach && new Set([...reach].flatMap(([d, isOpen]) => (isOpen ? [d] : [])))}
+                locked={!outside}
+              />
+            </Suspense>
+          )}
           {beyond && !outside && (
             <p className={ui.muted} role="status">
               {data?.DISTRICTS.find((d) => d.id === district)?.name} is out of reach for the warbands ticked.
