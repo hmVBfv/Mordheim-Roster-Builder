@@ -69,8 +69,18 @@ for (const theme of ['ashes', 'codex', 'parchment'] as const) {
     await tapTargets(page);
     await shot(page, `${theme}-aftermath-effect-rolls`);
     // the rolls themselves, from the first to the last: the step holds the injuries above them
-    const top = (await boxOf(step.getByRole('group').filter({ has: page.locator('legend') }).first()))!;
-    const bottom = (await boxOf(step.getByRole('group').filter({ has: page.locator('legend') }).last()))!;
+    const top = (await boxOf(
+      step
+        .getByRole('group')
+        .filter({ has: page.locator('legend') })
+        .first(),
+    ))!;
+    const bottom = (await boxOf(
+      step
+        .getByRole('group')
+        .filter({ has: page.locator('legend') })
+        .last(),
+    ))!;
     expect(bottom.y + bottom.height - top.y).toBeLessThanOrEqual(1400);
 
     // with a number in, the outcome shows before it is settled
