@@ -44,6 +44,7 @@ import type { FullNote, Kind, NoteBody } from '../notes/api.ts';
 import { NoteCard, NoteSheet } from '../notes/NoteParts.tsx';
 import { bodyFor, noteRights, useNoteActions } from '../notes/Notes.tsx';
 import { useNotes } from '../notes/useNotes.ts';
+import { cachedOpponents, getOpponents, type Group } from '../opponents/api.ts';
 import { PictureCard, PictureSheet } from '../pictures/PictureParts.tsx';
 import { usePictureActions, usePictures } from '../pictures/usePictures.ts';
 import { usePicks, useWarbandLoader } from './picks.ts';
@@ -144,6 +145,25 @@ function useBattle(cid: string, bid: string, userId: string | undefined) {
     };
   }, [cid, bid, refresh]);
   return { view, setView, error, refresh };
+}
+
+/** The leaders' groups of opponents, for the casualty sheet: asked for when it opens, the last answer meanwhile. Without them (not a leader's to read, or nothing kept) a name is typed. */
+function useFoes(cid: string): { foes: Group[]; loadFoes: () => void } {
+  const [foes, setFoes] = useState<Group[]>([]);
+  const loadFoes = useCallback(() => {
+    inBackground(
+      cachedOpponents(cid).then((c) => {
+        if (c) setFoes((cur) => (cur.length ? cur : c.groups));
+      }),
+    );
+    inBackground(
+      getOpponents(cid).then(
+        (o) => setFoes(o.groups),
+        () => undefined,
+      ),
+    );
+  }, [cid]);
+  return { foes, loadFoes };
 }
 
 /** The user's role in the campaign: undefined until known (from this device, or the server). */
@@ -340,6 +360,7 @@ function GameNight({
     [view.participants],
   );
   const { picks, error: picksError } = usePicks(fighters, loadWarband, wantPicks);
+  const { foes, loadFoes } = useFoes(cid);
   // notes of this battle, everybody's (phase 4a3), laid into the protocol by turn
   const noteState = useNotes(cid, user, POLL_MS);
   const battleNotes = useMemo(() => (noteState.notes ?? []).filter((n) => n.battleId === bid), [noteState.notes, bid]);
@@ -616,6 +637,7 @@ function GameNight({
                       setFormKey((k) => k + 1);
                       if (t.entry!.kind === 'casualty') {
                         setWantPicks(true);
+                        loadFoes();
                         cas.open();
                       } else ev.open();
                     }}
@@ -788,6 +810,7 @@ function GameNight({
                   setEditing(null);
                   setFormKey((k) => k + 1);
                   setWantPicks(true);
+                  loadFoes();
                   cas.open();
                 }}
               >
@@ -862,6 +885,7 @@ function GameNight({
         participants={view.participants}
         picks={picks}
         picksError={picksError}
+        foes={foes}
         turn={shownTurn}
         entry={editing?.kind === 'casualty' ? (editing as Entry & { kind: 'casualty' }) : null}
         onSave={(payload, t) => saveEntry({ turn: t, kind: 'casualty', payload })}
