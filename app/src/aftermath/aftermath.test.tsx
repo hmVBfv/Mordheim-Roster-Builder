@@ -194,7 +194,7 @@ describe('the aftermath of one’s warband', () => {
     // 1. injuries: the Champion rolls on the chart
     await user.click(within(casualties).getByRole('button', { name: 'Roll for Champion' }));
     const roll = screen.getByRole('dialog', { name: 'Serious injury · Champion' });
-    await user.type(within(roll).getByLabelText('D66 as rolled'), '45');
+    await user.type(within(roll).getByRole('textbox', { name: 'Tens' }), '45');
     await user.click(within(roll).getByRole('button', { name: 'Apply' }));
     expect(await screen.findByText('Nothing left to roll.')).toBeTruthy();
     expect(casualties.textContent).toMatch(/Champion.*41-55.*Recovered/);
@@ -311,7 +311,7 @@ describe('the aftermath of one’s warband', () => {
     await user.click(within(open()).getByRole('button', { name: 'Go to Injuries' }));
     await user.click(screen.getByRole('button', { name: 'Roll for Champion' }));
     const roll = screen.getByRole('dialog', { name: 'Serious injury · Champion' });
-    await user.type(within(roll).getByLabelText('D66 as rolled'), '45');
+    await user.type(within(roll).getByRole('textbox', { name: 'Tens' }), '45');
     await user.click(within(roll).getByRole('button', { name: 'Apply' }));
     expect(await screen.findByRole('button', { name: '1. Injuries, done' })).toBeTruthy();
     await user.click(within(open()).getByRole('button', { name: 'Go to Experience' }));

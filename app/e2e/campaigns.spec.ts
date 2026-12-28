@@ -5,6 +5,8 @@
 import { crc32, deflateSync } from 'node:zlib';
 import type { ScenarioNpc } from '@mordheim/core';
 import { expect, test, type Locator } from '@playwright/test';
+import { d66 } from './d66.ts';
+import { dice } from './dice.ts';
 import { noSideScroll, boxOf, shot, tapTargets, useTheme } from './helpers.ts';
 import { playServer, SAVE, serverWarband } from './play.ts';
 
@@ -1879,7 +1881,7 @@ test('after the battle: the leader closes it, the player starts the aftermath, g
   const casualties = page.getByRole('table', { name: 'Your casualties' });
   await casualties.getByRole('button', { name: 'Roll' }).click();
   const roll = page.getByRole('dialog', { name: 'Serious injury · Magda' });
-  await roll.getByLabel('D66 as rolled').fill('45');
+  await d66(roll, 'D66 as rolled', '45');
   await roll.getByRole('button', { name: 'Apply' }).click();
   await expect(page.getByText('Nothing left to roll.')).toBeVisible();
   await noSideScroll(page);
@@ -1894,7 +1896,9 @@ test('after the battle: the leader closes it, the player starts the aftermath, g
   await page.getByRole('button', { name: 'Done – next step' }).click();
   // exploration: two shards found
   // the dice: every die a 3 – the shards follow from the total, the roll is recorded and the shards are in the stash
-  for (const die of await page.getByRole('textbox', { name: /^Die \d+$/ }).all()) await die.fill('3');
+  await dice(page, 'Die', []); // taps nothing: only says again that there is a finger, after the picture
+  await expect(page.getByRole('radiogroup', { name: 'Die 1' })).toBeVisible();
+  await dice(page, 'Die', Array<number>(await page.getByRole('radiogroup', { name: /^Die \d+$/ }).count()).fill(3));
   await expect(page.getByText(/→ \d+ shards?\./).first()).toBeVisible();
   await noSideScroll(page);
   await shot(page, 'aftermath-exploration');
@@ -1959,7 +1963,7 @@ for (const theme of ['ashes', 'codex'] as const) {
     await page.getByRole('button', { name: 'Start the aftermath' }).click();
     await page.getByRole('table', { name: 'Your casualties' }).getByRole('button', { name: 'Roll' }).click();
     const roll = page.getByRole('dialog', { name: 'Serious injury · Magda' });
-    await roll.getByLabel('D66 as rolled').fill('35');
+    await d66(roll, 'D66 as rolled', '35');
     await roll.getByRole('group', { name: 'D3' }).getByRole('button', { name: '2' }).click();
     await roll.getByRole('button', { name: 'Apply' }).click();
 
@@ -2024,7 +2028,8 @@ for (const theme of ['ashes', 'codex'] as const) {
     await shot(page, `${theme}-aftermath-skipped`);
     await open.getByRole('button', { name: 'Go to Exploration' }).click();
     await expect(page.getByRole('button', { name: 'Close Exploration' })).toBeInViewport();
-    await expect(page.getByRole('textbox', { name: 'Die 1' })).toBeVisible();
+    await dice(page, 'Die', []); // taps nothing: only says again that there is a finger, after the picture
+    await expect(page.getByRole('radiogroup', { name: 'Die 1' })).toBeVisible();
   });
 }
 

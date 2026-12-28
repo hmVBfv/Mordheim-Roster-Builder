@@ -4,6 +4,7 @@
    or a spell instead, or for a group "The lad's got talent". */
 import type { StatKey } from '@mordheim/core';
 import { useId, useState } from 'react';
+import { DieInput } from '../ui/DiceField.tsx';
 import { RuleWords } from '../ui/RuleWords.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
@@ -261,17 +262,7 @@ function Body({
                   </div>
                 ) : dieRow ? (
                   <>
-                    <label className={ui.field}>
-                      <span>D6 as rolled</span>
-                      <input
-                        className={ui.input}
-                        inputMode="numeric"
-                        maxLength={1}
-                        value={die}
-                        autoComplete="off"
-                        onChange={(e) => setDie(e.target.value.replace(/[^1-6]/g, ''))}
-                      />
-                    </label>
+                    <DieInput label="D6 as rolled" value={die} onChange={setDie} />
                     <button type="button" className={ui.buttonQuiet} onClick={() => setDie(String(rollDie()))}>
                       Roll the D6 here
                     </button>

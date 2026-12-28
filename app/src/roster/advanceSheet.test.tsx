@@ -5,6 +5,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { data } from '../test/data.ts';
+import { coarsePointer } from '../test/coarse.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { AdvanceSheet } from './AdvanceSheet.tsx';
 import { advanceView } from './advance.ts';
@@ -221,5 +222,21 @@ describe('a Prospect takes the place of a fallen Hero', () => {
     await userEvent.setup().type(q(d).getByRole('textbox', { name: '2D6 as rolled', hidden: true }), '11');
     expect(q(d).getByText(/only by taking the place of a fallen Hero/, { hidden: true } as never)).toBeTruthy();
     expect((q(d).getByRole('button', { name: 'Apply', hidden: true }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('with a finger (T10)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks for the D6 of a row with six keys, and takes the die', async () => {
+    coarsePointer();
+    const { d, onApply } = sheet();
+    const user = userEvent.setup();
+    await user.type(q(d).getByRole('textbox', { name: '2D6 as rolled', hidden: true }), '6');
+    expect(q(d).queryByRole('textbox', { name: 'D6 as rolled', hidden: true })).toBeNull();
+    const die = within(q(d).getByRole('radiogroup', { name: 'D6 as rolled', hidden: true }));
+    await user.click(die.getByRole('radio', { name: '4', hidden: true }));
+    await user.click(q(d).getByRole('button', { name: 'Apply', hidden: true }));
+    expect(onApply).toHaveBeenLastCalledWith({ kind: 'stat', stat: 'A' }, expect.any(String));
   });
 });

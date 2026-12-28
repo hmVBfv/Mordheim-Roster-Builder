@@ -1,6 +1,7 @@
 /* The built app on a phone-sized screen. */
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { d66 } from './d66.ts';
 import { dice } from './dice.ts';
 import { noSideScroll, boxOf, shot, tapTargets, unfoldGrades, unit, useTheme } from './helpers.ts';
 // @ts-expect-error – a plain Node script without types
@@ -1067,7 +1068,7 @@ for (const theme of THEMES) {
     // 23 Arm Wound asks a D6: 2–6, he misses the next game
     const magda = await unit(page, 'Magda');
     await magda.getByRole('button', { name: 'Injury for Magda' }).click();
-    await sheet.getByRole('textbox', { name: 'D66 as rolled' }).fill('23');
+    await d66(sheet, 'D66 as rolled', '23');
     await sheet.getByRole('button', { name: /^2–6 — misses the next game/ }).click();
     await noSideScroll(page);
     await tapTargets(page);
@@ -1078,16 +1079,16 @@ for (const theme of THEMES) {
     // Multiple Injuries: two more, one of them a lost pit fight with its own roll
     const ulrich = await unit(page, 'Ulrich the Grey');
     await ulrich.getByRole('button', { name: 'Injury for Ulrich the Grey' }).click();
-    await sheet.getByRole('textbox', { name: 'D66 as rolled' }).fill('21');
+    await d66(sheet, 'D66 as rolled', '21');
     await sheet
       .getByRole('group', { name: 'D6: how many more' })
       .getByRole('button', { name: '2', exact: true })
       .click();
-    await sheet.getByRole('textbox', { name: 'Further result 1, D66' }).fill('22');
+    await d66(sheet, 'Further result 1, D66', '22');
     await expect(sheet.getByRole('button', { name: 'Apply' })).toBeDisabled();
-    await sheet.getByRole('textbox', { name: 'Further result 2, D66' }).fill('65');
+    await d66(sheet, 'Further result 2, D66', '65');
     await sheet.getByRole('button', { name: /^Lost — loses his weapons and armour/ }).click();
-    await sheet.getByRole('textbox', { name: 'Then D66, 11–35' }).fill('34');
+    await d66(sheet, 'Then D66, 11–35', '34');
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-injury-multiple`);
@@ -1101,7 +1102,7 @@ for (const theme of THEMES) {
     const group = await unit(page, 'Warrior');
     await group.getByRole('button', { name: 'Injury for Warrior' }).click();
     await sheet.getByRole('group', { name: 'Who' }).getByRole('button', { name: 'Otto' }).click();
-    await sheet.getByRole('textbox', { name: 'D6 as rolled' }).fill('2');
+    await dice(sheet, 'D6 as rolled', [2]);
     await expect(sheet).toContainText('Otto is dead');
     await noSideScroll(page);
     await tapTargets(page);
@@ -1113,7 +1114,7 @@ for (const theme of THEMES) {
     // 61 Captured, held for now (Rob, 02.10.2026): on the roster but not fighting, until ransomed
     const young = await unit(page, 'Youngblood');
     await young.getByRole('button', { name: 'Injury for Youngblood' }).click();
-    await sheet.getByRole('textbox', { name: 'D66 as rolled' }).fill('61');
+    await d66(sheet, 'D66 as rolled', '61');
     await sheet.getByRole('button', { name: /^Held for now/ }).click();
     await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(young).toContainText('Captive');
@@ -1154,7 +1155,9 @@ for (const theme of THEMES) {
     )
       .getByRole('button', { name: /Out of action for good/ })
       .click();
-    await expect(sheet.getByRole('textbox', { name: 'D66 as rolled' })).toHaveValue('11');
+    await dice(sheet, 'D66 as rolled', []); // taps nothing: only says again that there is a finger, after the picture
+    for (const die of ['Tens', 'Units'])
+      await expect(sheet.getByRole('radiogroup', { name: die }).getByRole('radio', { name: '1' })).toBeChecked();
     await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(page.getByRole('button', { name: /^Champion(,|$)/ })).toHaveCount(0);
     await expect(page.getByText(/^Fallen \(\d+\)$/)).toBeVisible();
@@ -1173,7 +1176,7 @@ for (const theme of THEMES) {
 
     // a Hired Sword rolls a D6 too: on a 1 he is gone
     await (await unit(page, 'Ogre Bodyguard')).getByRole('button', { name: 'Injury for Ogre Bodyguard' }).click();
-    await sheet.getByRole('textbox', { name: 'D6 as rolled' }).fill('1');
+    await dice(sheet, 'D6 as rolled', [1]);
     await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(page.getByRole('button', { name: /^Ogre Bodyguard/ })).toHaveCount(0);
   });
