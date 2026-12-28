@@ -113,6 +113,22 @@ describe('the reach', () => {
     expect(within(list).getAllByText(/ · within reach$/)).toHaveLength(10);
   });
 
+  it('opens with the two named in the address, and passes over what it does not know', async () => {
+    const value = (name: string) => (screen.getByRole('combobox', { name }) as HTMLSelectElement).value;
+    tab(testView({ me: ME }), `?district=marketsquare&pair=${RAVENS},${TROUPE}`);
+    await screen.findByRole('combobox', { name: 'One warband' });
+    expect([value('One warband'), value('The other warband')]).toEqual([RAVENS, TROUPE]);
+    expect(screen.getByText(/districts within reach of The Iron Ravens or The Festering Troupe/)).toBeTruthy();
+    cleanup();
+    tab(testView({ me: ME }), `?pair=nobody,${TROUPE}`);
+    await screen.findByRole('combobox', { name: 'One warband' });
+    expect([value('One warband'), value('The other warband')]).toEqual(['', TROUPE]);
+    cleanup();
+    tab(testView({ me: ME }), `?pair=${RAVENS},${RAVENS}`);
+    await screen.findByRole('combobox', { name: 'One warband' });
+    expect([value('One warband'), value('The other warband')]).toEqual([RAVENS, '']);
+  });
+
   it('of two: where at least one of them comes; the sheet says whether the place is open and which scenario fits', async () => {
     const user = userEvent.setup();
     tab(testView({ me: ME }));
