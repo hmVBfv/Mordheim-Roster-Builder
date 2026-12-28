@@ -1,9 +1,14 @@
 /* The frame of every sheet: the native <dialog> with a cross at the top right that stays in view while the sheet scrolls. The title
    (the first <h2> of what it holds) stands beside the cross, the buttons (`ui.actions`, the last thing in it) stay at the lower
-   edge; both come from ui.module.css. The cross does what Escape does: the sheet closes, `useSheet` takes its step in the history away. */
+   edge; both come from ui.module.css. The cross does what Escape does: the sheet closes, `useSheet` takes its step in the history away.
+   Above them a sheet one only reads has a handle for the finger; it shows only there (SheetHandle.module.css), and not at all where
+   "Swipe gestures" is off. */
 import { useEffect, type ReactNode, type RefObject } from 'react';
 import { IconClose } from './icons.tsx';
+import handleCss from './SheetHandle.module.css';
+import { useGestures } from './swipe/gestures.ts';
 import ui from './ui.module.css';
+import { useSheetPull } from './useSheetPull.ts';
 
 /** The bar is in view wherever the sheet stands, its answer – why saving failed, "Copied" – is written above it, at the end of what
     scrolls. So the answer to a press in the bar is scrolled into view. */
@@ -51,9 +56,12 @@ export function SheetDialog({
   labelledBy: string;
   children: ReactNode;
 }) {
+  const gestures = useGestures();
   useAnswerInView(dialogRef);
+  useSheetPull(dialogRef, gestures);
   return (
     <dialog ref={dialogRef} className={wide ? `${ui.sheet} ${ui.sheetWide}` : ui.sheet} aria-labelledby={labelledBy}>
+      {gestures && <div className={handleCss.handle} data-sheet-handle="" aria-hidden="true" />}
       <div className={ui.sheetCross}>
         <button
           type="button"
