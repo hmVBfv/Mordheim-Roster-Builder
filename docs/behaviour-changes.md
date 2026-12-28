@@ -560,6 +560,15 @@ Domnu (nur gegen Magie) und Snotling Mob (nur gegen Beschuss) ohne Rüstung —*
 der Order of the Mare), gelten als normaler Wurf und bleiben ohne Stern. **Der Vergleich der Parität läuft ohne `svAlways`**
 (`core/test/support/parityData.ts`). Test: `core/test/conditional-saves.test.ts`.
 
+## Nachfolge bei Gleichstand und der Segen des Tainted One (Nachspiel, 28.12.2026)
+
+Sind nach dem Tod des Anführers zwei Helden in Leadership und Erfahrung gleich, verlangt die Regel einen W6
+([mordheimer.net, Campaigns: Death of a leader](https://mordheimer.net/docs/campaigns#death-of-a-leader): „In the case of a tie roll a
+D6 to decide the new leader“). Die alte App wählte still. `core/` nennt weiter einen der beiden, bis der Spieler wählt (`leaderTie`,
+`setLeader`), und warnt mit den Namen. Der Hinweis zu einem Tainted One ohne Segen spricht von „Blessing of Nurgle“ statt von
+„Mutant … mutation“. **Paritätsausnahmen:** genau diese zwei Warnungen (`core/test/support/leaderAndBlessing.ts`). Tests:
+`core/test/leader-tie.test.ts`.
+
 ## Erfahrung der Nachbereitung: Underdog und Szenario (N4, Rob, 14.11.2026)
 
 `awardBattleXp` nimmt zwei neue, **optionale** Angaben: `underdog` (Bonus je Kämpfer) und `scenario` (Punkte für bestimmte Krieger,
