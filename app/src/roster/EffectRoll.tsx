@@ -8,8 +8,14 @@ import ui from '../ui/ui.module.css';
 import styles from './Effects.module.css';
 
 /** What "Settle it" would record, in core's words: the roll is made on the state as it stands, and that state is thrown away. */
-function outcomeOf(ctx: core.Ctx, round: number, line: core.EffectLine, input: core.EffectRollInput): string {
-  const after = core.ctxOf(ctx.data, core.resolveEffectRoll(ctx, round, line.id, input));
+function outcomeOf(
+  ctx: core.Ctx,
+  round: number,
+  line: core.EffectLine,
+  input: core.EffectRollInput,
+  free: boolean,
+): string {
+  const after = core.ctxOf(ctx.data, core.resolveEffectRoll(ctx, round, line.id, input, free));
   const text = core.effectRolls(after, round).find((r) => r.id === line.id)?.text ?? '';
   // the title stands above the field already
   const said = text.replace(`${line.title} – `, '');
@@ -21,11 +27,14 @@ export function useEffectRoll({
   round,
   line,
   onSettle,
+  free = false,
 }: {
   ctx: core.Ctx;
   round: number;
   line: core.EffectLine;
   onSettle: (input: core.EffectRollInput) => void;
+  /** The warband is in no campaign (core effectTestsDue). */
+  free?: boolean;
 }): { fields: ReactNode; buttons: ReactNode } {
   const [dice, setDice] = useState<string[]>(Array<string>(line.dice).fill(''));
   const [by, setBy] = useState<'entered' | 'app'>('entered');
@@ -40,8 +49,8 @@ export function useEffectRoll({
     ...(line.dose && !used ? { keepDose: true } : {}),
   };
   const man = line.target.kind === 'model' && line.target.man != null;
-  const problem = core.effectRollProblem(ctx, round, line.id, input);
-  const outcome = rolled && !problem ? outcomeOf(ctx, round, line, input) : '';
+  const problem = core.effectRollProblem(ctx, round, line.id, input, free);
+  const outcome = rolled && !problem ? outcomeOf(ctx, round, line, input, free) : '';
   const fields = (
     <>
       {line.toughness != null && (

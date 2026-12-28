@@ -15,10 +15,12 @@ export interface EffectView {
   /** Something of it is worse. */
   bad: boolean;
   text: string;
-  /** What happened, oldest first, as "Battle 4: …". */
+  /** What happened, oldest first, as "Battle 4: …"; outside a campaign the rolls of its test as "Roll 2: …". */
   history: string[];
   /** The roll that is due, by its id; null when none. */
   due: string | null;
+  /** Its test was rolled before and may be rolled again at once: only outside a campaign. */
+  again: boolean;
   /** Where its returning test stands; "" for an effect without one. */
   status: string;
 }
@@ -48,14 +50,40 @@ function testStatus(ctx: core.Ctx, e: LastingEffect, when: 'before' | 'after', d
   return rec && !rec.roll ? `No roll ${now} · next one ${next}` : `Rolled ${now} · next roll ${next}`;
 }
 
-export function effectViews(ctx: core.Ctx, holder: { effects?: LastingEffect[] } | undefined, m?: Model): EffectView[] {
+/** Outside a campaign no battle is counted: the test is always open, and the line says how often it was rolled. */
+function freeStatus(e: LastingEffect, when: 'before' | 'after', rolls: number): string {
+  const next = `${when} the next battle`;
+  if (rolls > 0) return `Rolled ${rolls === 1 ? 'once' : `${rolls} times`} · roll again ${next}`;
+  if (e.history?.some((h) => h.passedIn)) return 'Caught · first roll after the next battle';
+  return when === 'before' ? 'Test due before the next battle' : 'Test due after the battle';
+}
+
+/** What happened to an effect. Outside a campaign the rolls of a returning test are counted, as no battle moves on between them. */
+function historyLines(e: LastingEffect, counted: boolean): string[] {
+  let rolls = 0;
+  // "Added." alone says nothing the card does not show
+  return (e.history ?? [])
+    .filter((h) => h.text !== 'Added.')
+    .map((h) => {
+      const at = h.round > 0 ? `Battle ${h.round}` : 'Before the first battle';
+      return `${counted && core.isTestEvent(h) ? `Roll ${++rolls}` : at}: ${h.text}`;
+    });
+}
+
+/** `free`: the warband is in no campaign, so a returning test may be rolled any time (core effectTestsDue). */
+export function effectViews(
+  ctx: core.Ctx,
+  holder: { effects?: LastingEffect[] } | undefined,
+  m?: Model,
+  free = false,
+): EffectView[] {
   const list = holder?.effects ?? [];
   if (!list.length) return [];
   const round = core.pbRound(ctx);
-  const due = new Set(core.effectTestsDue(ctx, round).map((l) => l.id));
+  const due = new Map(core.effectTestsDue(ctx, round, free).map((l) => [l.effectId, l.id]));
   return list.map((e) => {
     const def = core.effectDef(ctx.data, e.key);
-    const isDue = due.has(`effect:${e.id}`);
+    const rolls = def?.test ? (e.history ?? []).filter(core.isTestEvent).length : 0;
     const man = m && e.man != null && core.memberCount(m) > 1 ? `${core.memberName(ctx, m, e.man)}: ` : '';
     return {
       id: e.id,
@@ -64,12 +92,14 @@ export function effectViews(ctx: core.Ctx, holder: { effects?: LastingEffect[] }
       times: timesOn(def, e),
       bad: worse(e.mod) || (!e.mod && e.key !== 'custom'),
       text: core.effectText(ctx.data, e),
-      // "Added." alone says nothing the card does not show
-      history: (e.history ?? [])
-        .filter((h) => h.text !== 'Added.')
-        .map((h) => `${h.round > 0 ? `Battle ${h.round}` : 'Before the first battle'}: ${h.text}`),
-      due: isDue ? `effect:${e.id}` : null,
-      status: def?.test ? testStatus(ctx, e, def.test.when, isDue, round) : '',
+      history: historyLines(e, free && !!def?.test),
+      due: due.get(e.id) ?? null,
+      again: free && rolls > 0,
+      status: !def?.test
+        ? ''
+        : free
+          ? freeStatus(e, def.test.when, rolls)
+          : testStatus(ctx, e, def.test.when, due.has(e.id), round),
     };
   });
 }
