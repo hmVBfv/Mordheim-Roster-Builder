@@ -1,6 +1,7 @@
 /* A campaign's battles on the server (phase 4a2; server/src/routes-battles.ts).
    The last state of a battle is kept on the device, so the game night
    shows it offline; with its seq the device asks only for what is newer. */
+import type { CaptiveWay, StashItem } from '@mordheim/core';
 import { api, ApiError } from '../account/api.ts';
 import { asker, ownKey } from '../account/owner.ts';
 import { campaignKey, type CampaignView } from '../campaign/api.ts';
@@ -73,6 +74,29 @@ export interface Mark {
   unexplained: number;
   createdAt: string;
 }
+/** What a captive's captors ask or did, and how it was answered (server/src/captives.ts). `swap`: the man given for him. `gear`: what they
+    keep of him once he was sold or killed. */
+export interface CaptiveDeal {
+  id: string;
+  kind: CaptiveWay;
+  gold: number;
+  swap: { battleId: string; warbandId: string; uid: number; name: string } | null;
+  gear: StashItem[];
+  status: 'open' | 'accepted' | 'rejected';
+  createdAt: string;
+}
+/** Somebody taken captive in a battle: whose man, held by whom. `held`: his warband, as the server last had it, still counts him a captive. */
+export interface CaptiveView {
+  battleId: string;
+  warbandId: string;
+  warband: string;
+  uid: number;
+  name: string;
+  captorId: string;
+  captor: string;
+  held: boolean;
+  deal: CaptiveDeal | null;
+}
 export interface BattleView {
   battle: {
     id: string;
@@ -96,6 +120,8 @@ export interface BattleView {
   proposals: Proposal[];
   /** Phase 4a4; absent in a view kept from before it. */
   marks?: Record<string, Mark>;
+  /** Absent in a view kept from before captives were dealt with here. */
+  captives?: CaptiveView[];
 }
 /** A change frozen with a mark, as core found and explained it (server/src/aftermath.ts). */
 export interface FrozenChange {
@@ -137,6 +163,7 @@ export interface BattleSummary {
   outcomes?: Record<string, Outcome>;
   casualties?: Record<string, { suffered: number; inflicted: number }>;
   totals?: Record<string, { before: SummaryTotals | null; after: SummaryTotals | null }>;
+  captives?: CaptiveView[];
 }
 
 const key = (bid: string) => ownKey('battle:', bid);
@@ -207,6 +234,31 @@ export const markBattle = (cid: string, bid: string, warbandId: string, rev: num
   );
 export const decideProposal = (cid: string, bid: string, pid: string, accept: boolean) =>
   api<BattleView>(`/campaigns/${cid}/battles/${bid}/proposals/${pid}/${accept ? 'accept' : 'reject'}`, {
+    body: {},
+  }).then(keep());
+
+/** What one's warband (`by`), which holds him, asks for a captive or does with him. `id` is made here: sent twice, it is one. */
+export const dealCaptive = (
+  cid: string,
+  c: Pick<CaptiveView, 'battleId' | 'warbandId' | 'uid'>,
+  deal: {
+    id: string;
+    by: string;
+    kind: CaptiveWay;
+    gold?: number;
+    d6?: number;
+    swap?: { battleId: string; uid: number };
+  },
+) => {
+  const { id, ...rest } = deal;
+  return api<BattleView>(`/campaigns/${cid}/battles/${c.battleId}/captives/${id}`, {
+    method: 'PUT',
+    body: { ...rest, warbandId: c.warbandId, uid: c.uid },
+  }).then(keep());
+};
+/** The answer to what is asked for one's own man. */
+export const answerCaptive = (cid: string, bid: string, did: string, accept: boolean) =>
+  api<BattleView>(`/campaigns/${cid}/battles/${bid}/captives/${did}/${accept ? 'accept' : 'reject'}`, {
     body: {},
   }).then(keep());
 

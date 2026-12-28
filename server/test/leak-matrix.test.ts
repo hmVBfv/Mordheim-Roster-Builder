@@ -202,6 +202,16 @@ describe('leak-test matrix', () => {
       },
       t0,
     );
+    // what the victim's warband asks for two captives of the player's
+    const ledDealIds: [string, string] = [randomUUID(), randomUUID()];
+    ledDealIds.forEach((did, uid) =>
+      s.db
+        .prepare(
+          `INSERT INTO captive_deals (id, campaign_id, battle_id, warband_id, uid, name, captor_id, kind, gold, status, author_id, created_at)
+          VALUES (?, ?, ?, ?, ?, 'Greta', ?, 'ransom', 30, 'open', ?, ?)`,
+        )
+        .run(did, led.id, ledBattle.id, ledEntered.warband_id, uid, entered.warband_id, victim.id, t0.toISOString()),
+    );
     // two corrections of the map the player suggested
     const ledSuggestionIds: [string, string] = [randomUUID(), randomUUID()];
     for (const sid of ledSuggestionIds)
@@ -679,6 +689,7 @@ describe('leak-test matrix', () => {
       ledEntryId,
       ledProposalIds,
       ledSuggestionIds,
+      ledDealIds,
       ledWarbandId: ledEntered.warband_id,
       ownNoteId,
       ownLibraryItemId,

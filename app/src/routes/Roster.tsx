@@ -7,7 +7,7 @@ import { WarbandEffects, WarbandMarks } from '../roster/WarbandEffects.tsx';
 import { BeforeBattle } from '../roster/BeforeBattle.tsx';
 import { StashSection } from '../roster/StashSection.tsx';
 import * as core from '@mordheim/core';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useAftermathBack } from '../aftermath/back.ts';
 import { type StoredWarband } from '../db/db.ts';
@@ -54,6 +54,10 @@ import controlsCss from '../roster/Controls.module.css';
 import { BackLink } from '../ui/BackLink.tsx';
 import { TipWord } from '../ui/Tip.tsx';
 import { WORTH_TIP } from '../roster/worth.ts';
+import { useCaptives } from '../aftermath/useCaptives.ts';
+
+/** Few warbands have a man in captivity: the card comes when one does. */
+const CaptivesCard = lazy(() => import('../aftermath/CaptivesCard.tsx').then((m) => ({ default: m.CaptivesCard })));
 
 function RosterBody({ rec }: { rec: StoredWarband }) {
   const data = useGameData();
@@ -158,9 +162,22 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
   };
   const { ref: captiveRef, open: openCaptiveSheet, close: closeCaptive } = useSheet('captive');
   const [captiveOf, setCaptiveOf] = useState<{ key: number; uid: number; name: string; by: string } | null>(null);
-  const openCaptive = (w: WarriorView) => {
+  const settleByHand = (w: WarriorView) => {
     setCaptiveOf((p) => ({ key: (p?.key ?? 0) + 1, uid: w.uid, name: w.name, by: w.captive ?? '' }));
     openCaptiveSheet();
+  };
+  // in a campaign his captors say on the server what they want for him; the card above the warriors has it
+  const captives = useCaptives(FLAVOUR === 'campaign' ? rec.campaignId : null).filter((c) => c.warbandId === rec.id);
+  const openCaptive = (w: WarriorView) => {
+    const card = captives.some((c) => c.uid === w.uid && core.captiveSince(ctx.s, w.uid) === c.battleId)
+      ? document.getElementById('captives')
+      : null;
+    if (!card) {
+      settleByHand(w);
+      return;
+    }
+    card.scrollIntoView?.({ block: 'center' });
+    card.focus({ preventScroll: true });
   };
   const injuriesView =
     injuriesOf != null ? (v.heroes.concat(v.henchmen).find((w) => w.uid === injuriesOf) ?? null) : null;
@@ -346,15 +363,19 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
           },
           `${w.name} chose the spell ${core.spellLabel(name)}.`,
         ),
-      participation: (v) =>
-        ed.edit(
-          (c) => core.setParticipation(c, w.uid, v),
-          v.sitsOut
-            ? `${w.name} stays out of battles until switched back.`
-            : v.miss > 0
-              ? `${w.name} misses the next ${v.miss === 1 ? 'battle' : `${v.miss} battles`}.`
-              : `${w.name} takes part again.`,
-        ),
+      // a captive takes part in nothing until he is back
+      participation:
+        w.captive != null
+          ? undefined
+          : (v) =>
+              ed.edit(
+                (c) => core.setParticipation(c, w.uid, v),
+                v.sitsOut
+                  ? `${w.name} stays out of battles until switched back.`
+                  : v.miss > 0
+                    ? `${w.name} misses the next ${v.miss === 1 ? 'battle' : `${v.miss} battles`}.`
+                    : `${w.name} takes part again.`,
+              ),
       correctInjuries:
         w.injuries.length || w.missGames
           ? () => {
@@ -629,6 +650,21 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
           }
         />
       )}
+      {captives.length > 0 && (
+        <Suspense fallback={null}>
+          <CaptivesCard
+            cid={rec.campaignId!}
+            wid={rec.id}
+            ctx={ctx}
+            edit={ed.edit}
+            captives={captives}
+            byHand={(uid) => {
+              const w = v.heroes.concat(v.henchmen).find((x) => x.uid === uid);
+              if (w) settleByHand(w);
+            }}
+          />
+        </Suspense>
+      )}
       {FLAVOUR === 'campaign' && rec.campaignId && <OwnRatingLine campaignId={rec.campaignId} warbandId={rec.id} />}
       {v.planner && (
         <p className={`${ui.card} ${ui.muted}`}>
@@ -877,13 +913,19 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
         dialogRef={recruitRef}
         close={closeRecruit}
         v={v}
-        onRecruit={(u) =>
-          ed.edit((c) => {
-            const next = core.recruitUnit(c, u.id);
-            const added = next.models.find((m) => !c.s.models.some((o) => o.uid === m.uid));
-            if (added) setRecruit((p) => ({ key: String(added.uid), n: (p?.n ?? 0) + 1 }));
-            return next;
-          }, `Recruited ${u.name} (${u.cost} gc).`)
+        onRecruit={(u, gift) =>
+          ed.edit(
+            (c) => {
+              const next = core.recruitUnit(c, u.id);
+              const added = next.models.find((m) => !c.s.models.some((o) => o.uid === m.uid));
+              if (!added) return next;
+              setRecruit((p) => ({ key: String(added.uid), n: (p?.n ?? 0) + 1 }));
+              return gift ? core.setMutationCount(core.ctxOf(data, next), added.uid, gift.key, 1) : next;
+            },
+            gift
+              ? `Recruited ${u.name} with ${gift.name} (${u.cost + gift.price} gc).`
+              : `Recruited ${u.name} (${u.cost} gc).`,
+          )
         }
       />
       {ed.notice && <UndoToast key={ed.notice.id} text={ed.notice.text} onUndo={ed.undo} onDone={ed.dismiss} />}

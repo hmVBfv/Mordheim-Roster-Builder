@@ -17,6 +17,7 @@ const save = (name: string, gold?: number) => ({
 const W1 = '11111111-1111-4111-8111-111111111111';
 const B1 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const B2 = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const B3 = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const GONE = '99999999-9999-4999-8999-999999999999';
 
 export const AFTERMATH_STEPS: Step[] = [
@@ -68,6 +69,26 @@ export const AFTERMATH_STEPS: Step[] = [
   },
   { name: 'mark it', url: `/campaigns/{c}/battles/${B2}/marks`, body: { warbandId: W1, rev: 2 } },
   { name: 'catch up', url: '/campaigns/{c}/catchup' },
+  // between this mark and the third battle the warband buys something and is confirmed anew: that stands apart from the battle's own changes
+  { name: 'a third battle', url: '/campaigns/{c}/battles', body: { id: B3, title: 'The mint', warbandIds: [W1] } },
+  {
+    name: 'a third version, before it',
+    url: `/warbands/${W1}/versions`,
+    body: { baseRev: 2, data: save('The Probes, changed', 25), source: 'save' },
+  },
+  { name: 'confirm the third version', url: `/campaigns/{c}/battles/${B3}/confirm`, body: { warbandId: W1, rev: 3 } },
+  { name: 'close the third battle', url: `/campaigns/{c}/battles/${B3}/close`, body: {} },
+  {
+    name: 'a fourth version, after it',
+    url: `/warbands/${W1}/versions`,
+    body: { baseRev: 3, data: save('The Probes, changed', 90), source: 'save' },
+  },
+  {
+    name: 'mark after the third, with what lies between the battles apart',
+    url: `/campaigns/{c}/battles/${B3}/marks`,
+    body: { warbandId: W1, rev: 4 },
+  },
+  { name: 'the third battle with its mark', url: `/campaigns/{c}/battles/${B3}` },
 ];
 
 describe('contract: after a battle', () => {

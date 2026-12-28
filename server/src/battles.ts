@@ -9,6 +9,15 @@ import { battlefields, type MapBattle } from '@mordheim/core';
 import { z } from 'zod';
 import { audit } from './accounts.ts';
 import { fileOf, type AttachmentRow } from './attachments.ts';
+import {
+  captivesOf,
+  dealCaptive,
+  decideCaptive,
+  type CaptiveView,
+  type DealRow,
+  type Dealt,
+  type NewDeal,
+} from './captives.ts';
 import type { DB } from './db.ts';
 import { gameData } from './rules.ts';
 
@@ -133,7 +142,8 @@ export interface SummaryTotals {
 /** `warbandIds`: who fought; `marked`: whose warband is marked after it (phase 4a4); `takenOver`: a battle of the history, played before the app;
     `playedAt`: see {@link playedOn}. `district` and `scenario` (the released one; null without) say where and what was played. `outcomes`, `casualties`
     and `totals` are by warband id; `casualties` (from the protocol: own models taken out, models of others taken out) and `totals` (frozen
-    before and after the battle, null where nobody confirmed or marked) are empty while the battle is open and for a battle of the history. */
+    before and after the battle, null where nobody confirmed or marked) are empty while the battle is open and for a battle of the history.
+    `captives`: who was taken in it and is held, or how it ended (captives.ts). */
 export interface BattleSummary {
   id: string;
   round: number;
@@ -154,6 +164,7 @@ export interface BattleSummary {
   outcomes: Record<string, Outcome>;
   casualties: Record<string, { suffered: number; inflicted: number }>;
   totals: Record<string, { before: SummaryTotals | null; after: SummaryTotals | null }>;
+  captives: CaptiveView[];
 }
 /** `revBefore`: the version that goes in – confirmed when `confirmedAt` is set, otherwise only the head when the battle was set up; `beforeTotals` are frozen with the confirmation; `headRev`: the warband's newest version now. */
 export interface Participant {
@@ -211,6 +222,7 @@ export interface BattleView {
   participants: Participant[];
   entries: Entry[];
   proposals: Proposal[];
+  captives: CaptiveView[];
 }
 
 /* ---- reading ---- */
@@ -304,6 +316,7 @@ export function listBattles(db: DB, campaignId: string): BattleSummary[] {
     'SELECT warband_id FROM battle_participants WHERE battle_id = ? AND before_confirmed_at IS NOT NULL ORDER BY warband_id',
   );
   const outcomes = db.prepare('SELECT warband_id, outcome FROM battle_participants WHERE battle_id = ?');
+  const captives = captivesOf(db, campaignId);
   return rows.map((b) => {
     const ws = names.all(b.id) as { id: string; name: string }[];
     const ids = ws.map((r) => r.id);
@@ -331,6 +344,7 @@ export function listBattles(db: DB, campaignId: string): BattleSummary[] {
       ),
       casualties: counted ? casualtiesOf(db, b.id, ids) : {},
       totals: counted ? totalsOf(db, b.id, ids) : {},
+      captives: captives.filter((c) => c.battleId === b.id),
     };
   });
 }
@@ -433,6 +447,7 @@ export function battleView(db: DB, b: BattleRow): BattleView {
     participants,
     entries,
     proposals,
+    captives: b.status === 'closed' ? captivesOf(db, b.campaign_id).filter((c) => c.battleId === b.id) : [],
   };
 }
 
@@ -882,5 +897,31 @@ export function decideProposal(db: DB, b: BattleRow, p: ProposalRow, accept: boo
     );
     log(db, by, accept ? 'proposal.accept' : 'proposal.reject', b, { proposal: p.id }, now);
     return { ok: true };
+  })();
+}
+
+/** What a captive's captors ask for him, or did with him: kept with the battle he was taken in. */
+export function putCaptiveDeal(db: DB, b: BattleRow, n: NewDeal, now: Date): Dealt {
+  return db.transaction((): Dealt => {
+    const r = dealCaptive(db, b, n, now);
+    if (r.ok && r.made)
+      log(db, n.author, 'captive.deal', b, { deal: n.id, kind: n.kind, warband: n.warbandId, uid: n.uid }, now);
+    return r;
+  })();
+}
+
+/** The answer of the captive's player to an offer. */
+export function answerCaptiveDeal(
+  db: DB,
+  b: BattleRow,
+  d: DealRow,
+  accept: boolean,
+  by: string,
+  now: Date,
+): ReturnType<typeof decideCaptive> {
+  return db.transaction(() => {
+    const r = decideCaptive(db, d, accept, by, now);
+    if (r.ok) log(db, by, accept ? 'captive.accept' : 'captive.reject', b, { deal: d.id, kind: d.kind }, now);
+    return r;
   })();
 }
