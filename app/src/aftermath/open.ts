@@ -11,6 +11,19 @@ export interface StepOpen {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** Advances earned and not rolled yet: of Heroes, Henchman groups and Hired Swords (Dramatis Personae gain none). */
+export function advancesNotRolled(ctx: core.Ctx): number {
+  const due = (a: { earned: number; applied: number } | null) => (a ? Math.max(0, a.earned - a.applied) : 0);
+  const men = ctx.s.models.reduce((n, m) => {
+    const a = core.advanceStatus(ctx, m);
+    return n + (a?.noxp ? 0 : due(a));
+  }, 0);
+  return (ctx.s.hired ?? []).reduce((n, rec) => {
+    const e = ctx.data.HIREDSWORDS[rec.key];
+    return n + (e ? due(core.hsAdvanceStatus(ctx, rec, e)) : 0);
+  }, men);
+}
+
 export function openSteps(
   ctx: core.Ctx,
   round: number,
@@ -24,6 +37,14 @@ export function openSteps(
   ]
     .filter(Boolean)
     .join(' and ');
+  // an advance is rolled on the roster, so it can stay open long after the experience was granted: it is named with that step
+  const advances = advancesNotRolled(ctx);
+  const due = [
+    !o.xpAwarded ? 'not granted' : held ? `${held} not on the roster yet` : null,
+    advances ? `Advances: ${advances} not rolled` : null,
+  ]
+    .filter(Boolean)
+    .join('; ');
 
   const duties = [...core.dutiesDue(ctx, round), ...core.rollDutiesDue(ctx, round).filter((d) => !d.blocked)];
   const effects = core.effectTestsDue(ctx, round).length;
@@ -38,11 +59,7 @@ export function openSteps(
 
   return {
     injuries: o.toRoll > 0 ? { text: `${plural(o.toRoll, 'injury', 'injuries')} to roll`, begun: o.rolled > 0 } : null,
-    experience: !o.xpAwarded
-      ? { text: 'not granted', begun: false }
-      : held
-        ? { text: `${held} not on the roster yet`, begun: true }
-        : null,
+    experience: due ? { text: due, begun: o.xpAwarded } : null,
     exploration: !pb.explore
       ? o.heroes > 0
         ? { text: 'not rolled', begun: false }

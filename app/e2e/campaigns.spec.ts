@@ -1903,7 +1903,7 @@ test('after the battle: the leader closes it, the player starts the aftermath, g
   await expect(page.getByText(/^An unusual place:/).first()).toBeVisible();
   await shot(page, 'aftermath-place');
   // the shards of the roll go back, and the stash is corrected by hand to the two this test sells
-  await page.getByRole('button', { name: 'Take it back' }).click();
+  await page.getByRole('button', { name: 'Undo the whole exploration' }).click();
   await page.getByText('Correct the stash by hand').click();
   await page.getByRole('button', { name: 'One shard more' }).click();
   await page.getByRole('button', { name: 'One shard more' }).click();
@@ -2079,21 +2079,115 @@ test('the campaign’s house rules: a leader sets them; a warband whose file dif
   await expect(page.getByText(/own file differs/)).toBeHidden();
 });
 
-test('the districts: set by hand beside the others’ footholds; the campaign’s map', async ({ page }) => {
+/** The campaign with its map as the server works it out (the stand-in server knows none): the Silver Caravan won at the Artisan Quarter in
+    battle 1, where Clan Skrittle stood already. A suggestion that is sent waits for the leaders. */
+async function withMap(
+  page: Parameters<typeof playServer>[0],
+  srv: Awaited<ReturnType<typeof playServer>>,
+  cid: string,
+  mine: string,
+) {
+  const at = '2026-10-05T20:00:00.000Z';
+  const suggestions: Record<string, unknown>[] = [];
+  const sent: Record<string, unknown>[] = [];
+  await page.route(new RegExp(`/api/v1/campaigns/${cid}(/map/.*)?$`), async (route) => {
+    const req = route.request();
+    const cor = /\/map\/suggestions\/([0-9a-f-]+)$/.exec(req.url());
+    if (cor) {
+      const body = req.postDataJSON() as Record<string, unknown>;
+      sent.push(body);
+      suggestions.push({ ...body, id: cor[1], districtName: 'The Gaol', round: 1, at, author: 'Kai', status: 'open' });
+    }
+    const res = srv.handle('GET', `/campaigns/${cid}`, new URLSearchParams(), {});
+    const v = (await res.json()) as {
+      enrolments: { warbandId: string; name: string; districts: { id: string; name: string; hold: string }[] }[];
+    };
+    const skrittle = v.enrolments.find((e) => e.name === 'Clan Skrittle')!;
+    const foothold = { id: 'artisanquarter', name: 'Artisan Quarter', hold: 'foothold' };
+    Object.assign(
+      v.enrolments.find((e) => e.warbandId === mine)!,
+      { status: 'active', districts: [foothold] },
+    );
+    skrittle.districts = skrittle.districts.map((d) => ({ ...d, hold: d.id === foothold.id ? 'foothold' : 'control' }));
+    const byHand = (id: string, district: string, districtName: string) => ({
+      id,
+      district,
+      districtName,
+      warbandId: skrittle.warbandId,
+      foothold: true,
+      reason: 'carried over',
+      round: 0,
+      at: '2026-10-01T10:00:00.000Z',
+      by: null,
+      suggestedBy: null,
+    });
+    const corrections = [
+      byHand('c1', 'artisanquarter', 'Artisan Quarter'),
+      byHand('c2', 'richquarter', 'The Rich Quarter'),
+    ];
+    const hand = { warbandId: skrittle.warbandId, by: 'hand' };
+    const map = {
+      mapReach: false,
+      districtBenefits: true,
+      battles: [
+        {
+          id: 'b1',
+          round: 1,
+          district: 'artisanquarter',
+          closedAt: at,
+          sides: [{ warbandId: mine, outcome: 'victory' }],
+        },
+      ],
+      corrections,
+      holders: {
+        artisanquarter: [hand, { warbandId: mine, by: 'battle', battleId: 'b1', round: 1 }],
+        richquarter: [hand],
+      },
+      explored: { [mine]: ['artisanquarter'] },
+      suggestions,
+      history: corrections.map((c) => ({ ...c, kind: 'correction', warband: 'Clan Skrittle' })),
+    };
+    return route.fulfill({ json: { ...v, map } });
+  });
+  return sent;
+}
+
+test('the districts: the warband’s file follows the campaign’s map; a player suggests a correction, and the timeline shows them', async ({
+  page,
+}) => {
   await useTheme(page, 'codex');
-  const { c, mine } = await enteredCampaign(page);
+  const { srv, c, mine } = await enteredCampaign(page);
   await page.goto(`campaign/${c.id}`);
   await expect(page.getByRole('list', { name: 'Districts held' })).toContainText('Artisan QuarterClan Skrittlecontrol');
   await shot(page, 'codex-campaign-map');
+
+  const sent = await withMap(page, srv, c.id, mine);
   await page.goto(`warbands/${mine}`);
   await page.getByRole('link', { name: 'Districts' }).click();
   const artisan = page.getByRole('group', { name: 'Artisan Quarter' });
-  await artisan.getByRole('button', { name: 'Foothold' }).click();
-  await expect(artisan.getByRole('button', { name: 'Foothold' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(artisan).toContainText('Foothold Won in battle 1.');
+  await expect(artisan.getByRole('button', { name: 'Control', exact: true })).toHaveCount(0);
   await expect(page.getByText('Also a foothold here: Clan Skrittle').first()).toBeVisible();
   await noSideScroll(page);
   await tapTargets(page);
   await shot(page, 'codex-warband-districts');
+
+  await page.getByRole('button', { name: 'Suggest a correction: The Gaol' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Suggest a correction' });
+  await sheet.getByRole('textbox', { name: 'Why?' }).fill('We held it before the app.');
+  await noSideScroll(page);
+  await tapTargets(page);
+  await shot(page, 'codex-suggest-correction');
+  await sheet.getByRole('button', { name: 'Send to the leaders' }).click();
+  await expect(page.getByText('Sent to the leaders.')).toBeVisible();
+  await expect(page.getByText('“We held it before the app.” – Kai')).toBeVisible();
+  expect(sent).toMatchObject([{ district: 'gaol', warbandId: mine, foothold: true }]);
+  await shot(page, 'codex-suggested-corrections');
+
+  await page.goto(`campaign/${c.id}/timeline`);
+  await expect(page.getByText('Clan Skrittle: a foothold at Artisan Quarter – carried over')).toBeVisible();
+  await noSideScroll(page);
+  await shot(page, 'codex-timeline-map-corrected');
 });
 
 /* Pictures (phase 4a3, part 2): a real picture, made smaller by the browser. */

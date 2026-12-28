@@ -51,13 +51,13 @@ const battle = (): BattleView =>
     ],
   }) as BattleView;
 
-function Harness() {
+function Harness({ draftKey }: { draftKey?: string } = {}) {
   const [s, setS] = useState<WarbandState>(() => takeOverBattle(data, sampleSave(), battle(), ME, '2026-10-05'));
   const a = aftermathView(data, s, 'b-1')!;
   const ctx = core.ctxOf(data, s);
   return (
     <MemoryRouter>
-      <ExplorationStep a={a} data={data} acts={{ ctx, edit: (f) => setS(f(ctx)) }} />
+      <ExplorationStep a={a} data={data} acts={{ ctx, edit: (f) => setS(f(ctx)) }} draftKey={draftKey} />
       <output data-testid="stash">{s.stash?.wyrd ?? 0}</output>
     </MemoryRouter>
   );
@@ -110,7 +110,7 @@ describe('the exploration step', () => {
     await user.click(screen.getByRole('button', { name: /^Record: 4 shards into the stash$/ })); // 24
     expect(screen.getByText(/rolled in the app/)).toBeTruthy();
     expect(stash()).toBe(4);
-    await user.click(screen.getByRole('button', { name: 'Take it back' }));
+    await user.click(screen.getByRole('button', { name: 'Undo the whole exploration' }));
     expect(stash()).toBe(0);
     expect(screen.queryByText(/✓ Explored:/)).toBeNull();
   });
@@ -206,5 +206,57 @@ describe('what helps the warband (N6)', () => {
     expect(para(/4 kept: 1 \+ 5 \+ 6 \+ 4 = 16/)).toBeTruthy();
     await user.click(screen.getByRole('checkbox', { name: 'Keep die 2' })); // drop the 5: the 2 is kept again, the oldest drop goes
     expect(para(/4 kept: 1 \+ 6 \+ 4 \+ 2 = 13/)).toBeTruthy();
+  });
+});
+
+describe('what is typed and not yet recorded', () => {
+  afterEach(() => localStorage.clear());
+  const values = () => dice().map((d) => (d as HTMLInputElement).value);
+
+  it('stays after the page is loaded anew', async () => {
+    const user = userEvent.setup();
+    render(<Harness draftKey="w1:b-1" />);
+    for (const [i, v] of ['5', '2'].entries()) await user.type(dice()[i]!, v);
+    cleanup();
+    render(<Harness draftKey="w1:b-1" />);
+    expect(values()).toEqual(['5', '2', '', '']);
+  });
+
+  it('keeps the answers of a place, also the Hero chosen and a die typed for him', async () => {
+    const user = userEvent.setup();
+    render(<Harness draftKey="w1:b-1" />);
+    for (const [i, v] of ['1', '1', '2', '3'].entries()) await user.type(dice()[i]!, v); // 1 1: the Well
+    await user.click(screen.getByRole('button', { name: /^Record: \d+ shards? into the stash$/ }));
+    const who = screen.getByText('Which Hero searches the well?').closest('fieldset')!;
+    await user.click(within(who).getAllByRole('button')[0]!);
+    await user.type(screen.getByRole('textbox', { name: 'D6 as rolled' }), '2');
+    cleanup();
+    // the roll is recorded in the save; the harness starts from before it, so record it again
+    render(<Harness draftKey="w1:b-1" />);
+    await user.click(screen.getByRole('button', { name: /^Record: \d+ shards? into the stash$/ }));
+    expect((screen.getByRole('textbox', { name: 'D6 as rolled' }) as HTMLInputElement).value).toBe('2');
+  });
+});
+
+describe('the Well', () => {
+  it('shows the Toughness of the Hero who searches it and decides from the typed die', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    for (const [i, v] of ['1', '1', '2', '3'].entries()) await user.type(dice()[i]!, v);
+    await user.click(screen.getByRole('button', { name: /^Record: \d+ shards? into the stash$/ }));
+    const who = screen.getByText('Which Hero searches the well?').closest('fieldset')!;
+    await user.click(within(who).getAllByRole('button')[0]!);
+    expect(screen.getByText(/^Toughness \d+$/)).toBeTruthy();
+    const t = Number(screen.getByText(/^Toughness \d+$/).textContent!.replace(/\D/g, ''));
+    const die = screen.getByRole('textbox', { name: 'D6 as rolled' });
+    await user.type(die, String(t));
+    expect(screen.getByText(`${t}: equal to or under his Toughness – he passes.`)).toBeTruthy();
+    await user.clear(die);
+    await user.type(die, '6');
+    expect(screen.getByText(t >= 6 ? /he passes/ : /he fails/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(screen.getByRole('list', { name: 'What the place brings' }).textContent).toMatch(
+      t >= 6 ? /Nothing|shard/i : /misses the next game/,
+    );
   });
 });

@@ -16,6 +16,7 @@ import { pendingCasualtyFor } from '../rules/casualties.ts';
 import { goldTreasury, isHeroModel } from '../rules/costs.ts';
 import { unitDef } from '../rules/lookup.ts';
 import { memberCount, memberName } from '../rules/profile.ts';
+import { houseRules } from '../state/house.ts';
 import { bookOn, ensureLedger, syncTreasury } from '../trade/ledger.ts';
 import { dismissHire } from '../trade/market.ts';
 import {
@@ -106,7 +107,7 @@ export type CaptiveFate = { fate: 'exchanged' } | { fate: 'ransomed'; gold: numb
     Henchman (one man of the group) or a Hired Sword. */
 export type InjuryRoll = { hero: HeroRoll } | { d6: number; member?: number };
 
-/** Which districts the warband holds that change injuries. */
+/** Which districts the warband holds that change injuries (none when the house rules switch "District benefits" off). */
 export interface InjuryDistricts {
   morr: boolean;
   sigmar: boolean;
@@ -115,7 +116,8 @@ export interface InjuryDistricts {
 }
 
 export function injuryDistricts(ctx: Ctx): InjuryDistricts {
-  const held = ctx.s.campaign?.on ? (ctx.s.campaign.districts ?? {}) : {};
+  const counts = !!ctx.s.campaign?.on && houseRules(ctx.s).districtBenefits;
+  const held = counts ? (ctx.s.campaign?.districts ?? {}) : {};
   const has = (id: string, control = false) => held[id] === 'control' || (!control && held[id] === 'foothold');
   return {
     morr: has('templemorr'),

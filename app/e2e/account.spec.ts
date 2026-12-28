@@ -159,6 +159,9 @@ async function playServer(page: Page, w: World) {
         w.stage = 'in';
         w.user = { ...w.user, username: body.username!, displayName: body.displayName || body.username! };
         return json({ stage: 'full', user: w.user });
+      case 'POST /account/display-name':
+        w.user = { ...w.user, displayName: body.displayName || w.user.username };
+        return json({ user: w.user });
       case 'POST /account/totp/setup':
         return json({
           secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
@@ -377,6 +380,23 @@ test('an invite: the account made from the link, the token gone from the address
     page.getByRole('region', { name: 'Sign-in and security' }).getByText('Dana of Marienburg'),
   ).toBeVisible();
 });
+
+for (const theme of THEMES) {
+  test(`the name shown to the others, changed under Account, in ${theme}`, async ({ page }) => {
+    await useTheme(page, theme);
+    await playServer(page, { stage: 'in', user: { ...PLAYER, displayName: 'kai' } });
+    await page.goto('account');
+    await page.getByRole('button', { name: 'Change the shown name' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Name shown to the others' });
+    await sheet.getByLabel('Shown name (optional)').fill('Kai of Ulm');
+    await noSideScroll(page);
+    await tapTargets(page);
+    await shot(page, `${theme}-shown-name`);
+    await sheet.getByRole('button', { name: 'Save the name' }).click();
+    await expect(page.getByText('The others now see “Kai of Ulm”.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Sign-in and security' }).getByText('Kai of Ulm')).toBeVisible();
+  });
+}
 
 test('setting up the authenticator: the QR code, the first code, the recovery codes; Back closes the sheet', async ({
   page,

@@ -14,6 +14,7 @@ import { AccountTabs } from './AccountTabs.tsx';
 import { AuthenticatorRow } from './Authenticator.tsx';
 import { MIN_PASSWORD } from './LinkAccept.tsx';
 import { refreshSession, signedOut, useSession } from './session.ts';
+import { ShownNameRow } from './ShownName.tsx';
 import { ago } from './time.ts';
 
 interface Device {
@@ -289,6 +290,7 @@ export function AccountSection({ theme }: { theme?: ReactNode }) {
           <ul className={ui.lines}>
             <AuthenticatorRow user={u} onNotice={notify} />
             <PasswordRow onNotice={notify} />
+            <ShownNameRow user={u} onNotice={notify} />
           </ul>
           <div className={ui.row}>
             <button type="button" className={ui.buttonQuiet} onClick={() => void signOutHere()}>

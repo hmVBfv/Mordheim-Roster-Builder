@@ -2,10 +2,11 @@
    where their battle and time put them – or where they were moved. */
 import { describe, expect, it } from 'vitest';
 import type { BattleSummary } from '../battle/api.ts';
+import type { MapEvent } from '../campaign/api.ts';
 import type { FullNote, Note } from '../notes/api.ts';
 import type { ShownPicture } from '../pictures/api.ts';
 import type { TimelineData } from './api.ts';
-import { buildTimeline, stepPlace } from './build.ts';
+import { buildTimeline, mapText, stepPlace } from './build.ts';
 import { between } from './order.ts';
 
 const B1 = '11111111-1111-4111-8111-111111111111',
@@ -251,5 +252,49 @@ describe('the timeline', () => {
     ]);
     // the very first block goes no further up
     expect(stepPlace(buildTimeline([], [note('x', '2026-10-01T00:00:00Z')], [], EMPTY), 'x', -1)).toBeNull();
+  });
+
+  it('corrections of the map and its switches stand, fixed, where the campaign was then', () => {
+    const correction = (id: string, at: string, o: Partial<MapEvent> = {}) =>
+      ({
+        kind: 'correction',
+        id,
+        at,
+        round: 0,
+        district: 'gaol',
+        districtName: 'The Gaol',
+        warbandId: 'w1',
+        warband: 'The Ravens',
+        foothold: true,
+        reason: 'carried over',
+        by: null,
+        suggestedBy: null,
+        ...o,
+      }) as MapEvent;
+    const off: MapEvent = {
+      kind: 'switch',
+      id: 's1',
+      key: 'mapReach',
+      on: false,
+      round: 1,
+      at: '2026-10-06T10:00:00Z',
+      by: 'Anna',
+    };
+    const lost = correction('c2', '2026-10-07T10:00:00Z', {
+      foothold: false,
+      reason: 'It burnt down.',
+      by: 'Anna',
+      suggestedBy: 'Kai',
+    });
+    const segs = buildTimeline(BATTLES, [], [], EMPTY, [correction('c1', '2026-10-01T10:00:00Z'), off, lost]);
+    expect(segs.filter((s) => s.map.length).map((s) => [s.title, s.map.map((e) => e.id)])).toEqual([
+      ['Before the campaign', ['c1']],
+      ['Interlude 1', ['s1', 'c2']],
+    ]);
+    expect([correction('c1', ''), off, lost].map(mapText)).toEqual([
+      'The Ravens: a foothold at The Gaol – carried over',
+      'Reach rule of the map: off · Anna',
+      'The Ravens: no foothold any more at The Gaol – It burnt down. · Anna, suggested by Kai',
+    ]);
   });
 });

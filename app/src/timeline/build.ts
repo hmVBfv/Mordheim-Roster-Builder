@@ -4,10 +4,12 @@
    after each round – and in it every block the user may see: notes,
    pictures, the protocol. A block stands where it was moved to; one never
    moved stands where its battle and time put it, ordered by turn and by
-   when it was recorded. Battle reports and marks are fixed. A battle of
+   when it was recorded. Battle reports, marks and what the leaders changed on
+   the map are fixed. A battle of
    the campaign's history, played before the app (4a5), is a single
    segment. Kept apart from React so it can be tested. */
 import type { BattleSummary } from '../battle/api.ts';
+import type { MapEvent } from '../campaign/api.ts';
 import { isSealed, type Note } from '../notes/api.ts';
 import type { ShownPicture } from '../pictures/api.ts';
 import type {
@@ -33,6 +35,8 @@ export interface Segment {
   /** Fixed in place: the battle's report (who fought, how it ended), the marks. */
   report: { battle: BattleSummary; outcomes: TimelineOutcome[] } | null;
   marks: TimelineMark[];
+  /** Fixed too: corrections of the map by hand and its switches, where the campaign stood then. */
+  map: MapEvent[];
   blocks: Block[];
 }
 
@@ -60,27 +64,28 @@ export function buildTimeline(
   notes: (Note & { pending?: boolean })[],
   pictures: ShownPicture[],
   data: TimelineData,
+  map: readonly MapEvent[] = [],
 ): Segment[] {
   const list = ordered(battles);
-  const segs: Segment[] = [{ key: 'pre', title: 'Before the campaign', report: null, marks: [], blocks: [] }];
+  const segs: Segment[] = [{ key: 'pre', title: 'Before the campaign', report: null, marks: [], map: [], blocks: [] }];
   // a battle of the history (4a5), played before the app, is one segment: its before and aftermath are that too
   const alias = new Map<string, string>();
   list.forEach((b, i) => {
     const name = `Battle ${b.round}${b.title ? ` · ${b.title}` : ''}`;
     const report = { battle: b, outcomes: data.outcomes.filter((o) => o.battleId === b.id) };
     if (b.takenOver) {
-      segs.push({ key: `b${b.id}:battle`, title: `${name} · before the app`, report, marks: [], blocks: [] });
+      segs.push({ key: `b${b.id}:battle`, title: `${name} · before the app`, report, marks: [], map: [], blocks: [] });
       alias.set(`b${b.id}:before`, `b${b.id}:battle`).set(`b${b.id}:after`, `b${b.id}:battle`);
     } else {
       segs.push(
-        { key: `b${b.id}:before`, title: `${name} · before`, report: null, marks: [], blocks: [] },
-        { key: `b${b.id}:battle`, title: `${name} · course`, report, marks: [], blocks: [] },
-        { key: `b${b.id}:after`, title: `${name} · aftermath`, report: null, marks: [], blocks: [] },
+        { key: `b${b.id}:before`, title: `${name} · before`, report: null, marks: [], map: [], blocks: [] },
+        { key: `b${b.id}:battle`, title: `${name} · course`, report, marks: [], map: [], blocks: [] },
+        { key: `b${b.id}:after`, title: `${name} · aftermath`, report: null, marks: [], map: [], blocks: [] },
       );
     }
     // the interlude after the round's last battle
     if (list[i + 1]?.round !== b.round)
-      segs.push({ key: `i${b.round}`, title: `Interlude ${b.round}`, report: null, marks: [], blocks: [] });
+      segs.push({ key: `i${b.round}`, title: `Interlude ${b.round}`, report: null, marks: [], map: [], blocks: [] });
   });
   const by = new Map(segs.map((s) => [s.key, s]));
   for (const [from, to] of alias) by.set(from, by.get(to)!);
@@ -96,6 +101,7 @@ export function buildTimeline(
           : `i${m.round}`;
     by.get(seg)?.marks.push(m);
   }
+  for (const e of map) by.get(defaultSegment(list, null, e.at, false))?.map.push(e);
   const moved = new Map(data.positions.map((p) => [`${p.itemType}:${p.itemId}`, p]));
   const place = (
     type: ItemType,
@@ -142,6 +148,12 @@ export function buildTimeline(
   for (const s of segs) s.blocks.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.at.localeCompare(b.at)));
   return segs;
 }
+
+/** A change of the map by hand, in words. */
+export const mapText = (e: MapEvent) =>
+  e.kind === 'switch'
+    ? `${e.key === 'mapReach' ? 'Reach rule of the map' : 'District benefits'}: ${e.on ? 'on' : 'off'}${e.by ? ` · ${e.by}` : ''}`
+    : `${e.warband}: ${e.foothold ? 'a foothold at' : 'no foothold any more at'} ${e.districtName} – ${e.reason}${e.by ? ` · ${e.by}` : ''}${e.suggestedBy ? `, suggested by ${e.suggestedBy}` : ''}`;
 
 /** Where a block goes one step up or down: the place between its new neighbours (crossing into the next segment at an edge), or null at the very start or end. */
 export function stepPlace(

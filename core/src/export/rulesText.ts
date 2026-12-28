@@ -1,6 +1,6 @@
 import type { LastingEffect } from '../state/types.ts';
 import { memberCount, memberName } from '../rules/profile.ts';
-import { effectName, effectText, modText } from '../rules/effects.ts';
+import { effectChange, effectName, effectText } from '../rules/effects.ts';
 /* Rule and item texts in English for exports and tooltips (legacy app.js
    enItem, abilityEN, translateTerms, ruleNameEN, enRules, mutEN, raceEN,
    injModText, skillText, markRulesFor, leaderRuleText, houseDeviations,
@@ -195,7 +195,7 @@ export function mutationRulesFor(ctx: Ctx, m: Model): [string, string][] {
     hired one. */
 export function effectRulesFor(ctx: Ctx, x: { effects?: LastingEffect[] }, m?: Model): [string, string][] {
   return (x.effects ?? []).map((e) => {
-    const change = modText(e.mod);
+    const change = effectChange(ctx.data, e);
     const man = m && e.man != null && memberCount(m) > 1 ? `${memberName(ctx, m, e.man)}: ` : '';
     return [`${man}${effectName(ctx.data, e)}${change ? ` (${change})` : ''}`, effectText(ctx.data, e)];
   });

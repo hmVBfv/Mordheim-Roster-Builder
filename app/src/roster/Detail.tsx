@@ -349,13 +349,15 @@ function Effects({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
               key={e.id}
               name={e.title}
               gone={
-                acts?.removeEffect ? { label: 'Remove', run: () => acts.removeEffect!(e.id), safe: 'undo' } : undefined
+                acts?.removeEffect
+                  ? { label: e.ownEnd ? 'Ended' : 'Remove', run: () => acts.removeEffect!(e.id), safe: 'undo' }
+                  : undefined
               }
               head={
                 <div className={rowCss.effect}>
                   <span className={detailCss.loreHead}>
                     <b>
-                      <TipWord label={e.title} tips={e.text ? [{ name: e.title, line: '', text: e.text }] : []} />
+                      <TipWord label={e.title} tips={e.tips} />
                     </b>
                     {e.times > 1 && <span className={fxCss.times}>×{e.times}</span>}
                     {e.change && (
@@ -382,10 +384,10 @@ function Effects({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
                         <button
                           type="button"
                           className={controlsCss.btn}
-                          aria-label={`Remove ${e.title} from ${u.name}`}
+                          aria-label={e.ownEnd ? `Ended: ${e.title} of ${u.name}` : `Remove ${e.title} from ${u.name}`}
                           onClick={() => acts.removeEffect!(e.id)}
                         >
-                          Remove
+                          {e.ownEnd ? 'Ended' : 'Remove'}
                         </button>
                       )}
                     </div>

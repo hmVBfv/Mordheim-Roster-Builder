@@ -2,11 +2,14 @@
    priceMod, itemHalfActive). A foothold unlocks a district's foothold
    effects; control also unlocks its control effects. */
 import type { DistrictEffect } from '../data/types.ts';
+import { houseRules } from '../state/house.ts';
 import type { Ctx } from './context.ts';
 
 export type ActiveDistrictEffect = DistrictEffect & { district: string };
 
+/** The district effects in force: none when the house rules switch "District benefits" off. */
 export function activeDistrictEffects(ctx: Ctx): ActiveDistrictEffect[] {
+  if (!houseRules(ctx.s).districtBenefits) return [];
   const cd = ctx.s.campaign?.districts ?? {};
   const out: ActiveDistrictEffect[] = [];
   for (const d of ctx.data.DISTRICTS) {
