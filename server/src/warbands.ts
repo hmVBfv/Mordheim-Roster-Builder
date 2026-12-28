@@ -69,6 +69,7 @@ export interface Version {
   format: number;
   appVersion: string;
   source: Source;
+  /** The display name: the members of a campaign read the version too. */
   createdBy: string | null;
   createdAt: string;
   note: string;
@@ -224,7 +225,7 @@ export function listWarbands(db: DB, ownerId: string, archived = false): Warband
 export function listVersions(db: DB, warbandId: string): Version[] {
   const rows = db
     .prepare(
-      `SELECT v.rev, v.format, v.app_version, v.source, v.created_at, v.note, length(v.data) AS bytes, u.username
+      `SELECT v.rev, v.format, v.app_version, v.source, v.created_at, v.note, length(v.data) AS bytes, u.display_name AS by
     FROM warband_versions v LEFT JOIN users u ON u.id = v.created_by WHERE v.warband_id = ? ORDER BY v.rev DESC`,
     )
     .all(warbandId) as {
@@ -235,14 +236,14 @@ export function listVersions(db: DB, warbandId: string): Version[] {
     created_at: string;
     note: string;
     bytes: number;
-    username: string | null;
+    by: string | null;
   }[];
   return rows.map((r) => ({
     rev: r.rev,
     format: r.format,
     appVersion: r.app_version,
     source: r.source,
-    createdBy: r.username,
+    createdBy: r.by,
     createdAt: r.created_at,
     note: r.note,
     bytes: r.bytes,
@@ -252,16 +253,16 @@ export function listVersions(db: DB, warbandId: string): Version[] {
 export function versionOf(db: DB, warbandId: string, rev: number): (Version & { data: unknown }) | null {
   const v = db
     .prepare(
-      'SELECT v.*, u.username FROM warband_versions v LEFT JOIN users u ON u.id = v.created_by WHERE v.warband_id = ? AND v.rev = ?',
+      'SELECT v.*, u.display_name AS by FROM warband_versions v LEFT JOIN users u ON u.id = v.created_by WHERE v.warband_id = ? AND v.rev = ?',
     )
-    .get(warbandId, rev) as (VersionRow & { username: string | null }) | undefined;
+    .get(warbandId, rev) as (VersionRow & { by: string | null }) | undefined;
   if (!v) return null;
   return {
     rev: v.rev,
     format: v.format,
     appVersion: v.app_version,
     source: v.source,
-    createdBy: v.username,
+    createdBy: v.by,
     createdAt: v.created_at,
     note: v.note,
     bytes: v.data.length,

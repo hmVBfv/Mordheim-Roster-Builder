@@ -225,13 +225,12 @@ export interface FakeCampaign {
   archivedBy?: string[];
   /** The last time a change was made to it (the server lists the campaigns by that). */
   touched?: number;
-  members: { userId: string; displayName: string; username: string; role: FakeRole }[];
+  members: { userId: string; displayName: string; role: FakeRole }[];
   enrolments: FakeEnrolment[];
 }
 
 export interface FakePerson {
   id: string;
-  username: string;
   displayName: string;
 }
 /** An entry of the background (4b1): leaders only, as server/src/background.ts keeps it. */
@@ -429,8 +428,8 @@ export function createFakeSync(
     /** Answer nothing at all (offline). */
     down: false,
     people: [
-      { id: 'user-ben', username: 'ben', displayName: 'Ben' },
-      { id: 'user-rob', username: 'rob', displayName: 'Rob' },
+      { id: 'user-ben', displayName: 'Ben' },
+      { id: 'user-rob', displayName: 'Rob' },
     ] as FakePerson[],
     shares: [] as FakeShare[],
     campaigns: new Map<string, FakeCampaign>(),
@@ -558,7 +557,7 @@ export function createFakeSync(
     format: 2,
     appVersion: '',
     source: v.source,
-    createdBy: me.username,
+    createdBy: me.displayName,
     createdAt: v.createdAt,
     note: v.note ?? '',
     bytes: JSON.stringify(v.data).length,
@@ -2833,7 +2832,7 @@ export function createFakeSync(
       ...(c.opening ? { opening: c.opening } : {}),
       round: c.round ?? 0,
       createdAt: at(),
-      members: [{ userId: me.id, username: me.username, displayName: me.displayName, role: c.role ?? 'leader' }],
+      members: [{ userId: me.id, displayName: me.displayName, role: c.role ?? 'leader' }],
       enrolments: [],
     };
     for (const [i, o] of (c.others ?? []).entries()) {
@@ -2841,7 +2840,6 @@ export function createFakeSync(
       if (!camp.members.some((m) => m.userId === userId))
         camp.members.push({
           userId,
-          username: o.player.toLowerCase(),
           displayName: o.player,
           role: o.role ?? 'player',
         });
@@ -3232,7 +3230,7 @@ export function createFakeSync(
         else {
           const p = s.people.find((q) => q.id === userId);
           if (!p) return json(400, { error: 'invalid', problem: 'no such player' });
-          c.members.push({ userId: p.id, username: p.username, displayName: p.displayName, role: r });
+          c.members.push({ userId: p.id, displayName: p.displayName, role: r });
         }
         return json(200, view(c));
       }
@@ -3341,7 +3339,7 @@ export function createFakeSync(
               note: `entered in ${c.name}`,
               format: 2,
               appVersion: '',
-              createdBy: e.player.toLowerCase(),
+              createdBy: e.player,
               bytes: JSON.stringify(dataOf(e)).length,
             },
         draft: w?.draft && w.draft.baseRev === w.headRev ? { data: w.draft.data, updatedAt: w.draft.updatedAt } : null,

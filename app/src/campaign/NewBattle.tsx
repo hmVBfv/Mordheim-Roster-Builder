@@ -7,6 +7,7 @@ import { Crest } from '../art/Crest.tsx';
 import { Suspense, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { errorText } from '../account/api.ts';
+import { useSession } from '../account/session.ts';
 import { createBattle } from '../battle/api.ts';
 import { newId } from '../db/ids.ts';
 import { useGameData } from '../game/useGameData.ts';
@@ -36,7 +37,8 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
   const ready = view.enrolments.filter((e) => e.status === 'active');
   const [title, setTitle] = useState('');
   const [district, setDistrict] = useState('');
-  const [fighting, setFighting] = useState<string[]>([]);
+  /** What the leader ticked or unticked by hand; everyone else follows the battle number. */
+  const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const next = view.campaign.round + 1;
@@ -45,6 +47,15 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
   const [number, setNumber] = useState(String(next));
   const round = Number(number);
   const valid = Number.isInteger(round) && round >= first && round <= 999;
+  // the battles that have this number already, and who fought them
+  const same = (view.battles ?? []).filter((b) => b.round === round);
+  const fought = new Set(same.flatMap((b) => b.warbandIds ?? []));
+  const fights = (warbandId: string) => ticked[warbandId] ?? !fought.has(warbandId);
+  const fighting = ready.map((e) => e.warbandId).filter(fights);
+  // one button in the accent colour: without a warband of one's own in, "Enter a warband" is the main one
+  const session = useSession();
+  const me = session.status === 'in' || session.status === 'unreachable' ? session.user?.id : undefined;
+  const quiet = !!me && !view.enrolments.some((e) => e.playerId === me);
   const submit = async () => {
     setBusy(true);
     setError(null);
@@ -61,12 +72,12 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
     <>
       <button
         type="button"
-        className={ui.button}
+        className={quiet ? ui.buttonQuiet : ui.button}
         onClick={() => {
           setNumber(String(Math.max(next, first)));
           setTitle('');
           setDistrict('');
-          setFighting(ready.map((e) => e.warbandId));
+          setTicked({});
           setError(null);
           open();
         }}
@@ -92,10 +103,8 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
                 <label key={e.warbandId} className={styles.choice}>
                   <input
                     type="checkbox"
-                    checked={fighting.includes(e.warbandId)}
-                    onChange={(x) =>
-                      setFighting((f) => (x.target.checked ? [...f, e.warbandId] : f.filter((w) => w !== e.warbandId)))
-                    }
+                    checked={fights(e.warbandId)}
+                    onChange={(x) => setTicked((t) => ({ ...t, [e.warbandId]: x.target.checked }))}
                   />
                   <Crest wb={e.wbType} subtype={e.subtype} size={40} />
                   <span>
@@ -130,6 +139,12 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
               </small>
             )}
           </label>
+          {/* outside the label: the field keeps its name */}
+          {valid && same.length > 0 && (
+            <p className={ui.muted}>
+              Battle {round} exists: {same.map((b) => b.title || 'untitled').join(', ')}.
+            </p>
+          )}
           <label className={ui.field}>
             <span>Title (optional)</span>
             <input

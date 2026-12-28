@@ -95,6 +95,7 @@ describe('contract: warbands and sync', () => {
   it('the fake answers as the server does', async () => {
     const s = await startAccounts();
     const me = await s.user('kai');
+    s.db.prepare('UPDATE users SET display_name = ? WHERE username = ?').run('Kai', 'kai');
     const token = me.session();
     // a second between requests: the server orders by the time of the last change, the fake by its counter
     const server = serverSide(

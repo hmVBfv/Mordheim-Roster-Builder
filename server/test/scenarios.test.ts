@@ -284,6 +284,19 @@ describe('releasing', () => {
     expect((await list(kai)).scenarios).toHaveLength(1);
   });
 
+  it('writes the scenario on the battle, so whoever looks at it learns of it', async () => {
+    const { id, bid, anna, kai, base, draft } = await table();
+    const battleOf = async () =>
+      (await kai('GET', `/campaigns/${id}/battles/${bid}`)).json() as { battle: { scenario: string }; seq: number };
+    const before = await battleOf();
+    expect(before.battle.scenario).toBe('');
+    const { sid } = await draft();
+    await anna('POST', `${base}/${sid}/release`, { battleId: bid });
+    const after = await battleOf();
+    expect(after.battle.scenario).toBe(sid);
+    expect(after.seq).toBeGreaterThan(before.seq);
+  });
+
   it('wants a battle of this campaign', async () => {
     const { anna, base, draft } = await table();
     const { sid } = await draft();

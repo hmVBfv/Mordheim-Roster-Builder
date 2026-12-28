@@ -2,12 +2,13 @@
    player confirms it before the battle is fought – a leader can for them –
    and the leader sees what went in beside what came out. Nothing here stops
    a battle: an unconfirmed warband just says so. */
-import type { RoundSummary } from '@mordheim/core';
+import type { GameData, RoundSummary } from '@mordheim/core';
 import { useState } from 'react';
-import { errorText, type Me } from '../account/api.ts';
-import { db } from '../db/db.ts';
+import { api, errorText, type Me } from '../account/api.ts';
+import { db, type StoredWarband } from '../db/db.ts';
 import { requireSaved } from '../db/unsaved.ts';
 import { useGameData } from '../game/useGameData.ts';
+import { readSave, writeSave } from '../sync/engine.ts';
 import { saveVersion } from '../sync/versions.ts';
 import { BalanceTables } from '../aftermath/BalanceStep.tsx';
 import ui from '../ui/ui.module.css';
@@ -34,10 +35,26 @@ export function readTotals(x: unknown): Totals | null {
 
 const confirmed = (p: Participant) => !!p.confirmedAt;
 
+/** A state as text that does not depend on the order of its keys. */
+const canonical = (x: unknown): string =>
+  JSON.stringify(x, (_, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+      : v,
+  );
+
+/** The newest version on the server, when the warband on this device says just what that one says: nothing to save then. */
+async function unchangedHead(data: GameData, rec: StoredWarband): Promise<number | null> {
+  const { head } = await api<{ head: { rev: number; data: unknown } }>(`/warbands/${rec.id}`);
+  if (head.rev !== rec.serverRev) return null;
+  const here = canonical(readSave(data, writeSave(data, rec)));
+  return here === canonical(readSave(data, head.data)) ? head.rev : null;
+}
+
 /** Who of the fighters has not confirmed a version yet. */
 export const unconfirmed = (view: BattleView) => view.participants.filter((p) => !confirmed(p));
 
-/** Confirms for one warband: the player's own saves what is on the device as a version and confirms that; a leader confirms the newest on the server. */
+/** Confirms for one warband: the player's own saves what is on the device as a version – when it differs from the newest one – and confirms that; a leader confirms the newest on the server. */
 export function useConfirm(
   cid: string,
   bid: string,
@@ -57,15 +74,19 @@ export function useConfirm(
       if (p.playerId === user.id) await requireSaved();
       const rec = p.playerId === user.id ? await db.warbands.get(p.warbandId) : undefined;
       if (rec && data) {
-        const saved = await saveVersion(data, rec, `before battle ${round}`);
-        if (!saved.ok) {
-          setError({
-            id: p.warbandId,
-            text: `A newer version (${saved.headRev}) was saved on another device: open Versions and take it, then confirm again.`,
-          });
-          return;
+        const same = await unchangedHead(data, rec);
+        if (same !== null) rev = same;
+        else {
+          const saved = await saveVersion(data, rec, `before battle ${round}`);
+          if (!saved.ok) {
+            setError({
+              id: p.warbandId,
+              text: `A newer version (${saved.headRev}) was saved on another device: open Versions and take it, then confirm again.`,
+            });
+            return;
+          }
+          rev = saved.rev;
         }
-        rev = saved.rev;
       }
       setView(await confirmBattle(cid, bid, p.warbandId, rev));
       notify(`${p.name} goes in with version ${rev}.`);
@@ -128,7 +149,7 @@ export function VersionLine({
         </button>
       )}
       {can && !confirmed(p) && mine && (
-        <small className={ui.muted}>Saves the warband as it is now and fixes its numbers for this battle.</small>
+        <small className={ui.muted}>Takes the warband as it is now and fixes its numbers for this battle.</small>
       )}
       {error && (
         <small className={styles.warn} role="alert">
