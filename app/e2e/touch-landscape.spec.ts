@@ -42,6 +42,8 @@ test.describe('a phone held sideways', () => {
   test('leaves at least 300 px for the page once the header has scrolled away', async ({ page }) => {
     await open(page, 'warbands/new');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // before the warbands are there the page is too short to scroll
+    await expect(page.getByRole('radio', { name: 'Mercenaries', exact: true })).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 200));
     const room = await page.evaluate(() => {
       const head = document.querySelector('header')!.getBoundingClientRect();
