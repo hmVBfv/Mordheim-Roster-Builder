@@ -8,17 +8,19 @@ import ui from '../ui/ui.module.css';
 import { Group } from '../ui/Group.tsx';
 import { useSheet } from '../ui/useSheet.ts';
 import { GroupsSheet } from './GroupsSheet.tsx';
-import { WarbandList, type FavouriteChoice, type GroupChoice } from './WarbandList.tsx';
+import { WarbandList, type FavouriteChoice, type GroupChoice, type RemoveChoice } from './WarbandList.tsx';
 import { useWarbandGroups } from './useWarbandGroups.ts';
 
 export default function GroupedWarbands({
   warbands,
   notify,
   favourites,
+  remove,
 }: {
   warbands: StoredWarband[];
   notify: (t: string) => void;
   favourites: FavouriteChoice;
+  remove: RemoveChoice;
 }) {
   const online = useOnline();
   const api = useWarbandGroups(true);
@@ -47,7 +49,7 @@ export default function GroupedWarbands({
         </button>
       </div>
       {api.groups.length === 0 && (
-        <WarbandList warbands={warbands} marks grid groups={choice} favourites={favourites} />
+        <WarbandList warbands={warbands} marks grid groups={choice} favourites={favourites} remove={remove} />
       )}
       {api.groups.length > 0 &&
         sections.map((sec) => (
@@ -59,7 +61,7 @@ export default function GroupedWarbands({
                   : 'No warband in it yet. Choose this group under a warband.'}
               </p>
             ) : (
-              <WarbandList warbands={sec.list} marks grid groups={choice} favourites={favourites} />
+              <WarbandList warbands={sec.list} marks grid groups={choice} favourites={favourites} remove={remove} />
             )}
           </Group>
         ))}

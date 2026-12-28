@@ -487,7 +487,7 @@ for (const theme of ['chronicle', ...THEMES] as const) {
     await expect(page.getByRole('combobox', { name: /^Group of/ }).first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
 
-    const cards = await page.locator('li:has(> a):has(button[aria-pressed])').evaluateAll((els) =>
+    const cards = await page.locator('li:has(a):has(button[aria-pressed])').evaluateAll((els) =>
       els.map((li) => {
         const box = (e: Element) => e.getBoundingClientRect();
         const crest = box(li.querySelector('a img')!);
