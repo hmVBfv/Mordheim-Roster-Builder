@@ -58,6 +58,14 @@ describe('an effect for the next battle only', () => {
     expect(core.diffWarbands(data, before, s, 2).filter((c) => c.kind === 'effect')).toEqual([
       expect.objectContaining({ uid: capt, payload: { effect: 'Drugged (T −1)', added: false } }),
     ]);
+    // the chronicle knows why it is gone; one the player takes off has no cause
+    const why = (after: WarbandState) =>
+      core
+        .reconcile(core.diffWarbands(data, before, after, 2), { log: after.campaign!.log ?? [] })
+        .filter((c) => c.kind === 'effect')
+        .map((c) => [c.unexplained, after.campaign!.log!.find((e) => `evt:${e.id}` === c.eventRef)?.text]);
+    expect(why(s)).toEqual([[false, 'Johann: Drugged is over.']]);
+    expect(why(core.removeEffect(ctx(before), core.allEffects(before)[0]!.effect.id))).toEqual([[true, undefined]]);
     // asked again, it is not said twice
     expect(notes(count(s), 2)).toHaveLength(1);
   });
@@ -96,8 +104,17 @@ describe('an effect for the next battle only', () => {
     for (const t of [{ kind: 'model', uid: warr, man: 1 }, { kind: 'hire', uid: 'h1' }, { kind: 'warband' }] as const)
       s = core.addEffect(ctx(s), t, own);
     expect(names(s)).toHaveLength(3);
-    s = count(fight(s, 1));
+    const before = fight(s, 1);
+    s = count(before);
     expect(names(s)).toEqual([]);
+    const gone = core
+      .reconcile(core.diffWarbands(data, before, s, 1), { log: s.campaign!.log ?? [] })
+      .filter((c) => c.kind === 'effect');
+    expect(gone.map((c) => [c.hireUid ?? c.uid, c.unexplained])).toEqual([
+      [warr, false],
+      ['h1', false],
+      [null, false],
+    ]);
     expect(notes(s, 1).map((f) => f.text)).toEqual([
       'Bert: Blessed is over.',
       'Grum: Blessed is over.',

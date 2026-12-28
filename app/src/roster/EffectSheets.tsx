@@ -60,11 +60,12 @@ function floors(ctx: core.Ctx, t: core.EffectTarget): core.Mods {
 
 const signed = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0');
 
-/** What an entry of the catalogue changes, or else what it asks for. */
-function Chip({ def }: { def: core.GameData['LASTING_EFFECTS'][number] }) {
-  if (def.mod) {
-    const bad = Object.values(def.mod).some((v) => v! < 0);
-    return <span className={`${css.chip} ${bad ? css.bad : css.good}`}>{core.modText(def.mod)}</span>;
+/** What an entry of the catalogue changes and brings, or else what it asks for. */
+function Chip({ data, def }: { data: core.GameData; def: core.LastingEffectDef }) {
+  const change = core.effectChange(data, { id: 0, key: def.key, mod: def.mod });
+  if (change) {
+    const bad = Object.values(def.mod ?? {}).some((v) => v! < 0) || def.traits?.includes('Stupidity');
+    return <span className={`${css.chip} ${bad ? css.bad : css.good}`}>{change}</span>;
   }
   if (!def.test) return null;
   return (
@@ -92,6 +93,9 @@ function AddPage({
   const [name, setName] = useState('');
   const [text, setText] = useState('');
   const [mod, setMod] = useState<core.Mods>({});
+  const [time, setTime] = useState<'always' | 'next' | 'some'>('always');
+  const [battles, setBattles] = useState(2);
+  const [traits, setTraits] = useState<core.EffectTrait[]>([]);
   const nameRef = useRef<HTMLInputElement>(null);
   const ownRef = useRef<HTMLButtonElement>(null);
   const wasOwn = useRef(false);
@@ -111,7 +115,14 @@ function AddPage({
   const floor = floors(ctx, target);
   // another man may bear less than was set for the one before
   const changes: core.Mods = Object.fromEntries(STATS.map((k) => [k, Math.max(floor[k]!, mod[k] ?? 0)]));
-  const input: core.EffectInput = { key: 'custom', name, text, mod: changes };
+  const input: core.EffectInput = {
+    key: 'custom',
+    name,
+    text,
+    mod: changes,
+    ...(time === 'always' ? {} : { lasts: time === 'next' ? 1 : battles }),
+    ...(traits.length ? { traits } : {}),
+  };
   const problem = core.addEffectProblem(ctx, target, input);
   return (
     <div className={`${ui.page} ${css.page}`}>
@@ -156,6 +167,57 @@ function AddPage({
               onChange={(e) => setText(e.target.value)}
             />
           </label>
+          <div className={css.time}>
+            <label className={ui.field}>
+              <span>Lasts</span>
+              <select className={ui.input} value={time} onChange={(e) => setTime(e.target.value as typeof time)}>
+                <option value="always">Until it is removed</option>
+                <option value="next">Next battle only</option>
+                <option value="some">A number of battles</option>
+              </select>
+            </label>
+            {time === 'some' && (
+              <div className={css.battles} role="group" aria-label="Battles">
+                <span aria-hidden="true">Battles</span>
+                <span className={controlsCss.stepper}>
+                  <button
+                    type="button"
+                    aria-label="One battle less"
+                    disabled={battles <= 2}
+                    onClick={() => setBattles((n) => n - 1)}
+                  >
+                    −
+                  </button>
+                  <b>
+                    <output>{battles}</output>
+                  </b>
+                  <button
+                    type="button"
+                    aria-label="One battle more"
+                    disabled={battles >= core.EFFECT_LASTS_MAX}
+                    onClick={() => setBattles((n) => n + 1)}
+                  >
+                    +
+                  </button>
+                </span>
+              </div>
+            )}
+          </div>
+          {who.kind !== 'warband' && (
+            <fieldset className={css.traits}>
+              <legend>Special rules</legend>
+              {core.EFFECT_TRAITS.map((t) => (
+                <label key={t} className={ui.check}>
+                  <input
+                    type="checkbox"
+                    checked={traits.includes(t)}
+                    onChange={(e) => setTraits((l) => (e.target.checked ? [...l, t] : l.filter((x) => x !== t)))}
+                  />
+                  <span>{t}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
           {who.kind !== 'warband' && (
             <fieldset className={css.stats}>
               <legend>Profile changes (no value goes below 0)</legend>
@@ -211,7 +273,7 @@ function AddPage({
                     onClick={() => setOpen(shown ? null : d.key)}
                   >
                     <span className={css.words}>
-                      <strong>{d.name}</strong> <Chip def={d} />
+                      <strong>{d.name}</strong> <Chip data={ctx.data} def={d} />
                       {why && <small>{why}</small>}
                     </span>
                     <ArrowIcon to={shown ? 'down' : 'right'} />

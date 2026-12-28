@@ -3,26 +3,31 @@
    or an injury is written down once. */
 import * as core from '@mordheim/core';
 import type { LastingEffect, Model } from '@mordheim/core';
+import type { Tip } from './tips.ts';
 
 export interface EffectView {
   id: number;
   /** The name; in a group with the man it sits on in front. */
   title: string;
-  /** "T −1", or "" when it changes no number. */
+  /** "T −1, Stupidity": the numbers it changes and the traits it brings; "" for neither. */
   change: string;
   /** How often it was put on him: a side effect taken twice stands once, with its changes added up. */
   times: number;
   /** Something of it is worse. */
   bad: boolean;
   text: string;
+  /** Behind its name: its rule, and those of its traits. */
+  tips: Tip[];
   /** What happened, oldest first, as "Battle 4: …"; outside a campaign the rolls of its test as "Roll 2: …". */
   history: string[];
   /** The roll that is due, by its id; null when none. */
   due: string | null;
   /** Its test was rolled before and may be rolled again at once: only outside a campaign. */
   again: boolean;
-  /** Where its returning test stands; "" for an effect without one. */
+  /** How long it lasts and where its returning test stands; "" for an effect that has neither. */
   status: string;
+  /** It has a time and no battle is counted (outside a campaign): the player says himself that it has ended. */
+  ownEnd: boolean;
 }
 
 /** A change to the profile that stands elsewhere on the card with its rule: "Bloated Foulness: M −1, T +1, W +1". */
@@ -58,6 +63,28 @@ function freeStatus(e: LastingEffect, when: 'before' | 'after', rolls: number): 
   return when === 'before' ? 'Test due before the next battle' : 'Test due after the battle';
 }
 
+/** How long it still lasts; "" for one that stays until it is removed. Outside a campaign nothing is counted, so it only says for how long. */
+function timeLeft(ctx: core.Ctx, e: LastingEffect, free: boolean): string {
+  if (free) {
+    const lasts = core.effectLasts(ctx.data, e);
+    if (lasts == null) return '';
+    return lasts === 1 ? 'For the next battle only' : `For ${lasts} battles`;
+  }
+  const left = core.effectBattlesLeft(ctx, e);
+  if (left == null) return '';
+  if (left === 0) return 'Ends when the experience for this battle is granted';
+  return left === 1 ? 'Ends after the next battle' : `Ends after ${left} more battles`;
+}
+
+/** The rule of an effect and of each trait it brings. */
+function effectTips(ctx: core.Ctx, e: LastingEffect): Tip[] {
+  const rules = [
+    { name: core.effectName(ctx.data, e), text: core.effectText(ctx.data, e) },
+    ...core.effectTraits(ctx.data, e).map((t) => ({ name: t, text: core.abilityInfo(ctx.data, t)?.text ?? '' })),
+  ];
+  return rules.filter((r) => r.text).map((r) => ({ ...r, line: '' }));
+}
+
 /** What happened to an effect. Outside a campaign the rolls of a returning test are counted, as no battle moves on between them. */
 function historyLines(e: LastingEffect, counted: boolean): string[] {
   let rolls = 0;
@@ -85,21 +112,24 @@ export function effectViews(
     const def = core.effectDef(ctx.data, e.key);
     const rolls = def?.test ? (e.history ?? []).filter(core.isTestEvent).length : 0;
     const man = m && e.man != null && core.memberCount(m) > 1 ? `${core.memberName(ctx, m, e.man)}: ` : '';
+    const test = !def?.test
+      ? ''
+      : free
+        ? freeStatus(e, def.test.when, rolls)
+        : testStatus(ctx, e, def.test.when, due.has(e.id), round);
     return {
       id: e.id,
       title: man + core.effectName(ctx.data, e),
-      change: core.modText(e.mod),
+      change: core.effectChange(ctx.data, e),
       times: timesOn(def, e),
-      bad: worse(e.mod) || (!e.mod && e.key !== 'custom'),
+      bad: worse(e.mod) || (!e.mod && e.key !== 'custom') || core.effectTraits(ctx.data, e).includes('Stupidity'),
       text: core.effectText(ctx.data, e),
+      tips: effectTips(ctx, e),
       history: historyLines(e, free && !!def?.test),
       due: due.get(e.id) ?? null,
       again: free && rolls > 0,
-      status: !def?.test
-        ? ''
-        : free
-          ? freeStatus(e, def.test.when, rolls)
-          : testStatus(ctx, e, def.test.when, due.has(e.id), round),
+      status: [timeLeft(ctx, e, free), test].filter(Boolean).join(' · '),
+      ownEnd: free && core.effectLasts(ctx.data, e) != null,
     };
   });
 }

@@ -4,6 +4,7 @@
 import type { Ctx } from '../rules/context.ts';
 import { effectLasts, effectName } from '../rules/effects.ts';
 import type { LastingEffect, WarbandState } from '../state/types.ts';
+import { logEventAt } from '../warband/log.ts';
 import type { WarbandDraft } from '../warband/update.ts';
 import { allEffects, hireList, targetName, type Holder } from './effectTargets.ts';
 import { postbattleOn, type Find, type PostBattleState } from './postbattle.ts';
@@ -44,22 +45,27 @@ export function endedIds(s: WarbandState): number[] {
     .map((f) => Number(f.source.slice(END.length)));
 }
 
-/** The battle of this round is counted (draft level): the effects that lasted up to it go, each with a note in the round's record. The
-    note holds the effect's key, so that a player's own words are found in it when a save is cleaned (sanitizeSave). */
+/** The battle of this round is counted (draft level): the effects that lasted up to it go, each with a note in the round's record and a
+    line in the chronicle, by which the list of changes knows why it is gone. Both hold the effect's key, so that a player's own words are
+    found in them when a save is cleaned (sanitizeSave). */
 export function endEffectsOn(d: WarbandDraft, c: Ctx, round: number): void {
   const over = allEffects(c.s).filter((x) => effectBattlesLeft(c, x.effect, round) === 0);
   if (!over.length) return;
   const pb = postbattleOn(d, c, round);
   const finds = pb.finds ?? [];
   for (const { effect: e, target } of over) {
+    const text = `${targetName(c, target)}: ${effectName(c.data, e)} is over.`;
     const note: Find & { key: string } = {
       id: finds.reduce((n, f) => Math.max(n, f.id), 0) + 1,
       kind: 'note',
       source: `${END}${e.id}`,
-      text: `${targetName(c, target)}: ${effectName(c.data, e)} is over.`,
+      text,
       key: e.key,
     };
     finds.push(note);
+    const uid = target.kind === 'warband' ? null : target.uid;
+    const line = logEventAt(d, round, 'effect-end', text, { uid, effect: e.id });
+    if (line) line.key = e.key;
     removeOn(d, e.id);
   }
   pb.finds = finds;

@@ -221,7 +221,8 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   **Ende eines Effekts (28.12.2026):** Ist seine letzte Schlacht gezählt (`countBattle`, `serveSitOuts`), nimmt `endEffectsOn` ihn vom Krieger
   oder der Warband. Wie lange er noch gilt, wird aus `lasts`, `round` und den Schlachten in `campaign.battles` gelesen
   (`effectBattlesLeft`), nichts wird heruntergezählt. In `postbattle[round].finds` steht dann eine Notiz mit `source: 'effect-end:<id>'` und
-  `key` (dem Schlüssel des Effekts; an `custom` erkennt `npm run sanitize-save` die Worte des Spielers). Ihre Nummer wird nie neu vergeben.
+  `key` (dem Schlüssel des Effekts; an `custom` erkennt `npm run sanitize-save` die Worte des Spielers). Ihre Nummer wird nie neu vergeben. Die Chronik bekommt dazu
+  einen Eintrag `effect-end` (`data: { uid, effect }`, ebenfalls mit `key`), mit dem die Änderungsliste erklärt, warum der Effekt weg ist (`reconcile`).
 - **Kampagnendatei** (eigenes Dokument, Quick Build): `{ type:
   'mordheim-campaign-file', version: 1, name, round, warbands: [{ id, player,
   name, wb, updated, roster }], battles: [...], log: [...] }`. `roster` ist

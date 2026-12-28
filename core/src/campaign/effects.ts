@@ -16,15 +16,7 @@ import { dismissHire } from '../trade/market.ts';
 import { killHenchMember, killHero } from '../warband/casualties.ts';
 import { update, type WarbandDraft } from '../warband/update.ts';
 import { endedIds, removeOn } from './effectEnd.ts';
-import {
-  allEffects,
-  hireList,
-  holderOf,
-  targetKey,
-  targetName,
-  type EffectTarget,
-  type Holder,
-} from './effectTargets.ts';
+import { allEffects, hireList, holderOf, targetKey, targetName, type EffectTarget } from './effectTargets.ts';
 import {
   joinedAfterBattle,
   pbRound,
