@@ -271,6 +271,91 @@ describe('frenzy curses', () => {
   });
 });
 
+describe('a returning test outside a campaign, where no round moves on', () => {
+  const me: core.EffectTarget = { kind: 'model', uid: ME };
+  const due = (s: core.WarbandState, free?: boolean) => core.effectTestsDue(ctx(s), 0, free);
+  const settle = (s: core.WarbandState, input: core.EffectRollInput, at = 0) =>
+    core.resolveEffectRoll(ctx(s), 0, due(s, true)[at]!.id, input, true);
+
+  it('is due again as soon as it is settled, and every roll counts', () => {
+    const s = rot(warband(), me, 0);
+    const base = T(s, ME);
+    const first = settle(s, { roll: d6(5) });
+    expect(due(first, true).map((l) => l.toughness)).toEqual([base - 1]);
+    const second = settle(first, { roll: d6(1) });
+    const third = settle(second, { roll: d6(5) });
+    expect(T(third, ME)).toBe(base - 2);
+    const rolls = core.effectRolls(ctx(third), 0);
+    expect(rolls.map((r) => r.roll?.value)).toEqual([[5], [1], [5]]);
+    expect(new Set(rolls.map((r) => r.id)).size).toBe(3);
+    const history = model(third, ME).effects![0]!.history!;
+    expect(history.filter(core.isTestEvent).map((h) => h.text)).toEqual([
+      'Test failed (rolled 5): T −1.',
+      'Test passed (rolled 1).',
+      'Test failed (rolled 5): T −1.',
+    ]);
+  });
+
+  it('stays at one roll a round in a campaign, also after free rolls', () => {
+    const s = rot(warband(), me, 0);
+    const first = core.resolveEffectRoll(ctx(s), 0, due(s)[0]!.id, { roll: d6(1) });
+    expect(due(first)).toEqual([]);
+    const id = due(first, true)[0]!.id;
+    expect(core.effectRollProblem(ctx(first), 0, id, { roll: d6(1) })).toBe('There is nothing to roll.');
+    expect(core.resolveEffectRoll(ctx(first), 0, id, { roll: d6(1) })).toBe(first);
+    const second = settle(first, { roll: d6(1) });
+    expect(due(second)).toEqual([]);
+    expect(core.effectTestsDue(ctx(second), 1)).toHaveLength(1);
+  });
+
+  it('takes back the last roll first, one at a time', () => {
+    const s = rot(warband(), me, 0);
+    const first = settle(s, { roll: d6(5) });
+    const second = settle(first, { roll: d6(5) });
+    const [one, two] = core.effectRolls(ctx(second), 0).map((r) => r.id) as [string, string];
+    expect(core.undoEffectRoll(ctx(second), 0, one)).toBe(second);
+    const back = core.undoEffectRoll(ctx(second), 0, two);
+    expect(core.allEffects(back)).toEqual(core.allEffects(first));
+    expect(core.effectRolls(ctx(back), 0)).toEqual(core.effectRolls(ctx(first), 0));
+    expect(core.postbattleState(ctx(back), 0).finds).toEqual(core.postbattleState(ctx(first), 0).finds);
+    expect(due(back, true)[0]!.id).toBe(two);
+    expect(core.allEffects(core.undoEffectRoll(ctx(back), 0, one))).toEqual(core.allEffects(s));
+  });
+
+  it('lets him who caught it roll too, and then keeps the roll that gave it to him', () => {
+    const s = rot(warband(), me, 0);
+    const passed = settle(s, { roll: d6(6), passTo: `m:${group(s)}:1` });
+    expect(due(passed, true).map((l) => l.who)).toEqual([core.targetName(ctx(passed), me), 'Bert']);
+    const caught = core.allEffects(passed).find((x) => x.effect.id !== core.allEffects(s)[0]!.effect.id)!.effect;
+    expect(caught.history!.filter(core.isTestEvent)).toEqual([]);
+    const both = settle(passed, { roll: d6(1) }, 1);
+    const [gave, his] = core.effectRolls(ctx(both), 0).map((r) => r.id) as [string, string];
+    expect(core.undoEffectRoll(ctx(both), 0, gave)).toBe(both);
+    const back = core.undoEffectRoll(ctx(core.undoEffectRoll(ctx(both), 0, his)), 0, gave);
+    expect(core.allEffects(back)).toEqual(core.allEffects(s));
+  });
+
+  it('never gives the number of a removed effect to a new one', () => {
+    let s = core.addEffect(ctx(warband()), me, { key: 'lycanthropy' }, 0);
+    // answered with no: only the ids of the rolls name the effect
+    s = settle(settle(s, { no: true }), { no: true });
+    const old = core.allEffects(s)[0]!.effect.id;
+    const again = core.addEffect(ctx(core.removeEffect(ctx(s), old)), me, { key: 'lycanthropy' }, 0);
+    expect(core.allEffects(again)[0]!.effect.id).not.toBe(old);
+  });
+
+  it('leaves a drug at its one roll for a battle', () => {
+    const plain = warband();
+    const s = {
+      ...plain,
+      models: plain.models.map((m) => (m.uid === ME ? { ...m, eq: { ...m.eq, Alraunenwurzel: 1 } } : m)),
+    };
+    const id = core.effectTestsDue(ctx(s), 1, true)[0]!.id;
+    const rolled = core.resolveEffectRoll(ctx(s), 1, id, { roll: d6(3, 4), keepDose: true }, true);
+    expect(core.effectTestsDue(ctx(rolled), 1, true)).toEqual([]);
+  });
+});
+
 describe('drugs taken for a battle', () => {
   const taken = () => {
     let s = warband();

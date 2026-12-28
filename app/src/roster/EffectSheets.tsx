@@ -300,6 +300,7 @@ function RollPage({
   onSettle,
   onCancel,
   id,
+  free,
 }: {
   id: string;
   ctx: core.Ctx;
@@ -307,8 +308,9 @@ function RollPage({
   line: core.EffectLine;
   onSettle: (input: core.EffectRollInput) => void;
   onCancel: () => void;
+  free: boolean;
 }) {
-  const roll = useEffectRoll({ ctx, round, line, onSettle });
+  const roll = useEffectRoll({ ctx, round, line, onSettle, free });
   return (
     <div className={ui.page}>
       <h2 id={id}>{line.title}</h2>
@@ -329,15 +331,18 @@ export function EffectRollSheet({
   ctx,
   lineId,
   onSettle,
+  free = false,
 }: {
   dialogRef: Sheet['ref'];
   close: Sheet['close'];
   ctx: core.Ctx;
   lineId: string | null;
   onSettle: (round: number, id: string, input: core.EffectRollInput) => void;
+  /** The warband is in no campaign: a returning test may be rolled any time. `onSettle` hands the same to core. */
+  free?: boolean;
 }) {
   const round = core.pbRound(ctx);
-  const line = lineId ? core.effectTestsDue(ctx, round).find((l) => l.id === lineId) : undefined;
+  const line = lineId ? core.effectTestsDue(ctx, round, free).find((l) => l.id === lineId) : undefined;
   const id = useId();
   return (
     <SheetDialog dialogRef={dialogRef} labelledBy={id}>
@@ -350,6 +355,7 @@ export function EffectRollSheet({
           line={line}
           onSettle={(input) => close(() => onSettle(round, line.id, input))}
           onCancel={() => close()}
+          free={free}
         />
       )}
     </SheetDialog>
