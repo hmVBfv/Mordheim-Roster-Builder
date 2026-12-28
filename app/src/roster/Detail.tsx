@@ -328,10 +328,12 @@ function EffectHistory({ title, lines }: { title: string; lines: string[] }) {
 }
 
 /** What changed him that is not gear, an advance or an injury (Rob, 27.12.2026): a line each effect, its rule in the bubble of its name, and
-    below them the numbers his mutations and Mark changed. Without anything and without a way to add, it is not there. */
+    below them the standing advantages that are his (read only: they come and go in the steps after a battle) and the numbers his mutations and
+    Mark changed. Without anything and without a way to add, it is not there. */
 function Effects({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
   const gifts = isWarrior(u) ? u.giftChanges : [];
-  if (!u.effects.length && !gifts.length && !acts?.addEffect) return null;
+  const advantages = isWarrior(u) ? u.advantages : [];
+  if (!u.effects.length && !gifts.length && !advantages.length && !acts?.addEffect) return null;
   return (
     <Section title="Lasting effects">
       {u.effects.length > 0 && (
@@ -378,6 +380,20 @@ function Effects({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
           ))}
         </ul>
       )}
+      {advantages.length > 0 && (
+        <ul className={detailCss.lore} aria-label={`Standing advantages of ${u.name}`}>
+          {advantages.map((a, i) => (
+            <li key={i}>
+              <span className={detailCss.loreHead}>
+                <b>
+                  <TipWord label={a.label} tips={[{ name: a.name, line: '', text: a.text }]} />
+                </b>
+              </span>
+              {a.from && <p className={fxCss.status}>{a.from}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
       {gifts.length > 0 && (
         <ul className={detailCss.lines} aria-label={`Changes from the gifts of ${u.name}`}>
           {gifts.map((g) => (
@@ -418,7 +434,7 @@ function Overview({ u, acts, alone }: { u: WarriorView | HireView; acts?: UnitAc
       </Section>
       {w && alone && <Gifts w={w} />}
       {/* on the overview only what there is; the way to add one stands with the skills and injuries */}
-      {alone && u.effects.length > 0 && <Effects u={u} acts={acts} />}
+      {alone && (u.effects.length > 0 || (w && w.advantages.length > 0)) && <Effects u={u} acts={acts} />}
       {u.xp ? (
         <Section title="Experience" side={`${xpNote(u.xp)}${togo}`}>
           <Steps xp={u.xp} />
