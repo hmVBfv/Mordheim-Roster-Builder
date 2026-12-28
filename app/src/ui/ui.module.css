@@ -549,6 +549,13 @@
   inset: -5px -2px;
 }
 
+/* where a finger may tap, further: the word itself does not move */
+@media (any-pointer: coarse) {
+  .tip::after {
+    inset: -10px -4px;
+  }
+}
+
 @media (hover: hover) {
   .tip:hover {
     color: var(--accent);
@@ -622,6 +629,22 @@
 @media (hover: hover) {
   .sheetCross > .iconButton:hover {
     background: var(--surface-2);
+    color: var(--text);
+  }
+}
+
+/* without hover the tap itself answers, for as long as the finger is down. The two Mordheim themes press their buttons already
+   (the end of this sheet). After `.listEntry .listLink` and `.sheetCross > .iconButton`, whose backgrounds it replaces. */
+@media (hover: none) {
+  :where(:root:not([data-theme='ashes'], [data-theme='codex'])) .button:active:not([aria-disabled='true']),
+  :where(:root:not([data-theme='ashes'], [data-theme='codex'])) .buttonQuiet:active:not([aria-disabled='true']),
+  .iconButton:active,
+  .listLink:active {
+    background: var(--surface-2);
+  }
+
+  /* the light ink of a main button would be lost on it */
+  :where(:root:not([data-theme='ashes'], [data-theme='codex'])) .button:active:not([aria-disabled='true']) {
     color: var(--text);
   }
 }

@@ -125,6 +125,14 @@
   }
 }
 
+/* any finger at all – a laptop with a touch screen, a tablet with a mouse – keeps finger-sized controls (after the block above,
+   so it wins there) */
+@media (any-pointer: coarse) {
+  :root {
+    --tap: 44px;
+  }
+}
+
 /* on paper always light – whichever theme is chosen (the attribute
    selector outweighs a bare :root, so it is named here too) */
 @media print {

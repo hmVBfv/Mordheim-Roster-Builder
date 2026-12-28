@@ -358,6 +358,14 @@ a.bannerAction {
     }
   }
 
+  /* a finger too (a touch screen as wide as a desktop): every entry under a page is one to hit, the headings as well */
+  @media (any-pointer: coarse) {
+    .sub a,
+    .subSub a {
+      min-height: var(--tap);
+    }
+  }
+
   /* a heading over warbands (#92): small, spaced out, not a page of its own */
   .subHead {
     min-height: calc(var(--tap) - 8px);
