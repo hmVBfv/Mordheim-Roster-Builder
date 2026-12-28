@@ -332,10 +332,10 @@ describe('one-time links', () => {
     expect((await accept(' Mia ')).json()).toMatchObject({ user: { username: 'newbie', displayName: 'Mia' } });
   });
 
-  it('register: without a shown name the others see a neutral, free one, never the username', async () => {
+  it('register: the shown name is optional; left out, it is the username', async () => {
     const s = await startAccounts();
-    const register = async (username: string, displayName?: string) => {
-      const res = await s.call({
+    const register = (username: string, displayName?: string) =>
+      s.call({
         url: '/api/v1/invites/accept',
         body: {
           token: s.invite().token,
@@ -344,14 +344,15 @@ describe('one-time links', () => {
           ...(displayName !== undefined && { displayName }),
         },
       });
-      expect(res.statusCode, res.body).toBe(200);
-      return (res.json() as { user: { displayName: string } }).user.displayName;
-    };
-    expect(await register('first')).toBe('Player 1');
-    // someone chose the next number for themselves: it is passed over
-    expect(await register('second', 'player 3')).toBe('player 3');
-    expect(await register('third', '   ')).toBe('Player 4');
-    expect(await register('fourth', '')).toBe('Player 5');
+    expect((await register('anna', 'Mia')).json()).toMatchObject({ user: { username: 'anna', displayName: 'Mia' } });
+    expect((await register('ben')).json()).toMatchObject({ user: { username: 'ben', displayName: 'ben' } });
+    expect((await register('cid', '   ')).json()).toMatchObject({ user: { username: 'cid', displayName: 'cid' } });
+    // a username somebody else already shows would make the two look alike: a shown name of one's own is asked for
+    expect((await register('mia')).json()).toEqual({
+      error: 'invalid',
+      problem: 'somebody else shows that name already: choose a name shown to the others',
+    });
+    expect((await register('mia', 'Mia of Ulm')).statusCode).toBe(200);
   });
 
   it('register: two invites taking the same shown name at once – one account, the other link stays good', async () => {
@@ -453,6 +454,51 @@ describe("one's own account", () => {
       user: { username: 'player' },
     });
     expect((await s.call({ url: '/api/v1/auth/me', token: there })).json()).toMatchObject({ user: null });
+  });
+
+  it('the shown name can be set, changed and cleared; cleared, it is the username', async () => {
+    const s = await startAccounts();
+    const p = await s.user('player');
+    const other = await s.user('other');
+    s.db.prepare("UPDATE users SET display_name = 'Anna of Ulm' WHERE id = ?").run(other.id);
+    const show = (displayName: string, token: string | undefined = p.session()) =>
+      s.call({ url: '/api/v1/account/display-name', body: { displayName }, ...(token && { token }) });
+    const seen = async () =>
+      ((await s.call({ url: '/api/v1/people', token: other.session() })).json() as { people: unknown[] }).people;
+
+    expect((await show(' Mia  of Ulm ')).json()).toMatchObject({
+      user: { id: p.id, username: 'player', displayName: 'Mia  of Ulm' },
+    });
+    expect(await seen()).toEqual([{ id: p.id, displayName: 'Mia  of Ulm' }]);
+    // the own name, written another way, is not taken
+    expect((await show('Mia of Ulm')).statusCode).toBe(200);
+    expect((await show('anna OF ulm')).json()).toEqual({ error: 'invalid', problem: 'that shown name is taken' });
+    expect((await show('x'.repeat(65))).statusCode).toBe(400);
+    expect((await show('')).json()).toMatchObject({ user: { displayName: 'player' } });
+    // somebody else took the username as their shown name meanwhile: it is not shown twice
+    expect((await show('Mia')).statusCode).toBe(200);
+    s.db.prepare("UPDATE users SET display_name = 'Player' WHERE id = ?").run(other.id);
+    expect((await show('')).json()).toEqual({
+      error: 'invalid',
+      problem: 'somebody else shows that name already: choose a name shown to the others',
+    });
+    // signing in stays with the username, and the admin's log says who was called what
+    expect(p.row().username).toBe('player');
+    const log = s.db
+      .prepare("SELECT actor_id, target_id, payload FROM audit_log WHERE action = 'user.display_name' ORDER BY seq")
+      .all() as { actor_id: string; target_id: string; payload: string }[];
+    expect(log.map((l) => [l.actor_id, l.target_id, JSON.parse(l.payload)])).toEqual([
+      [p.id, p.id, { from: 'player', to: 'Mia  of Ulm' }],
+      [p.id, p.id, { from: 'Mia  of Ulm', to: 'Mia of Ulm' }],
+      [p.id, p.id, { from: 'Mia of Ulm', to: 'player' }],
+      [p.id, p.id, { from: 'player', to: 'Mia' }],
+    ]);
+    // the same name again changes nothing and leaves no entry
+    expect((await show('Mia')).statusCode).toBe(200);
+    expect(s.db.prepare("SELECT count(*) FROM audit_log WHERE action = 'user.display_name'").pluck().get()).toBe(4);
+    expect((await s.call({ url: '/api/v1/account/display-name', body: { displayName: 'Nobody' } })).statusCode).toBe(
+      401,
+    );
   });
 
   it("lists the devices and signs out one of them, or all the others – never someone else's", async () => {

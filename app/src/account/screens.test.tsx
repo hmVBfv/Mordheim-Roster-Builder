@@ -214,11 +214,9 @@ describe('a link from the admin', () => {
     expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeTruthy();
     expect(window.location.hash).toBe('');
     expect(s.calls.find((c) => c.path === '/invites/check')!.body).toEqual({ token: 'tok-123' });
-    // the others see the shown name, never the username, so it is asked for
-    expect(screen.getByText(/The others see this name, never your username/)).toBeTruthy();
+    // optional, and it says what the others see without it (Rob, 28.12.2026)
+    expect(screen.getByText(/Left empty, the others see your username/)).toBeTruthy();
     await user.type(screen.getByLabelText('Username'), 'taken');
-    expect(screen.getByRole('button', { name: 'Create the account' })).toHaveProperty('disabled', true);
-    await user.type(screen.getByLabelText('Name shown to the others'), 'Kai of Ulm');
     await user.type(screen.getByLabelText('Password'), 'short');
     await user.type(screen.getByLabelText('The password again'), 'short');
     await user.click(screen.getByRole('button', { name: 'Create the account' }));
@@ -236,7 +234,7 @@ describe('a link from the admin', () => {
     expect(s.calls.filter((c) => c.path === '/invites/accept').at(-1)!.body).toMatchObject({
       token: 'tok-123',
       username: 'kai',
-      displayName: 'Kai of Ulm',
+      displayName: '',
       password: 'correct horse battery',
     });
   });
@@ -403,6 +401,48 @@ describe('the account', () => {
     expect(
       s.calls.find((c) => c.path === '/account/password' && c.body.current === 'correct horse battery')!.body.next,
     ).toBe('a much longer passphrase');
+  });
+
+  it('the name shown to the others: set, refused when taken, cleared to the username', async () => {
+    let me = { ...ME, displayName: 'kai' };
+    const s = fakeServer({
+      'GET /auth/me': () => ({ user: me, pending: false }),
+      'GET /auth/sessions': () => ({ sessions: [] }),
+      'POST /account/display-name': (b) => {
+        if (b.displayName === 'Anna') return [400, { error: 'invalid', problem: 'that shown name is taken' }];
+        me = { ...me, displayName: String(b.displayName) || me.username };
+        return { user: me };
+      },
+    });
+    const user = userEvent.setup();
+    at('/account');
+    expect(await screen.findByText('None of its own: the others see your username')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Change the shown name' }));
+    const sheet = screen.getByRole('dialog', { name: 'Name shown to the others' });
+    const field = within(sheet).getByLabelText('Shown name (optional)');
+    // the username is not offered as if it were a chosen name
+    expect(field).toHaveProperty('value', '');
+    await user.type(field, 'Anna');
+    await user.click(within(sheet).getByRole('button', { name: 'Save the name' }));
+    expect((await within(sheet).findByRole('alert')).textContent).toBe('That shown name is taken.');
+    await user.clear(field);
+    await user.type(field, 'Kai of Ulm');
+    await user.click(within(sheet).getByRole('button', { name: 'Save the name' }));
+    expect(await screen.findByText('The others now see “Kai of Ulm”.')).toBeTruthy();
+    const account = screen.getByRole('region', { name: 'Sign-in and security' });
+    expect(within(account).getAllByText('Kai of Ulm').length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: 'Change the shown name' }));
+    const again = screen.getByRole('dialog', { name: 'Name shown to the others' });
+    expect(within(again).getByLabelText('Shown name (optional)')).toHaveProperty('value', 'Kai of Ulm');
+    await user.clear(within(again).getByLabelText('Shown name (optional)'));
+    await user.click(within(again).getByRole('button', { name: 'Save the name' }));
+    expect(await screen.findByText('The others now see your username.')).toBeTruthy();
+    expect(s.calls.filter((c) => c.path === '/account/display-name').map((c) => c.body)).toEqual([
+      { displayName: 'Anna' },
+      { displayName: 'Kai of Ulm' },
+      { displayName: '' },
+    ]);
   });
 
   it('an admin without the authenticator is told to set it up; the admin tools stay closed', async () => {

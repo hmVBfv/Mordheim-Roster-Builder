@@ -249,7 +249,7 @@ describe('a warband with house rules of its own enters (#64)', () => {
 });
 
 describe('the districts', () => {
-  it('a player sets a foothold by hand, with the others’ beside it; the overview shows who holds what – a sole foothold is control', async () => {
+  it('the overview shows who holds what – a sole foothold is control; the warband’s own screen shows the others’ beside it', async () => {
     const srv = server();
     const skrittle = {
       ...sampleSave(),
@@ -285,11 +285,7 @@ describe('the districts', () => {
     const artisan = await screen.findByRole('group', { name: 'Artisan Quarter' });
     // the others' footholds, as this device last saw the campaign
     expect(await within(artisan.parentElement!).findByText('Also a foothold here: Clan Skrittle')).toBeTruthy();
-    await user.click(within(artisan).getByRole('button', { name: 'Foothold' }));
-    await waitFor(async () =>
-      expect((await db.warbands.get(mine.id))!.state.campaign?.districts?.artisanquarter).toBe('foothold'),
-    );
-    expect(within(artisan).getByRole('button', { name: 'Foothold' }).getAttribute('aria-pressed')).toBe('true');
-    expect(await screen.findByText('Artisan Quarter: foothold.')).toBeTruthy();
+    // the map of a campaign follows its battles: no buttons to set it here (districts.test.tsx)
+    expect(within(artisan).queryByRole('button', { name: 'Foothold' })).toBeNull();
   });
 });

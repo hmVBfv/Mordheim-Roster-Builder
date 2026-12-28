@@ -1,0 +1,21 @@
+/* The bubble of a held hint (holdTitle.ts): the look of a rule's bubble (ui/Tip.tsx). */
+.bubble {
+  composes: tipBubble from '../ui.module.css';
+  /* a hint may come in lines */
+  white-space: pre-line;
+}
+
+/* holding must not mark a word, and iOS shows no preview of a link that is held (as on a row, Swipe.module.css); with nothing but a
+   mouse there is no holding, and text can be marked as before */
+@media (any-pointer: coarse) {
+  :global([title]:not(input, textarea, select, [contenteditable])) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  :global([title] :is(input, textarea)) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}

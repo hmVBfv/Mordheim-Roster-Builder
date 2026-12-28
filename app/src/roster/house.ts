@@ -386,6 +386,7 @@ const LABEL_OF: Record<string, string> = {
   eqLimitOn: 'Equipment beyond the lists',
   rangedCapOn: 'Limit models with ranged weapons',
   armourBodyOnly: 'Armour: body armour only',
+  districtBenefits: 'District benefits',
 };
 
 /** A rule's name, for a key core reports (houseDifferences). */

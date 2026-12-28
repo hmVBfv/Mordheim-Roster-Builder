@@ -6,11 +6,12 @@
    (ADR 0002). Changing a warband's enrolment gives the warband a new seq, so
    its owner's devices learn it on the next sync. */
 import { randomUUID } from 'node:crypto';
-import { effectiveHouse, houseDifferences, type StageTotals } from '@mordheim/core';
+import { districtsOnMap, effectiveHouse, houseDifferences, mapReach, type StageTotals } from '@mordheim/core';
 import { z } from 'zod';
 import { audit } from './accounts.ts';
 import { listBattles, type BattleSummary } from './battles.ts';
 import type { DB } from './db.ts';
+import { benefitsOf, carryOver, mapOf, noteSwitch, startMap, type MapView } from './map.ts';
 import { gameData, metricsOf, totalsOf, warriorsOf } from './rules.ts';
 import { createWarband, versionOf, warbandById, type WarbandRow } from './warbands.ts';
 
@@ -34,6 +35,8 @@ export interface CampaignRow {
   archived_at: string | null;
   deleted_at: string | null;
   deleted_by: string | null;
+  /** Since when the map is worked out here; null: its warbands' footholds are still to be carried over (map.ts). */
+  map_since: string | null;
 }
 interface MemberRow {
   campaign_id: string;
@@ -118,7 +121,8 @@ export interface Enrolment {
   subtype: string | null;
   /** The latest tag in this campaign (start, after a battle), with its frozen totals. */
   tag: Tag | null;
-  /** Phase 4a4, read from its newest version: the house rules in which it differs from the campaign's (keys), and the districts it holds. */
+  /** The house rules in which its newest version differs from the campaign's (keys), and the districts it holds: on the campaign's map,
+      or in its own file while it waits for a leader. */
   houseDiffers: string[];
   districts: { id: string; name: string; hold: string }[];
 }
@@ -138,6 +142,8 @@ export interface CampaignView {
   members: Member[];
   enrolments: Enrolment[];
   battles: BattleSummary[];
+  /** Who holds which district, worked out from the battles and the leaders' corrections. */
+  map: MapView;
 }
 
 const tagOf = (t: TagRow & { by: string }): Tag => ({
@@ -216,7 +222,14 @@ export function tagsOf(db: DB, warbandId: string, campaignId: string): Tag[] {
   return rows.map(tagOf);
 }
 
-/** What every member sees of a warband's newest version beside its tag: where its house rules differ from the campaign's, the districts it holds. */
+const districtsNamed = (held: [string, unknown][]): Enrolment['districts'] =>
+  held.map(([id, hold]) => ({
+    id,
+    name: gameData().DISTRICTS.find((d) => d.id === id)?.name ?? id,
+    hold: String(hold),
+  }));
+
+/** What every member sees of a warband's newest version beside its tag: where its house rules differ from the campaign's, the districts in its file. */
 function standing(
   db: DB,
   warbandId: string,
@@ -241,15 +254,13 @@ function standing(
   return {
     subtype: typeof r?.subtype === 'string' ? r.subtype : null,
     houseDiffers: houseDifferences(house, parse(r?.house)),
-    districts: held.map(([id, hold]) => ({
-      id,
-      name: gameData().DISTRICTS.find((d) => d.id === id)?.name ?? id,
-      hold: String(hold),
-    })),
+    districts: districtsNamed(held),
   };
 }
 
-export function campaignView(db: DB, c: CampaignRow, role: CampaignRole): CampaignView {
+export function campaignView(db: DB, c: CampaignRow, role: CampaignRole, now: Date): CampaignView {
+  startMap(db, c, now);
+  const map = mapOf(db, c);
   const house = JSON.parse(c.house_rules) as unknown;
   const members = (
     db
@@ -294,6 +305,9 @@ export function campaignView(db: DB, c: CampaignRow, role: CampaignRole): Campai
     updatedAt: e.w_updated,
     tag: latestTag(db, e.warband_id, c.id),
     ...standing(db, e.warband_id, e.head_rev, house),
+    ...(e.status === 'active'
+      ? { districts: districtsNamed(Object.entries(districtsOnMap(map.holders, e.warband_id))) }
+      : {}),
   }));
   return {
     campaign: {
@@ -311,6 +325,7 @@ export function campaignView(db: DB, c: CampaignRow, role: CampaignRole): Campai
     members,
     enrolments,
     battles: listBattles(db, c.id),
+    map,
   };
 }
 
@@ -341,16 +356,27 @@ const log = (
 const touch = (db: DB, campaignId: string, now: Date) =>
   db.prepare('UPDATE campaigns SET updated_at = ? WHERE id = ?').run(iso(now), campaignId);
 
+/** A new campaign plays its map with the reach rule, as the map's rules are written, unless it is started without (`mapReach: false`). */
 export function createCampaign(
   db: DB,
-  c: { name: string; place?: string; vanilla?: boolean; by: string },
+  c: { name: string; place?: string; vanilla?: boolean; mapReach?: boolean; by: string },
   now: Date,
 ): CampaignRow {
   const id = randomUUID();
   db.transaction(() => {
     db.prepare(
-      'INSERT INTO campaigns (id, name, place, vanilla, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    ).run(id, c.name, c.place ?? '', c.vanilla ? 1 : 0, c.by, iso(now), iso(now));
+      'INSERT INTO campaigns (id, name, place, vanilla, house_rules, map_since, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ).run(
+      id,
+      c.name,
+      c.place ?? '',
+      c.vanilla ? 1 : 0,
+      JSON.stringify({ mapReach: c.mapReach !== false }),
+      iso(now),
+      c.by,
+      iso(now),
+      iso(now),
+    );
     db.prepare(
       "INSERT INTO members (campaign_id, user_id, role, joined_at, added_by) VALUES (?, ?, 'leader', ?, ?)",
     ).run(id, c.by, iso(now), c.by);
@@ -516,15 +542,19 @@ export const HouseRulesBody = z
     eqLimitOn: z.boolean(),
     hireNewLeader: z.boolean(),
     noRacialMax: z.boolean(),
+    districtBenefits: z.boolean(),
     hsEquip: z.boolean(),
     hsGrades: grades(['1a', '1b', '1c', '2a']),
     dpGrades: grades(['core', '1a', '1b', '1c', '2a']),
     notes: z.string().max(2000),
+    /** The campaign's own: whether its map plays with the reach rule. */
+    mapReach: z.boolean(),
   })
   .partial()
   .strict();
 
-/** Sets the campaign's house rules – for every warband in it; "Show rarity" is each player's own display. Logged with the rules that changed. */
+/** Sets the campaign's house rules – for every warband in it; "Show rarity" is each player's own display. Logged with the rules that changed.
+    The map's two switches stay as they are where the rules sent do not name them: an app from before them must not turn them. */
 export function setHouseRules(
   db: DB,
   c: CampaignRow,
@@ -532,9 +562,15 @@ export function setHouseRules(
   by: string,
   now: Date,
 ): void {
-  const next = { ...effectiveHouse(rules), showRarity: false };
-  const changed = houseDifferences(JSON.parse(c.house_rules) as unknown, next);
-  const notes = (effectiveHouse(JSON.parse(c.house_rules) as unknown).notes ?? '') !== next.notes;
+  const was = JSON.parse(c.house_rules) as unknown;
+  const next = {
+    ...effectiveHouse({ ...rules, districtBenefits: rules.districtBenefits ?? benefitsOf(was) }),
+    showRarity: false,
+    mapReach: rules.mapReach ?? mapReach(was),
+  };
+  const reach = next.mapReach !== mapReach(was);
+  const changed = [...houseDifferences(was, next), ...(reach ? ['mapReach'] : [])];
+  const notes = (effectiveHouse(was).notes ?? '') !== next.notes;
   if (!changed.length && !notes) return;
   db.transaction(() => {
     db.prepare('UPDATE campaigns SET house_rules = ?, updated_at = ? WHERE id = ?').run(
@@ -542,6 +578,9 @@ export function setHouseRules(
       iso(now),
       c.id,
     );
+    if (reach) noteSwitch(db, c, 'mapReach', next.mapReach, by, now);
+    if (next.districtBenefits !== benefitsOf(was))
+      noteSwitch(db, c, 'districtBenefits', next.districtBenefits, by, now);
     log(db, by, 'campaign.house_rules', c.id, { type: 'campaign', id: c.id }, { changed, notes }, now);
   })();
 }
@@ -689,6 +728,8 @@ export function confirmEnrolment(db: DB, c: CampaignRow, e: EnrolmentRow, by: st
       now,
     );
     setWarbandCampaign(db, w.id, c.id, seq);
+    // the footholds it brings along stand on the map by the word of the leader who confirms it
+    carryOver(db, c, [w.id], by, now);
     touch(db, c.id, now);
     return { ok: true, enrolment: enrolmentById(db, e.id)!, tag: latestTag(db, w.id, c.id)! };
   })();
@@ -719,6 +760,9 @@ export function endEnrolment(db: DB, e: EnrolmentRow, status: 'declined' | 'left
     ).run(e.warband_id, e.warband_id, e.campaign_id);
     db.prepare(
       'UPDATE tags SET warband_name = (SELECT name FROM warbands WHERE id = ?) WHERE warband_id = ? AND campaign_id = ?',
+    ).run(e.warband_id, e.warband_id, e.campaign_id);
+    db.prepare(
+      'UPDATE district_corrections SET warband_name = (SELECT name FROM warbands WHERE id = ?) WHERE warband_id = ? AND campaign_id = ?',
     ).run(e.warband_id, e.warband_id, e.campaign_id);
     touch(db, e.campaign_id, now);
   })();

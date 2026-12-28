@@ -1,7 +1,7 @@
 /* The campaign server's campaigns (phase 4a1; server/src/routes-campaigns.ts).
    A campaign is read from the server; the last answer is kept on the device,
    so the overview still shows offline what it showed last. */
-import type { PeerFigures } from '@mordheim/core';
+import type { DistrictHolders, MapBattle, PeerFigures } from '@mordheim/core';
 import { api } from '../account/api.ts';
 import type { BattleSummary, FrozenChange, Outcome } from '../battle/api.ts';
 import { db } from '../db/db.ts';
@@ -42,8 +42,6 @@ export interface CampaignSummary {
 export interface Member {
   userId: string;
   displayName: string;
-  /** No longer sent (the server keeps login names to itself); goes with its last reader in Campaign.tsx. */
-  username?: string;
   role: CampaignRole;
   joinedAt: string;
 }
@@ -64,9 +62,55 @@ export interface Enrolment {
   tag: Tag | null;
   /** The subtype of its newest version (a city): picks the crest. Absent in a view kept from before. */
   subtype?: string | null;
-  /** Phase 4a4, from its newest version: the house rules (keys) in which it differs from the campaign's, the districts it holds. */
+  /** The house rules (keys) in which its newest version differs from the campaign's; the districts it holds on the campaign's map. */
   houseDiffers?: string[];
   districts?: { id: string; name: string; hold: string }[];
+}
+/** A foothold given or taken by hand (server/src/map.ts). `by`: the leader, null for what the app carried over. */
+interface MapChange {
+  id: string;
+  district: string;
+  /** The district's name, so a screen needs no rules data for it. */
+  districtName: string;
+  warbandId: string;
+  foothold: boolean;
+  reason: string;
+  /** The campaign's round when it was made or decided. */
+  round: number;
+  at: string;
+}
+export interface MapCorrected extends MapChange {
+  by: string | null;
+  suggestedBy: string | null;
+}
+export interface MapSuggestion extends MapChange {
+  authorId: string | null;
+  author: string | null;
+  status: 'open' | 'rejected';
+  decidedBy: string | null;
+}
+/** What happened to the map beside the battles, for the timeline. */
+export type MapEvent =
+  | (MapCorrected & { kind: 'correction'; warband: string })
+  | {
+      kind: 'switch';
+      id: string;
+      key: 'mapReach' | 'districtBenefits';
+      on: boolean;
+      round: number;
+      at: string;
+      by: string | null;
+    };
+/** The campaign's map: `battles` and `corrections` are what core's map rules (mapRules.ts) work with, `holders` and `explored` what they say. */
+export interface CampaignMap {
+  mapReach: boolean;
+  districtBenefits: boolean;
+  battles: MapBattle[];
+  corrections: MapCorrected[];
+  holders: DistrictHolders;
+  explored: Record<string, string[]>;
+  suggestions: MapSuggestion[];
+  history: MapEvent[];
 }
 export interface CampaignView {
   campaign: {
@@ -85,6 +129,8 @@ export interface CampaignView {
   enrolments: Enrolment[];
   /** Phase 4a2; absent in a view kept from before it. */
   battles?: BattleSummary[];
+  /** Who holds which district and why; absent in a view kept from before it. */
+  map?: CampaignMap;
 }
 export interface CampaignWarband {
   warband: { id: string; name: string; wbType: string; headRev: number; campaignId: string | null };
@@ -128,9 +174,15 @@ export async function cachedCampaign(id: string): Promise<CampaignView | null> {
 /** Forgets a campaign the user is no longer part of. */
 export const forgetCampaign = (id: string) => db.meta.delete(viewKey(id));
 
-export const startCampaign = (name: string, place = '', vanilla = false) =>
+/** `mapReach`: whether the map plays with the reach rule; left out, the server decides (it does). */
+export const startCampaign = (name: string, place = '', vanilla = false, mapReach?: boolean) =>
   api<CampaignView>('/campaigns', {
-    body: { name, ...(place ? { place } : {}), ...(vanilla ? { vanilla: true } : {}) },
+    body: {
+      name,
+      ...(place ? { place } : {}),
+      ...(vanilla ? { vanilla: true } : {}),
+      ...(mapReach === undefined ? {} : { mapReach }),
+    },
   }).then(keep());
 /** A leader writes the opening scene of the campaign; empty puts the Lore's text of its place back (#169). */
 export const setOpening = (id: string, text: string) =>
@@ -161,6 +213,27 @@ export const archiveCampaign = (id: string, archived: boolean) =>
 /** The campaign's house rules (a leader): for every warband in it. */
 export const setHouseRules = (id: string, rules: Record<string, unknown>) =>
   api<CampaignView>(`/campaigns/${id}/house-rules`, { method: 'PUT', body: { rules } }).then(keep());
+/** A foothold to give or take: `id` comes from the device, so sent twice it is one. */
+export interface MapChangeDraft {
+  id: string;
+  district: string;
+  warbandId: string;
+  foothold: boolean;
+  reason: string;
+}
+const putMapChange = (kind: 'corrections' | 'suggestions') => (id: string, c: MapChangeDraft) => {
+  const { id: cid, ...body } = c;
+  return api<CampaignView>(`/campaigns/${id}/map/${kind}/${cid}`, { method: 'PUT', body }).then(keep());
+};
+/** A leader corrects the map by hand, at once. */
+export const correctMap = putMapChange('corrections');
+/** A player suggests a correction to the leaders. */
+export const suggestCorrection = putMapChange('suggestions');
+/** A leader takes a suggestion over, or declines it. */
+export const decideSuggestion = (id: string, cid: string, accept: boolean) =>
+  api<CampaignView>(`/campaigns/${id}/map/suggestions/${cid}/${accept ? 'accept' : 'reject'}`, { body: {} }).then(
+    keep(),
+  );
 /** Moves the campaign on (a leader), once the battles of the next round are closed; who fought none sat it out. */
 export const advanceRound = (id: string) =>
   api<CampaignView>(`/campaigns/${id}/rounds/advance`, { body: {} }).then(keep());

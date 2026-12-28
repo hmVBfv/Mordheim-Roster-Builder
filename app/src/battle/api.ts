@@ -107,8 +107,17 @@ export interface FrozenChange {
   eventRef: string | null;
   unexplained: boolean;
 }
+/** The numbers of a warband a summary names, frozen before the battle (confirmation) or after it (mark). */
+export interface SummaryTotals {
+  rating: number;
+  gold: number;
+  models: number;
+}
 /** `warbandIds`, `marked`: phase 4a4 (who fought, whose warband is marked after it); `takenOver`, `playedAt`: phase 4a5 (a battle of the
-    history, played before the app; the day it was played). Absent in a summary kept from before. */
+    history, played before the app; the day it was played: the leader's `YYYY-MM-DD`, else the moment it was closed, null while open).
+    `district`, `scenario` (the released one) say where and what was played; `outcomes`, `casualties` (own models taken out, others' taken out,
+    from the protocol) and `totals` are by warband id, the last two empty while the battle is open and for one of the history.
+    Absent in a summary kept from before. */
 export interface BattleSummary {
   id: string;
   round: number;
@@ -123,6 +132,11 @@ export interface BattleSummary {
   closedAt: string | null;
   takenOver?: boolean;
   playedAt?: string | null;
+  district?: { id: string; name: string } | null;
+  scenario?: { id: string; title: string } | null;
+  outcomes?: Record<string, Outcome>;
+  casualties?: Record<string, { suffered: number; inflicted: number }>;
+  totals?: Record<string, { before: SummaryTotals | null; after: SummaryTotals | null }>;
 }
 
 const key = (bid: string) => ownKey('battle:', bid);
@@ -155,7 +169,13 @@ export const createBattle = (
 export const patchBattle = (
   cid: string,
   bid: string,
-  p: { title?: string; district?: string; turn?: number; outcomes?: Record<string, Outcome> },
+  p: {
+    title?: string;
+    district?: string;
+    turn?: number;
+    playedAt?: string | null;
+    outcomes?: Record<string, Outcome>;
+  },
 ) => api<BattleView>(`/campaigns/${cid}/battles/${bid}`, { method: 'PATCH', body: p }).then(keep());
 /** Closes the battle (a leader): the protocol is fixed, its sealed notes open. */
 export const closeBattle = (cid: string, bid: string) =>

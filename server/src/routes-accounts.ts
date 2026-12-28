@@ -33,8 +33,8 @@ import {
   userById,
   userByName,
   usernameProblem,
-  displayNameTaken,
-  neutralDisplayName,
+  shownNameProblem,
+  setDisplayName,
   type UserRow,
 } from './accounts.ts';
 import type { DB } from './db.ts';
@@ -509,22 +509,22 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountDeps): 
         const problem =
           usernameProblem(username) ||
           (userByName(db(), username) ? 'that username is taken' : '') ||
-          (displayName && displayNameTaken(db(), displayName) ? 'that shown name is taken' : '') ||
+          shownNameProblem(db(), displayName, username) ||
           passwordProblem(b.password, username);
         if (problem) return reply.code(400).send({ error: 'invalid', problem });
         const pwHash = await hashPassword(b.password, cost);
         let id: string | null;
-        let taken = false;
+        let taken = '';
         try {
           id = db().transaction(() => {
             // the shown name may have been taken while the password was hashed; the link stays unused
-            taken = !!displayName && displayNameTaken(db(), displayName);
+            taken = shownNameProblem(db(), displayName, username);
             if (taken) return null;
             // the link may have been used meanwhile (two taps at once)
             if (!useInvite(db(), inv.id, t)) return null;
             const uid = createUser(
               db(),
-              { username, displayName: displayName || neutralDisplayName(db()), pwHash, isAdmin: !!inv.is_admin },
+              { username, displayName: displayName || username, pwHash, isAdmin: !!inv.is_admin },
               t,
             );
             audit(
@@ -546,7 +546,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountDeps): 
             return reply.code(400).send({ error: 'invalid', problem: 'that username is taken' });
           throw e;
         }
-        if (taken) return reply.code(400).send({ error: 'invalid', problem: 'that shown name is taken' });
+        if (taken) return reply.code(400).send({ error: 'invalid', problem: taken });
         if (!id) return reply.code(404).send({ error: 'invalid_link' });
         recordAttempt(db(), { username, ip: req.ip, device: attemptDevice(req), ok: true, reason: 'registered' }, t);
         return signIn(req, reply, userById(db(), id)!, deviceOf(req, b.device));
@@ -620,6 +620,36 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountDeps): 
       })();
       if (n === null) return reply.code(401).send({ error: 'sign_in' });
       return { ok: true, signedOut: n };
+    },
+  );
+
+  app.post(
+    '/api/v1/account/display-name',
+    { config: { action: 'account.displayName' }, schema: body({ displayName: str(64) }, ['displayName']) },
+    async (req, reply) => {
+      const a = req.actor!;
+      const name = (req.body as { displayName: string }).displayName.trim();
+      const u = userById(db(), a.id)!;
+      const problem = shownNameProblem(db(), name, u.username, u.id);
+      if (problem) return reply.code(400).send({ error: 'invalid', problem });
+      const to = name || u.username;
+      if (to !== u.display_name)
+        db().transaction(() => {
+          setDisplayName(db(), u.id, to);
+          // both names, so that the admin can tell later who was called what
+          audit(
+            db(),
+            {
+              actorId: a.id,
+              action: 'user.display_name',
+              targetType: 'user',
+              targetId: a.id,
+              payload: { from: u.display_name, to },
+            },
+            now(),
+          );
+        })();
+      return { user: meOfRow(userById(db(), u.id)!) };
     },
   );
 
