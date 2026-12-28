@@ -5,12 +5,14 @@
 import * as core from '@mordheim/core';
 import type { GameData } from '@mordheim/core';
 import { useMemo } from 'react';
+import { DieInput } from '../ui/DiceField.tsx';
 import { RulesTable } from '../ui/RulesTable.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './Aftermath.module.css';
 import { DistrictGifts } from './DistrictGifts.tsx';
 import { dropDraft, useDraft } from './draft.ts';
 import { LocationCard } from './LocationCard.tsx';
+import stepDice from './StepDice.module.css';
 import { listLines, locationGroups, shardsTable } from './tables.ts';
 import type { AftermathView } from './view.ts';
 
@@ -107,7 +109,7 @@ export function ExplorationStep({
   const place = result?.location ? places[result.location] : undefined;
 
   const set = (i: number, v: string) => {
-    setDice((d) => d.map((x, j) => (j === i ? v.replace(/\D/g, '').slice(0, 1) : x)));
+    setDice((d) => d.map((x, j) => (j === i ? v : x)));
     setBy('entered');
     setDropped(new Set());
   };
@@ -259,21 +261,12 @@ export function ExplorationStep({
         </fieldset>
       )}
 
-      <fieldset className={styles.scenario}>
+      <fieldset className={`${styles.scenario} ${stepDice.box}`}>
         <legend>{rec ? 'Roll again (replaces the record)' : 'The dice'}</legend>
         <div className={styles.dice}>
           {dice.map((v, i) => (
-            <label key={i} className={styles.die}>
-              <span className={styles.dieNo}>{i + 1}</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={1}
-                className={ui.input}
-                aria-label={`Die ${i + 1}`}
-                value={v}
-                onChange={(e) => set(i, e.target.value)}
-              />
+            <div key={i} className={stepDice.die}>
+              <DieInput label={`Die ${i + 1}`} value={v} onChange={(x) => set(i, x)} />
               {complete && rerollsLeft > 0 && (
                 <button
                   type="button"
@@ -316,7 +309,7 @@ export function ExplorationStep({
                   />
                 </span>
               )}
-            </label>
+            </div>
           ))}
         </div>
         <div className={ui.row}>

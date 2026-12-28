@@ -1,0 +1,55 @@
+/* The single dice of the aftermath's steps (ui/DiceField.tsx): each die of the exploration with its buttons, and the Merchant's D6. With a
+   mouse a die is a small field under its name; under a finger it is six keys on a line of their own. */
+.die {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+
+.die label {
+  justify-items: center;
+}
+
+.die label > span,
+.die > div:first-child > span {
+  font-size: var(--type-s);
+  color: var(--text-muted);
+}
+
+/* the number as on a die; the box to keep a die is an input too, and says so */
+.die input:not([type]) {
+  width: 3.5rem;
+  text-align: center;
+  font-size: var(--type-xl);
+}
+
+/* the Merchant's D6 stands in one line with his other dice: its name beside the field, as theirs */
+.inline label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.inline input:not([type]) {
+  width: 3.5rem;
+  text-align: center;
+}
+
+@media (any-pointer: coarse) {
+  /* the keys take the whole line, the die's own buttons stand side by side under them */
+  .die {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
+  }
+
+  .die > div:first-child {
+    flex-basis: 100%;
+  }
+
+  /* six keys and their gaps need the box nearly to its frame on the narrowest screen */
+  fieldset.box {
+    padding-inline: var(--space-1);
+  }
+}

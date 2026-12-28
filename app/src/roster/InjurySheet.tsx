@@ -6,7 +6,8 @@
    not roll at the table. */
 import * as core from '@mordheim/core';
 import type { HeroCode, HeroRoll, InjuryRoll } from '@mordheim/core';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { DieInput } from '../ui/DiceField.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { useSheet } from '../ui/useSheet.ts';
@@ -24,6 +25,7 @@ import {
   type RollDraft,
 } from './injury.ts';
 import styles from './Roster.module.css';
+import sheetDice from './SheetDice.module.css';
 
 type Sheet = ReturnType<typeof useSheet>;
 
@@ -61,6 +63,50 @@ function rollLower(roll: () => number, twice: boolean): { value: number; both: n
 
 const rowLabel = (c: HeroCode) => `${c.replace('-', '–')} · ${CHART[c].label}`;
 
+/** The two dice of a D66, tens first. They are kept as the two digits they always were; while only the units are there, a space stands for
+    the missing tens, which no rule reads as a roll (core `heroCodeOf`). With a mouse a digit moves on to the units and Backspace in the empty
+    units goes back, so both can be typed in one go. */
+function D66Dice({
+  dice,
+  onChange,
+  children,
+}: {
+  dice: string;
+  onChange: (dice: string) => void;
+  /** The roll button, on the line of the dice. */
+  children: ReactNode;
+}) {
+  const row = useRef<HTMLDivElement>(null);
+  const fields = () => [...(row.current?.querySelectorAll('input') ?? [])];
+  const tens = dice.charAt(0).trim();
+  const units = dice.charAt(1).trim();
+  const enter = (t: string, u: string) => onChange(((t || ' ') + u).trimEnd());
+  const toField = (field: HTMLInputElement | undefined) => {
+    field?.focus();
+    field?.select();
+  };
+  const back = (e: KeyboardEvent<HTMLDivElement>) => {
+    const [first, second] = fields();
+    if (e.key !== 'Backspace' || e.target !== second || second?.value !== '') return;
+    e.preventDefault(); // else the key also deletes in the field it goes back to
+    toField(first);
+  };
+  return (
+    <div className={sheetDice.row} ref={row} onKeyDown={back}>
+      <DieInput
+        label="Tens"
+        value={tens}
+        onChange={(t) => {
+          enter(t, units);
+          if (t) toField(fields()[1]); // no fields under a finger: nowhere to go
+        }}
+      />
+      <DieInput label="Units" value={units} onChange={(u) => enter(tens, u)} />
+      {children}
+    </div>
+  );
+}
+
 /** The fields of one result, and of the results it rolls again. */
 function RollFields({
   d,
@@ -78,7 +124,7 @@ function RollFields({
   /** Curse of the faeries: the app's roll is made twice. */
   twice?: boolean;
 }) {
-  const inputId = useId();
+  const labelId = useId();
   const [both, setBoth] = useState<number[]>([]);
   const code = core.heroCodeOf(d.dice);
   const ok = code && allowed.includes(code);
@@ -88,18 +134,9 @@ function RollFields({
   const n = Number(d.pick) || 0;
   return (
     <>
-      <div className={ui.field}>
-        <label htmlFor={inputId}>{label}</label>
-        <span className={styles.dice}>
-          <input
-            id={inputId}
-            className={ui.input}
-            inputMode="numeric"
-            maxLength={2}
-            value={d.dice}
-            autoComplete="off"
-            onChange={(e) => set({ dice: e.target.value.replace(/[^1-6]/g, '').slice(0, 2) })}
-          />
+      <div className={ui.field} role="group" aria-labelledby={labelId}>
+        <span id={labelId}>{label}</span>
+        <D66Dice dice={d.dice} onChange={(dice) => set({ dice })}>
           <button
             type="button"
             className={ui.buttonQuiet}
@@ -111,7 +148,7 @@ function RollFields({
           >
             Roll the dice
           </button>
-        </span>
+        </D66Dice>
         {twice && (
           <p className={ui.muted}>
             {CURSE}
@@ -300,7 +337,6 @@ function D6Body({
   const [man, setMan] = useState(() => (w.kind === 'hench' ? (w.men.find((m) => m.name === named)?.i ?? 0) : 0));
   // the name was meant for this sheet only
   useEffect(() => nameTheMan(''), []);
-  const inputId = useId();
   const [both, setBoth] = useState<number[]>([]);
   const r = Number(roll);
   const ok = roll !== '' && r >= 1 && r <= 6;
@@ -350,17 +386,8 @@ function D6Body({
         </>
       )}
       <div className={ui.field}>
-        <label htmlFor={inputId}>D6 as rolled</label>
-        <span className={styles.dice}>
-          <input
-            id={inputId}
-            className={ui.input}
-            inputMode="numeric"
-            maxLength={1}
-            value={roll}
-            autoComplete="off"
-            onChange={(e) => setRoll(e.target.value.replace(/[^1-6]/g, '').slice(0, 1))}
-          />
+        <div className={sheetDice.row}>
+          <DieInput label="D6 as rolled" value={roll} onChange={setRoll} />
           <button
             type="button"
             className={ui.buttonQuiet}
@@ -372,7 +399,7 @@ function D6Body({
           >
             Roll the die
           </button>
-        </span>
+        </div>
         {twice && (
           <p className={ui.muted}>
             {CURSE}

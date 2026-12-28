@@ -5,6 +5,7 @@
 import { crc32, deflateSync } from 'node:zlib';
 import type { ScenarioNpc } from '@mordheim/core';
 import { expect, test, type Locator } from '@playwright/test';
+import { d66 } from './d66.ts';
 import { noSideScroll, boxOf, shot, tapTargets, useTheme } from './helpers.ts';
 import { playServer, SAVE, serverWarband } from './play.ts';
 
@@ -1879,7 +1880,7 @@ test('after the battle: the leader closes it, the player starts the aftermath, g
   const casualties = page.getByRole('table', { name: 'Your casualties' });
   await casualties.getByRole('button', { name: 'Roll' }).click();
   const roll = page.getByRole('dialog', { name: 'Serious injury · Magda' });
-  await roll.getByLabel('D66 as rolled').fill('45');
+  await d66(roll, 'D66 as rolled', '45');
   await roll.getByRole('button', { name: 'Apply' }).click();
   await expect(page.getByText('Nothing left to roll.')).toBeVisible();
   await noSideScroll(page);
@@ -1959,7 +1960,7 @@ for (const theme of ['ashes', 'codex'] as const) {
     await page.getByRole('button', { name: 'Start the aftermath' }).click();
     await page.getByRole('table', { name: 'Your casualties' }).getByRole('button', { name: 'Roll' }).click();
     const roll = page.getByRole('dialog', { name: 'Serious injury · Magda' });
-    await roll.getByLabel('D66 as rolled').fill('35');
+    await d66(roll, 'D66 as rolled', '35');
     await roll.getByRole('group', { name: 'D3' }).getByRole('button', { name: '2' }).click();
     await roll.getByRole('button', { name: 'Apply' }).click();
 
@@ -2024,7 +2025,7 @@ for (const theme of ['ashes', 'codex'] as const) {
     await shot(page, `${theme}-aftermath-skipped`);
     await open.getByRole('button', { name: 'Go to Exploration' }).click();
     await expect(page.getByRole('button', { name: 'Close Exploration' })).toBeInViewport();
-    await expect(page.getByRole('textbox', { name: 'Die 1' })).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: 'Die 1' })).toBeVisible();
   });
 }
 
