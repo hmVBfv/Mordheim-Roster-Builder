@@ -1,7 +1,7 @@
 /* What lies on the whole warband (Rob, 27.12.2026): curses and the like (`effects`) and the standing advantages it won at places of the
    Exploration chart (`campaign.perks`). A warband that has any shows them as chips under the figures of its head, above the first
    warrior, and a tap opens the words; one that has none – most – keeps the folded card at the end, to add an effect. */
-import * as core from '@mordheim/core';
+import type * as core from '@mordheim/core';
 import ui from '../ui/ui.module.css';
 import { advantageViews, type AdvantageView } from './advantages.ts';
 import { ChipView } from './Bits.tsx';
