@@ -305,6 +305,7 @@ for (const theme of ['ashes', 'codex'] as const) {
       'Overview',
       'Warbands',
       'Battles',
+      'Map',
       'Notes',
       'Timeline',
       'Chronicle',
@@ -2402,9 +2403,9 @@ test('the history: a leader records a battle before the app; the warband that fo
   await shot(page, 'campaign-history');
 
   await page.goto(`campaign/${c.id}`);
-  await expect(page.getByRole('list', { name: 'Battles' }).getByRole('link')).toContainText('before the app');
+  await expect(page.getByRole('list', { name: 'Battles' }).getByRole('link').first()).toContainText('before the app');
   await expect(page.getByRole('heading', { name: 'Open for you' })).toHaveCount(0);
-  await page.getByRole('list', { name: 'Battles' }).getByRole('link').click();
+  await page.getByRole('list', { name: 'Battles' }).getByRole('link').first().click();
   await expect(page.getByText('Played before the app, on 12 June 2026', { exact: false })).toBeVisible();
   await noSideScroll(page);
   await shot(page, 'battle-before-the-app');

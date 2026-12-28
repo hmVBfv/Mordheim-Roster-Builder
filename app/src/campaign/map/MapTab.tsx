@@ -1,6 +1,9 @@
-/* The "Map" tab of a campaign: its place only, empty while MAP_READY is off. */
-import type { ReactNode } from 'react';
+/* The "Map" tab of a campaign. Its content is loaded when the tab is opened (MapBoard.tsx). */
+import { lazy, Suspense } from 'react';
+import { LoadingLate } from '../../ui/Loading.tsx';
 import type { CampaignView } from '../api.ts';
+
+const MapBoard = lazy(() => import('./MapBoard.tsx').then((m) => ({ default: m.MapBoard })));
 
 export interface MapProps {
   id: string;
@@ -9,4 +12,10 @@ export interface MapProps {
   lead: boolean;
 }
 
-export const MapTab: (props: MapProps) => ReactNode = () => null;
+export function MapTab(props: MapProps) {
+  return (
+    <Suspense fallback={<LoadingLate />}>
+      <MapBoard {...props} />
+    </Suspense>
+  );
+}

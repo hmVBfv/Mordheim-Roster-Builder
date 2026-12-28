@@ -187,6 +187,7 @@ describe('the side navigation', () => {
       'Overview',
       'Warbands',
       'Battles',
+      'Map',
       'Notes',
       'Timeline',
       'Chronicle',

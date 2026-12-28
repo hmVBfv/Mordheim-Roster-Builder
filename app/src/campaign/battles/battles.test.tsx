@@ -243,7 +243,12 @@ describe('the Battles tab', () => {
       expect.stringContaining('Skirmish at the Market Square'),
     ]);
     const last = list[0]!;
-    expect(within(last).getByRole('link').getAttribute('href')).toBe(`/campaign/${c.id}/battles/${battles[4]!.id}`);
+    // the battle, and its district on the map
+    expect(
+      within(last)
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href')),
+    ).toEqual([`/campaign/${c.id}/battles/${battles[4]!.id}`, `/campaign/${c.id}/map?district=marketsquare`]);
     expect(within(last).getByText('24 December 2026')).toBeTruthy();
     expect(within(last).getByText(data.DISTRICTS.find((d) => d.id === 'marketsquare')!.name)).toBeTruthy();
     // the winner comes first; its own losses, then what it took out; rating before and after
