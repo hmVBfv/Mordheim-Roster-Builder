@@ -53,6 +53,9 @@ export const VOLATILE: Record<string, 'time' | 'number' | 'string'> = {
 const SHARE_CODE = /^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/;
 /** Ids the server makes up for itself, by where they stand: the mark (tag) of a warband. */
 const VOLATILE_IDS = [/\.tags?(\[\d+\])?\.id$/, /\.enrolments\[\d+\]\.tag\.id$/, /\.marks\[\d+\]\.id$/];
+/** The entries of the campaign's map the server names itself: a foothold carried over from a warband's file, a switch of the rules. */
+const madeOnTheServer = (v: object) =>
+  (v as { kind?: unknown }).kind === 'switch' || (v as { reason?: unknown }).reason === 'carried over';
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
 /** An answer with its volatile fields replaced by their type (a null stays null: whether a value is there is part of the contract). */
@@ -70,7 +73,10 @@ export function normalize(
   if (v && typeof v === 'object') {
     return Object.fromEntries(
       Object.entries(v as Record<string, unknown>).map(([k, x]) => {
-        if (typeof x === 'string' && (k === 'tagId' || VOLATILE_IDS.some((re) => re.test(`${path}.${k}`))))
+        if (
+          typeof x === 'string' &&
+          (k === 'tagId' || VOLATILE_IDS.some((re) => re.test(`${path}.${k}`)) || (k === 'id' && madeOnTheServer(v)))
+        )
           return [k, '<id>'];
         // when a battle was played: a moment for a battle of the app, a day the leader gave for one of the history – only the moment varies
         if (k === 'playedAt' && typeof x === 'string' && TIME.test(x)) return [k, '<time>'];
@@ -81,7 +87,9 @@ export function normalize(
           const ok = kind === 'time' ? typeof x === 'string' && TIME.test(x) : typeof x === kind;
           return [k, ok ? `<${kind}>` : `<NOT A ${kind.toUpperCase()}: ${JSON.stringify(x)}>`];
         }
-        return [k, normalize(x, volatile, refs, `${path}.${k}`)];
+        // an object may be keyed by an id the side made up (the map's "explored", by warband)
+        const named = Object.entries(refs).find(([, value]) => value === k);
+        return [named ? `{${named[0]}}` : k, normalize(x, volatile, refs, `${path}.${k}`)];
       }),
     );
   }
@@ -166,18 +174,6 @@ export function fakeSide(
   };
 }
 
-/** Fields of a campaign's view the server sends and the fake does not know yet, each with its reason. Only these, only where the fake leaves them
-    out altogether: as soon as it answers with one of them, the value is compared like any other. */
-const NOT_IN_FAKE: Record<string, string> = {
-  '.map': 'the campaign’s map (server/src/map.ts): the app does without it and shows the districts as before',
-  '.campaign.houseRules.mapReach': 'the reach rule of a new campaign, read from the map',
-};
-const notInFake = (line: string) =>
-  Object.keys(NOT_IN_FAKE).some((f) =>
-    // the view itself, or the view inside an answer that carries more (entering a warband)
-    [f, `.campaign${f}`].includes(line.replace(/: only in the server's answer$/, '')),
-  );
-
 /** What a scenario found: one line per difference, "step: where: server ≠ fake". A `known` entry ("step | path") is a difference that is meant, with
     the reason as its value; one that no longer shows is reported as unused. */
 export async function compare(
@@ -219,7 +215,6 @@ export async function compare(
       ),
     ];
     for (const l of lines) {
-      if (notInFake(l)) continue;
       const key = `${step.name} | ${l.split(':')[0]}`;
       if (key in known) used.add(key);
       else found.push(`${step.name}: ${l}`);
