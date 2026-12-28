@@ -1,0 +1,125 @@
+/* The sheet that adds a lasting effect: a line per entry that opens on a tap, and the profile changes of a player's own effect as
+   steppers. */
+
+/* twelve lines and the bar fit on a phone: less room between the parts than a sheet usually has */
+dialog > .page {
+  gap: var(--space-2);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 2px var(--space-3);
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.25;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* the line between two entries is part of the lower one, so each stays 44 px */
+.list li + li > .row {
+  border-top: 1px solid var(--border);
+}
+
+.row[aria-expanded='true'] {
+  background: var(--surface-2);
+}
+
+.row > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+}
+
+/* the chip beside the name where there is room, under it where not */
+.words {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-2);
+  min-width: 0;
+}
+
+.words > small {
+  flex-basis: 100%;
+  font-size: var(--type-s);
+  color: var(--text-muted);
+}
+
+.blocked strong {
+  color: var(--text-muted);
+}
+
+.chip {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: var(--type-xs);
+  color: var(--text-muted);
+}
+
+.good {
+  border-color: currentColor;
+  color: var(--good);
+}
+
+.bad {
+  border-color: currentColor;
+  color: var(--danger);
+}
+
+.open {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  background: var(--surface-2);
+}
+
+.open p {
+  font-size: var(--type-s);
+}
+
+.note {
+  font-size: var(--type-s);
+  color: var(--text-muted);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.stats legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.stat {
+  display: grid;
+  grid-template-columns: 2.2em 1fr;
+  align-items: center;
+  gap: var(--space-1);
+}
