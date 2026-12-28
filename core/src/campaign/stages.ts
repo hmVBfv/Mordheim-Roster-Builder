@@ -251,10 +251,11 @@ export function serveSitOutsOn(d: WarbandDraft, c: Ctx, round: number): void {
     (campState(d).log ?? []).some((e) => e.type === 'missed' && e.round === round && e.data?.uid === uid);
   for (const m of d.models as Model[]) {
     const who = m.name || unitDef(c, m.uid_def)?.name;
-    if (!out.includes(m)) {
-      // one kept away until he is switched back sits the battle out without a count to tick down
-      if (m.sitsOut && (Number(m.miss) || 0) <= 0 && !told(m.uid))
-        logEventAt(d, round, 'missed', `${who} sat out the battle (not taking part).`, {
+    if (!out.includes(m)) continue;
+    // one held captive or kept away until he is switched back sits the battle out without a game to tick down
+    if (!((Number(m.miss) || 0) > 0 && Number(m.missFrom) < round)) {
+      if (!told(m.uid))
+        logEventAt(d, round, 'missed', `${who} sat out the battle (${m.captive ? 'captured' : 'not taking part'}).`, {
           uid: m.uid,
           name: who,
           uid_def: m.uid_def,

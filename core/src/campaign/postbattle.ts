@@ -197,12 +197,19 @@ export function pbHeroesOOA(ctx: Ctx, round?: number | null): Set<number> {
   return s;
 }
 
-/** Did he sit out the battle of this round because of games to miss? "Misses the next game" means the next battle of his own warband: an injury
-    of battle N keeps him out of the ones after it, never out of N itself. Once the battle is counted its record says who was out; before that,
-    he was if his games to miss come from an earlier round. Games without a round came up in the current stage, so not before this battle. */
+/** Did the protocol of this round's battle show him in it, going down or putting someone down? */
+const inBattle = (s: WarbandState, uid: number, round: number): boolean =>
+  (s.campaign?.casualties ?? []).some((c) => c.round === round && (c.victim?.uid === uid || c.attacker?.uid === uid));
+
+/** Did he sit out the battle of this round? Once the battle is counted its record says who was out. Before that: a captive since an earlier
+    round did (who was captured after this battle fought in it), as did one kept away until switched back whom the protocol does not show in it,
+    and one with games to miss from an earlier round. "Misses the next game" means the next battle of his own warband: an injury of battle N
+    keeps him out of the ones after it, never out of N itself. Games without a round came up in the current stage, so not before this battle. */
 export function satOutBattle(s: WarbandState, m: Model, round: number): boolean {
   const recorded = (s.campaign?.postbattle as Record<string, PostBattleState> | undefined)?.[round]?.satOut;
   if (recorded) return recorded.includes(m.uid);
+  if (m.captive && Number(m.captive.round) < round) return true;
+  if (m.sitsOut && !inBattle(s, m.uid, round)) return true;
   return (Number(m.miss) || 0) > 0 && m.missFrom != null && Number(m.missFrom) < round;
 }
 

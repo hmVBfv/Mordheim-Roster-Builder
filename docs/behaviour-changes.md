@@ -663,6 +663,16 @@ Erfahrung und das Weiterschalten den Stand, in dem beide Regeln dasselbe ergeben
 Weiterschalten gezählt); die Erkundungswürfel werden ohne Aussetzer verglichen; `missFrom` und `satOut` kennt die alte App nicht. Test:
 `core/test/sit-outs.test.ts`, `app/src/aftermath/takeover.test.ts`.
 
+## Wer zurückgestellt oder gefangen ist, hat nicht gekämpft (28.12.2026)
+
+Ergänzung zu „Aussetzer zählen zur richtigen Schlacht“. Rob (28.12.2026): Wer aussetzt, bekommt keine Erfahrung; die Schlacht, die zum
+Aussetzen zwingt, zählt noch, weil er aufgestellt war, mit Erkundungswürfel, wenn er am Ende nicht ausgefallen ist. Wer bis zum Zurückschalten draußen bleibt (`sitsOut`) oder seit einer früheren
+Schlacht gefangen ist (`captive`), bekommt keine Erfahrung, keinen Zähler „Battles fought“ und keinen Erkundungswürfel. Wer in dieser
+Schlacht gefangen wurde, hat sie gekämpft. Ein Zurückgestellter, den das Protokoll der Schlacht als Opfer oder Täter nennt, hat ebenfalls
+gekämpft (er wurde erst danach zurückgestellt). Wer nach der Schlacht zurückgestellt wird, ohne im Protokoll zu stehen, gilt bis zum
+Zurückschalten als ausgesetzt; die Erfahrungstabelle zeigt es vor dem Vergeben als „sits it out“. Beide Zustände kennt die alte App
+nicht. Test: `core/test/away.test.ts`.
+
 ## Tod eines Henchman nur einmal (28.12.2026)
 
 Wird ein Henchman auf seiner Karte als tot eingetragen, nimmt ihn die alte App aus der Gruppe, merkt sich am Verlusteintrag aber nicht,
