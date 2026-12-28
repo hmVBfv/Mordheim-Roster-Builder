@@ -1,0 +1,257 @@
+@value mobile, desktop from '../ui/widths.module.css';
+
+/* a list to take in at a glance: closer together than a page of prose */
+section.sequence {
+  gap: var(--space-2);
+}
+
+.top {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.titleRow h1 {
+  margin: 0;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-s);
+}
+
+@media mobile {
+  .note {
+    order: 1;
+  }
+}
+
+/* five short words: one line also on a phone, so the steps start higher */
+.tabs {
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+}
+
+.tabs a {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 0 var(--space-1);
+}
+
+@media desktop {
+  .tabs a {
+    flex: none;
+    padding: 0 var(--space-4);
+  }
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.part {
+  margin: 0;
+  font-size: var(--type-xl);
+}
+
+.part button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.part button::after {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: var(--text-muted);
+  -webkit-mask: var(--arrow) center / contain no-repeat;
+  mask: var(--arrow) center / contain no-repeat;
+  transform: rotate(90deg);
+}
+
+.part button[aria-expanded='true']::after {
+  transform: rotate(-90deg);
+}
+
+.intro {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.group + .label {
+  margin-top: var(--space-1);
+}
+
+/* the group inside a part: a small label */
+.label {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--type-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* the rows of a group stand one under the other in one box */
+.group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: clip;
+}
+
+:root[data-theme='codex'] .group {
+  border: 2px solid var(--text);
+}
+
+.row {
+  min-width: 0;
+  scroll-margin-top: calc(var(--header-height) + var(--space-2));
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+.group .head {
+  justify-content: flex-start;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+@media (hover: hover) {
+  .group .head:hover {
+    background: var(--surface-2);
+  }
+}
+
+.group .head:focus-visible {
+  outline-offset: -2px;
+}
+
+.number {
+  flex: none;
+  width: 2.4em;
+  font-weight: 700;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) 0;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-3);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.body p,
+.body ol,
+.body ul {
+  margin: 0;
+}
+
+.who {
+  border-left: 3px solid var(--accent);
+  padding-left: var(--space-3);
+}
+
+.subs,
+.means {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 1.4em;
+}
+
+.subs {
+  list-style: lower-alpha;
+}
+
+/* a number in running text: more to hit than its two letters, without moving a line */
+.named {
+  padding: 0.5em 0.35em;
+  margin: 0 -0.35em;
+}
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+}
+
+.source,
+.page {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+@media desktop {
+  /* all of it side by side: the three parts, and who is affected below them */
+  .all {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .all .who4 {
+    grid-column: 1 / -1;
+  }
+}
+
+@media print {
+  .tabs,
+  .top a,
+  .titleRow button,
+  .part button::after,
+  .group .head::after,
+  .out {
+    display: none;
+  }
+
+  .parts.all {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .group {
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .row {
+    break-inside: avoid;
+  }
+}

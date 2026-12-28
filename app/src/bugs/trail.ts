@@ -90,6 +90,7 @@ export const SCREEN_WORDS: ReadonlySet<string> = new Set([
   'locations',
   'rules',
   'post-battle',
+  'sequence',
   'manage',
   'timeline',
   'chronicle',

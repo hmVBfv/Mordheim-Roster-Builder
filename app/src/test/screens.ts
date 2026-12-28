@@ -18,6 +18,7 @@ export async function loadScreens(): Promise<void> {
     import('../account/Account.tsx'),
     import('../routes/Versions.tsx'),
     import('../aftermath/PostBattleRules.tsx'),
+    import('../rules/Sequence.tsx'),
     import('../routes/ImportLink.tsx'),
     import('../bugs/ReportForm.tsx'),
     import('../bugs/MyReports.tsx'),
