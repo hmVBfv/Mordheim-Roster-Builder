@@ -1,5 +1,5 @@
-/* Installing the app. Chromium says with `beforeinstallprompt` that it can be installed, iOS says nothing. The event usually comes while
-   the page loads, long before anyone opens the settings: it is listened for from the start (ui/swipe/boot.ts) and kept until
+/* Installing the app. Chromium says with `beforeinstallprompt` that it can be installed; iOS and Firefox on Android say nothing, there
+   the way through their menu is written out. The event usually comes while the page loads, long before anyone opens the settings: it is listened for from the start (ui/swipe/boot.ts) and kept until
    "This device" asks. */
 import { useSyncExternalStore } from 'react';
 
@@ -46,7 +46,10 @@ const runsAsApp = (): boolean => typeof matchMedia === 'function' && matchMedia(
 const isIos = (): boolean =>
   /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+/** Firefox installs a web app from its menu only; on a computer it does not install at all. */
+const isFirefoxAndroid = (): boolean => /Android/.test(navigator.userAgent) && /Firefox\//.test(navigator.userAgent);
+
 export function useInstall() {
   const can = useSyncExternalStore(subscribe, () => offered !== null);
-  return { can, prompt, standalone: runsAsApp(), ios: isIos() };
+  return { can, prompt, standalone: runsAsApp(), ios: isIos(), firefoxAndroid: isFirefoxAndroid() };
 }

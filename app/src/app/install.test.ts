@@ -80,3 +80,14 @@ it.each([
   const { current } = renderHook(useInstall).result;
   expect([current.ios, current.standalone]).toEqual([ios, standalone]);
 });
+
+it.each([
+  ['Firefox on an Android phone', 'Mozilla/5.0 (Android 15; Mobile; rv:143.0) Gecko/143.0 Firefox/143.0', true],
+  ['Chrome on an Android phone', 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/140.0 Mobile', false],
+  ['Firefox on a computer', 'Mozilla/5.0 (X11; Linux x86_64; rv:143.0) Gecko/20100101 Firefox/143.0', false],
+  ['Firefox on an iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) FxiOS/143.0 Mobile/15E148', false],
+])('knows %s', async (_, agent, firefoxAndroid) => {
+  device({ agent });
+  const { useInstall } = await visit();
+  expect(renderHook(useInstall).result.current.firefoxAndroid).toBe(firefoxAndroid);
+});

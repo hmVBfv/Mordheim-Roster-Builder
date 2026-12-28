@@ -1,9 +1,10 @@
 /* "Install the app" under "This device" (app/install.ts). The headless browser never offers to install, so the offer is sent by hand;
-   iPhone and iPad offer nothing, there the way is said. */
+   iPhone, iPad and Firefox on Android offer nothing, there the way is said. */
 import { expect, test, type Page } from '@playwright/test';
 import { noSideScroll, shot, tapTargets, useTheme } from './helpers.ts';
 
 const WAY = 'On iPhone and iPad: tap Share, then ‘Add to Home Screen’.';
+const FIREFOX_WAY = 'In Firefox: open the ⋮ menu, then ‘Add app to Home screen’ (it may be under ‘More’).';
 
 async function settings(page: Page) {
   await page.route('**/api/v1/**', (r) => r.fulfill({ json: { user: null, pending: false } }));
@@ -48,5 +49,17 @@ test.describe('on an iPhone', () => {
     await expect(device.getByRole('button', { name: 'Install the app' })).toBeHidden();
     await noSideScroll(page);
     await shot(page, 'iphone-install-the-app');
+  });
+});
+
+test.describe('in Firefox on Android', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Android 15; Mobile; rv:143.0) Gecko/143.0 Firefox/143.0' });
+  test('the way through its menu is said', async ({ page }) => {
+    const device = await settings(page);
+    await expect(device.getByText(FIREFOX_WAY)).toBeVisible();
+    await expect(device.getByText(WAY)).toBeHidden();
+    await expect(device.getByRole('button', { name: 'Install the app' })).toBeHidden();
+    await noSideScroll(page);
+    await shot(page, 'firefox-install-the-app');
   });
 });

@@ -37,6 +37,9 @@ export function DeviceSettings() {
       {!install.standalone && install.ios && (
         <p className={ui.muted}>On iPhone and iPad: tap Share, then ‘Add to Home Screen’.</p>
       )}
+      {!install.standalone && install.firefoxAndroid && (
+        <p className={ui.muted}>In Firefox: open the ⋮ menu, then ‘Add app to Home screen’ (it may be under ‘More’).</p>
+      )}
     </fieldset>
   );
 }
