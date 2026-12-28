@@ -1,5 +1,6 @@
 /* The roll after a drug in the post-battle sequence: the box says that the dose is used up, and it is gone from the warrior's card. */
 import { expect, test } from '@playwright/test';
+import { dice } from './dice.ts';
 import { noSideScroll, shot, tapTargets, unit, useTheme } from './helpers.ts';
 import { playServer, SAVE } from './play.ts';
 
@@ -37,8 +38,7 @@ for (const theme of ['ashes', 'codex', 'chronicle'] as const) {
       await next.click();
       await expect(next.or(roll).first()).toBeVisible();
     }
-    await roll.getByRole('textbox', { name: '2D6, die 1' }).fill('3');
-    await roll.getByRole('textbox', { name: '2D6, die 2' }).fill('4');
+    await dice(roll, '2D6, die', [3, 4]);
     const box = roll.getByRole('checkbox', { name: 'The dose is used up' });
     await expect(box).toBeChecked();
     await roll.scrollIntoViewIfNeeded();
