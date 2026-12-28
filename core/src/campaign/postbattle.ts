@@ -287,13 +287,13 @@ export function underdogAgainst(data: GameData, own: number, others: readonly nu
   return best;
 }
 
-/** Models the warband fields, Hired Swords included: mouths to feed. */
+/** The size wyrdstone is sold for. A Hired Sword does not count, unless he stands in a Hero's place (Priest of Morr, Wolf Priest). */
 export function warbandSize(ctx: Ctx): number {
   let n = ctx.s.models.reduce((s, m) => {
     const d = unitDef(ctx, m.uid_def);
     return s + (d && d.t === 'hen' ? Number(m.qty) || 1 : 1);
   }, 0);
-  n += (ctx.s.hired ?? []).length + (ctx.s.dp ?? []).length;
+  n += (ctx.s.hired ?? []).filter((h) => ctx.data.HIREDSWORDS[h.key]?.slot).length + (ctx.s.dp ?? []).length;
   return n;
 }
 

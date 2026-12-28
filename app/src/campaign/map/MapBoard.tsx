@@ -119,8 +119,12 @@ export function MapBoard({ id, view: given, me, onView }: MapProps) {
   }, [district]);
 
   const [one, setOne] = useState('');
-  const [first, setFirst] = useState('');
-  const [second, setSecond] = useState('');
+  // a suggested battle names its two warbands in the URL; ids that are not on the map are passed over
+  const asPair = (params.get('pair') ?? '').split(',');
+  const [first, setFirst] = useState(() => (m.warbands.some((w) => w.id === asPair[0]) ? asPair[0]! : ''));
+  const [second, setSecond] = useState(() =>
+    asPair[1] !== asPair[0] && m.warbands.some((w) => w.id === asPair[1]) ? asPair[1]! : '',
+  );
   const there = (w: string) => m.warbands.some((x) => x.id === w);
   const pair = there(first) && there(second) && first !== second ? ([first, second] as const) : null;
   const reachOf = there(one) ? one : '';

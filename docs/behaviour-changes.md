@@ -692,6 +692,14 @@ gekämpft (er wurde erst danach zurückgestellt). Wer nach der Schlacht zurückg
 Zurückschalten als ausgesetzt; die Erfahrungstabelle zeigt es vor dem Vergeben als „sits it out“. Beide Zustände kennt die alte App
 nicht. Test: `core/test/away.test.ts`.
 
+## Hired Swords beim Verkauf von Wyrdstone (Rob, 28.12.2026)
+
+Hired Swords zählen nicht zur Größe der Warband, nach der sich der Preis für Wyrdstone richtet (mordheimer.net, Hired Swords: „don’t
+affect your income from selling wyrdstone“; Rob, 28.12.2026). Priest of Morr und Wolf Priest of Ulric zählen weiter mit: Sie stehen auf
+dem Platz eines Hero („is a new Hero … replaces one of that warband’s heroes“, Grade 1B Hired Swords). Dramatis Personae zählen weiter
+mit, ihre Seite sagt dazu nichts. Bereits gespeicherte Verkäufe bleiben, wie sie sind. Die alte App zählt jeden Hired Sword mit
+(Ausnahme `core/test/support/hiredSize.ts`). Test: `core/test/hired-size.test.ts`.
+
 ## Tod eines Henchman nur einmal (28.12.2026)
 
 Wird ein Henchman auf seiner Karte als tot eingetragen, nimmt ihn die alte App aus der Gruppe, merkt sich am Verlusteintrag aber nicht,
