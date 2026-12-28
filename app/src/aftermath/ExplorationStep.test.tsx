@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BattleView } from '../battle/api.ts';
+import { coarsePointer } from '../test/coarse.ts';
 import { data, sampleSave } from '../test/data.ts';
 import { ExplorationStep } from './ExplorationStep.tsx';
 import { takeOverBattle } from './takeover.ts';
@@ -258,5 +259,23 @@ describe('the Well', () => {
     expect(screen.getByRole('list', { name: 'What the place brings' }).textContent).toMatch(
       t >= 6 ? /Nothing|shard/i : /misses the next game/,
     );
+  });
+});
+
+describe('with a finger (T10)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('each die is six keys with its number, and records what was tapped', async () => {
+    coarsePointer();
+    const user = userEvent.setup();
+    render(<Harness />);
+    expect(screen.queryByRole('textbox', { name: /^Die \d+$/ })).toBeNull();
+    expect(screen.getAllByRole('radiogroup', { name: /^Die \d+$/ })).toHaveLength(4);
+    for (const [i, v] of ['5', '5', '5', '3'].entries())
+      await user.click(
+        within(screen.getByRole('radiogroup', { name: `Die ${i + 1}` })).getByRole('radio', { name: v }),
+      );
+    await user.click(screen.getByRole('button', { name: 'Record: 4 shards into the stash' }));
+    expect(stash()).toBe(4);
   });
 });

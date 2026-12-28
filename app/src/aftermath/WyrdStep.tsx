@@ -3,8 +3,10 @@
 import * as core from '@mordheim/core';
 import type { GameData } from '@mordheim/core';
 import { useState } from 'react';
+import { DieInput } from '../ui/DiceField.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './Aftermath.module.css';
+import stepDice from './StepDice.module.css';
 import type { AftermathView } from './view.ts';
 import { WyrdPrices } from './WyrdPrices.tsx';
 
@@ -138,24 +140,13 @@ export function WyrdStep({ a, data, acts }: { a: AftermathView; data: GameData; 
             </button>
           </div>
           {merchant && (
-            <fieldset className={styles.scenario}>
+            <fieldset className={`${styles.scenario} ${stepDice.box}`}>
               <legend>Cathayan Merchant refines the wyrdstone</legend>
               <p className={ui.muted}>
                 Roll a D6: 1–2 lose 2D6 gc, 3–5 gain 2D6 gc, 6 gain 3D6 gc. Then the dice for that.
               </p>
-              <div className={styles.stepper}>
-                <label>
-                  D6{' '}
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={1}
-                    className={styles.cell}
-                    aria-label="Merchant D6"
-                    value={die}
-                    onChange={(e) => setDie(e.target.value.replace(/\D/g, ''))}
-                  />
-                </label>
+              <div className={`${styles.stepper} ${stepDice.inline}`}>
+                <DieInput label="Merchant D6" value={die} onChange={setDie} />
                 <label>
                   {sides}D6{' '}
                   <input

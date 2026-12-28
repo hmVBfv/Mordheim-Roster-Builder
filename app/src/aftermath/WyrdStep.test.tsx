@@ -5,8 +5,9 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BattleView } from '../battle/api.ts';
+import { coarsePointer } from '../test/coarse.ts';
 import { data, sampleSave } from '../test/data.ts';
 import { takeOverBattle } from './takeover.ts';
 import { aftermathView } from './view.ts';
@@ -122,5 +123,34 @@ describe('selling wyrdstone', () => {
     await user.click(screen.getByRole('button', { name: 'Yes' }));
     expect(band()).not.toBe(before);
     expect(within(screen.getByRole('list', { name: 'Size adjustments' })).getByText(/Halfling Cook/)).toBeTruthy();
+  });
+});
+
+describe('with a finger (T10)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('the Merchant’s D6 is six keys, 1 to 6 and nothing else', async () => {
+    coarsePointer();
+    const user = userEvent.setup();
+    render(<Harness tweak={(s) => ({ ...s, hired: [{ key: 'cathayanmerchant', uid: 'hs1' }] }) as WarbandState} />);
+    const price = Number(/(\d+)/.exec(screen.getByRole('button', { name: /^Sell for \d+ gc$/ }).textContent!)![1]);
+    expect(screen.queryByRole('textbox', { name: 'Merchant D6' })).toBeNull();
+    const die = within(screen.getByRole('radiogroup', { name: 'Merchant D6' }));
+    expect(die.getAllByRole('radio').map((b) => b.textContent)).toEqual(['1', '2', '3', '4', '5', '6']);
+    await user.click(die.getByRole('radio', { name: '4' }));
+    await user.type(screen.getByRole('textbox', { name: 'Merchant 2D6 total' }), '9');
+    expect(screen.getByRole('button', { name: `Sell for ${price + 9} gc` })).toHaveProperty('disabled', false);
+  });
+});
+
+describe('with a mouse (T10)', () => {
+  it('the Merchant’s D6 field takes 1 to 6 only', async () => {
+    const user = userEvent.setup();
+    render(<Harness tweak={(s) => ({ ...s, hired: [{ key: 'cathayanmerchant', uid: 'hs1' }] }) as WarbandState} />);
+    const field = screen.getByRole('textbox', { name: 'Merchant D6' }) as HTMLInputElement;
+    await user.type(field, '7');
+    expect(field.value).toBe('');
+    await user.type(field, '4');
+    expect(field.value).toBe('4');
   });
 });
