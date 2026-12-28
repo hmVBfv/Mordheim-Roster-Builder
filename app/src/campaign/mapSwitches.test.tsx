@@ -151,7 +151,9 @@ describe('the switches of the map on the campaign’s House rules', () => {
     at(`/campaign/${c.id}/house-rules`);
     const map = await theMap();
     expect(within(map).getByText('Reach rule').parentElement!.textContent).toBe('Reach rule as written');
-    expect(within(map).getByText('District benefits').parentElement!.textContent).toBe('District benefits switched off');
+    expect(within(map).getByText('District benefits').parentElement!.textContent).toBe(
+      'District benefits switched off',
+    );
     expect(map.textContent).toContain(
       'As written: battles only at a gate, in a district a warband has fought in, or next to one',
     );
