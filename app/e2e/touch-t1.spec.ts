@@ -7,7 +7,14 @@ for (const theme of ['ashes', 'codex'] as const) {
   test(`the switch for swipe gestures is on, and stays off once it is turned off, in ${theme}`, async ({ page }) => {
     await page.route('**/api/v1/**', (r) => r.fulfill({ json: { user: null, pending: false } }));
     await useTheme(page, theme);
-    await page.goto(test.info().project.name === 'quickbuild' ? '#/settings' : 'account');
+    const quickbuild = test.info().project.name === 'quickbuild';
+    // the campaign app shows "This device" while the account part loads, and again below the sign-in once that is there: a tap aimed at the
+    // first place misses
+    const arrived = async () => {
+      if (!quickbuild) await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+    };
+    await page.goto(quickbuild ? '#/settings' : 'account');
+    await arrived();
     const device = page.getByRole('group', { name: 'This device' });
     const gestures = device.getByRole('checkbox', { name: 'Swipe gestures' });
     await expect(gestures).toBeChecked();
@@ -22,9 +29,11 @@ for (const theme of ['ashes', 'codex'] as const) {
     await device.getByText('Swipe gestures').tap();
     await expect(gestures).not.toBeChecked();
     await page.reload();
+    await arrived();
     await expect(gestures).not.toBeChecked();
     await gestures.tap();
     await page.reload();
+    await arrived();
     await expect(gestures).toBeChecked();
   });
 }
