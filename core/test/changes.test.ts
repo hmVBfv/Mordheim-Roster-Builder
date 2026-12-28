@@ -205,7 +205,7 @@ describe('diffWarbands and reconcile', () => {
       persona = a.dp![0]!.uid;
     let b = core.addEffect(ctx(a), { kind: 'warband' }, { key: 'gingerbread-curse' });
     b = core.addEffect(ctx(b), { kind: 'hire', uid: sword }, { key: 'mandrake-root' });
-    b = core.addEffect(ctx(b), { kind: 'hire', uid: persona }, { key: 'curse-of-stone' });
+    b = core.addEffect(ctx(b), { kind: 'hire', uid: persona }, { key: 'crimson-initiative' });
     const curse = data.LASTING_EFFECTS.find((d) => d.key === 'gingerbread-curse')!.name;
 
     const added = changes(a, b).filter((c) => c.kind === 'effect');
@@ -219,7 +219,7 @@ describe('diffWarbands and reconcile', () => {
       expect.objectContaining({
         uid: null,
         hireUid: persona,
-        payload: expect.objectContaining({ effect: 'Curse of Stone (M −1)', added: true }),
+        payload: expect.objectContaining({ effect: 'Crimson Shade side effect (I +1)', added: true }),
       }),
       expect.objectContaining({
         uid: null,

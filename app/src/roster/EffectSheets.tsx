@@ -62,6 +62,10 @@ const signed = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0');
 
 /** What an entry of the catalogue changes and brings, or else what it asks for. */
 function Chip({ data, def }: { data: core.GameData; def: core.LastingEffectDef }) {
+  if (def.pick)
+    return (
+      <span className={`${css.chip} ${def.pick.by < 0 ? css.bad : css.good}`}>one value {signed(def.pick.by)}</span>
+    );
   const change = core.effectChange(data, { id: 0, key: def.key, mod: def.mod });
   if (change) {
     const bad = Object.values(def.mod ?? {}).some((v) => v! < 0) || def.traits?.includes('Stupidity');
@@ -70,6 +74,82 @@ function Chip({ data, def }: { data: core.GameData; def: core.LastingEffectDef }
   if (!def.test) return null;
   return (
     <span className={css.chip}>{def.test.when === 'before' ? 'test before each battle' : 'roll after the battle'}</span>
+  );
+}
+
+/** A line of the catalogue: its name and what it does, and on a tap its rule and the way to add it. */
+function Entry({
+  ctx,
+  target,
+  def: d,
+  shown,
+  onToggle,
+  onAdd,
+}: {
+  ctx: core.Ctx;
+  target: core.EffectTarget;
+  def: core.LastingEffectDef;
+  shown: boolean;
+  onToggle: () => void;
+  onAdd: (input: core.EffectInput) => void;
+}) {
+  const [picked, setPicked] = useState<core.StatKey | ''>('');
+  const by = d.pick?.by ?? 0;
+  const inputOf = (k: core.StatKey): core.EffectInput => ({ key: d.key, mod: { [k]: by } });
+  // one of whose values the player picks stands open as long as one of them can go down
+  const values = d.pick?.of.map((k) => ({ k, why: core.addEffectProblem(ctx, target, inputOf(k)) }));
+  const why = values
+    ? values.every((v) => v.why)
+      ? values[0]!.why
+      : null
+    : core.addEffectProblem(ctx, target, { key: d.key });
+  const add = !values ? { key: d.key } : picked ? inputOf(picked) : null;
+  return (
+    <li>
+      <button
+        type="button"
+        className={why ? `${css.row} ${css.blocked}` : css.row}
+        aria-expanded={shown}
+        onClick={onToggle}
+      >
+        <span className={css.words}>
+          <strong>{d.name}</strong> <Chip data={ctx.data} def={d} />
+          {why && <small>{why}</small>}
+        </span>
+        <ArrowIcon to={shown ? 'down' : 'right'} />
+      </button>
+      {shown && (
+        <div className={css.open}>
+          <p>{d.text}</p>
+          {values && (
+            <label className={ui.field}>
+              <span>Which value</span>
+              <select
+                className={ui.input}
+                value={picked}
+                onChange={(e) => setPicked(e.target.value as core.StatKey | '')}
+              >
+                <option value="">Choose…</option>
+                {values.map((v) => (
+                  <option key={v.k} value={v.k} disabled={!!v.why}>
+                    {v.k}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button
+            type="button"
+            className={ui.button}
+            aria-label={`Add ${d.name}`}
+            disabled={!!why || !add}
+            onClick={() => add && onAdd(add)}
+          >
+            Add
+          </button>
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -89,6 +169,7 @@ function AddPage({
   const men = who.kind === 'model' && who.men.length > 1 ? who.men : [];
   const [man, setMan] = useState<number | 'all'>(men.length ? men[0]!.i : 'all');
   const [own, setOwn] = useState(false);
+  const [rare, setRare] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [text, setText] = useState('');
@@ -111,7 +192,6 @@ function AddPage({
       : who.kind === 'hire'
         ? { kind: 'hire', uid: who.uid }
         : { kind: 'warband' };
-  const scope = who.kind === 'warband' ? 'warband' : 'warrior';
   const floor = floors(ctx, target);
   // another man may bear less than was set for the one before
   const changes: core.Mods = Object.fromEntries(STATS.map((k) => [k, Math.max(floor[k]!, mod[k] ?? 0)]));
@@ -124,6 +204,20 @@ function AddPage({
     ...(traits.length ? { traits } : {}),
   };
   const problem = core.addEffectProblem(ctx, target, input);
+  const fitting = ctx.data.LASTING_EFFECTS.filter((d) => core.effectIsFor(ctx, target, d));
+  const usual = fitting.filter((d) => !d.optional);
+  const optional = fitting.filter((d) => d.optional);
+  const entry = (d: core.LastingEffectDef) => (
+    <Entry
+      key={d.key}
+      ctx={ctx}
+      target={target}
+      def={d}
+      shown={open === d.key}
+      onToggle={() => setOpen(open === d.key ? null : d.key)}
+      onAdd={(i) => onAdd(target, i, d.name)}
+    />
+  );
   return (
     <div className={`${ui.page} ${css.page}`}>
       <h2 id={id}>Lasting effect for {who.name}</h2>
@@ -261,40 +355,18 @@ function AddPage({
                 <ArrowIcon />
               </button>
             </li>
-            {ctx.data.LASTING_EFFECTS.filter((d) => d.scope === scope).map((d) => {
-              const why = core.addEffectProblem(ctx, target, { key: d.key });
-              const shown = open === d.key;
-              return (
-                <li key={d.key}>
-                  <button
-                    type="button"
-                    className={why ? `${css.row} ${css.blocked}` : css.row}
-                    aria-expanded={shown}
-                    onClick={() => setOpen(shown ? null : d.key)}
-                  >
-                    <span className={css.words}>
-                      <strong>{d.name}</strong> <Chip data={ctx.data} def={d} />
-                      {why && <small>{why}</small>}
-                    </span>
-                    <ArrowIcon to={shown ? 'down' : 'right'} />
-                  </button>
-                  {shown && (
-                    <div className={css.open}>
-                      <p>{d.text}</p>
-                      <button
-                        type="button"
-                        className={ui.button}
-                        aria-label={`Add ${d.name}`}
-                        disabled={!!why}
-                        onClick={() => onAdd(target, { key: d.key }, d.name)}
-                      >
-                        Add
-                      </button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+            {usual.map(entry)}
+            {optional.length > 0 && (
+              <li>
+                <button type="button" className={css.row} aria-expanded={rare} onClick={() => setRare(!rare)}>
+                  <span className={css.words}>
+                    <strong>From optional rules ({optional.length})</strong>
+                  </span>
+                  <ArrowIcon to={rare ? 'down' : 'right'} />
+                </button>
+              </li>
+            )}
+            {rare && optional.map(entry)}
           </ul>
           {who.kind === 'model' && <p className={css.note}>Missing a battle? Set “Next battles” on the card.</p>}
         </>
