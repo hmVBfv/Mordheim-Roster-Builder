@@ -8,12 +8,13 @@
    right change even when the marked state is corrected later. The key is
    built from content, never from positions. */
 import type { GameData } from '../data/types.ts';
-import type { FallenRecord, HireRecord, Model, WarbandState } from '../state/types.ts';
+import type { FallenRecord, HireRecord, LastingEffect, Model, WarbandState } from '../state/types.ts';
 import { houseDefaults, houseRules } from '../state/house.ts';
 import { ctxOf, type Ctx } from '../rules/context.ts';
 import { goldCurrent, isHeroModel, totalRating } from '../rules/costs.ts';
 import { unitDef } from '../rules/lookup.ts';
 import { effectName, modText } from '../rules/effects.ts';
+import { wbName } from '../rules/casualties.ts';
 import { warbandWorth } from '../rules/worth.ts';
 
 export type ChangeKind =
@@ -85,6 +86,9 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
     if (hireUid) ch.hireUid = hireUid;
     out.push(ch);
   };
+  /* lasting effects of a warrior, a Hired Sword or the warband, as the list names them */
+  const fx = (effects: LastingEffect[] | undefined) =>
+    (effects ?? []).map((e) => `${effectName(data, e)}${e.mod ? ` (${modText(e.mod)})` : ''}`);
   const beforeById = new Map(before.models.map((m) => [m.uid, m]));
   const afterById = new Map(after.models.map((m) => [m.uid, m]));
 
@@ -150,9 +154,7 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
         return { code: j?.code ?? null, injury: data.INJEN[x] || j?.name || x };
       },
     );
-    const fx = (x: Model) =>
-      (x.effects ?? []).map((e) => `${effectName(data, e)}${e.mod ? ` (${modText(e.mod)})` : ''}`);
-    diffList(push, 'effect', m.uid, name, fx(p), fx(m), (x) => ({ effect: x }));
+    diffList(push, 'effect', m.uid, name, fx(p.effects), fx(m.effects), (x) => ({ effect: x }));
     diffQty(push, 'gear', m.uid, name, p.eq ?? {}, m.eq ?? {}, (de) => ({ item: de }));
     const rq = (r: Model['rare']) => Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, Number(v.q) || 1]));
     diffQty(push, 'rare', m.uid, name, rq(p.rare), rq(m.rare), (de) => ({
@@ -206,8 +208,24 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
   for (const { h, dp } of hb)
     if (!ha.some((x) => x.h.uid === h.uid))
       push('released', null, hireName(cb, h, dp), h.key, { key: h.key, dramatis: dp, hire: true }, h.uid);
+  for (const { h, dp } of ha) {
+    const p = hb.find((x) => x.h.uid === h.uid)?.h;
+    if (!p) continue;
+    diffList(
+      (kind, uid, name, detail, payload) => push(kind, uid, name, detail, payload, h.uid),
+      'effect',
+      null,
+      hireName(ca, h, dp),
+      fx(p.effects),
+      fx(h.effects),
+      (x) => ({ effect: x }),
+    );
+  }
 
   /* ---- the warband ---- */
+  diffList(push, 'effect', null, after.name || wbName(ca, after.wb), fx(before.effects), fx(after.effects), (x) => ({
+    effect: x,
+  }));
   const db = before.campaign?.districts ?? {},
     da = after.campaign?.districts ?? {};
   for (const id of [...new Set([...Object.keys(db), ...Object.keys(da)])]) {
@@ -250,7 +268,7 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
 function diffList(
   push: (kind: ChangeKind, uid: number | null, name: string, detail: string, payload: Record<string, unknown>) => void,
   kind: 'skill' | 'spell' | 'injury' | 'effect',
-  uid: number,
+  uid: number | null,
   name: string,
   before: string[],
   after: string[],

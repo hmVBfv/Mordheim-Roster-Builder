@@ -198,6 +198,54 @@ describe('diffWarbands and reconcile', () => {
     });
   });
 
+  it('effects on the whole warband, on Hired Swords and on Dramatis Personae, added and removed', () => {
+    const anyOf = (s: WarbandState, kind: core.HireKind) =>
+      core.hire(
+        ctx(s),
+        kind,
+        Object.keys(kind === 'hs' ? data.HIREDSWORDS : data.DRAMATIS).find((k) => !core.hireProblem(ctx(s), kind, k))!,
+      );
+    const a = anyOf(anyOf(start(), 'hs'), 'dp');
+    const sword = a.hired![0]!.uid,
+      persona = a.dp![0]!.uid;
+    let b = core.addEffect(ctx(a), { kind: 'warband' }, { key: 'gingerbread-curse' });
+    b = core.addEffect(ctx(b), { kind: 'hire', uid: sword }, { key: 'mandrake-root' });
+    b = core.addEffect(ctx(b), { kind: 'hire', uid: persona }, { key: 'curse-of-stone' });
+    const curse = data.LASTING_EFFECTS.find((d) => d.key === 'gingerbread-curse')!.name;
+
+    const added = changes(a, b).filter((c) => c.kind === 'effect');
+    expect(added).toEqual([
+      expect.objectContaining({
+        uid: null,
+        hireUid: sword,
+        payload: { effect: 'Mandrake Root side effect (T −1)', added: true },
+        changeKey: `1:${sword}:effect:Mandrake Root side effect (T −1)`,
+      }),
+      expect.objectContaining({
+        uid: null,
+        hireUid: persona,
+        payload: { effect: 'Curse of Stone (M −1)', added: true },
+      }),
+      expect.objectContaining({
+        uid: null,
+        name: 'Silver Caravan',
+        payload: { effect: curse, added: true },
+        changeKey: `1:wb:effect:${curse}`,
+        unexplained: true,
+      }),
+    ]);
+    expect(added[2]).not.toHaveProperty('hireUid');
+    expect(`${added[2]!.name} ${core.describeChange(data, added[2]!)}`).toBe(`Silver Caravan is marked by ${curse}`);
+    expect(kinds(core.missingExplanations(added, {}))).toEqual(['effect', 'effect', 'effect']);
+
+    const removed = changes(b, a).filter((c) => c.kind === 'effect');
+    expect(removed.map((c) => [c.hireUid ?? null, c.payload.added])).toEqual([
+      [sword, false],
+      [persona, false],
+      [null, false],
+    ]);
+  });
+
   it("counts the story changes still waiting for the player's words", () => {
     const a = start(),
       uid = a.models[1]!.uid;
