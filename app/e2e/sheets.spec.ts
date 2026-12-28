@@ -24,10 +24,13 @@ async function framed(page: Page, sheet: Locator, main: string) {
     const cross = (await boxOf(sheet.getByRole('button', { name: 'Close sheet' })))!;
     const button = (await boxOf(sheet.getByRole('button', { name: main, exact: true }).last()))!;
     const title = (await boxOf(sheet.getByRole('heading', { level: 2 }).first()))!;
-    expect(cross.y - box.y, `${at}: the cross at the upper edge`).toBeLessThan(16);
+    // on a phone a sheet to read has its handle above the title, until it is scrolled away
+    const handle = await sheet.locator('[data-sheet-handle]').boundingBox();
+    const top = handle ? Math.max(box.y, handle.y + handle.height) : box.y;
+    expect(cross.y - top, `${at}: the cross at the upper edge`).toBeLessThan(16);
     expect(cross.y, `${at}: the cross on the screen`).toBeGreaterThanOrEqual(box.y);
     expect(box.x + box.width - cross.x - cross.width, `${at}: the cross at the right`).toBeLessThan(28);
-    expect(Math.abs(title.y - box.y), `${at}: the title beside it`).toBeLessThan(3);
+    expect(Math.abs(title.y - top), `${at}: the title beside it`).toBeLessThan(3);
     expect(box.y + box.height - button.y - button.height, `${at}: the bar at the lower edge`).toBeLessThan(20);
     expect(button.y + button.height, `${at}: the bar on the screen`).toBeLessThanOrEqual(page.viewportSize()!.height);
     expect(box.x + box.width - button.x - button.width, `${at}: its last button at the right`).toBeLessThan(44);
