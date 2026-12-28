@@ -457,7 +457,7 @@ function captorName(ctx: core.Ctx, held: NonNullable<Model['captive']>): string 
   return theirs.length === 1 ? theirs[0]!.name! : held.by;
 }
 
-function warrior(ctx: core.Ctx, m: Model): WarriorView {
+function warrior(ctx: core.Ctx, m: Model, free: boolean): WarriorView {
   const def = core.unitDef(ctx, m.uid_def);
   const hero = core.isHeroModel(ctx, m);
   const p = core.effProfile(ctx, m);
@@ -501,7 +501,7 @@ function warrior(ctx: core.Ctx, m: Model): WarriorView {
     max: ((mi) => maxRow(ctx, mi ? raceName(ctx, mi.key) : null, mi?.prof))(core.maxInfo(ctx, m)),
     save: core.svShownLabel(ctx, m),
     ...facts,
-    effects: effectViews(ctx, m, m),
+    effects: effectViews(ctx, m, m, free),
     giftChanges: giftLines(ctx, m),
     advantages: advantageViews(ctx, m.uid),
     retire: (m.inj ?? []).filter((j) => j.code === '31').length >= 2,
@@ -512,7 +512,7 @@ function warrior(ctx: core.Ctx, m: Model): WarriorView {
   };
 }
 
-function hire(ctx: core.Ctx, rec: HireRecord, kind: HireView['kind']): HireView | null {
+function hire(ctx: core.Ctx, rec: HireRecord, kind: HireView['kind'], free: boolean): HireView | null {
   const e = kind === 'Hired Sword' ? ctx.data.HIREDSWORDS[rec.key] : ctx.data.DRAMATIS[rec.key];
   if (!e) return null;
   // Hired Swords gain experience on the Henchmen's steps; Dramatis Personae gain none
@@ -534,7 +534,7 @@ function hire(ctx: core.Ctx, rec: HireRecord, kind: HireView['kind']): HireView 
     save: core.svLabel(core.svOfEntry(ctx, e, rec)) + core.svMark(e),
     max: ((mx) => maxRow(ctx, e.race ? raceName(ctx, e.race) : null, mx))(core.hsRaceMax(ctx, e)),
     ...facts,
-    effects: effectViews(ctx, rec),
+    effects: effectViews(ctx, rec, undefined, free),
   };
 }
 
@@ -692,7 +692,8 @@ export function editableState(data: GameData, s: WarbandState): WarbandState {
   return core.normalizeState(core.ctxOf(data, s));
 }
 
-export function rosterView(data: GameData, s: WarbandState): RosterView {
+/** `free`: the warband is in no campaign, so the returning tests of its lasting effects may be rolled any time (core effectTestsDue). */
+export function rosterView(data: GameData, s: WarbandState, free = false): RosterView {
   const ctx = core.ctxOf(data, editableState(data, s));
   const wb = core.warbandDef(ctx);
   const sub = wb?.subtypes?.find((x) => x.key === ctx.s.subtype);
@@ -701,7 +702,7 @@ export function rosterView(data: GameData, s: WarbandState): RosterView {
     const i = wb?.units.findIndex((u) => u.id === id) ?? -1;
     return i < 0 ? Infinity : i;
   };
-  const models = [...ctx.s.models].sort((a, b) => at(a.uid_def) - at(b.uid_def)).map((m) => warrior(ctx, m));
+  const models = [...ctx.s.models].sort((a, b) => at(a.uid_def) - at(b.uid_def)).map((m) => warrior(ctx, m, free));
   const camp = ctx.s.campaign;
   const heroes = models.filter((w) => w.hero);
   return {
@@ -728,8 +729,8 @@ export function rosterView(data: GameData, s: WarbandState): RosterView {
     heroMax: heroMaxOf(ctx),
     henchmen: models.filter((w) => !w.hero),
     hires: [
-      ...(ctx.s.hired ?? []).map((h) => hire(ctx, h, 'Hired Sword')),
-      ...(ctx.s.dp ?? []).map((h) => hire(ctx, h, 'Dramatis Personae')),
+      ...(ctx.s.hired ?? []).map((h) => hire(ctx, h, 'Hired Sword', free)),
+      ...(ctx.s.dp ?? []).map((h) => hire(ctx, h, 'Dramatis Personae', free)),
     ].filter((x): x is HireView => !!x),
     fallen: fallenView(ctx),
     recruit: recruitList(ctx),
