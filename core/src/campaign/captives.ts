@@ -50,22 +50,25 @@ export interface HeldCaptive {
   battleId: string | null;
 }
 
+/** The server's battle one of ours is held captive since: null when he is free, '' when it is none the server knows. */
+export function captiveSince(s: WarbandState, uid: number): string | null {
+  const held = findModel(s, uid)?.captive;
+  if (!held) return null;
+  const taken = (s.campaign?.casualties ?? []).find((c) => c.id === held.casualtyId);
+  const battle = taken
+    ? ((s.campaign?.battles ?? []) as { id?: unknown; serverId?: unknown }[]).find((b) => b.id === taken.battleId)
+    : undefined;
+  return typeof battle?.serverId === 'string' ? battle.serverId : '';
+}
+
 export function heldCaptives(ctx: Ctx): HeldCaptive[] {
-  const camp = ctx.s.campaign;
-  return ctx.s.models.flatMap((m) => {
-    if (!m.captive) return [];
-    const taken = (camp?.casualties ?? []).find((c) => c.id === m.captive!.casualtyId);
-    const battle = taken
-      ? ((camp?.battles ?? []) as { id?: unknown; serverId?: unknown }[]).find((b) => b.id === taken.battleId)
-      : undefined;
-    return [
-      {
-        uid: m.uid,
-        name: m.name || unitDef(ctx, m.uid_def)?.name || 'a warrior',
-        battleId: typeof battle?.serverId === 'string' ? battle.serverId : null,
-      },
-    ];
-  });
+  return ctx.s.models
+    .filter((m) => m.captive)
+    .map((m) => ({
+      uid: m.uid,
+      name: m.name || unitDef(ctx, m.uid_def)?.name || 'a warrior',
+      battleId: captiveSince(ctx.s, m.uid) || null,
+    }));
 }
 
 /** The Zombie of a warband that has them (the Undead and their kin). */
@@ -173,5 +176,21 @@ export function endCaptivity(ctx: Ctx, uid: number, way: CaptiveWay, gold: numbe
     }
     const told = (campState(d).log as LogEntry[]).findLast((e) => e.type === 'death' && e.data?.uid === uid);
     if (told) told.text = told.text.replace('never returned.', `never returned: ${why}.`);
+  });
+}
+
+/** Both ends of an exchange in one warband's book: its own man comes home, the other's goes. */
+export function bookExchange(
+  ctx: Ctx,
+  deal: { id: string; uid: number; captors: string; given: string },
+): WarbandState {
+  const home = endCaptivity(ctx, deal.uid, 'exchange', 0, deal.captors);
+  return bookCaptive(ctxOf(ctx.data, home), {
+    id: deal.id,
+    kind: 'exchange',
+    gold: 0,
+    gear: [],
+    name: deal.given,
+    from: deal.captors,
   });
 }

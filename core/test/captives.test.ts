@@ -166,3 +166,19 @@ describe('what his own warband books', () => {
     expect(core.endCaptivity(ctx(free), uid, 'sold', 0, 'X')).toBe(free);
   });
 });
+
+describe('an exchange in one warband’s book', () => {
+  it('its own man comes home and the other goes, each with an entry, once', () => {
+    const { s, uid } = held();
+    const deal = { id: 'swap-1', uid, captors: 'Night Watch', given: 'Morkar' };
+    const n = core.bookExchange(ctx(s), deal);
+    expect(core.captiveSince(s, uid)).not.toBeNull();
+    expect(core.captiveSince(n, uid)).toBeNull();
+    expect(core.captiveBooked(n, 'swap-1')).toBe(true);
+    expect(gold(n)).toBe(gold(s));
+    const told = n.campaign!.log!.slice(s.campaign!.log!.length).map((e) => e.text);
+    expect(told).toHaveLength(2);
+    expect(told[1]).toBe('Morkar (Night Watch) was exchanged.');
+    expect(core.bookExchange(ctx(n), deal)).toBe(n);
+  });
+});
