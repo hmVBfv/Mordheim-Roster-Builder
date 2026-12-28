@@ -118,6 +118,23 @@ describe('the list of warbands', () => {
     expect(one!.querySelector(`.${ui.pennantFavourite} svg`)).not.toBeNull();
     expect(one!.querySelector(`.${ui.pennantPlanner}`)).toBeNull();
   });
+
+  it('the pennant and the button show a favourite, so the word is only there to be read out (B2)', () => {
+    render(
+      <MemoryRouter>
+        <WarbandList warbands={[planner()]} favourites={{ has: () => true }} />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link');
+    expect(link.textContent).toContain('Favourite');
+    expect(within(link).getByText(/Favourite/).classList).toContain('visually-hidden');
+    // the planner stays in sight: the dividers alone do not explain themselves to a new player
+    expect(
+      within(link)
+        .getByText(/Planner/)
+        .closest('.visually-hidden'),
+    ).toBeNull();
+  });
 });
 
 /* Wish of 7.11.2026: the Favourite button and the group choice each took a row of their own under the entry, which broke the tidy list. They sit in one

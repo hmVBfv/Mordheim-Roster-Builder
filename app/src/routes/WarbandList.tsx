@@ -68,7 +68,7 @@ export function WarbandList({
                 <small>
                   {w.wbName}
                   {w.state.planner && ' · Planner'}
-                  {fav && ' · Favourite'}
+                  {fav && <span className="visually-hidden"> · Favourite</span>}
                   {marks && !w.ownerId && ' · only on this device'}
                   {w.campaignId && <CampaignMark id={w.campaignId} />}
                   {w.conflict && <strong className={ui.error}> · changed elsewhere too – check</strong>}
