@@ -108,9 +108,19 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
     setFxLine(lineId);
     openFxRollSheet();
   };
+  // the notice names the effect and the change that goes with it, so a slip is seen at once
+  const removeEffect = (id: number) => {
+    const e = core.allEffects(ctx.s).find((x) => x.effect.id === id)?.effect;
+    if (!e) return;
+    const change = core.modText(e.mod);
+    ed.edit(
+      (c) => core.removeEffect(c, id),
+      `${core.effectName(data, e)} removed${change ? `, ${change} with it` : ''}.`,
+    );
+  };
   const effectActs = (who: EffectFor) => ({
     addEffect: () => addEffectFor(who),
-    removeEffect: (id: number) => ed.edit((c) => core.removeEffect(c, id), `${who.name}: effect removed.`),
+    removeEffect,
     rollEffect: rollFor,
   });
   const injureWarrior = (w: WarriorView, dice?: string) => {
