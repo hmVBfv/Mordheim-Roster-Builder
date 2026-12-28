@@ -4,6 +4,7 @@
    screens.parity.test.ts on the fixtures and by the walk on its states. */
 import { withLegacyMaxWarning } from '../support/cookbook.ts';
 import { withoutStyleWarnings } from '../support/fightingStyle.ts';
+import { withLegacyLeaderWarnings } from '../support/leaderAndBlessing.ts';
 import { legacyMenuRow, withoutRatioWarnings } from '../support/orcLimits.ts';
 import * as core from '../../src/index.ts';
 import type { Ctx, GameData, WarbandState } from '../../src/index.ts';
@@ -161,7 +162,10 @@ export function coreWarbandOptions(data: GameData): unknown {
 export function coreScreens(ctx: Ctx): unknown {
   return {
     warnings: withoutStyleWarnings(
-      withoutRatioWarnings(ctx.s.wb, withLegacyMaxWarning(ctx, core.warbandWarnings(ctx))),
+      withoutRatioWarnings(
+        ctx.s.wb,
+        withLegacyMaxWarning(ctx, withLegacyLeaderWarnings(ctx, core.warbandWarnings(ctx))),
+      ),
     ),
     units: coreUnitList(ctx),
     menu: coreAddMenu(ctx),
