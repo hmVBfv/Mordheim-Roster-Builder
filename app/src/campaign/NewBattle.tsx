@@ -11,7 +11,7 @@
    itself (map/CityMap.tsx, loaded when asked for). */
 import { battlefields, explored, fees, scenarioHint, type GameData } from '@mordheim/core';
 import { Crest } from '../art/Crest.tsx';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { errorText } from '../account/api.ts';
 import { useSession } from '../account/session.ts';
@@ -24,6 +24,7 @@ import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import type { CampaignMap, CampaignView } from './api.ts';
+import { nextNumber } from './battles/numbers.ts';
 import styles from './Campaign.module.css';
 import { Switches } from './map/Switches.tsx';
 
@@ -97,6 +98,13 @@ interface NewBattleProps {
   label?: string;
 }
 
+/** What the sheet opens with. */
+export interface NewBattlePreset {
+  district?: string;
+  /** Exactly these are ticked (a suggested battle); else everyone who has not fought this number. */
+  warbandIds?: readonly string[];
+}
+
 /** The rules data when it has arrived, without suspending: the button does not wait for it. */
 function useDataWhenThere(): GameData | null {
   const [data, setData] = useState<GameData | null>(null);
@@ -105,12 +113,36 @@ function useDataWhenThere(): GameData | null {
 }
 
 export function NewBattleSheet({ id, view, district: here = '', label = 'New battle' }: NewBattleProps) {
+  const sheet = useNewBattle(id, view);
+  // one button in the accent colour: without a warband of one's own in, "Enter a warband" is the main one
+  const session = useSession();
+  const me = session.status === 'in' || session.status === 'unreachable' ? session.user?.id : undefined;
+  const quiet = !!me && !view.enrolments.some((e) => e.playerId === me);
+  return (
+    <>
+      <button
+        type="button"
+        className={quiet || here ? ui.buttonQuiet : ui.button}
+        onClick={() => sheet.open({ district: here })}
+      >
+        {label}
+      </button>
+      {sheet.element}
+    </>
+  );
+}
+
+/** The sheet "New battle", for a page that opens it from more than one button. */
+export function useNewBattle(
+  id: string,
+  view: CampaignView,
+): { open: (preset?: NewBattlePreset) => void; element: ReactNode } {
   const data = useDataWhenThere();
   const { ref, open, close } = useSheet();
   const navigate = useNavigate();
   const ready = view.enrolments.filter((e) => e.status === 'active');
   const [title, setTitle] = useState('');
-  const [district, setDistrict] = useState(here);
+  const [district, setDistrict] = useState('');
   /** A district out of reach, all the same: the leaders' call. */
   const [outside, setOutside] = useState(false);
   const [onMap, setOnMap] = useState(false);
@@ -142,10 +174,8 @@ export function NewBattleSheet({ id, view, district: here = '', label = 'New bat
   };
   const hints = data && map ? placeHints(data, map, district, fighting, nameOf) : [];
   const areas = data ? Object.entries(Object.groupBy(data.DISTRICTS, (d) => d.area ?? 'Elsewhere')) : [];
-  // one button in the accent colour: without a warband of one's own in, "Enter a warband" is the main one
   const session = useSession();
   const me = session.status === 'in' || session.status === 'unreachable' ? session.user?.id : undefined;
-  const quiet = !!me && !view.enrolments.some((e) => e.playerId === me);
   const submit = async () => {
     setBusy(true);
     setError(null);
@@ -161,181 +191,174 @@ export function NewBattleSheet({ id, view, district: here = '', label = 'New bat
       setBusy(false);
     }
   };
-  return (
-    <>
-      <button
-        type="button"
-        className={quiet || here ? ui.buttonQuiet : ui.button}
-        onClick={() => {
-          setNumber(String(Math.max(next, first)));
-          setTitle('');
-          setDistrict(here);
-          setOutside(false);
-          setOnMap(false);
-          setTicked({});
-          setError(null);
-          open();
+  const openWith = ({ district: at = '', warbandIds }: NewBattlePreset = {}) => {
+    setNumber(String(nextNumber(view)));
+    setTitle('');
+    setDistrict(at);
+    setOutside(false);
+    setOnMap(false);
+    setTicked(warbandIds ? Object.fromEntries(ready.map((e) => [e.warbandId, warbandIds.includes(e.warbandId)])) : {});
+    setError(null);
+    open();
+  };
+  const element = (
+    <SheetDialog dialogRef={ref} labelledBy="nb-title" wide={onMap}>
+      <form
+        className={ui.page}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
         }}
       >
-        {label}
-      </button>
-      <SheetDialog dialogRef={ref} labelledBy="nb-title" wide={onMap}>
-        <form
-          className={ui.page}
-          onSubmit={(e) => {
+        <h2 id="nb-title">Battle {valid ? round : next}</h2>
+        {ready.length === 0 && (
+          <p className={ui.muted}>No warband is confirmed yet: confirm them under Manage first.</p>
+        )}
+        {ready.length > 0 && (
+          <fieldset className={styles.people}>
+            <legend>Who fights</legend>
+            {ready.map((e) => (
+              <label key={e.warbandId} className={styles.choice}>
+                <input
+                  type="checkbox"
+                  checked={fights(e.warbandId)}
+                  onChange={(x) => setTicked((t) => ({ ...t, [e.warbandId]: x.target.checked }))}
+                />
+                <Crest wb={e.wbType} subtype={e.subtype} size={40} />
+                <span>
+                  {e.name || e.wbName} <small>· {e.player}</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        <label className={ui.field}>
+          <span>Battle number</span>
+          <input
+            className={ui.input}
+            type="number"
+            inputMode="numeric"
+            min={first}
+            max={999}
+            step={1}
+            value={number}
+            onChange={(e) => setNumber(e.target.value)}
+            aria-invalid={!valid}
+          />
+          {!valid && (
+            <small className={ui.muted}>
+              From {first}
+              {first > 1 ? ' – battles before it were played before the app' : ''}.
+            </small>
+          )}
+          {valid && round > next && (
+            <small className={ui.muted}>
+              The campaign comes to the round before it: battles {next}–{round - 1} are not played here.
+            </small>
+          )}
+        </label>
+        {/* outside the label: the field keeps its name */}
+        {valid && same.length > 0 && (
+          <p className={ui.muted}>
+            Battle {round} exists: {same.map((b) => b.title || 'untitled').join(', ')}.
+          </p>
+        )}
+        <label className={ui.field}>
+          <span>Title (optional)</span>
+          <input
+            className={ui.input}
+            value={title}
+            maxLength={120}
+            placeholder="Hel Fenn ferry"
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </label>
+        {/* a link in it leaves for the house rules: the sheet closes first */}
+        <div
+          onClickCapture={(e) => {
+            const link = (e.target as Element).closest('a');
+            if (!link) return;
             e.preventDefault();
-            void submit();
+            close(() => void navigate(`/campaign/${id}/house-rules`));
           }}
         >
-          <h2 id="nb-title">Battle {valid ? round : next}</h2>
-          {ready.length === 0 && (
-            <p className={ui.muted}>No warband is confirmed yet: confirm them under Manage first.</p>
-          )}
-          {ready.length > 0 && (
-            <fieldset className={styles.people}>
-              <legend>Who fights</legend>
-              {ready.map((e) => (
-                <label key={e.warbandId} className={styles.choice}>
-                  <input
-                    type="checkbox"
-                    checked={fights(e.warbandId)}
-                    onChange={(x) => setTicked((t) => ({ ...t, [e.warbandId]: x.target.checked }))}
-                  />
-                  <Crest wb={e.wbType} subtype={e.subtype} size={40} />
-                  <span>
-                    {e.name || e.wbName} <small>· {e.player}</small>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-          )}
-          <label className={ui.field}>
-            <span>Battle number</span>
-            <input
-              className={ui.input}
-              type="number"
-              inputMode="numeric"
-              min={first}
-              max={999}
-              step={1}
-              value={number}
-              onChange={(e) => setNumber(e.target.value)}
-              aria-invalid={!valid}
+          <Switches id={id} view={view} />
+        </div>
+        <label className={ui.field}>
+          <span>District</span>
+          <select className={ui.select} value={district} onChange={(e) => setDistrict(e.target.value)}>
+            <option value="">{data ? 'Not on the map' : 'Loading the map…'}</option>
+            {areas.map(([area, list]) => (
+              <optgroup key={area} label={area}>
+                {list!.map((d) => {
+                  const open = reach?.get(d.id);
+                  return (
+                    <option key={d.id} value={d.id} disabled={open === false && !outside}>
+                      {reach ? `${d.name} – ${open ? 'open' : 'out of reach'}` : d.name}
+                    </option>
+                  );
+                })}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        {map && (
+          <button type="button" className={ui.buttonQuiet} aria-expanded={onMap} onClick={() => setOnMap((o) => !o)}>
+            {onMap ? 'Close the map' : 'Pick on the map'}
+          </button>
+        )}
+        {onMap && (
+          <Suspense fallback={<p className={ui.muted}>Loading the map…</p>}>
+            <CityMap
+              view={view}
+              me={me ?? ''}
+              selected={district}
+              onSelect={(d) => {
+                setDistrict(d);
+                setOnMap(false);
+              }}
+              open={reach && new Set([...reach].flatMap(([d, isOpen]) => (isOpen ? [d] : [])))}
+              locked={!outside}
             />
-            {!valid && (
-              <small className={ui.muted}>
-                From {first}
-                {first > 1 ? ' – battles before it were played before the app' : ''}.
-              </small>
-            )}
-            {valid && round > next && (
-              <small className={ui.muted}>
-                The campaign comes to the round before it: battles {next}–{round - 1} are not played here.
-              </small>
-            )}
+          </Suspense>
+        )}
+        {beyond && !outside && (
+          <p className={ui.muted} role="status">
+            {data?.DISTRICTS.find((d) => d.id === district)?.name} is out of reach for the warbands ticked.
+          </p>
+        )}
+        {reach && (
+          <label className={styles.choice}>
+            <input type="checkbox" checked={outside} onChange={(e) => setOutside(e.target.checked)} />
+            <span>Outside the reach rule (leaders’ call)</span>
           </label>
-          {/* outside the label: the field keeps its name */}
-          {valid && same.length > 0 && (
-            <p className={ui.muted}>
-              Battle {round} exists: {same.map((b) => b.title || 'untitled').join(', ')}.
-            </p>
-          )}
-          <label className={ui.field}>
-            <span>Title (optional)</span>
-            <input
-              className={ui.input}
-              value={title}
-              maxLength={120}
-              placeholder="Hel Fenn ferry"
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </label>
-          {/* a link in it leaves for the house rules: the sheet closes first */}
-          <div
-            onClickCapture={(e) => {
-              const link = (e.target as Element).closest('a');
-              if (!link) return;
-              e.preventDefault();
-              close(() => void navigate(`/campaign/${id}/house-rules`));
-            }}
+        )}
+        {hints.length > 0 && (
+          <ul className={ui.lineList} aria-label="At this district">
+            {hints.map((h) => (
+              <li key={h}>{h}</li>
+            ))}
+          </ul>
+        )}
+        {error && (
+          <p className={`${ui.message} ${ui.error}`} role="alert">
+            {error}
+          </p>
+        )}
+        <div className={ui.actions}>
+          <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className={ui.button}
+            disabled={busy || fighting.length === 0 || !valid || (beyond && !outside)}
           >
-            <Switches id={id} view={view} />
-          </div>
-          <label className={ui.field}>
-            <span>District</span>
-            <select className={ui.select} value={district} onChange={(e) => setDistrict(e.target.value)}>
-              <option value="">{data ? 'Not on the map' : 'Loading the map…'}</option>
-              {areas.map(([area, list]) => (
-                <optgroup key={area} label={area}>
-                  {list!.map((d) => {
-                    const open = reach?.get(d.id);
-                    return (
-                      <option key={d.id} value={d.id} disabled={open === false && !outside}>
-                        {reach ? `${d.name} – ${open ? 'open' : 'out of reach'}` : d.name}
-                      </option>
-                    );
-                  })}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          {map && (
-            <button type="button" className={ui.buttonQuiet} aria-expanded={onMap} onClick={() => setOnMap((o) => !o)}>
-              {onMap ? 'Close the map' : 'Pick on the map'}
-            </button>
-          )}
-          {onMap && (
-            <Suspense fallback={<p className={ui.muted}>Loading the map…</p>}>
-              <CityMap
-                view={view}
-                me={me ?? ''}
-                selected={district}
-                onSelect={(d) => {
-                  setDistrict(d);
-                  setOnMap(false);
-                }}
-                open={reach && new Set([...reach].flatMap(([d, isOpen]) => (isOpen ? [d] : [])))}
-                locked={!outside}
-              />
-            </Suspense>
-          )}
-          {beyond && !outside && (
-            <p className={ui.muted} role="status">
-              {data?.DISTRICTS.find((d) => d.id === district)?.name} is out of reach for the warbands ticked.
-            </p>
-          )}
-          {reach && (
-            <label className={styles.choice}>
-              <input type="checkbox" checked={outside} onChange={(e) => setOutside(e.target.checked)} />
-              <span>Outside the reach rule (leaders’ call)</span>
-            </label>
-          )}
-          {hints.length > 0 && (
-            <ul className={ui.lineList} aria-label="At this district">
-              {hints.map((h) => (
-                <li key={h}>{h}</li>
-              ))}
-            </ul>
-          )}
-          {error && (
-            <p className={`${ui.message} ${ui.error}`} role="alert">
-              {error}
-            </p>
-          )}
-          <div className={ui.actions}>
-            <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className={ui.button}
-              disabled={busy || fighting.length === 0 || !valid || (beyond && !outside)}
-            >
-              Start the game night
-            </button>
-          </div>
-        </form>
-      </SheetDialog>
-    </>
+            Start the game night
+          </button>
+        </div>
+      </form>
+    </SheetDialog>
   );
+  return { open: openWith, element };
 }

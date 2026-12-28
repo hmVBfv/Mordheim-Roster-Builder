@@ -19,6 +19,8 @@ import { Empty } from '../art/Pixels.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
+import { SwipeHint } from '../ui/swipe/SwipeHint.tsx';
+import { SwipeRow } from '../ui/swipe/SwipeRow.tsx';
 import { answerQuestion, MAX_QUESTION, putQuestion, STATUS_NAMES, type Question } from './api.ts';
 import styles from './Questions.module.css';
 import { useQuestions } from './useQuestions.ts';
@@ -362,10 +364,12 @@ export function QuestionsTab({
   const item = (q: Question) => {
     const b = battleOf(q.battleId);
     const own = q.to === user.id;
-    return (
-      <li key={q.id} className={`${styles.item} ${q.status === 'open' ? styles.open : ''}`}>
+    const who = lead ? (own ? 'To you' : `To ${q.toName}`) : `From ${q.askedByName}`;
+    const withdrawable = lead && q.status === 'open' && online;
+    const head = (
+      <div className={`${styles.item} ${q.status === 'open' ? styles.open : ''}`}>
         <div className={styles.line}>
-          <strong>{lead ? (own ? 'To you' : `To ${q.toName}`) : `From ${q.askedByName}`}</strong>
+          <strong>{who}</strong>
           <span className={`${styles.status} ${q.status === 'open' ? styles.statusOpen : ''}`}>
             {STATUS_NAMES[q.status]}
           </span>
@@ -416,7 +420,23 @@ export function QuestionsTab({
             </button>
           )}
         </div>
-      </li>
+      </div>
+    );
+    return (
+      <SwipeRow
+        key={q.id}
+        name={who}
+        gone={withdrawable ? { label: 'Withdraw', run: () => void withdraw(q, 'withdrawn'), safe: 'none' } : undefined}
+        menu={
+          withdrawable
+            ? [
+                ...(own ? [{ label: 'Answer', run: () => openAnswer(q) }] : []),
+                { label: 'Change', run: () => openAsk(q) },
+              ]
+            : undefined
+        }
+        head={head}
+      />
     );
   };
 
@@ -450,6 +470,7 @@ export function QuestionsTab({
         {data && questions.length === 0 && (
           <Empty scene="scribe" title={lead ? 'No questions yet.' : 'Nothing asked of you.'} />
         )}
+        {lead && online && questions.some((q) => q.status === 'open') && <SwipeHint />}
         {questions.length > 0 && (
           <ul className={styles.list} aria-label="Questions">
             {questions.map(item)}

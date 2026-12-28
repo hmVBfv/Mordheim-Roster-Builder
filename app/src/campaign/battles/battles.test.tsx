@@ -363,6 +363,111 @@ describe('the Battles tab', () => {
   });
 });
 
+const suggested = () => screen.findByRole('region', { name: 'Suggested battles' });
+/** The pairs of one of the three choices as words: "one vs other". */
+const choice = (region: HTMLElement, name: string) =>
+  within(within(region).getByRole('group', { name }))
+    .getAllByRole('heading', { level: 4 })
+    .map((h) => h.textContent!.trim());
+
+describe('the suggested battles', () => {
+  it('head the tab: three ways to pair four warbands, with the reasons and the places on the map', async () => {
+    const { c, ids } = campaign();
+    at(`/campaign/${c.id}/battles`);
+    const region = await suggested();
+    expect(region.textContent).toContain('For battle 4, from who has met whom, the ratings and ');
+    expect(region.textContent).toContain('A suggestion only: the leaders set the battle up.');
+    expect(choice(region, 'First choice')).toEqual([
+      'The Iron Ravens vs The Festering Troupe',
+      'Clan Rikkit’s Claw vs The Von Drak Retinue',
+    ]);
+    expect(choice(region, 'Second')).toEqual([
+      'The Iron Ravens vs Clan Rikkit’s Claw',
+      'The Von Drak Retinue vs The Festering Troupe',
+    ]);
+    expect(choice(region, 'Third')).toEqual([
+      'The Iron Ravens vs The Von Drak Retinue',
+      'Clan Rikkit’s Claw vs The Festering Troupe',
+    ]);
+    const first = within(within(region).getByRole('group', { name: 'First choice' }));
+    const [pair] = first.getAllByRole('article');
+    for (const reason of ['met only in the four-way battle', 'rating 101 : 115', 'no underdog bonus'])
+      expect(within(pair!).getByText(reason)).toBeTruthy();
+    expect(within(region).getAllByText('fought once one on one')).toHaveLength(4);
+    const places = within(pair!).getAllByRole('link');
+    expect(places).toHaveLength(3);
+    expect(places[0]!.textContent).toBe('Market Square');
+    expect(places[0]!.getAttribute('href')).toBe(
+      `/campaign/${c.id}/map?district=marketsquare&pair=${ids.ravens},${ids.troupe}`,
+    );
+    // a player reads them; the leaders set the battle up
+    expect(within(region).queryByRole('button', { name: /New battle/ })).toBeNull();
+    // above the standing
+    const standing = await screen.findByRole('heading', { name: 'Standing' });
+    expect(region.compareDocumentPosition(standing) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('a place opens the map at the district, with the two chosen', async () => {
+    const user = userEvent.setup();
+    const { c, ids } = campaign();
+    at(`/campaign/${c.id}/battles`);
+    const first = within(within(await suggested()).getByRole('group', { name: 'First choice' }));
+    await user.click(first.getAllByRole('link', { name: 'Market Square' })[0]!);
+    await waitFor(() =>
+      expect((screen.getByRole('combobox', { name: 'One warband' }) as HTMLSelectElement).value).toBe(ids.ravens),
+    );
+    expect((screen.getByRole('combobox', { name: 'The other warband' }) as HTMLSelectElement).value).toBe(ids.troupe);
+  });
+
+  it('a leader sets one up from the pair: both ticked, the next number, the first of its places', async () => {
+    const user = userEvent.setup();
+    const { c } = campaign('leader');
+    at(`/campaign/${c.id}/battles`);
+    const second = within(within(await suggested()).getByRole('group', { name: 'Second' }));
+    await user.click(second.getAllByRole('button', { name: 'New battle…' })[0]!);
+    const sheet = within(await screen.findByRole('dialog', { name: 'Battle 4' }));
+    const ticked = sheet
+      .getAllByRole('checkbox')
+      .filter((x) => (x as HTMLInputElement).checked)
+      .map((x) => x.closest('label')!.textContent);
+    expect(ticked).toHaveLength(2);
+    expect(ticked[0]).toContain('The Iron Ravens');
+    expect(ticked[1]).toContain('Clan Rikkit’s Claw');
+    const district = sheet.getByRole('combobox', { name: 'District' }) as HTMLSelectElement;
+    await waitFor(() => expect(district.value).not.toBe(''));
+    expect(district.selectedOptions[0]!.textContent).toContain('Merchants');
+  });
+
+  it('with three warbands one sits out, or all three fight', async () => {
+    const { c } = campaign();
+    c.enrolments[1]!.status = 'pending';
+    at(`/campaign/${c.id}/battles`);
+    const region = await suggested();
+    const first = within(within(region).getByRole('group', { name: 'First choice' }));
+    expect(first.getByText(/ sits out\./)).toBeTruthy();
+    expect(first.getByText(/Or a battle of three: .* and .*\./)).toBeTruthy();
+    expect(region.textContent).not.toContain('Clan Rikkit’s Claw vs');
+  });
+
+  it('are not there with two warbands, or once a battle of the next number is set up', async () => {
+    const two = campaign();
+    two.c.enrolments[0]!.status = 'pending';
+    two.c.enrolments[1]!.status = 'pending';
+    at(`/campaign/${two.c.id}/battles`);
+    await screen.findByRole('table', { name: 'Standing' });
+    expect(screen.queryByRole('region', { name: 'Suggested battles' })).toBeNull();
+    cleanup();
+    stopSync();
+    await db.meta.clear();
+    const set = campaign();
+    set.srv.addBattle(set.c.id, { title: 'The mill', round: 4, warbandIds: [set.ids.ravens, set.ids.claw] });
+    at(`/campaign/${set.c.id}/battles`);
+    await screen.findByText('Battle 4 · The mill');
+    await screen.findByRole('table', { name: 'Standing' });
+    expect(screen.queryByRole('region', { name: 'Suggested battles' })).toBeNull();
+  });
+});
+
 describe('the battles on the overview', () => {
   it('are the last three, newest first, with the way to all of them', async () => {
     const user = userEvent.setup();

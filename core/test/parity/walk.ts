@@ -14,6 +14,7 @@ import * as core from '../../src/index.ts';
 import { isFixedOnly } from '../support/fixedWeapons.ts';
 import { awardSurvivingGroups } from '../support/survivingGroups.ts';
 import { awardWithoutHires } from '../support/hiredXp.ts';
+import { priceWithHires, sellWithHires, sizeWithHires } from '../support/hiredSize.ts';
 import { deathsUnlinked, withoutMark } from '../support/henchDeaths.ts';
 import { gamesFromEarlier, noGamesToMiss, serveAndAdvance } from '../support/sitOuts.ts';
 import type { Ctx, GameData, Model, WarbandState } from '../../src/index.ts';
@@ -959,8 +960,9 @@ function casualtyReport(ctx: Ctx): unknown {
       core.pbExploreDice(noGamesToMiss(ctx)),
       core.pbSearchingHeroes(noGamesToMiss(ctx)),
       core.pbWonThisRound(ctx, 1),
-      core.warbandSize(ctx),
-      [1, 3, 9].map((n) => core.wyrdPrice(ctx, n)),
+      // legacy counts every Hired Sword (support/hiredSize.ts)
+      sizeWithHires(ctx),
+      [1, 3, 9].map((n) => priceWithHires(ctx, n)),
     ],
     stages: [
       core.diffStages(ctx, 0, 1),
@@ -1127,7 +1129,7 @@ function campaignStep(r: Rng, d: GameData, s: WarbandState): Step | null {
     case 12: {
       const round = r.chance(0.2) ? r.int(0, 3) : undefined;
       const n = r.pick([1, 2, 3, 8, 12, '2', 0, 'x']);
-      return [`pbSellWyrd ${n}`, () => a.pbSellWyrd(round, n), (c) => core.sellWyrdstone(c, round, n)];
+      return [`pbSellWyrd ${n}`, () => a.pbSellWyrd(round, n), (c) => sellWithHires(c, round, n)];
     }
     default: {
       // mostly a round with a sale to take back

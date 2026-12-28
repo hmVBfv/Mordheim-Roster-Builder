@@ -5,6 +5,7 @@
 import { useId, useState, type RefObject } from 'react';
 import type { Pick } from '../battle/sides.ts';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
+import { SwipeRow } from '../ui/swipe/SwipeRow.tsx';
 import ui from '../ui/ui.module.css';
 import {
   isSealed,
@@ -34,6 +35,7 @@ export function NoteCard({
   canRemove,
   onEdit,
   onRemove,
+  swipe,
 }: {
   n: Note;
   battleName: (id: string | null) => string;
@@ -43,6 +45,8 @@ export function NoteCard({
   canRemove: boolean;
   onEdit: () => void;
   onRemove: () => void;
+  /** The row can be swiped away: on the Notes tab, never at the game night. */
+  swipe?: boolean;
 }) {
   if (isSealed(n)) {
     return (
@@ -59,10 +63,9 @@ export function NoteCard({
   const v = VISIBILITY_WORDS[n.visibility];
   const speaker = n.kind === 'quote' ? n.mentions[0] : undefined;
   const named = n.kind === 'quote' ? n.mentions.slice(1) : n.mentions;
-  return (
-    <li
-      className={`${styles.note} ${n.visibility === 'leader' ? styles.leader : ''} ${n.visibility === 'sealed' ? styles.opened : ''}`}
-    >
+  const look = `${styles.note} ${n.visibility === 'leader' ? styles.leader : ''} ${n.visibility === 'sealed' ? styles.opened : ''}`;
+  const words = (
+    <>
       <small className={styles.line}>
         <span>
           {n.author}
@@ -106,7 +109,16 @@ export function NoteCard({
           )}
         </div>
       )}
-    </li>
+    </>
+  );
+  if (!swipe) return <li className={look}>{words}</li>;
+  return (
+    <SwipeRow
+      name={`A note by ${n.author}`}
+      gone={canRemove ? { label: 'Take out', run: onRemove, safe: 'none' } : undefined}
+      menu={canRemove && canEdit ? [{ label: 'Edit', run: onEdit }] : undefined}
+      head={<div className={look}>{words}</div>}
+    />
   );
 }
 

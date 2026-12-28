@@ -16,6 +16,9 @@ import { Empty } from '../art/Pixels.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
+import { SwipeHint } from '../ui/swipe/SwipeHint.tsx';
+import { SwipeRow } from '../ui/swipe/SwipeRow.tsx';
+import head from '../ui/RowHead.module.css';
 import {
   endOfSegment,
   getEntry,
@@ -84,6 +87,7 @@ function EntryCard({
   onReveal,
   onEdit,
   onHistory,
+  onRemove,
 }: {
   e: Entry;
   battles: CampaignView['battles'];
@@ -91,32 +95,46 @@ function EntryCard({
   onReveal: () => void;
   onEdit: () => void;
   onHistory: () => void;
+  onRemove: () => void;
 }) {
   const from = e.revealFromBattle ? (battles ?? []).find((b) => b.id === e.revealFromBattle) : undefined;
   const about = e.battleId ? (battles ?? []).find((b) => b.id === e.battleId) : undefined;
   return (
-    <li className={styles.card}>
-      <div className={styles.head}>
-        <h3>{e.title}</h3>
-        <span className={styles.status}>{STATUS_NAMES[e.status]}</span>
-      </div>
-      <div className={styles.level}>
-        <Dots level={e.reveal} />
-        <span>
-          <b>{LEVEL_NAMES[e.reveal]}</b>
-        </span>
-        <small>
-          {e.reveal === 'hint'
-            ? e.hintLimits
-              ? `Limit: “${e.hintLimits}”`
-              : 'No limit written down yet.'
-            : e.reveal === 'hidden'
-              ? 'Nothing may be hinted yet.'
-              : from
-                ? `Public since ${battleTitle(from)}.`
-                : 'Public.'}
-        </small>
-      </div>
+    <SwipeRow
+      className={styles.card}
+      name={e.title}
+      gone={{ label: 'Take out…', run: onRemove, safe: 'asks' }}
+      menu={[
+        ...(e.reveal !== 'revealed' ? [{ label: 'Reveal…', run: onReveal }] : []),
+        { label: 'Edit', run: onEdit },
+        { label: 'Earlier wordings', run: onHistory },
+      ]}
+      head={
+        <div className={head.head}>
+          <div className={styles.head}>
+            <h3>{e.title}</h3>
+            <span className={styles.status}>{STATUS_NAMES[e.status]}</span>
+          </div>
+          <div className={styles.level}>
+            <Dots level={e.reveal} />
+            <span>
+              <b>{LEVEL_NAMES[e.reveal]}</b>
+            </span>
+            <small>
+              {e.reveal === 'hint'
+                ? e.hintLimits
+                  ? `Limit: “${e.hintLimits}”`
+                  : 'No limit written down yet.'
+                : e.reveal === 'hidden'
+                  ? 'Nothing may be hinted yet.'
+                  : from
+                    ? `Public since ${battleTitle(from)}.`
+                    : 'Public.'}
+            </small>
+          </div>
+        </div>
+      }
+    >
       {about && <small className={ui.muted}>For {battleTitle(about)}</small>}
       <div className={styles.part}>
         <small>
@@ -159,7 +177,7 @@ function EntryCard({
           Earlier wordings
         </button>
       </div>
-    </li>
+    </SwipeRow>
   );
 }
 
@@ -378,7 +396,7 @@ function EntryForm({
       )}
       {onRemove && sure ? (
         <div className={ui.ask} role="group" aria-label="Take it out">
-          <p>Take “{entry?.title}” out? Its earlier wordings stay on the server.</p>
+          <p>{takeOutText(entry?.title ?? '')}</p>
           <div className={ui.actions}>
             <button type="button" className={ui.buttonQuiet} onClick={() => setSure(false)}>
               Keep it
@@ -406,6 +424,9 @@ function EntryForm({
     </form>
   );
 }
+
+/** What is asked before an entry goes, in the form and after a swipe. */
+const takeOutText = (title: string) => `Take “${title}” out? Its earlier wordings stay on the server.`;
 
 function RevealForm({
   close,
@@ -573,6 +594,8 @@ export function BackgroundTab({ id, view }: { id: string; view: CampaignView }) 
   const { ref: editRef, open: openEditSheet, close: closeEdit } = useSheet();
   const { ref: revealRef, open: openReveal, close: closeReveal } = useSheet();
   const { ref: historyRef, open: openHistorySheet, close: closeHistory } = useSheet();
+  const { ref: takeRef, open: openTake, close: closeTake } = useSheet();
+  const [taking, setTaking] = useState<Entry | null>(null);
   const battles = useMemo(() => [...(view.battles ?? [])].sort((a, b) => b.round - a.round), [view.battles]);
   const places = useMemo(() => placesOf(view), [view]);
   const warbands = useMemo(
@@ -616,16 +639,18 @@ export function BackgroundTab({ id, view }: { id: string; view: CampaignView }) 
         } else setProblem(errorText(e));
       });
   };
-  const remove = () => {
-    if (!editing) return;
-    removeEntry(id, editing.id)
+  const take = (entry: Entry, close: (then: () => void) => void) => {
+    removeEntry(id, entry.id)
       .then(() =>
-        closeEdit(() => {
+        close(() => {
           void refresh();
           notify('Taken out.');
         }),
       )
       .catch((e: unknown) => setProblem(errorText(e)));
+  };
+  const remove = () => {
+    if (editing) take(editing, closeEdit);
   };
   const doReveal = (v: { text: string; lang: '' | 'de' | 'en'; place: string; level: 'hint' | 'revealed' }) => {
     if (!revealing) return;
@@ -723,6 +748,7 @@ export function BackgroundTab({ id, view }: { id: string; view: CampaignView }) 
                 : 'Write what only you know.'}
             </Empty>
           )}
+          {shown.length > 0 && <SwipeHint />}
           <ul className={styles.list} aria-label={KIND_NAMES[kind]}>
             {shown.map((e) => (
               <EntryCard
@@ -738,6 +764,11 @@ export function BackgroundTab({ id, view }: { id: string; view: CampaignView }) 
                 }}
                 onEdit={() => openEdit(e)}
                 onHistory={() => openHistory(e)}
+                onRemove={() => {
+                  setTaking(e);
+                  setProblem(null);
+                  openTake();
+                }}
               />
             ))}
           </ul>
@@ -766,6 +797,27 @@ export function BackgroundTab({ id, view }: { id: string; view: CampaignView }) 
             onReveal={doReveal}
             problem={problem}
           />
+        )}
+      </SheetDialog>
+      <SheetDialog dialogRef={takeRef} labelledBy="take-title">
+        {taking && (
+          <div className={ui.page}>
+            <h2 id="take-title">Take it out?</h2>
+            <p>{takeOutText(taking.title)}</p>
+            {problem && (
+              <p className={`${ui.message} ${ui.error}`} role="alert">
+                {problem}
+              </p>
+            )}
+            <div className={ui.actions}>
+              <button type="button" className={ui.buttonQuiet} onClick={() => closeTake()}>
+                Keep it
+              </button>
+              <button type="button" className={ui.button} onClick={() => take(taking, closeTake)}>
+                Take it out
+              </button>
+            </div>
+          </div>
         )}
       </SheetDialog>
       <SheetDialog dialogRef={historyRef} labelledBy="history-title">
