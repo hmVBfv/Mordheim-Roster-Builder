@@ -243,6 +243,17 @@ export const MATRIX: Record<Action, MatrixRow> = {
     },
     fields: same(signedIn, ['ok', 'signedOut']),
   },
+  'account.displayName': {
+    allowed: signedIn,
+    routes: {
+      'POST /api/v1/account/display-name': () => ({
+        method: 'POST',
+        url: '/api/v1/account/display-name',
+        body: { displayName: 'Shown by a probe' },
+      }),
+    },
+    fields: same(signedIn, ['user']),
+  },
   'account.totp': {
     allowed: signedIn,
     routes: {
