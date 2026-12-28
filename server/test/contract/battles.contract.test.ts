@@ -229,6 +229,25 @@ export const BATTLE_STEPS: Step[] = [
     url: `/campaigns/{c}/battles/${BATTLE}`,
     body: { title: 'Late' },
   },
+  {
+    name: 'give the closed battle its day',
+    method: 'PATCH',
+    url: `/campaigns/{c}/battles/${BATTLE}`,
+    body: { playedAt: '2026-06-12' },
+  },
+  {
+    name: 'a day that is none',
+    method: 'PATCH',
+    url: `/campaigns/{c}/battles/${BATTLE}`,
+    body: { playedAt: 'yesterday' },
+  },
+  { name: 'battles with a day given', url: '/campaigns/{c}/battles' },
+  {
+    name: 'back to the day of closing',
+    method: 'PATCH',
+    url: `/campaigns/{c}/battles/${BATTLE}`,
+    body: { playedAt: null },
+  },
   { name: 'take the closed battle out', method: 'DELETE', url: `/campaigns/{c}/battles/${BATTLE}` },
   { name: 'notes after closing', url: '/campaigns/{c}/notes' },
   {
@@ -272,6 +291,7 @@ describe('contract: battles and notes', () => {
         },
         wbName: (wb) => (gameData().WARBANDS as Record<string, { name?: string }>)[wb]?.name ?? wb,
         districtOk: (id) => gameData().DISTRICTS.some((d) => d.id === id),
+        districtName: (id) => gameData().DISTRICTS.find((d) => d.id === id)?.name ?? id,
       },
       { me: 'u1' },
     );

@@ -189,6 +189,7 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
           scenario: TEXT(120),
           district: TEXT(40),
           turn: TURN,
+          playedAt: { type: ['string', 'null'], pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
           warbandIds: { type: 'array', items: id, maxItems: 16 },
           outcomes: {
             type: 'object',
@@ -202,15 +203,18 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
     async (req, reply) => {
       const t = target(req, reply, 'battle.write');
       if (!t) return reply;
-      if (t.b!.status === 'closed') return closed(reply);
       const p = req.body as {
         title?: string;
         scenario?: string;
         district?: string;
         turn?: number;
+        playedAt?: string | null;
         warbandIds?: string[];
         outcomes?: Record<string, Outcome>;
       };
+      // the day is no part of the protocol: a leader may set it right after closing (a battle of the history has its own route)
+      const dayOnly = !t.b!.taken_over && p.playedAt !== undefined && Object.keys(p).length === 1;
+      if (t.b!.status === 'closed' && !dayOnly) return closed(reply);
       let warbandIds: string[] | undefined;
       if (p.warbandIds) {
         const ws = fighters(t.c, p.warbandIds);
@@ -234,6 +238,7 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
           ...(p.scenario !== undefined ? { scenario: p.scenario.trim() } : {}),
           ...(p.district !== undefined ? { district: p.district } : {}),
           ...(p.turn !== undefined ? { turn: p.turn } : {}),
+          ...(p.playedAt !== undefined ? { playedAt: p.playedAt } : {}),
           ...(warbandIds ? { warbandIds } : {}),
           ...(p.outcomes
             ? { outcomes: Object.fromEntries(Object.entries(p.outcomes).map(([w, o]) => [w.toLowerCase(), o])) }
