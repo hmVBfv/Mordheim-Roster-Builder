@@ -10,12 +10,12 @@ export interface Pick {
   key: string;
   label: string;
   side: Side;
-  /** misses this battle: games to miss, or kept away until switched back */
+  /** misses this battle: games to miss, held captive, or kept away until switched back */
   sitsOut?: true;
 }
 
 export function warriorsOf(data: GameData, state: WarbandState, warbandId: string): Pick[] {
-  const away = new Set(state.models.filter((m) => Number(m.miss) > 0 || m.sitsOut).map((m) => m.uid));
+  const away = new Set(state.models.filter((m) => Number(m.miss) > 0 || m.sitsOut || m.captive).map((m) => m.uid));
   const ctx = core.ctxOf(data, state);
   const hires: Pick[] = core.hiresOf(ctx).map((h) => ({
     key: `h:${h.name}`,

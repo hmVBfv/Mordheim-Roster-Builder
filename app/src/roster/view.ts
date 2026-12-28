@@ -628,7 +628,8 @@ export function unitChips(u: WarriorView | HireView): Chip[] {
   if (u.promoted) out.push({ label: 'Promoted', tone: 'plain' });
   if (u.captive != null) out.push({ label: u.captive ? `Captive of ${u.captive}` : 'Captive', tone: 'danger' });
   if (u.retire) out.push({ label: 'Blind: must retire', tone: 'danger' });
-  if (u.away) out.push({ label: u.away.text, tone: u.away.own ? 'danger' : 'plain' });
+  // whose captive he is says already that he is out
+  if (u.away && u.captive == null) out.push({ label: u.away.text, tone: u.away.own ? 'danger' : 'plain' });
   for (const f of u.injuries) out.push({ label: f.label, tone: 'danger' });
   return [...out, ...fx];
 }
