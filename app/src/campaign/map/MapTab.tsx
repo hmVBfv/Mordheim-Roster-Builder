@@ -10,6 +10,8 @@ export interface MapProps {
   view: CampaignView;
   me: string;
   lead: boolean;
+  /** Takes the server's answer to a change made on the tab, so the rest of the campaign shows it too, also without a live connection. */
+  onView?: (v: CampaignView) => void;
 }
 
 export function MapTab(props: MapProps) {

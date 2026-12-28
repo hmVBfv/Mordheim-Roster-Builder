@@ -3,7 +3,7 @@
    round moves on; in the timeline; and the reach rule chosen when a campaign
    starts. Against the stand-in server (sync/fakeSync.ts). */
 import { ctxOf, stageTotals, writeSave } from '@mordheim/core';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -195,6 +195,26 @@ describe('a switch moved, on the overview', () => {
     at(`/campaign/${c.id}`);
     await screen.findByRole('list', { name: 'Warbands' });
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Changes to the map’s rules' })).toBeNull());
+  });
+});
+
+describe('a change made on the Map tab', () => {
+  it('shows on the overview at once, without a live connection', async () => {
+    const srv = server();
+    const c = campaign(srv);
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/map?district=marketsquare`);
+    const market = await screen.findByRole('region', { name: 'Market Square' }, { timeout: 10_000 });
+    await user.click(within(market).getByRole('button', { name: 'Correct the holders…' }));
+    await user.click(within(market).getByRole('button', { name: 'Give a foothold: The Grey Penitents' }));
+    const form = await screen.findByRole('dialog', { name: 'Correct the map' });
+    await user.type(within(form).getByRole('textbox', { name: 'Why?' }), 'They were there first.');
+    await user.click(within(form).getByRole('button', { name: 'Correct the map' }));
+    expect(await screen.findByText('The map is corrected.')).toBeTruthy();
+    // the overview loads its drawing when first shown: in act() the whole way, or React waits for the test
+    await act(() => user.click(screen.getByRole('link', { name: 'Overview' })));
+    const held = await screen.findByRole('list', { name: 'Districts held' });
+    expect(held.textContent).toBe('Market SquareThe Grey Penitentscontrol');
   });
 });
 

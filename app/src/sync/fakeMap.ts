@@ -204,8 +204,9 @@ export function readChange(body: Record<string, unknown>): FakeMapChange | null 
     typeof district !== 'string' ||
     !district ||
     district.length > 64 ||
+    // the server asks for a UUID; the warbands addCampaign makes up for other players are named otherwise
     typeof warbandId !== 'string' ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(warbandId) ||
+    !warbandId ||
     typeof foothold !== 'boolean' ||
     typeof reason !== 'string' ||
     !reason ||

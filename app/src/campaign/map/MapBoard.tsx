@@ -90,11 +90,15 @@ function Choose({
   );
 }
 
-export function MapBoard({ id, view: given, me }: MapProps) {
+export function MapBoard({ id, view: given, me, onView }: MapProps) {
   const data = useGameData();
   /** The server's answer to a change made here: shown until the campaign's own view is as new. */
   const [answer, setAnswer] = useState<CampaignView | null>(null);
   const view = answer && answer.campaign.updatedAt > given.campaign.updatedAt ? answer : given;
+  const answered = (v: CampaignView) => {
+    setAnswer(v);
+    onView?.(v);
+  };
   const m = mapModel(view, me);
 
   const [params, setParams] = useSearchParams();
@@ -140,7 +144,7 @@ export function MapBoard({ id, view: given, me }: MapProps) {
     <div className={ui.page}>
       <h2>The map of Mordheim</h2>
       <Switches id={id} view={view} />
-      <Suggestions view={view} me={me} onDone={setAnswer} />
+      <Suggestions view={view} me={me} onDone={answered} />
       <div className={styles.board}>
         <section className={`${ui.card} ${ui.stack}`} aria-label="Map">
           {m.warbands.length > 0 && (
@@ -210,7 +214,7 @@ export function MapBoard({ id, view: given, me }: MapProps) {
             titleId="map-correction"
             onDone={(v) =>
               close(() => {
-                setAnswer(v);
+                answered(v);
                 notify(v.role === 'leader' ? 'The map is corrected.' : 'Sent to the leaders.');
               })
             }

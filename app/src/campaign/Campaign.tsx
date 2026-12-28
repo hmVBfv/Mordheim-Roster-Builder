@@ -673,7 +673,7 @@ export function Campaign() {
   ) : battles ? (
     <BattlesTab id={id} view={view} me={user.id} lead={lead} />
   ) : map ? (
-    <MapTab id={id} view={view} me={user.id} lead={lead} />
+    <MapTab id={id} view={view} me={user.id} lead={lead} onView={setView} />
   ) : notes ? (
     <NotesTab id={id} view={view} user={user} lead={lead} />
   ) : world ? (
