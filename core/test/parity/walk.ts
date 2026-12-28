@@ -13,6 +13,7 @@ import { expect } from 'vitest';
 import * as core from '../../src/index.ts';
 import { isFixedOnly } from '../support/fixedWeapons.ts';
 import { awardSurvivingGroups } from '../support/survivingGroups.ts';
+import { deathsUnlinked, withoutMark } from '../support/henchDeaths.ts';
 import type { Ctx, GameData, Model, WarbandState } from '../../src/index.ts';
 import { canonOf, data } from '../support/canon.ts';
 import type { Legacy } from '../legacy/loadLegacy.ts';
@@ -706,7 +707,8 @@ function injuryStep(r: Rng, d: GameData, s: WarbandState, m: Model | undefined):
       return [
         `addInj ${mm.uid} ${code}`,
         () => withDom({ [`inj-${mm.uid}`]: code }, () => withDialogs(confirms, prompts, () => a.addInj(mm.uid))),
-        (c) => (declined ? c.s : core.addInjury(c, mm.uid, code, choices)),
+        // a henchman's death is marked as carried out in core only (support/henchDeaths.ts; the two kill steps below too)
+        (c) => (declined ? c.s : withoutMark(c.s, core.addInjury(c, mm.uid, code, choices))),
       ];
     }
     case 4: {
@@ -736,14 +738,14 @@ function injuryStep(r: Rng, d: GameData, s: WarbandState, m: Model | undefined):
         return [
           `killHench ${mm.uid} ${i}`,
           () => a.killHench(mm.uid, i ?? undefined),
-          (c) => core.killHench(c, mm.uid, i),
+          (c) => withoutMark(c.s, core.killHench(c, mm.uid, i)),
         ];
       }
       const i = r.int(0, Math.max(0, core.memberCount(mm) - 1));
       return [
         `killHenchMember ${mm.uid} ${i}`,
         () => a.killHenchMember(mm.uid, i),
-        (c) => core.killHenchMember(c, mm.uid, i),
+        (c) => withoutMark(c.s, core.killHenchMember(c, mm.uid, i)),
       ];
     }
     // V2: core unlinks a record whose death was taken back; the old app left
@@ -873,7 +875,8 @@ function injuryStep(r: Rng, d: GameData, s: WarbandState, m: Model | undefined):
         return [
           'applyBattleResults',
           () => withDialogs([true], [], () => a.applyBattleResults()),
-          (c) => core.applyBattleResults(c),
+          // legacy takes a second man for a death not marked (support/henchDeaths.ts)
+          (c) => core.applyBattleResults(deathsUnlinked(c)),
         ];
       if (x === 2)
         return [

@@ -621,3 +621,11 @@ Quelle: FAQ (Mordheim Annual 2002, S. 108, auf [mordheimer.net, FAQs](https://mo
 member from the Henchman group survived, the group gets +1 experience for surviving“. **Paritätsausnahme:** beim Vergeben werden der
 alten App genau die Tode verdeckt, die schon vom Roster genommen sind (`core/test/support/survivingGroups.ts`). Test:
 `core/test/battle-xp.test.ts`.
+
+## Tod eines Henchman nur einmal (28.12.2026)
+
+Wird ein Henchman auf seiner Karte als tot eingetragen, nimmt ihn die alte App aus der Gruppe, merkt sich am Verlusteintrag aber nicht,
+dass das erledigt ist. „Written onto the roster“ zieht dann für denselben Tod einen zweiten Mann ab. In `core/` trägt der Eintrag danach
+`applied`, und ein Eintrag aus einem älteren Stand, der schon auf einen Gefallenen verweist, gilt als erledigt. Das ist ein
+Buchungsfehler, keine Regelfrage. **Paritätsausnahme** (`core/test/support/henchDeaths.ts`): der Vergleich nimmt `core/` genau diese
+Markierung und den Verweis wieder ab. Test: `core/test/henchman-death-once.test.ts`.

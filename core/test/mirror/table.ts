@@ -20,6 +20,7 @@ import type { BattleDraft, CampaignFile, CasualtyDraft, Ctx, WarbandState } from
 import type { PdfLib } from '../../src/export/sheet.ts';
 import { canonOf, data, withoutNewHouseKeys } from '../support/canon.ts';
 import { legacyTtsText } from '../support/mutationLines.ts';
+import { deathsUnlinked, withoutMark } from '../support/henchDeaths.ts';
 import type { Legacy } from '../legacy/loadLegacy.ts';
 import { splitText } from '../parity/exportReport.ts';
 import {
@@ -137,7 +138,8 @@ function addInj(c: Call): Partial<World> {
     if (choices.captiveReturns) choices.ransom = c.io.prompts[0] ?? '0';
   }
   if (code === '35') choices.deepWoundGames = c.io.prompts[0] ?? '1';
-  return { s: core.addInjury(ctx(c.w), uid, code, choices) };
+  // a henchman's death is marked as carried out in core only (support/henchDeaths.ts; the two kill actions below too)
+  return { s: withoutMark(c.w.s, core.addInjury(ctx(c.w), uid, code, choices)) };
 }
 
 export const TABLE: Record<string, Spec> = {
@@ -173,14 +175,15 @@ export const TABLE: Record<string, Spec> = {
   /* ---- injuries, the Fallen, casualties, experience ---- */
   'app.addInj': act(addInj, { dom: ([u]) => [`inj-${u}`] }),
   'app.killHero': st((x, [u, msg]) => core.killHero(x, u, msg)),
-  'app.killHench': st((x, [u, i]) => core.killHench(x, u, i)),
-  'app.killHenchMember': st((x, [u, i]) => core.killHenchMember(x, u, i)),
+  'app.killHench': st((x, [u, i]) => withoutMark(x.s, core.killHench(x, u, i))),
+  'app.killHenchMember': st((x, [u, i]) => withoutMark(x.s, core.killHenchMember(x, u, i))),
   'app.undoFallen': st((x) => core.undoFallen(x)),
   'app.removeFallenAt': act((c) => (declined(c) ? {} : { s: core.removeFallenAt(ctx(c.w), c.args[0]) })),
   'app.addCasualty': st((x, [cas]) => core.addCasualty(x, cas)),
   'app.resolveCasualty': st((x, [id, r, d]) => core.resolveCasualty(x, id, r, d)),
   'app.resolveCasualtyRoll': st((x, [id, code]) => core.resolveCasualtyRoll(x, id, code)),
-  'app.applyBattleResults': act((c) => (declined(c) ? {} : { s: core.applyBattleResults(ctx(c.w)) })),
+  // legacy takes a second man for a death not marked (support/henchDeaths.ts)
+  'app.applyBattleResults': act((c) => (declined(c) ? {} : { s: core.applyBattleResults(deathsUnlinked(ctx(c.w))) })),
   'app.applyPendingXp': st((x) => core.applyPendingXp(x)),
   'app.clearPendingXp': act((c) => (declined(c) ? {} : { s: core.clearPendingXp(ctx(c.w)) })),
   'app.awardBattleXp': st((x, [id, opts]) => core.awardBattleXp(x, id, opts)),
