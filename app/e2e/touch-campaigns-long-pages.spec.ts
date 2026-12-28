@@ -123,12 +123,13 @@ for (const theme of ['ashes', 'codex'] as const) {
     // a jump to a heading far down lands on it
     const heading = page.getByRole('heading', { level: 2, name: /Ferry 4 · course/ });
     await heading.evaluate((h) => h.scrollIntoView({ block: 'start' }));
+    // within a pixel: the scroll position snaps to device pixels, the heading may then start a fraction above the window
     await expect
-      .poll(async () => {
-        const box = await heading.boundingBox();
-        return box !== null && box.y >= 0 && box.y < 160;
-      }, 'the heading is at the top of the window')
-      .toBe(true);
+      .poll(
+        async () => Math.abs((await heading.boundingBox())?.y ?? Infinity),
+        'the heading is at the top of the window',
+      )
+      .toBeLessThan(1);
 
     await scrollThrough(page);
     const { height } = await measure(page);
