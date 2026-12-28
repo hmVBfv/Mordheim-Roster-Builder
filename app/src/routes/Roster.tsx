@@ -28,7 +28,7 @@ import { MarkSheet, MutationSheet } from '../roster/ChaosSheets.tsx';
 import { equipmentView } from '../roster/equipment.ts';
 import { houseView } from '../roster/house.ts';
 import { ExpSheet, MoreMenSheet, NameSheet, RecruitSheet, type ExpSetting, type Naming } from '../roster/sheets.tsx';
-import { moreMenView } from '../roster/men.ts';
+import { moreMenText, moreMenVerdict, moreMenView } from '../roster/men.ts';
 import { RemoveWarband } from '../roster/RemoveWarband.tsx';
 import { useEditor } from '../roster/useEditor.ts';
 import { ConflictBanner } from '../sync/ConflictBanner.tsx';
@@ -37,6 +37,7 @@ import { makeCopy, makePlannerCopy } from '../sync/versions.ts';
 import { ShareSheet } from '../share/ShareSheet.tsx';
 import { useSession } from '../account/session.ts';
 import { useNotice } from '../ui/Notice.tsx';
+import type { Gone, Quick } from '../ui/swipe/quick.ts';
 import { FLAVOUR } from '../flavour.ts';
 import { CampaignName, CampaignStage, InCampaign } from '../campaign/InCampaign.tsx';
 import { takeStage } from '../campaign/stage.ts';
@@ -58,7 +59,9 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
   const ed = useEditor(data, rec);
   const session = useSession();
   const [shareNotice, notify] = useNotice();
-  const v = useMemo(() => rosterView(data, ed.state), [data, ed.state]);
+  // in no campaign no round moves on, so a returning test may be rolled any time
+  const free = !(FLAVOUR === 'campaign' && rec.campaignId);
+  const v = useMemo(() => rosterView(data, ed.state, free), [data, ed.state, free]);
   const ctx = useMemo(() => core.ctxOf(data, ed.state), [data, ed.state]);
   // from the first battle on, equipment changes at the Trading Post and
   // nothing a warrior leaves behind is refunded (V4–V7)
@@ -108,9 +111,19 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
     setFxLine(lineId);
     openFxRollSheet();
   };
+  // the notice names the effect and the change that goes with it, so a slip is seen at once
+  const removeEffect = (id: number) => {
+    const e = core.allEffects(ctx.s).find((x) => x.effect.id === id)?.effect;
+    if (!e) return;
+    const change = core.modText(e.mod);
+    ed.edit(
+      (c) => core.removeEffect(c, id),
+      `${core.effectName(data, e)} removed${change ? `, ${change} with it` : ''}.`,
+    );
+  };
   const effectActs = (who: EffectFor) => ({
     addEffect: () => addEffectFor(who),
-    removeEffect: (id: number) => ed.edit((c) => core.removeEffect(c, id), `${who.name}: effect removed.`),
+    removeEffect,
     rollEffect: rollFor,
   });
   const injureWarrior = (w: WarriorView, dice?: string) => {
@@ -138,6 +151,10 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
   const { ref: menRef, open: openMenSheet, close: closeMen } = useSheet('men');
   const [menFor, setMenFor] = useState<{ key: number; uid: number } | null>(null);
   const menView = menFor ? moreMenView(ctx, menFor.uid) : null;
+  const openMen = (uid: number) => {
+    setMenFor((p) => ({ key: (p?.key ?? 0) + 1, uid }));
+    openMenSheet();
+  };
   const { ref: captiveRef, open: openCaptiveSheet, close: closeCaptive } = useSheet('captive');
   const [captiveOf, setCaptiveOf] = useState<{ key: number; uid: number; name: string; by: string } | null>(null);
   const openCaptive = (w: WarriorView) => {
@@ -190,6 +207,11 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
     openExpSheet();
   };
 
+  const dismissMan = (w: WarriorView, i: number) =>
+    ed.edit((c) => core.dismissMan(c, w.uid, i), `${w.men[i]!.name} leaves ${w.name}.`, {
+      gold: locked ? 'keep' : 'settle',
+    });
+
   const manSheet = (w: WarriorView, i: number) => {
     const m = w.men[i]!;
     askName({
@@ -198,16 +220,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
       value: m.named ? m.name : '',
       fallback: m.name,
       save: (nm) => ed.edit((c) => core.setMemberName(c, w.uid, i, nm), 'Name saved.'),
-      extra:
-        w.count > 1
-          ? {
-              label: 'Dismiss him',
-              run: () =>
-                ed.edit((c) => core.dismissMan(c, w.uid, i), `${m.name} leaves ${w.name}.`, {
-                  gold: locked ? 'keep' : 'settle',
-                }),
-            }
-          : undefined,
+      extra: w.count > 1 ? { label: 'Dismiss him', run: () => dismissMan(w, i) } : undefined,
     });
   };
 
@@ -280,7 +293,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
           ),
       });
     }
-    return {
+    const acts: UnitActs = {
       xp: (d) => ed.edit((c) => core.setModelExp(c, w.uid, w.exp + d)),
       setXp: () => {
         if (w.xp)
@@ -294,11 +307,10 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
       ...effectActs({ kind: 'model', uid: w.uid, name: w.name, men: w.men }),
       captive: () => openCaptive(w),
       addMan: () => {
-        if (!w.addMan || !('cost' in w.addMan)) return;
-        setMenFor((p) => ({ key: (p?.key ?? 0) + 1, uid: w.uid }));
-        openMenSheet();
+        if (w.addMan && 'cost' in w.addMan) openMen(w.uid);
       },
       man: (i) => manSheet(w, i),
+      dismissMan: w.hero ? undefined : (i) => dismissMan(w, i),
       lead: w.canLead ? () => ed.edit((c) => core.setLeader(c, w.uid), `${w.name} leads the warband.`) : undefined,
       // his own list until his first battle, then the Trading Post (Rob, 02.10.2026)
       equipSheet: w.fought
@@ -376,11 +388,61 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
               run: () => ed.edit((c) => core.dismissWarrior(c, w.uid), `${w.name} removed from the roster.`),
             },
     };
+    return { ...acts, quick: warriorQuick(w, acts) };
+  };
+
+  /* The gestures of a warrior's row (ui/swipe/): a group takes a man more or less, a Hero a point of experience more or less, and
+     the long pull is the same as leaving the warband. */
+  const warriorQuick = (w: WarriorView, acts: UnitActs): UnitActs['quick'] => {
+    const menu: Quick[] = [{ label: 'Rename', run: acts.editName }];
+    // as the card: an advance needs experience, and a captive has how it ended in the place of the injury
+    if (w.xp) menu.push({ label: 'Advance', run: acts.advance });
+    if (w.captive == null) menu.push({ label: 'Injury', run: acts.injury });
+    const gone: Gone = { label: acts.leave.label, run: acts.leave.run, safe: 'undo' };
+    if (w.hero) {
+      const { xp } = w;
+      const exp = (d: number) =>
+        ed.edit((c) => core.setModelExp(c, w.uid, w.exp + d), `${w.name}: experience ${w.exp + d}.`);
+      return {
+        more:
+          xp && (xp.max == null || xp.value < xp.max)
+            ? { short: 'Exp +1', label: 'Experience +1', run: () => exp(1) }
+            : undefined,
+        less: xp && xp.value > xp.min ? { short: 'Exp −1', label: 'Experience −1', run: () => exp(-1) } : undefined,
+        gone,
+        menu,
+      };
+    }
+    if (w.addMan && 'cost' in w.addMan) menu.push({ label: 'More men…', run: acts.addMan! });
+    const v = moreMenView(ctx, w.uid);
+    const oneMore = () => {
+      if (!v) return;
+      const roll = v.veterans?.roll ?? null;
+      // the sheet asks for the veterans roll, or says why nobody joins
+      if (moreMenVerdict(v, 1, roll)) {
+        openMen(w.uid);
+        return;
+      }
+      ed.edit(
+        (c) => {
+          const s = roll != null ? core.setVeteransRoll(c, roll) : c.s;
+          return core.addMen(core.ctxOf(data, s), w.uid, 1);
+        },
+        moreMenText(v, 1, []),
+      );
+    };
+    const last = w.men[w.count - 1];
+    return {
+      more: v ? { short: '+1 man', label: `+ 1 man · ${v.each} gc`, run: oneMore } : undefined,
+      less: w.count > 1 && last ? { short: '−1 man', label: '− 1 man', run: () => dismissMan(w, last.i) } : undefined,
+      gone,
+      menu,
+    };
   };
 
   const hireActs = (h: HireView): UnitActs => {
     const hs = h.kind === 'Hired Sword';
-    return {
+    const acts: UnitActs = {
       xp: (d) => ed.edit((c) => core.setHsExp(c, h.uid, h.exp + d)),
       setXp: () => {
         if (h.xp)
@@ -417,6 +479,25 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
             gold: locked ? 'keep' : 'settle',
           }),
       },
+    };
+    return { ...acts, quick: hireQuick(h, acts) };
+  };
+
+  const hireQuick = (h: HireView, acts: UnitActs): UnitActs['quick'] => {
+    const menu: Quick[] = [{ label: 'Rename', run: acts.editName }];
+    // a Dramatis Personae gains no experience: no advance, no injury button and no pull for a point
+    const { xp } = h;
+    if (xp) menu.push({ label: 'Advance', run: acts.advance }, { label: 'Injury', run: acts.injury });
+    const exp = (d: number) =>
+      ed.edit((c) => core.setHsExp(c, h.uid, h.exp + d), `${h.name}: experience ${h.exp + d}.`);
+    return {
+      more:
+        xp && (xp.max == null || xp.value < xp.max)
+          ? { short: 'Exp +1', label: 'Experience +1', run: () => exp(1) }
+          : undefined,
+      less: xp && xp.value > xp.min ? { short: 'Exp −1', label: 'Experience −1', run: () => exp(-1) } : undefined,
+      gone: { label: acts.leave.label, run: acts.leave.run, safe: 'undo' },
+      menu,
     };
   };
   const actsOf = (u: WarriorView | HireView): UnitActs => ('hero' in u ? warriorActs(u) : hireActs(u));
@@ -690,8 +771,9 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
         close={closeFxRoll}
         ctx={ctx}
         lineId={fxLine}
+        free={free}
         onSettle={(round, id, input) =>
-          ed.edit((c) => core.resolveEffectRoll(c, round, id, input), 'Roll recorded.', { gold: 'keep' })
+          ed.edit((c) => core.resolveEffectRoll(c, round, id, input, free), 'Roll recorded.', { gold: 'keep' })
         }
       />
       <InjurySheet

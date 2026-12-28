@@ -217,7 +217,8 @@ aside .sec {
   border-top: 0;
 }
 
-.men button {
+/* not those of a row's menu, which stands inside the list */
+.men button:not(dialog *) {
   min-height: var(--tap);
   padding: 0 var(--space-3);
   border: 1px solid var(--border);

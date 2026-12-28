@@ -57,6 +57,12 @@ export function moreMenView(ctx: core.Ctx, uid: number): MoreMenView | null {
   };
 }
 
+/** What the notice says when `n` men have joined: by the names typed, else the fallback names (the sheet and the swipe say the same). */
+export function moreMenText(v: MoreMenView, n: number, names: readonly string[]): string {
+  const who = Array.from({ length: n }, (_, i) => (names[i] ?? '').trim() || v.fallbacks[i]!);
+  return `${who.join(', ')} join${n === 1 ? 's' : ''} ${v.name} (${n * v.each} gc).`;
+}
+
 /** Why `n` men may not join with this roll, or '' (the sheet's verdict). */
 export function moreMenVerdict(v: MoreMenView, n: number, roll: number | null): string {
   if (v.max < 1) return 'No more men fit in this group.';

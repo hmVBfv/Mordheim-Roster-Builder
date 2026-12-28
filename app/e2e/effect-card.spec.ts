@@ -42,7 +42,7 @@ for (const theme of ['ashes', 'codex', 'chronicle']) {
     await shot(page, `${theme}-effect-outcome`);
     await roll.getByRole('button', { name: 'Settle it' }).click();
 
-    await expect(list.getByText('Rolled after battle 1 · next roll after battle 2')).toBeVisible();
+    await expect(list.getByText('Rolled once · roll again before the next battle')).toBeVisible();
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-effect-card`);
