@@ -8,6 +8,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   battleById,
   battleView,
+  beyondReach,
   checkEntry,
   createBattle,
   decideProposal,
@@ -27,6 +28,7 @@ import {
 } from './battles.ts';
 import { campaignById, openEnrolment, roleIn, type CampaignRole, type CampaignRow } from './campaigns.ts';
 import type { DB } from './db.ts';
+import { mapOf } from './map.ts';
 import { can, type Action } from './policy.ts';
 import { gameData } from './rules.ts';
 import { closeBattle, comeToRound, confirmBefore, markAfterBattle, marksOf } from './aftermath.ts';
@@ -109,6 +111,7 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
           scenario: TEXT(120),
           district: TEXT(40),
           warbandIds: { type: 'array', items: id, maxItems: 16 },
+          outsideReach: { type: 'boolean' },
         },
         ['id', 'warbandIds'],
       ),
@@ -123,6 +126,7 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
         scenario?: string;
         district?: string;
         warbandIds: string[];
+        outsideReach?: boolean;
       };
       const bid = b.id.toLowerCase();
       const there = battleById(db(), bid);
@@ -132,6 +136,15 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
       const ws = fighters(t.c, b.warbandIds);
       if (typeof ws === 'string') return reply.code(400).send({ error: 'invalid', problem: ws });
       if (!districtOk(b.district)) return reply.code(400).send({ error: 'invalid', problem: 'no such district' });
+      // the map's reach rule: a district none of them reaches is the leaders' call, said so
+      const beyond = beyondReach(mapOf(db(), t.c), b.district ?? '', ws);
+      if (beyond && !b.outsideReach) {
+        const place = gameData().DISTRICTS.find((d) => d.id === b.district)!.name;
+        return reply.code(400).send({
+          error: 'invalid',
+          problem: `${place} is out of reach for the warbands that fight: pick another district, or set it as the leaders’ call`,
+        });
+      }
       const round = b.round ?? t.c.round + 1;
       const before = roundAfterHistory(db(), t.c.id, round);
       if (before) return reply.code(400).send({ error: 'invalid', problem: before });
@@ -155,6 +168,7 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
             district: b.district ?? '',
             warbandIds: ws,
             by: req.actor!.id,
+            outsideReach: beyond,
           },
           when,
         );

@@ -4,7 +4,9 @@
    who may is asked in the routes. Every change takes a seq from the audit
    log (visibility public: mechanics are open, ADR 0002) and gives it to
    the battle, so a device that has seen the battle asks only for news. */
+import { randomUUID } from 'node:crypto';
 import { existsSync, rmSync } from 'node:fs';
+import { battlefields, type MapBattle } from '@mordheim/core';
 import { z } from 'zod';
 import { audit } from './accounts.ts';
 import { fileOf, type AttachmentRow } from './attachments.ts';
@@ -463,6 +465,17 @@ export interface NewBattle {
   district: string;
   warbandIds: string[];
   by: string;
+  /** Set where the reach rule of the map does not allow it, as the leaders' call: the protocol says so. */
+  outsideReach?: boolean;
+}
+
+/** Whether the campaign's reach rule keeps a battle of these warbands from this district: none of them reaches it (core mapRules.ts). */
+export function beyondReach(
+  map: { battles: MapBattle[]; mapReach: boolean },
+  district: string,
+  warbandIds: string[],
+): boolean {
+  return battlefields(gameData(), map.battles, warbandIds, map).some((f) => f.district === district && !f.open);
 }
 
 export function createBattle(db: DB, n: NewBattle, now: Date): BattleRow {
@@ -480,6 +493,12 @@ export function createBattle(db: DB, n: NewBattle, now: Date): BattleRow {
       { round: n.round, title: n.title, warbands: n.warbandIds },
       now,
     );
+    if (n.outsideReach) {
+      const place = gameData().DISTRICTS.find((d) => d.id === n.district)?.name ?? n.district;
+      const text = `Set at ${place} outside the reach rule (leaders’ call).`;
+      const b = battleById(db, n.id)!;
+      putEntry(db, b, { id: randomUUID(), turn: 1, kind: 'event', payload: { text }, by: n.by }, now);
+    }
     db.prepare('UPDATE campaigns SET updated_at = ? WHERE id = ?').run(iso(now), n.campaignId);
     return battleById(db, n.id)!;
   })();
