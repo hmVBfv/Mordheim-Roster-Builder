@@ -501,11 +501,12 @@ welche Irrwege es gab, steht in [HISTORY.md](../HISTORY.md).
   ohne Maus, Querformat, Griff am Lese-Blatt, Bildschirm wach, App
   installieren.
 
-Offen geblieben: die eigenen Würfe einiger Hired Swords nach der Schlacht
-(Rob entscheidet noch), die Runen des Runesmith Journeyman, Flüche und
-Vorteile auf der Warband-Seite der Kampagne, den Spieltag einer Schlacht in der
-App ändern, die Würfel der Fundorte als Tasten, zwei schwer lesbare Wege der
-Karte gegen die gedruckte Karte prüfen.
+Offen geblieben: Würfe einzelner Hired Swords nach der Schlacht, die die App
+nicht macht (Old Prospector, Halfling Thief, die Schatzkarten des Dwarf
+Treasure Hunter, Highwayman, die 10 gc des Ungor Trapper), die Runen des
+Runesmith Journeyman, Flüche und Vorteile auf der Warband-Seite der Kampagne,
+den Spieltag einer Schlacht in der App ändern, die Würfel der Fundorte als
+Tasten, zwei schwer lesbare Wege der Karte gegen die gedruckte Karte prüfen.
 
 ## Phase 5 – Extras
 

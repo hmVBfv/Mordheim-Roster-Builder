@@ -544,3 +544,9 @@ optional:
 
 Die Untoten, Dämonen und Besessenen sind einzeln aufgezählt und nicht aus dem Warband-Merkmal abgeleitet: sonst wären auch Dregs und der
 Necromancer immun.
+
+## 10. Regeldaten: Würfe der Hired Swords (`data/hiredswords.json`)
+
+Ein ausgeschalteter Hired Sword ist allgemein bei 1–2 auf dem W6 weg. Ein Eintrag mit eigener Spanne nennt ihr oberes Ende als `lostOn`
+(3 oder 1); `lostOnUnless` nennt eine Fertigkeit, mit der wieder 1–2 gilt (Fearless des Ungor Trapper). `noXP: true` sammelt keine
+Erfahrung. Kein Teil eines Spielstands; die frühere App rechnet immer mit 1–2.
