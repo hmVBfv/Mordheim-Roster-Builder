@@ -6,6 +6,7 @@
    exists (404); a member without the right gets a 403. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
+  answerCaptiveDeal,
   battleById,
   battleView,
   beyondReach,
@@ -18,6 +19,7 @@ import {
   participantIds,
   ProposalPayload,
   proposalById,
+  putCaptiveDeal,
   putEntry,
   putProposal,
   removeOpenBattle,
@@ -26,6 +28,7 @@ import {
   type BattleRow,
   type Outcome,
 } from './battles.ts';
+import { CAPTIVE_KINDS, dealById, MAX_RANSOM } from './captives.ts';
 import { campaignById, openEnrolment, roleIn, type CampaignRole, type CampaignRow } from './campaigns.ts';
 import type { DB } from './db.ts';
 import { mapOf } from './map.ts';
@@ -425,7 +428,84 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
     },
   );
 
+  /** A captive of this battle: what the warband that holds him asks (a ransom, an exchange) or did with him. Its player alone. */
+  app.put(
+    '/api/v1/campaigns/:id/battles/:bid/captives/:did',
+    {
+      config: { action: 'battle.captive' },
+      schema: body(
+        {
+          by: id,
+          warbandId: id,
+          uid: { type: 'integer', minimum: 0 },
+          kind: { type: 'string', enum: [...CAPTIVE_KINDS] },
+          gold: { type: 'integer', minimum: 1, maximum: MAX_RANSOM },
+          d6: { type: 'integer', minimum: 1, maximum: 6 },
+          swap: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['battleId', 'uid'],
+            properties: { battleId: id, uid: { type: 'integer', minimum: 0 } },
+          },
+        },
+        ['by', 'warbandId', 'uid', 'kind'],
+      ),
+    },
+    async (req, reply) => {
+      const t = target(req, reply, 'battle.captive');
+      if (!t) return reply;
+      const did = (req.params as { did: string }).did.toLowerCase();
+      const b = req.body as {
+        by: string;
+        warbandId: string;
+        uid: number;
+        kind: (typeof CAPTIVE_KINDS)[number];
+        gold?: number;
+        d6?: number;
+        swap?: { battleId: string; uid: number };
+      };
+      const w = warbandById(db(), b.by.toLowerCase());
+      if (!w || w.owner_id !== req.actor!.id || openEnrolment(db(), t.c.id, w.id)?.status !== 'active')
+        return reply.code(403).send({ error: 'forbidden' });
+      if (!new RegExp(UUID).test(did))
+        return reply.code(400).send({ error: 'invalid', problem: 'an offer is named by its device id' });
+      const r = putCaptiveDeal(
+        db(),
+        t.b!,
+        {
+          ...b,
+          id: did,
+          by: w.id,
+          warbandId: b.warbandId.toLowerCase(),
+          ...(b.swap ? { swap: { ...b.swap, battleId: b.swap.battleId.toLowerCase() } } : {}),
+          author: req.actor!.id,
+        },
+        now(),
+      );
+      if (!r.ok)
+        return reply.code(r.status).send(r.problem ? { error: r.error, problem: r.problem } : { error: r.error });
+      return view(battleById(db(), t.b!.id)!);
+    },
+  );
+
   for (const verdict of ['accept', 'reject'] as const) {
+    /** The answer of the captive's player: with a yes, each side's app books its own part. */
+    app.post(
+      `/api/v1/campaigns/:id/battles/:bid/captives/:did/${verdict}`,
+      { config: { action: 'battle.captive' } },
+      async (req, reply) => {
+        const t = target(req, reply, 'battle.captive');
+        if (!t) return reply;
+        const d = dealById(db(), (req.params as { did: string }).did.toLowerCase());
+        if (!d || d.battle_id !== t.b!.id) return reply.code(404).send({ error: 'not_found' });
+        if (warbandById(db(), d.warband_id)?.owner_id !== req.actor!.id)
+          return reply.code(403).send({ error: 'forbidden' });
+        const r = answerCaptiveDeal(db(), t.b!, d, verdict === 'accept', req.actor!.id, now());
+        if (!r.ok)
+          return reply.code(r.status).send(r.problem ? { error: r.error, problem: r.problem } : { error: r.error });
+        return view(battleById(db(), t.b!.id)!);
+      },
+    );
     app.post(
       `/api/v1/campaigns/:id/battles/:bid/proposals/:pid/${verdict}`,
       { config: { action: 'battle.write' } },
