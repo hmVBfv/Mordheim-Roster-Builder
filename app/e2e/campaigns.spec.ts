@@ -6,6 +6,7 @@ import { crc32, deflateSync } from 'node:zlib';
 import type { ScenarioNpc } from '@mordheim/core';
 import { expect, test, type Locator } from '@playwright/test';
 import { d66 } from './d66.ts';
+import { dice } from './dice.ts';
 import { noSideScroll, boxOf, shot, tapTargets, useTheme } from './helpers.ts';
 import { playServer, SAVE, serverWarband } from './play.ts';
 
@@ -1895,7 +1896,9 @@ test('after the battle: the leader closes it, the player starts the aftermath, g
   await page.getByRole('button', { name: 'Done – next step' }).click();
   // exploration: two shards found
   // the dice: every die a 3 – the shards follow from the total, the roll is recorded and the shards are in the stash
-  for (const die of await page.getByRole('textbox', { name: /^Die \d+$/ }).all()) await die.fill('3');
+  await dice(page, 'Die', []); // taps nothing: only says again that there is a finger, after the picture
+  await expect(page.getByRole('radiogroup', { name: 'Die 1' })).toBeVisible();
+  await dice(page, 'Die', Array<number>(await page.getByRole('radiogroup', { name: /^Die \d+$/ }).count()).fill(3));
   await expect(page.getByText(/→ \d+ shards?\./).first()).toBeVisible();
   await noSideScroll(page);
   await shot(page, 'aftermath-exploration');
@@ -2025,6 +2028,7 @@ for (const theme of ['ashes', 'codex'] as const) {
     await shot(page, `${theme}-aftermath-skipped`);
     await open.getByRole('button', { name: 'Go to Exploration' }).click();
     await expect(page.getByRole('button', { name: 'Close Exploration' })).toBeInViewport();
+    await dice(page, 'Die', []); // taps nothing: only says again that there is a finger, after the picture
     await expect(page.getByRole('radiogroup', { name: 'Die 1' })).toBeVisible();
   });
 }
