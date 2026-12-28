@@ -77,6 +77,19 @@ describe('the campaign’s house rules', () => {
     ]);
   });
 
+  it('the choices about a Hero who sat a battle out are kept when the rules sent do not name them', async () => {
+    const { id, anna } = await world();
+    const set = async (rules: Record<string, unknown>) =>
+      ((await anna('PUT', `/campaigns/${id}/house-rules`, { rules })).json() as View).campaign.houseRules;
+    expect(await set({ satOutExplores: true, satOutNoSearch: true })).toMatchObject({
+      satOutExplores: true,
+      satOutNoSearch: true,
+    });
+    // an app from before them sends the rules without them
+    expect(await set({ freeDagger: true })).toMatchObject({ satOutExplores: true, satOutNoSearch: true });
+    expect(await set({ satOutExplores: false })).toMatchObject({ satOutExplores: false, satOutNoSearch: true });
+  });
+
   /* #36: the starting gold in three forms. */
   it('a leader may set the starting gold as an extra or as a percentage; a figure out of reach is refused', async () => {
     const { id, anna, kai } = await world();

@@ -211,6 +211,8 @@ export const campaignSchema = z.looseObject({
       z.looseObject({
         done: z.optional(z.record(z.string(), z.boolean())),
         satOut: z.optional(z.array(z.number())),
+        satOutGames: z.optional(z.array(z.number())),
+        satOutLaidUp: z.optional(z.array(z.number())),
         wyrd: z.optional(z.unknown()),
         explore: z.optional(
           z.looseObject({
