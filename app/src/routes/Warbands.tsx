@@ -6,16 +6,18 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useSession } from '../account/session.ts';
 import type { StoredWarband } from '../db/db.ts';
 import { storeErrorText } from '../db/unsaved.ts';
+import { useRemoveWarband } from '../roster/RemoveWarband.tsx';
 import { keepInAccount, restoreWarband, useWarbands } from '../sync/local.ts';
 import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
 import { useNotice } from '../ui/Notice.tsx';
+import { SwipeHint } from '../ui/swipe/SwipeHint.tsx';
 import { Group } from '../ui/Group.tsx';
 import { UndoToast } from '../ui/UndoToast.tsx';
 import { ImportSheet } from './ImportSheet.tsx';
 import { CodeSheet } from '../share/CodeSheet.tsx';
 import { Incoming } from '../share/Incoming.tsx';
-import { WarbandList, type FavouriteChoice } from './WarbandList.tsx';
+import { WarbandList, type FavouriteChoice, type RemoveChoice } from './WarbandList.tsx';
 import { useFavourites } from './useFavourites.ts';
 import { errorText } from '../account/api.ts';
 import { useOnline } from '../app/SyncState.tsx';
@@ -33,6 +35,11 @@ export function Warbands() {
   const signedIn = session.status === 'in';
   const online = useOnline();
   const fav = useFavourites(signedIn);
+  const removal = useRemoveWarband(notify);
+  const remove: RemoveChoice = {
+    run: (w) => (removal.asks(w) ? removal.ask(w) : removal.remove(w)),
+    asks: removal.asks,
+  };
   const favourites: FavouriteChoice | undefined = signedIn
     ? {
         has: fav.has,
@@ -109,9 +116,10 @@ export function Warbands() {
           Start a new one, or import one from the Roster Builder.
         </Empty>
       )}
+      {warbands && warbands.length > 0 && <SwipeHint />}
       {favoured.length > 0 && (
         <Group id="favourites-h" title="Favourites">
-          <WarbandList warbands={favoured} marks grid favourites={favourites} />
+          <WarbandList warbands={favoured} marks grid favourites={favourites} remove={remove} />
         </Group>
       )}
       {/* the warbands that play in a campaign come right after the favourites, the others and the planners after them (#157) */}
@@ -121,13 +129,13 @@ export function Warbands() {
             The copies of your warbands that take part in a campaign. They play there; the free warband they came from
             is below.
           </p>
-          <WarbandList warbands={inCampaigns} marks={signedIn} grid favourites={favourites} />
+          <WarbandList warbands={inCampaigns} marks={signedIn} grid favourites={favourites} remove={remove} />
         </Group>
       )}
-      {played.length > 0 && !signedIn && <WarbandList warbands={played} grid />}
+      {played.length > 0 && !signedIn && <WarbandList warbands={played} grid remove={remove} />}
       {played.length > 0 && signedIn && (
-        <Suspense fallback={<WarbandList warbands={played} marks grid />}>
-          <GroupedWarbands warbands={played} notify={notify} favourites={favourites!} />
+        <Suspense fallback={<WarbandList warbands={played} marks grid remove={remove} />}>
+          <GroupedWarbands warbands={played} notify={notify} favourites={favourites!} remove={remove} />
         </Suspense>
       )}
       {planners.length > 0 && (
@@ -136,7 +144,7 @@ export function Warbands() {
             To plan a strong late-game warband: no gold limit, advances without experience. They do not take part in a
             campaign.
           </p>
-          <WarbandList warbands={planners} marks={signedIn} grid favourites={favourites} />
+          <WarbandList warbands={planners} marks={signedIn} grid favourites={favourites} remove={remove} />
         </Group>
       )}
       {removed && (
@@ -154,6 +162,7 @@ export function Warbands() {
           }}
         />
       )}
+      {removal.sheet}
       {notice}
     </section>
   );
