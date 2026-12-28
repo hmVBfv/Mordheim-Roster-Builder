@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 12. November 2026 (Phasen bis 19. Oktober beschrieben, danach der Abschnitt „Seit dem 19. Oktober“; Arbeitsplan: [plan-2026-11.md](plan-2026-11.md))
+Stand: 28. Dezember 2026 (Phasen bis 19. Oktober beschrieben, danach die Abschnitte „Seit dem 19. Oktober“ und „Touch, Karte und Partien“; Arbeitsplan: [plan-2026-11.md](plan-2026-11.md))
 
 Jede Phase endet mit einer Abnahme durch Rob. Eine Phase beginnt erst, wenn die
 vorige abgenommen ist; Ausnahmen werden hier vermerkt.
@@ -16,6 +16,7 @@ Was noch aussteht, bevor die Phasen als abgenommen gelten (Stand 12.11.2026):
 | 2, Stufe 3 | Rollback-Übung, SSD-Übung, Wiederherstellungstest drei Nächte in Folge grün; der SD-Klon ist zurückgestellt | Rob |
 | 3f | Umstellung von Pages auf den Quick Build, Szenarien der Legacy-Tests als eigene `core/`-Tests; erst wenn die Gruppe ihre Kampagne in der neuen App spielt (Rob, 03.10.2026) – siehe P13 im Arbeitsplan | Rob entscheidet |
 | 4a5 | Übernahme der laufenden Kampagne ([operations.md](operations.md#die-laufende-kampagne-übernehmen-einmalig-phase-4a5); vorher ein Snapshot, die Testinstanz gibt es nicht mehr) | Rob |
+| Touch | Die Prüfung auf echten Geräten (iOS Safari und installierte App, Android Chrome): Zurück-Geste vom Rand, Scrollen ohne Geste, Gedrückthalten ohne Textauswahl, Vibration, Griff eines Lese-Blatts, Leiste über der Tastatur, Bildschirm wach, Würfeltasten, Kerbe im Querformat | Rob |
 
 Erfüllt seit dem letzten Stand: die Abnahme von **4c** (ein echter Bug lief von
 der Meldung bis „fixed in <version>“ – inzwischen über 250 Meldungen, die
@@ -481,6 +482,30 @@ kam aus Meldungen (`/bugs`) und Wünschen.
   Runner-Umstellung des Paketspiegels (PR 404).
 
 Der Stand der Zahlen: 104 Änderungsdateien, rund 1100 Tests in der App.
+
+## Zwischenschritt – Touch, Karte und Partien (28. Dezember 2026)
+
+Drei Aufträge von Rob („Bändchen und Lasting Effects“, „Kampagne, Karte und
+Partien“, „Touch und Mobile“), je Paket ein Pull Request; was jedes änderte und
+welche Irrwege es gab, steht in [HISTORY.md](../HISTORY.md).
+
+- **Lasting Effects und Aftermath:** Dauer und Merkmale, sieben Effekte mehr,
+  Würfe vor bzw. nach der Schlacht am richtigen Ort, Aussetzer richtig gezählt
+  (ihre Erkundung und Suche als Hausregeln), Hired Swords mit Erfahrung.
+- **Kampagne:** Reiter „Battles“ mit Paarungsvorschlägen und „Map“ mit
+  Kontrolle vom Server, Reichweitenregel und Bezirksvorteilen
+  ([ADR 0037](decisions/0037-control-is-derived.md)); Gefangene zwischen zwei
+  Spielern ([ADR 0038](decisions/0038-captors-propose-owner-confirms.md)).
+- **Handy und Tablet:** eine Gesten-Sprache
+  ([ADR 0036](decisions/0036-one-gesture-language.md)), Würfeltasten, Hinweise
+  ohne Maus, Querformat, Griff am Lese-Blatt, Bildschirm wach, App
+  installieren.
+
+Offen geblieben: die eigenen Würfe einiger Hired Swords nach der Schlacht
+(Rob entscheidet noch), die Runen des Runesmith Journeyman, Flüche und
+Vorteile auf der Warband-Seite der Kampagne, den Spieltag einer Schlacht in der
+App ändern, die Würfel der Fundorte als Tasten, zwei schwer lesbare Wege der
+Karte gegen die gedruckte Karte prüfen.
 
 ## Phase 5 – Extras
 
