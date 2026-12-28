@@ -92,6 +92,19 @@ export function clearPendingXp(ctx: Ctx): WarbandState {
   });
 }
 
+/** Who the battle of this round took for good, and so earns nothing: a Hero who fell, or a Henchman group whose last man did (FAQ,
+    Mordheim Annual 2002 p. 108: a group survives if at least one of its men does). A death already taken off the roster has shrunk the
+    group or removed the model, so only the deaths the roster has not caught up with count against the men still listed. */
+function slainIn(casualties: unknown, round: number | undefined): (m: Model) => boolean {
+  const waiting = new Map<number, number>();
+  for (const r of (casualties ?? []) as Casualty[]) {
+    const onRoster = !r.applied && r.fallenRef == null && r.fallenId == null;
+    if (r.round === round && r.result === 'dead' && r.victim.uid != null && onRoster)
+      waiting.set(r.victim.uid, (waiting.get(r.victim.uid) ?? 0) + 1);
+  }
+  return (m) => (waiting.get(m.uid) ?? 0) >= (Number(m.qty) || 1);
+}
+
 export interface BattleXpOptions {
   /** Experience for surviving; the rulebook's 1 unless the scenario differs. */
   survives?: number;
@@ -118,14 +131,10 @@ export function awardBattleXp(ctx: Ctx, battleId: number | null, opts?: BattleXp
     const won = o.won != null ? !!o.won : bat ? /victor/i.test(bat.outcome || '') : false;
     // A warrior sitting the battle out did not survive it; nor did one carried
     // off dead, even if the roster has not caught up yet.
-    const slain = new Set(
-      ((camp.casualties ?? []) as Casualty[])
-        .filter((r) => r.round === round && r.result === 'dead' && r.victim.uid != null)
-        .map((r) => r.victim.uid),
-    );
+    const slain = slainIn(camp.casualties, round);
     for (const m of d.models as Model[]) {
       if ((Number(m.miss) || 0) > 0) continue;
-      if (slain.has(m.uid) && (Number(m.qty) || 1) <= 1) continue;
+      if (slain(m)) continue;
       grantXpOn(d, c, m.uid, o.survives, 'survived the battle', round);
     }
     if (won) {
@@ -139,7 +148,7 @@ export function awardBattleXp(ctx: Ctx, battleId: number | null, opts?: BattleXp
     if (under > 0) {
       for (const m of d.models as Model[]) {
         if ((Number(m.miss) || 0) > 0) continue;
-        if (slain.has(m.uid) && (Number(m.qty) || 1) <= 1) continue;
+        if (slain(m)) continue;
         grantXpOn(d, c, m.uid, under, `underdog (+${under})`, round);
       }
     }
@@ -180,17 +189,13 @@ export function battleXpPlan(ctx: Ctx, battleId: number | null, opts: BattleXpOp
     { round?: number; outcome?: string } | undefined;
   const round = bat ? bat.round : camp.round;
   const won = o.won != null ? !!o.won : bat ? /victor/i.test(bat.outcome || '') : false;
-  const slain = new Set(
-    ((camp.casualties ?? []) as Casualty[])
-      .filter((r) => r.round === round && r.result === 'dead' && r.victim.uid != null)
-      .map((r) => r.victim.uid),
-  );
+  const slain = slainIn(camp.casualties, round);
   const lu = leaderUid(ctx);
   const under = Math.max(0, Math.floor(Number(o.underdog) || 0));
   const heldNow = (camp.xp ?? []).filter((x) => !x.applied && x.round === round);
   return ctx.s.models.map((m) => {
     const sitsOut = (Number(m.miss) || 0) > 0;
-    const dead = slain.has(m.uid) && (Number(m.qty) || 1) <= 1;
+    const dead = slain(m);
     const earns = canEarnXp(ctx, m);
     const fights = earns && !sitsOut && !dead;
     const survives = fights ? o.survives : 0;

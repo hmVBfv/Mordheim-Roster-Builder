@@ -12,6 +12,7 @@
 import { expect } from 'vitest';
 import * as core from '../../src/index.ts';
 import { isFixedOnly } from '../support/fixedWeapons.ts';
+import { awardSurvivingGroups } from '../support/survivingGroups.ts';
 import type { Ctx, GameData, Model, WarbandState } from '../../src/index.ts';
 import { canonOf, data } from '../support/canon.ts';
 import type { Legacy } from '../legacy/loadLegacy.ts';
@@ -883,7 +884,7 @@ function injuryStep(r: Rng, d: GameData, s: WarbandState, m: Model | undefined):
       const opts = { survives: r.pick([1, 1, 5]), won: r.pick([true, false, null]) };
       return [
         'awardBattleXp',
-        () => a.awardBattleXp(null, { ...opts }),
+        () => awardSurvivingGroups(L, { ...opts }),
         (c) => core.awardBattleXp(c, null, { ...opts }),
       ];
     }
