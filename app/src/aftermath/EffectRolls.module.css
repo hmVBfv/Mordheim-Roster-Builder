@@ -1,0 +1,38 @@
+/* The rolls of lasting effects and drugs, one box each and as short as it gets: the step holds one for every sick warrior. The fields inside
+   are those of the roll on the warrior's card (roster/EffectRoll.tsx), laid out tighter here: the dice beside their label. */
+.when {
+  margin: 0;
+}
+
+.roll,
+.done {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.roll p,
+.done p {
+  margin: 0;
+}
+
+.roll div > label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.roll div > label > input {
+  width: 3.5rem;
+  text-align: center;
+}
+
+/* no line held for the outcome before there is one: five empty lines are a thumb's scroll */
+.roll [aria-live]:empty {
+  min-height: 0;
+}
