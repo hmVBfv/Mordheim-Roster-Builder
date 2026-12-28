@@ -1,11 +1,12 @@
 /* What waits for a player in a campaign (phase 4b3a; concept.md 4.6 "Aufgaben"):
    a question asked of them, a closed battle to mark in the aftermath, an
-   interlude to write. Pure: the screens hand in what they have (the
+   interlude to write, an advance to roll, a warband to enter; for a leader,
+   the round to move on. Pure: the screens hand in what they have (the
    campaign's view, the questions, the player's own warbands on this device)
    and get the lines for "Open for you". No explanation list here – a change
    that lacks its words says so in the aftermath itself and blocks nothing. */
 import { battleTitle } from '../battle/api.ts';
-import type { CampaignView } from '../campaign/api.ts';
+import { roundName, type CampaignView } from '../campaign/api.ts';
 import type { StoredWarband } from '../db/db.ts';
 import { openFor, type Question } from '../questions/api.ts';
 
@@ -84,12 +85,60 @@ function interludes(
   });
 }
 
+type Line = Omit<OpenItem, 'campaignId' | 'campaign'>;
+
+/** A member with no warband in the campaign, waiting ones counted: entering one is their next step. */
+function toEnter(view: CampaignView, me: string): Line[] {
+  if (view.enrolments.some((e) => e.playerId === me)) return [];
+  return [
+    {
+      key: `enter:${view.campaign.id}`,
+      to: `/campaign/${view.campaign.id}`,
+      title: `Enter a warband · ${view.campaign.name}`,
+      detail: 'none of yours takes part yet',
+      chip: 'to enter',
+    },
+  ];
+}
+
+/** For a leader, once every warband of the next round's battles is marked: the campaign can move on. */
+function toMoveOn(view: CampaignView): Line[] {
+  if (view.role !== 'leader') return [];
+  const next = view.campaign.round + 1;
+  const battles = (view.battles ?? []).filter((b) => b.round === next && !b.takenOver);
+  const fought = battles.flatMap((b) => (b.warbandIds ?? []).map((w) => (b.marked ?? []).includes(w)));
+  if (!fought.length || !fought.every(Boolean) || battles.some((b) => b.status !== 'closed')) return [];
+  return [
+    {
+      key: `move:${view.campaign.id}:${next}`,
+      to: `/campaign/${view.campaign.id}`,
+      title: `All marked · Move on to ${roundName(next)}`,
+      detail: `every warband of round ${next} is marked`,
+      chip: 'to move on',
+    },
+  ];
+}
+
+/** One line for each of the player's warbands here with an advance to roll (`ready`: their ids, worked out with the rules). */
+function advances(view: CampaignView, me: string, ready: ReadonlySet<string>): Line[] {
+  return view.enrolments
+    .filter((e) => e.playerId === me && e.status === 'active' && ready.has(e.warbandId))
+    .map((e) => ({
+      key: `advance:${e.warbandId}`,
+      to: `/warbands/${e.warbandId}`,
+      title: 'Advance ready',
+      detail: e.name || e.wbName,
+      chip: 'to roll',
+    }));
+}
+
 /** Every line "Open for you" has for this campaign, in the order they are likely to matter. */
 export function openItems(
   view: CampaignView,
   me: string,
   questions: readonly Question[],
   local: readonly Pick<StoredWarband, 'id' | 'name' | 'state'>[],
+  ready: ReadonlySet<string> = new Set(),
 ): OpenItem[] {
   if (view.role === 'viewer') return [];
   const base = { campaignId: view.campaign.id, campaign: view.campaign.name };
@@ -117,5 +166,14 @@ export function openItems(
     detail: o.label,
     chip: 'to mark',
   }));
-  return [...asked, ...confirms, ...marks, ...interludes(view, me, local)];
+  const more = (lines: Line[]) => lines.map((l): OpenItem => ({ ...base, ...l }));
+  return [
+    ...asked,
+    ...confirms,
+    ...marks,
+    ...more(toMoveOn(view)),
+    ...more(advances(view, me, ready)),
+    ...interludes(view, me, local),
+    ...more(toEnter(view, me)),
+  ];
 }

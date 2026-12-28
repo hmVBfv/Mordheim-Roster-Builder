@@ -29,7 +29,12 @@ const at = (path: string) =>
     </MemoryRouter>,
   );
 const T0 = '2026-10-05T10:00:00.000Z';
-const saveOf = (name: string) => writeSave(ctxOf(data, { ...sampleSave(), name }));
+/** The sample warband, its advances rolled unless `due`: an open one is named with the experience step. */
+const saveOf = (name: string, due = false) => {
+  const s = sampleSave();
+  const models = due ? s.models : s.models.map((m) => ({ ...m, adv: { ...m.adv, I: 99 } }));
+  return writeSave(ctxOf(data, { ...s, name, models }));
+};
 const totals = (save: unknown) => stageTotals(ctxOf(data, readSave(data, save)!));
 const changes = (before: unknown, after: unknown, b: { id: string; round: number }) =>
   previewChanges(data, readSave(data, before)!, readSave(data, after)!, b.id, b.round) as FakeChange[];
@@ -84,7 +89,7 @@ function server() {
 }
 
 /** A campaign with Anna's and Ben's warbands (sample Mercenaries, renamed) and Kai's Silver Caravan (entered, its start marked, on this device too); one battle of the Caravan against Clan Skrittle. */
-async function world() {
+async function world(due = false) {
   const srv = server();
   const c = srv.addCampaign({
     name: 'The Hel Fenn Campaign',
@@ -94,7 +99,7 @@ async function world() {
     ],
   });
   const mine = newId();
-  const save = saveOf('The Silver Caravan');
+  const save = saveOf('The Silver Caravan', due);
   await srv
     .handle('POST', `/campaigns/${c.id}/enrolments`, new URLSearchParams(), { warbandId: mine, data: save })
     .json();
@@ -497,5 +502,23 @@ describe('before the battle: the version that goes in', () => {
       rev: 1,
     });
     expect(r.status).toBe(409);
+  });
+});
+
+describe('the post-battle steps', () => {
+  const start = async (due = false) => {
+    const w = await world(due);
+    w.b.status = 'closed';
+    const user = userEvent.setup();
+    at(`/warbands/${w.mine}/aftermath/${w.b.id}`);
+    await user.click(await screen.findByRole('button', { name: 'Start the aftermath' }));
+    await screen.findByRole('table', { name: 'Your casualties' });
+    return { ...w, user };
+  };
+  it('names the advances that are not rolled under “Still open”', async () => {
+    await start(true);
+    expect(
+      within(screen.getByRole('list', { name: 'Still open' })).getByText(/Advances: \d+ not rolled$/),
+    ).toBeTruthy();
   });
 });

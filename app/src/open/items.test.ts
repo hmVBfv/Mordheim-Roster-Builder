@@ -114,3 +114,50 @@ describe('openItems', () => {
     expect(items.map((i) => i.chip)).toEqual(['to answer', 'to mark', 'to write']);
   });
 });
+
+describe('a member without a warband, a finished round, an advance', () => {
+  const marked = (o: Partial<NonNullable<CampaignView['battles']>[number]> = {}) => [
+    {
+      id: 'b1',
+      round: 2,
+      title: '',
+      status: 'closed' as const,
+      turn: 1,
+      warbands: ['A', 'B'],
+      warbandIds: ['w1', 'w2'],
+      marked: ['w1', 'w2'],
+      createdAt: '',
+      closedAt: '',
+      ...o,
+    },
+  ];
+  const keys = (v: CampaignView, ready?: Set<string>) => openItems(v, ME, [], [], ready).map((o) => o.key);
+
+  it('asks a member who has entered none to enter a warband', () => {
+    const v = { ...view(), enrolments: [] };
+    expect(openItems(v, ME, [], [])).toMatchObject([
+      { title: 'Enter a warband · Hel Fenn', to: '/campaign/c1', chip: 'to enter' },
+    ]);
+    expect(openItems({ ...v, role: 'viewer' }, ME, [], [])).toEqual([]);
+    expect(keys(view())).toEqual([]);
+  });
+
+  it('tells the leader that the campaign can move on, once every warband of the round is marked', () => {
+    const at = (o: Parameters<typeof marked>[0], role: CampaignView['role'] = 'leader', round = 1) =>
+      openItems(view({ role, round, battles: marked(o) }), ME, [], [])
+        .filter((i) => i.key.startsWith('move:'))
+        .map((i) => i.title);
+    expect(at({})).toEqual(['All marked · Move on to After battle 2']);
+    expect(at({ marked: ['w1'] })).toEqual([]);
+    expect(at({ status: 'open', marked: [] })).toEqual([]);
+    expect(at({}, 'player')).toEqual([]);
+    expect(at({}, 'leader', 2)).toEqual([]); // moved on already
+  });
+
+  it('names a warband of one’s own that has an advance to roll', () => {
+    expect(openItems(view(), ME, [], [], new Set(['w1']))).toMatchObject([
+      { title: 'Advance ready', detail: 'The Silver Caravan', to: '/warbands/w1' },
+    ]);
+    expect(keys(view(), new Set(['w9']))).toEqual([]);
+  });
+});
