@@ -182,3 +182,24 @@ describe('an exchange in one warband’s book', () => {
     expect(core.bookExchange(ctx(n), deal)).toBe(n);
   });
 });
+
+describe('a captive and the search for rare items', () => {
+  it('does not search while he is held, also after a later battle; once home he may', () => {
+    const { s, uid } = held();
+    const capt = s.models.find((m) => m.uid_def === 'capt')!.uid;
+    const later = structuredClone(s);
+    later.campaign!.round = 2;
+    const it = data.CATALOG.find((x) => /Rare/.test(x.rare) && core.searchBlockFor(ctx(later), capt, x.de) === null)!;
+    for (const now of [s, later]) {
+      expect(core.searchBlock(ctx(now), uid)).toBe('held captive');
+      expect(core.recordSearch(ctx(now), uid, it.de, { found: true, paid: 10 })).toMatchObject({
+        state: now,
+        ok: false,
+        reason: 'held captive',
+      });
+      expect(core.searchBlock(ctx(now), capt)).toBeNull();
+    }
+    const home = core.endCaptivity(ctx(later), uid, 'ransom', 0, 'Night Watch');
+    expect(core.searchBlock(ctx(home), uid)).toBeNull();
+  });
+});

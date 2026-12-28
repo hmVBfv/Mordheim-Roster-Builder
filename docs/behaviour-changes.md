@@ -756,8 +756,10 @@ Bonus auf seltene Gegenstände haben in der alten App kein Gegenstück. Test: `c
 
 Wer nach einem Ergebnis 61 vorerst gefangen ist (`models[].captive`), steht bei seinem Besitzer als „Captive of …“ und zählt wie einer,
 der die nächsten Schlachten aussetzt: Er gehört nicht zu den Kämpfern (`core` `participation`), geht mit keiner bestätigten Version in eine
-Schlacht, und die Karte bietet die Schalter für ausgesetzte Spiele nicht an, solange er gefangen ist. Die alte App führt ihn als
-gewöhnlichen Krieger und kennt den Schlüssel nicht; die Parität ist nicht berührt. Test: `core/test/captives.test.ts`.
+Schlacht, und die Karte bietet die Schalter für ausgesetzte Spiele nicht an, solange er gefangen ist. Er sucht auch keine seltenen
+Waren (`searchBlock`: „held captive“): Er ist bei der anderen Warband („finds himself held captive by the other warband“, mordheimer.net,
+Serious Injuries, 61), bis er zurück ist. Die alte App führt ihn als gewöhnlichen Krieger und kennt den Schlüssel nicht; die Parität ist
+nicht berührt. Test: `core/test/captives.test.ts`.
 
 ## Die Seite des Fängers (Paket S8, 28.12.2026)
 
