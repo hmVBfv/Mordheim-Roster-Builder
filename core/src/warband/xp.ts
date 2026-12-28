@@ -60,7 +60,7 @@ export function grantXpOn(
 export function hireEarnsXp(ctx: Ctx, h: HireRecord): boolean {
   const e = ctx.data.HIREDSWORDS[h.key];
   // the Ninja's entry says "gains NO experience" but lacks the data flag the others have
-  return !!e && !e.noXP && h.key !== 'ninja';
+  return !!e && !e.noXP;
 }
 
 const hireName = (ctx: Ctx, h: HireRecord): string => h.name || ctx.data.HIREDSWORDS[h.key]?.name || h.key;

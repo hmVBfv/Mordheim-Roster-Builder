@@ -475,11 +475,19 @@ export function injure(ctx: Ctx, id: number | string, roll: InjuryRoll, opts: In
   });
 }
 
+/** The highest D6 on which a Hired Sword out of action is lost: 2 like a Henchman, unless his own entry says otherwise. */
+export function hireLostOn(ctx: Ctx, uid: string): number {
+  const rec = (ctx.s.hired ?? []).find((h) => h.uid === uid);
+  const e = rec && ctx.data.HIREDSWORDS[rec.key];
+  if (!e?.lostOn || (e.lostOnUnless && rec?.skills?.includes(e.lostOnUnless))) return 2;
+  return e.lostOn;
+}
+
 /** A Hired Sword out of action rolls a D6 like a Henchman (rulebook p. 107):
-    1–2 he is dead and gone with his equipment, 3–6 he fights on. */
+    on 1–2 (or his own range, `hireLostOn`) he is gone with his equipment, otherwise he fights on. */
 function injureHire(ctx: Ctx, uid: string, roll: InjuryRoll): WarbandState {
   const rec = (ctx.s.hired ?? []).find((h) => h.uid === uid);
-  if (!rec || !('d6' in roll) || !isInt(roll.d6, 1, 6) || roll.d6 > 2) return ctx.s;
+  if (!rec || !('d6' in roll) || !isInt(roll.d6, 1, 6) || roll.d6 > hireLostOn(ctx, uid)) return ctx.s;
   const name = rec.name || ctx.data.HIREDSWORDS[rec.key]?.name || 'The Hired Sword';
   const gone = dismissHire(ctx, uid, 'hs');
   return update(ctxOf(ctx.data, gone), (d) => {
