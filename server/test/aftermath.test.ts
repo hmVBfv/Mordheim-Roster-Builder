@@ -166,6 +166,26 @@ describe('marking a warband after the battle', () => {
     ]);
   });
 
+  it('what changed before the battle, up to the version confirmed for it, is frozen apart from what came after', async () => {
+    const { bid, url, caravan, anna, kai } = await world();
+    const versions = `/warbands/${caravan}/versions`;
+    const before = { ...structuredClone(SAVE), name: 'The Golden Caravan' };
+    const two = (await kai('POST', versions, { baseRev: 1, data: before })).json() as { rev: number };
+    expect((await kai('POST', `${url}/confirm`, { warbandId: caravan, rev: two.rev })).statusCode).toBe(200);
+    await anna('POST', `${url}/close`);
+    const after = { ...afterBattle(bid), name: 'The Golden Caravan' };
+    const three = (await kai('POST', versions, { baseRev: two.rev, data: after })).json() as { rev: number };
+    const { changes } = (await kai('POST', `${url}/marks`, { warbandId: caravan, rev: three.rev })).json() as {
+      changes: { kind: string; changeKey: string; payload: Record<string, unknown> }[];
+    };
+    expect(changes.filter((c) => c.payload.between).map((c) => [c.kind, c.changeKey])).toEqual([
+      ['renamed', '1:wb:renamed:name@between'],
+    ]);
+    expect(changes.filter((c) => !c.payload.between).map((c) => c.kind)).toEqual(
+      expect.arrayContaining(['experience', 'stat']),
+    );
+  });
+
   it('the balance of the round is frozen with the mark (N13): everyone reads it, and it does not move when the warband is saved again', async () => {
     const { bid, url, caravan, anna, kai, ben } = await world();
     await anna('POST', `${url}/close`);

@@ -38,7 +38,7 @@ export function MarkNote({ rec, state }: { rec: StoredWarband; state: WarbandSta
     };
   }, [data, rec.id, rev]);
   if (!mark || marked?.rev !== mark.rev) return null;
-  if (!previewChanges(data, marked.state, state, mark.battleId!, mark.round).length) return null;
+  if (!previewChanges(data, marked.state, state, mark.round).length) return null;
   return (
     <div className={`${ui.card} ${ui.row}`} role="status">
       <span>Changed since the mark ·</span>

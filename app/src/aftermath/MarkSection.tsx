@@ -10,6 +10,7 @@ import { readWarband } from '../campaign/api.ts';
 import { db, type StoredWarband } from '../db/db.ts';
 import { requireSaved } from '../db/unsaved.ts';
 import { saveVersion, versionState } from '../sync/versions.ts';
+import { TipWord } from '../ui/Tip.tsx';
 import ui from '../ui/ui.module.css';
 import { groupChanges, previewChanges, type AnyChange, type ChangeGroup, type ChangeLine } from './changes.ts';
 import styles from './Aftermath.module.css';
@@ -32,7 +33,10 @@ export function ChangeList({
           {g.lines.map((l) => (
             <div key={l.key} className={`${styles.change} ${l.unexplained ? styles.alert : ''}`}>
               <div className={styles.what}>
-                <span>{l.what}</span>
+                <span>
+                  {l.who && `${l.who} · `}
+                  {l.tip ? <TipWord label={l.what} tips={[{ name: l.what, line: '', text: l.tip }]} /> : l.what}
+                </span>
                 {l.from != null && (
                   <>
                     <span className={ui.muted}>{l.from}</span>
@@ -53,7 +57,7 @@ export function ChangeList({
                 <button
                   type="button"
                   className={`${ui.buttonQuiet} ${styles.explainButton}`}
-                  onClick={() => onExplain(l, g.name || 'The warband')}
+                  onClick={() => onExplain(l, l.who || (g.key === 'between' ? '' : g.name) || 'The warband')}
                 >
                   {l.said ? 'Edit what happened' : 'Say what happened'}
                 </button>
@@ -92,11 +96,17 @@ export function MarkSection({
   notify: (t: string) => void;
   onExplain: (l: ChangeLine, who: string) => void;
 }) {
-  const [before, setBefore] = useState<{ state: WarbandState; label: string } | null>(null);
+  const [before, setBefore] = useState<{
+    state: WarbandState;
+    /** The version that went into the battle, if it is a later one than the mark. */ fought: WarbandState | null;
+    label: string;
+  } | null>(null);
   const [beforeError, setBeforeError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const online = useOnline();
+  const entry = view.participants.find((p) => p.warbandId === rec.id);
+  const foughtRev = entry?.confirmedAt ? entry.revBefore : null;
   useEffect(() => {
     let live = true;
     readWarband(cid, rec.id)
@@ -105,13 +115,18 @@ export function MarkSection({
         if (!prev) throw new Error('This warband has no mark before this battle.');
         const label =
           prev.kind === 'start'
-            ? 'its start'
+            ? 'the start'
             : prev.kind === 'sat_out'
-              ? `round ${prev.round}, sat out`
-              : `after battle ${prev.round}`;
-        return versionState(data, rec.id, prev.rev).then((s) => ({
+              ? `the mark of round ${prev.round}, sat out`
+              : `the mark after battle ${prev.round}`;
+        const later = foughtRev != null && foughtRev > prev.rev ? foughtRev : null;
+        return Promise.all([
+          versionState(data, rec.id, prev.rev),
+          later == null ? null : versionState(data, rec.id, later),
+        ]).then(([s, fought]) => ({
           state: s,
-          label: `${label} (version ${prev.rev})`,
+          fought,
+          label: `${label} (version ${prev.rev}).${later == null ? '' : ` The battle was fought with version ${later}.`}`,
         }));
       })
       .then((b) => {
@@ -123,10 +138,10 @@ export function MarkSection({
     return () => {
       live = false;
     };
-  }, [cid, rec.id, data, view.battle.round]);
+  }, [cid, rec.id, data, view.battle.round, foughtRev]);
   const changes: AnyChange[] = useMemo(
-    () => (before ? previewChanges(data, before.state, state, view.battle.id, round) : []),
-    [data, before, state, view.battle.id, round],
+    () => (before ? previewChanges(data, before.state, state, round, before.fought) : []),
+    [data, before, state, round],
   );
   const groups = useMemo(() => groupChanges(changes, state, data), [changes, state, data]);
   const unexplained = changes.filter(
@@ -169,7 +184,8 @@ export function MarkSection({
       <h2 id="am-changes">What changed</h2>
       {before && (
         <p className={ui.muted}>
-          Since {before.label}.{mark ? '' : <small className={ui.noteLine}>A preview; nothing is marked yet.</small>}
+          Compared with {before.label}
+          {mark ? '' : <small className={ui.noteLine}>A preview; nothing is marked yet.</small>}
         </p>
       )}
       <BeforeAfter view={view} only={rec.id} />

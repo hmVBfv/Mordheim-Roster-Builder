@@ -3,7 +3,7 @@
    by Playwright itself, signed in as Kai. */
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { battleEvidence, ctxOf, diffWarbands, loadSave, reconcile, stageTotals } from '@mordheim/core';
+import { changesSinceMark, ctxOf, loadSave, stageTotals } from '@mordheim/core';
 import { loadGameData } from '@mordheim/core/node';
 import { createFakeSync } from '../src/sync/fakeSync.ts';
 
@@ -23,7 +23,7 @@ const changes = (before: unknown, after: unknown, b: { id: string; round: number
   const sb = loadSave(rules, before),
     sa = loadSave(rules, after);
   if (!sb.ok || !sa.ok) return [];
-  return reconcile(diffWarbands(rules, sb.state, sa.state, b.round), battleEvidence(sa.state, b.id, b.round));
+  return changesSinceMark(rules, { before: sb.state, after: sa.state }, b.round);
 };
 
 /** The server: signed in as Kai, the warband endpoints from the stand-in. */

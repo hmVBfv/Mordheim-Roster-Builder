@@ -1932,6 +1932,51 @@ test('after the battle: the leader closes it, the player starts the aftermath, g
   await shot(page, 'aftermath-desktop');
 });
 
+/* The change list of the aftermath: compared with the mark, what changed up to the version of the battle in a group of its own, each with its cause. */
+for (const theme of ['ashes', 'codex'] as const) {
+  test(`the change list after a battle, with what changed between the battles, in ${theme}`, async ({ page }) => {
+    await useTheme(page, theme);
+    const { srv, c, b, mine } = await battleFought(page);
+    const save = structuredClone(SAVE) as unknown as {
+      name: string;
+      models: { uid: number; adv?: Record<string, number>; effects?: unknown[]; miss?: number }[];
+      stash?: { items?: unknown[] };
+    };
+    save.name = 'The Silver Caravan';
+    const ulrich = save.models.find((m) => m.uid === 2)!;
+    ulrich.adv = { ...ulrich.adv, BS: (ulrich.adv?.BS ?? 0) + 1 };
+    save.stash = { ...save.stash, items: [{ name: 'Buckler', qty: 2 }] };
+    const post = (path: string, body: Record<string, unknown>) =>
+      srv.handle('POST', path, new URLSearchParams(), body).status;
+    expect(post(`/warbands/${mine}/versions`, { baseRev: 1, data: save, source: 'save' })).toBeLessThan(300);
+    expect(post(`/campaigns/${c.id}/battles/${b.id}/confirm`, { warbandId: mine, rev: 2 })).toBe(200);
+    b.status = 'closed';
+    await page.goto(`campaign/${c.id}`);
+    await expect(page.getByRole('region', { name: 'Open for you' })).toBeVisible();
+    await page.goto(`warbands/${mine}/aftermath/${b.id}`);
+    await page.getByRole('button', { name: 'Start the aftermath' }).click();
+    await page.getByRole('table', { name: 'Your casualties' }).getByRole('button', { name: 'Roll' }).click();
+    const roll = page.getByRole('dialog', { name: 'Serious injury · Magda' });
+    await roll.getByLabel('D66 as rolled').fill('35');
+    await roll.getByRole('group', { name: 'D3' }).getByRole('button', { name: '2' }).click();
+    await roll.getByRole('button', { name: 'Apply' }).click();
+
+    await expect(
+      page.getByText(/^Compared with the start \(version 1\)\. The battle was fought with version 2\./),
+    ).toBeVisible();
+    const list = page.getByRole('list', { name: 'Changes' });
+    await expect(list.getByRole('heading', { name: 'Between the battles' })).toBeVisible();
+    await expect(list).toContainText('Misses');
+    await expect(list).toContainText('the next 2 games');
+    await list.getByRole('button', { name: 'Worth' }).first().click();
+    await expect(page.getByText('What the warriors and their gear cost.', { exact: false })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await noSideScroll(page);
+    await tapTargets(page);
+    await shot(page, `change-list-${theme}`);
+  });
+}
+
 /* K2 and K11: a step gone past without an entry is skipped and named before the mark; on a phone "next step" stays at the bottom of the screen
    through a long step, and the step that opens comes into view under the header. */
 for (const theme of ['ashes', 'codex'] as const) {
