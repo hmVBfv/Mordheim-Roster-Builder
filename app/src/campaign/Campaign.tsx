@@ -404,7 +404,6 @@ function Manage({
                 <span>
                   {m.displayName}
                   {m.userId === me ? ' (you)' : ''}
-                  <small>{m.username}</small>
                 </span>
                 <span className={styles.controls}>
                   <select
