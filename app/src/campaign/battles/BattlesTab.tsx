@@ -1,5 +1,5 @@
-/* The "Battles" tab of a campaign (R11): the standing of each warband, every battle newest first with filters by warband, round and district,
-   and who has met whom. Mechanics only, the same for every member (ADR 0002). */
+/* The "Battles" tab of a campaign (R11): suggestions for the next battle (R12), the standing of each warband, every battle newest first with
+   filters by warband, round and district, and who has met whom. Mechanics only, the same for every member (ADR 0002). */
 import { useState } from 'react';
 import { Empty } from '../../art/Pixels.tsx';
 import ui from '../../ui/ui.module.css';
@@ -9,6 +9,7 @@ import styles from './Battles.module.css';
 import { Meetings } from './Meetings.tsx';
 import { filterBattles, NO_FILTER, type Filter } from './numbers.ts';
 import { Standing } from './Standing.tsx';
+import { Suggested } from './Suggested.tsx';
 
 export interface BattlesProps {
   id: string;
@@ -53,13 +54,14 @@ function Filters({ view, value, onChange }: { view: CampaignView; value: Filter;
   );
 }
 
-export function BattlesTab({ id, view }: BattlesProps) {
+export function BattlesTab({ id, view, lead }: BattlesProps) {
   const [filter, setFilter] = useState(NO_FILTER);
   // the server lists them by round and by when they were set up: the newest first here
   const battles = [...(view.battles ?? [])].reverse();
   const shown = filterBattles(battles, filter);
   return (
     <div className={ui.page}>
+      <Suggested id={id} view={view} lead={lead} />
       <Standing id={id} view={view} />
       <section className={ui.section} aria-labelledby="b-list">
         <h2 id="b-list">Battles</h2>

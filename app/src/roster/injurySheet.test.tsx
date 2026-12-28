@@ -55,3 +55,24 @@ describe('a row of the protocol', () => {
     expect(next.d.getByRole('button', { name: 'Otto', hidden: true }).getAttribute('aria-pressed')).toBe('true');
   });
 });
+
+describe('under the Curse of the faeries', () => {
+  it('rolls the die twice, takes the lower one and says so', async () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValueOnce(0.9).mockReturnValueOnce(0.1);
+    const ref = { current: null } as React.RefObject<HTMLDialogElement | null>;
+    render(
+      <InjurySheet
+        dialogRef={ref}
+        close={(after) => after?.()}
+        who={{ kind: 'hench', uid: 7, name: 'Warriors', men, key: 1 }}
+        onApply={() => {}}
+        twice
+      />,
+    );
+    const d = within(document.querySelector('dialog')!);
+    await userEvent.click(d.getByRole('button', { name: 'Roll the die', hidden: true }));
+    expect((d.getByRole('textbox', { name: 'D6 as rolled', hidden: true }) as HTMLInputElement).value).toBe('1');
+    expect(d.getByText(/the lower one counts\. Rolled 6 and 1\./)).toBeTruthy();
+    random.mockRestore();
+  });
+});

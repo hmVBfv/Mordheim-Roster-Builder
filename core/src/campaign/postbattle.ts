@@ -2,7 +2,7 @@
    pbExploreDice, WYRD_PRICE … wyrdPrice, pbSetStepDone, pbSellWyrd,
    pbClearWyrd). A guided checklist, not a dice roller: the steps unlock in
    the rulebook's order; the wyrdstone sale only reads a price from a table. */
-import type { CampaignState, Model, WarbandState, LastingEffect } from '../state/types.ts';
+import type { CampaignState, Model, RareHolding, WarbandState, LastingEffect } from '../state/types.ts';
 import type { Ctx } from '../rules/context.ts';
 import type { GameData } from '../data/types.ts';
 import { goldTreasury, isHeroModel } from '../rules/costs.ts';
@@ -87,7 +87,7 @@ export interface Find {
 /** What a round's post-battle sequence has recorded. Every field but `done` and `wyrd` is new in ADR 0032 and optional:
     older rounds hold only those two and are never recalculated. */
 export interface EffectRoll {
-  /** `effect:<id>` or `drug:<drug>:<uid>:<man>`. */
+  /** `effect:<id>`, `drug:<drug>:<who>`, `supply:…`, `wound:…`, `tarot:…` or `rune:<uid>#<n>`. */
   id: string;
   text: string;
   roll?: Rolled;
@@ -101,6 +101,14 @@ export interface EffectRoll {
   passed?: number;
   /** Somebody died or left: only the editor's Undo brings him back. */
   gone?: boolean;
+  /** Rolled before the next battle, or after this one (absent in older records: read from the id and the effect). */
+  when?: 'before' | 'after';
+  /** The game to miss the roll gave him, and why he was missing games before. */
+  miss?: { uid: number; why?: string };
+  /** What came of the Tarot cards: only a passed test helps in the exploration after that battle. */
+  tarot?: 'none' | 'passed' | 'failed';
+  /** A rune fumbled: the item it destroyed, to give back with the roll. */
+  broken?: { uid: number; item: string; rare?: RareHolding };
 }
 
 export interface PostBattleState {
@@ -323,13 +331,13 @@ export function underdogAgainst(data: GameData, own: number, others: readonly nu
   return best;
 }
 
-/** Models the warband fields, Hired Swords included: mouths to feed. */
+/** The size wyrdstone is sold for. A Hired Sword does not count, unless he stands in a Hero's place (Priest of Morr, Wolf Priest). */
 export function warbandSize(ctx: Ctx): number {
   let n = ctx.s.models.reduce((s, m) => {
     const d = unitDef(ctx, m.uid_def);
     return s + (d && d.t === 'hen' ? Number(m.qty) || 1 : 1);
   }, 0);
-  n += (ctx.s.hired ?? []).length + (ctx.s.dp ?? []).length;
+  n += (ctx.s.hired ?? []).filter((h) => ctx.data.HIREDSWORDS[h.key]?.slot).length + (ctx.s.dp ?? []).length;
   return n;
 }
 

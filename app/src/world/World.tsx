@@ -32,6 +32,9 @@ import { CopyField } from '../roster/TtsCard.tsx';
 import type { WarbandRef } from '../opponents/ProfileTools.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
+import { SwipeHint } from '../ui/swipe/SwipeHint.tsx';
+import { SwipeRow } from '../ui/swipe/SwipeRow.tsx';
+import head from '../ui/RowHead.module.css';
 import {
   addReputation,
   LIMITS,
@@ -439,16 +442,31 @@ function Person({
   const tips = p?.equipmentTips ?? [];
   const gear = p ? equipmentWords(p.equipment, tips) : null;
   const card = p ? npcAsOpponent(nameOf(n), p) : null;
+  const removable = lead && online;
   return (
-    <li className={`${styles.person} ${n.named ? styles.named : ''}`}>
-      <div className={styles.line}>
-        <strong>
-          {nameOf(n)}
-          {other && <span className={styles.other}> · {other}</span>}
-          {n.named && <span className={styles.badge}>Named</span>}
-        </strong>
-        {n.publicStatus && <small>{n.publicStatus}</small>}
-      </div>
+    <SwipeRow
+      className={`${styles.person} ${n.named ? styles.named : ''}`}
+      name={nameOf(n)}
+      gone={removable ? { label: 'Remove', run: onRemove, safe: 'asks' } : undefined}
+      menu={
+        removable
+          ? [
+              { label: 'Change', run: onEdit },
+              { label: 'Save to Library', run: onKeep },
+            ]
+          : undefined
+      }
+      head={
+        <div className={styles.line}>
+          <strong>
+            {nameOf(n)}
+            {other && <span className={styles.other}> · {other}</span>}
+            {n.named && <span className={styles.badge}>Named</span>}
+          </strong>
+          {n.publicStatus && <small>{n.publicStatus}</small>}
+        </div>
+      }
+    >
       {p && <StatTable p={p} name={nameOf(n)} />}
       {p && (p.skills.length > 0 || p.equipment.trim() || tips.length > 0 || rules.length > 0) && (
         <details className={styles.more}>
@@ -525,7 +543,7 @@ function Person({
           </button>
         </div>
       )}
-    </li>
+    </SwipeRow>
   );
 }
 
@@ -623,12 +641,36 @@ export function WorldTab({
       () => removeNpc(id, n.id),
       'NPC removed.',
     );
+  const keepFactionToLibrary = (f: Faction) => {
+    keepFaction(newId(), nameOf(f), {
+      de: f.nameDe && f.nameDe !== nameOf(f) ? f.nameDe : '',
+      status: f.publicStatus,
+      lore: '',
+    })
+      .then(() => notify('Saved to your Library.'))
+      .catch((e: unknown) => notify(errorText(e)));
+  };
+  const removeFactionAsk = (f: Faction) =>
+    askRemove(
+      `Remove ${nameOf(f)}?`,
+      'Its people stay, without a faction. Its reputation entries leave the view with it.',
+      () => removeFaction(id, f.id),
+      'Faction removed.',
+    );
+  const removeEntryAsk = (e: ReputationEvent) =>
+    askRemove(
+      'Take this entry out?',
+      `${e.warband}, ${signed(e.delta)} with ${factionName(e.factionId)}. The standing is worked out again without it.`,
+      () => removeReputation(id, e.id),
+      'Entry taken out.',
+    );
   const peopleOf = (fid: string | null) => (fid ? world.npcs.filter((n) => n.factionId === fid) : loose);
   const factionName = (fid: string) => {
     const f = world.factions.find((x) => x.id === fid);
     return f ? nameOf(f) : '';
   };
   const log = all ? world.reputation : world.reputation.slice(0, LOG_SHOWN);
+  const swipeable = lead && online && world.factions.length + world.npcs.length + world.reputation.length > 0;
   const battleLabel = (bid: string | null) => battles.find((b) => b.id === bid)?.label ?? '';
 
   return (
@@ -678,6 +720,7 @@ export function WorldTab({
           />
         )}
       </section>
+      {swipeable && <SwipeHint />}
 
       {world.factions.length > 0 && (
         <section className={ui.section} aria-labelledby="w-factions">
@@ -689,11 +732,30 @@ export function WorldTab({
               const other = otherName(f);
               return (
                 <article key={f.id} className={`${ui.card} ${styles.card}`} aria-label={nameOf(f)}>
-                  <h3>
-                    {nameOf(f)}
-                    {other && <span className={styles.other}> · {other}</span>}
-                  </h3>
-                  {f.publicStatus && <p className={styles.status}>{f.publicStatus}</p>}
+                  <SwipeRow
+                    as="div"
+                    name={nameOf(f)}
+                    gone={
+                      lead && online ? { label: 'Remove', run: () => removeFactionAsk(f), safe: 'asks' } : undefined
+                    }
+                    menu={
+                      lead && online
+                        ? [
+                            { label: 'Change', run: () => openFaction(f) },
+                            { label: 'Save to Library', run: () => keepFactionToLibrary(f) },
+                          ]
+                        : undefined
+                    }
+                    head={
+                      <div className={head.head}>
+                        <h3>
+                          {nameOf(f)}
+                          {other && <span className={styles.other}> · {other}</span>}
+                        </h3>
+                        {f.publicStatus && <p className={styles.status}>{f.publicStatus}</p>}
+                      </div>
+                    }
+                  />
                   {people.length > 0 && (
                     <ul className={styles.list} aria-label={`People of ${nameOf(f)}`}>
                       {people.map((n) => (
@@ -745,15 +807,7 @@ export function WorldTab({
                         className={ui.buttonQuiet}
                         aria-label={`Save ${nameOf(f)} to your Library`}
                         disabled={!online}
-                        onClick={() => {
-                          keepFaction(newId(), nameOf(f), {
-                            de: f.nameDe && f.nameDe !== nameOf(f) ? f.nameDe : '',
-                            status: f.publicStatus,
-                            lore: '',
-                          })
-                            .then(() => notify('Saved to your Library.'))
-                            .catch((e: unknown) => notify(errorText(e)));
-                        }}
+                        onClick={() => keepFactionToLibrary(f)}
                       >
                         Save to Library
                       </button>
@@ -762,14 +816,7 @@ export function WorldTab({
                         className={ui.buttonQuiet}
                         aria-label={`Remove ${nameOf(f)}`}
                         disabled={!online}
-                        onClick={() =>
-                          askRemove(
-                            `Remove ${nameOf(f)}?`,
-                            'Its people stay, without a faction. Its reputation entries leave the view with it.',
-                            () => removeFaction(id, f.id),
-                            'Faction removed.',
-                          )
-                        }
+                        onClick={() => removeFactionAsk(f)}
                       >
                         Remove
                       </button>
@@ -808,6 +855,7 @@ export function WorldTab({
         lead={lead}
         warbands={fighters}
         templates={npcTemplates(world.npcs, world.factions)}
+        hint={!swipeable}
       />
 
       {world.reputation.length > 0 && (
@@ -815,39 +863,41 @@ export function WorldTab({
           <h2 id="w-log">Reputation log</h2>
           <ul className={`${styles.list} ${styles.columns}`} aria-label="Reputation log">
             {log.map((e: ReputationEvent) => (
-              <li key={e.id} className={styles.event}>
-                <div className={styles.line}>
-                  <strong className={styles.logWho}>
-                    <Crest wb={crestOf[e.warbandId]?.wb} subtype={crestOf[e.warbandId]?.subtype} size={32} />
-                    {e.warband} · {factionName(e.factionId)}
-                  </strong>
-                  <span className={`${styles.value} ${e.delta > 0 ? styles.up : styles.down}`}>{signed(e.delta)}</span>
-                </div>
-                <span>{e.reason}</span>
-                <small>
-                  {battleLabel(e.battleId) ? `${battleLabel(e.battleId)} · ` : ''}recorded by {e.actor}
-                </small>
-                {lead && (
-                  <div className={ui.row}>
-                    <button
-                      type="button"
-                      className={ui.buttonQuiet}
-                      aria-label={`Take out the entry of ${e.warband}, ${signed(e.delta)}`}
-                      disabled={!online}
-                      onClick={() =>
-                        askRemove(
-                          'Take this entry out?',
-                          `${e.warband}, ${signed(e.delta)} with ${factionName(e.factionId)}. The standing is worked out again without it.`,
-                          () => removeReputation(id, e.id),
-                          'Entry taken out.',
-                        )
-                      }
-                    >
-                      Take out
-                    </button>
+              <SwipeRow
+                key={e.id}
+                name={`${e.warband}, ${signed(e.delta)}`}
+                gone={lead && online ? { label: 'Take out', run: () => removeEntryAsk(e), safe: 'asks' } : undefined}
+                head={
+                  <div className={styles.event}>
+                    <div className={styles.line}>
+                      <strong className={styles.logWho}>
+                        <Crest wb={crestOf[e.warbandId]?.wb} subtype={crestOf[e.warbandId]?.subtype} size={32} />
+                        {e.warband} · {factionName(e.factionId)}
+                      </strong>
+                      <span className={`${styles.value} ${e.delta > 0 ? styles.up : styles.down}`}>
+                        {signed(e.delta)}
+                      </span>
+                    </div>
+                    <span>{e.reason}</span>
+                    <small>
+                      {battleLabel(e.battleId) ? `${battleLabel(e.battleId)} · ` : ''}recorded by {e.actor}
+                    </small>
+                    {lead && (
+                      <div className={ui.row}>
+                        <button
+                          type="button"
+                          className={ui.buttonQuiet}
+                          aria-label={`Take out the entry of ${e.warband}, ${signed(e.delta)}`}
+                          disabled={!online}
+                          onClick={() => removeEntryAsk(e)}
+                        >
+                          Take out
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
-              </li>
+                }
+              />
             ))}
           </ul>
           {!all && world.reputation.length > LOG_SHOWN && (

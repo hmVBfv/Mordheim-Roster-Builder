@@ -230,6 +230,18 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   Effekt selbst, nicht hier. Eine Droge lässt sich einmal nehmen: `useDose` sagt, dass der Wurf eine Dosis verbraucht, und
   `dose: { item, rare? }` hält die Dosis, die er aus der Ausrüstung genommen hat (`rare`: der Eintrag aus `models[].rare` davor, mit dem bezahlten Preis), damit Zurücknehmen sie wiedergibt. Bei
   einer Henchmen-Gruppe zählt die Ausrüstung je Mann: Die Dosis geht erst mit dem Wurf des letzten Mannes, und `dose` steht an diesem Wurf.
+  **Würfe vor und nach der Schlacht (Rob, 28.12.2026):** Ein Wurf, der vor der Schlacht N+1 fällt, steht in
+  `postbattle[N].effects` (N ist die laufende Runde, wie bei den bisherigen Einträgen; keine Migration). `when:
+  'before' | 'after'` sagt, wann er gewürfelt wurde; fehlt es (ältere Einträge), gilt `after` für `drug:…` und sonst das
+  `test.when` des Effekts (`effectRollWhen`). Neue Arten von `id`: `supply:crimson:<ziel>` und
+  `supply:mushrooms:m:<uid>` (keine Dosis bzw. keine Pilze: er geht bzw. bleibt zu Hause), `wound:m:<uid>` und
+  `wound:m:<uid>~2` (Old Battle Wound, je Verletzung ein W6), `tarot:m:<uid>` (Ld-Test) und `rune:<uid des
+  Runesmith>#<n>` (Rune der Dwarf Rangers). Alle Felder sind optional: `miss?: { uid, why? }` ist das verpasste Spiel, das
+  der Wurf gegeben hat (`why`: der frühere Grund in `missWhy`), damit Zurücknehmen es abzieht (nur solange die Schlacht
+  nicht gezählt ist); `tarot?: 'none' | 'passed' | 'failed'` (nur `passed` erlaubt nach der Schlacht den Tarot-Würfel in
+  der Erkundung); `broken?: { uid, item, rare? }` ist der Gegenstand, den ein Patzer beim Einritzen der Rune zerstört hat.
+  Runen und ihre Zahl der Versuche werden aus den Einträgen und den `spells` des Runesmith gelesen; ein gehaltener
+  Runenbonus steht nur als Notiz in `finds`.
   **Ende eines Effekts (28.12.2026):** Ist seine letzte Schlacht gezählt (`countBattle`, `serveSitOuts`), nimmt `endEffectsOn` ihn vom Krieger
   oder der Warband. Wie lange er noch gilt, wird aus `lasts`, `round` und den Schlachten in `campaign.battles` gelesen
   (`effectBattlesLeft`), nichts wird heruntergezählt. In `postbattle[round].finds` steht dann eine Notiz mit `source: 'effect-end:<id>'` und

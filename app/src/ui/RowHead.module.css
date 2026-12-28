@@ -1,0 +1,7 @@
+/* The head of a row of a card that takes gestures (ui/swipe/SwipeRow): what moves under the finger is more than one line, and keeps the
+   space the card would give them. */
+.head {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}

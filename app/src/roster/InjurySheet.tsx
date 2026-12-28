@@ -49,6 +49,16 @@ function Pick({
   );
 }
 
+/** Curse of the faeries: every warrior out of action rolls twice for his injury and the lower result counts (mordheimer.net, The Empire in
+    Flames, Faerie Ring). */
+const CURSE = 'Curse of the faeries: two rolls for his injury, the lower one counts.';
+
+/** The roll the app makes: once, or twice with the lower one. */
+function rollLower(roll: () => number, twice: boolean): { value: number; both: number[] } {
+  const both = twice ? [roll(), roll()] : [roll()];
+  return { value: Math.min(...both), both };
+}
+
 const rowLabel = (c: HeroCode) => `${c.replace('-', '–')} · ${CHART[c].label}`;
 
 /** The fields of one result, and of the results it rolls again. */
@@ -58,14 +68,18 @@ function RollFields({
   env,
   allowed,
   label,
+  twice = false,
 }: {
   d: RollDraft;
   set: (d: RollDraft) => void;
   env: InjuryEnv;
   allowed: readonly HeroCode[];
   label: string;
+  /** Curse of the faeries: the app's roll is made twice. */
+  twice?: boolean;
 }) {
   const inputId = useId();
+  const [both, setBoth] = useState<number[]>([]);
   const code = core.heroCodeOf(d.dice);
   const ok = code && allowed.includes(code);
   const sq = ok ? saveQuestionOf(code, env) : null;
@@ -86,10 +100,24 @@ function RollFields({
             autoComplete="off"
             onChange={(e) => set({ dice: e.target.value.replace(/[^1-6]/g, '').slice(0, 2) })}
           />
-          <button type="button" className={ui.buttonQuiet} onClick={() => set({ dice: randomD66(Math.random) })}>
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            onClick={() => {
+              const rolled = rollLower(() => Number(randomD66(Math.random)), twice);
+              setBoth(twice ? rolled.both : []);
+              set({ dice: String(rolled.value) });
+            }}
+          >
             Roll the dice
           </button>
         </span>
+        {twice && (
+          <p className={ui.muted}>
+            {CURSE}
+            {both.length > 0 && ` Rolled ${both.join(' and ')}.`}
+          </p>
+        )}
       </div>
       <div className={styles.result} aria-live="polite">
         {!code ? (
@@ -211,7 +239,9 @@ function HeroBody({
   close,
   onApply,
   titleId,
+  twice,
 }: {
+  twice: boolean;
   w: Extract<InjuryFor, { kind: 'hero' }>;
   close: Sheet['close'];
   onApply: (r: InjuryRoll, text: string) => void;
@@ -239,7 +269,7 @@ function HeroBody({
               : 'Heroes out of action roll a D66 after the battle.'}
         </p>
       </div>
-      <RollFields d={d} set={setD} env={w.env} allowed={core.HERO_CODES} label="D66 as rolled" />
+      <RollFields d={d} set={setD} env={w.env} allowed={core.HERO_CODES} label="D66 as rolled" twice={twice} />
       <div className={ui.actions}>
         <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
           Cancel
@@ -257,7 +287,9 @@ function D6Body({
   close,
   onApply,
   titleId,
+  twice,
 }: {
+  twice: boolean;
   w: Exclude<InjuryFor, { kind: 'hero' }>;
   close: Sheet['close'];
   onApply: (r: InjuryRoll, text: string) => void;
@@ -269,6 +301,7 @@ function D6Body({
   // the name was meant for this sheet only
   useEffect(() => nameTheMan(''), []);
   const inputId = useId();
+  const [both, setBoth] = useState<number[]>([]);
   const r = Number(roll);
   const ok = roll !== '' && r >= 1 && r <= 6;
   const who = w.kind === 'hench' ? (w.men.find((m) => m.i === man)?.name ?? w.name) : w.name;
@@ -331,11 +364,21 @@ function D6Body({
           <button
             type="button"
             className={ui.buttonQuiet}
-            onClick={() => setRoll(String(1 + Math.floor(Math.random() * 6)))}
+            onClick={() => {
+              const rolled = rollLower(() => 1 + Math.floor(Math.random() * 6), twice);
+              setBoth(twice ? rolled.both : []);
+              setRoll(String(rolled.value));
+            }}
           >
             Roll the die
           </button>
         </span>
+        {twice && (
+          <p className={ui.muted}>
+            {CURSE}
+            {both.length > 0 && ` Rolled ${both.join(' and ')}.`}
+          </p>
+        )}
       </div>
       <p aria-live="polite">{verdict}</p>
       <div className={ui.actions}>
@@ -355,20 +398,23 @@ export function InjurySheet({
   close,
   who,
   onApply,
+  twice = false,
 }: {
   dialogRef: Sheet['ref'];
   close: Sheet['close'];
   who: (InjuryFor & { key: number }) | null;
   onApply: (r: InjuryRoll, text: string) => void;
+  /** The warband lies under the Curse of the faeries. */
+  twice?: boolean;
 }) {
   const id = useId();
   return (
     <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       {who &&
         (who.kind === 'hero' ? (
-          <HeroBody key={who.key} w={who} close={close} onApply={onApply} titleId={id} />
+          <HeroBody key={who.key} w={who} close={close} onApply={onApply} titleId={id} twice={twice} />
         ) : (
-          <D6Body key={who.key} w={who} close={close} onApply={onApply} titleId={id} />
+          <D6Body key={who.key} w={who} close={close} onApply={onApply} titleId={id} twice={twice} />
         ))}
     </SheetDialog>
   );

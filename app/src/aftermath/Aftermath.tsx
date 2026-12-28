@@ -268,6 +268,7 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
         dialogRef={inj.ref}
         close={inj.close}
         who={injFor}
+        twice={core.faerieCursed(ctx.s)}
         onApply={(r, text) => {
           if (injFor) {
             const uid = injFor.uid;

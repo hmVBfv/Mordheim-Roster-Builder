@@ -1,11 +1,13 @@
-/* Lasting effects (Rob, 27.12.2026): adding and removing them, and the rolls they ask for. A test that comes back before every battle
-   (Nurgle's Rot, the Chaos Icon) and a drug taken for the last battle (Mandrake Root …) are settled with the dice – typed from the table
-   or rolled in the app – in the post-battle sequence, or from the warrior's card. Every roll is recorded in the round with what it changed,
-   so that it can be taken back; a warrior who died or left comes back only through the editor's Undo. Outside a campaign no round moves on:
-   there a returning test may be rolled as often as the player likes (Rob, 28.12.2026), which the caller says with `free`, as a save does not
-   know whether its warband is in a campaign. A drug can be used once (FAQ,
-   "Single use items"), so its roll takes the dose out of his gear, unless the player says to keep it. */
-import type { DrugTestDef, EffectTrait, LastingEffectDef } from '../data/types.ts';
+/* Lasting effects (Rob, 27.12.2026): adding and removing them, and the rolls a warband makes around a battle. When a roll is due follows the
+   rule that asks for it (Rob, 28.12.2026). Before the next battle: the supplies a warrior cannot fight without, the tests that come back before
+   every battle (Nurgle's Rot, the Chaos Icon), then the Old Battle Wound and the Tarot cards (campaign/before.ts) and the runes
+   (campaign/runes.ts). Right after a battle: the drugs taken for it (Mandrake Root …) and the curses that ask then (Lycanthropy). Every roll
+   is typed from the table or rolled in the app and recorded in the round it is made in with what it changed, so that it can be taken back; the
+   round of a roll before battle N + 1 is N, the last one fought. A warrior who died or left comes back only through the editor's Undo. Outside
+   a campaign no round moves on: there a roll may be made as often as the player likes (Rob, 28.12.2026), which the caller says with `free`, as
+   a save does not know whether its warband is in a campaign. A drug can be used once (FAQ, "Single use items"), so its roll takes the dose
+   out of his gear, unless the player says to keep it. */
+import type { DrugTestDef, EffectTrait, GameData, LastingEffectDef } from '../data/types.ts';
 import { ctxOf, type Ctx } from '../rules/context.ts';
 import { addMods, EFFECT_TRAITS, effectDef, modText, sumEffects, type Mods } from '../rules/effects.ts';
 import { isHeroModel } from '../rules/costs.ts';
@@ -15,12 +17,15 @@ import type { EffectEvent, LastingEffect, Model, RareHolding, WarbandState } fro
 import { dismissHire } from '../trade/market.ts';
 import { killHenchMember, killHero } from '../warband/casualties.ts';
 import { update, type WarbandDraft } from '../warband/update.ts';
+import { missServed, settleBefore, supplyLines, undoMiss, wargearLines } from './before.ts';
 import { endedIds, removeOn } from './effectEnd.ts';
+import { undoBroken } from './runes.ts';
 import { allEffects, hireList, holderOf, targetKey, targetName, type EffectTarget } from './effectTargets.ts';
 import {
   joinedAfterBattle,
   pbRound,
   postbattleOn,
+  satOutBattle,
   type EffectRoll,
   type Find,
   type PostBattleState,
@@ -227,19 +232,27 @@ function toughness(ctx: Ctx, t: EffectTarget): number {
   return (Number(statNum(p.T)) || 0) + (sumEffects(own).T ?? 0);
 }
 
-/** A roll that is due: a returning test of an effect, or the drug a warrior took for this battle. */
+/** A roll or a check that is due: a returning test of an effect, the drug a warrior took for this battle, a supply he lacks, his Old Battle
+    Wound or his Tarot cards. */
 export interface EffectLine {
   id: string;
-  kind: 'effect' | 'drug';
+  kind: 'effect' | 'drug' | 'supply' | 'wound' | 'tarot';
+  /** Before the next battle, or after the one just fought. */
+  when: 'before' | 'after';
   title: string;
   text: string;
   who: string;
   target: EffectTarget;
-  dice: 1 | 2;
+  /** 0: nothing is rolled, the line only says what happens. */
+  dice: 0 | 1 | 2;
   /** Answer "no" and nothing is rolled: did he take it, did he turn. */
   ask?: string;
+  /** What the button says where nothing is rolled. */
+  act?: string;
   /** For a Toughness test: the value he tests on. */
   toughness?: number;
+  /** For a Leadership test: the value he tests on. */
+  ld?: number;
   effectId?: number;
   /** A drug he still has a dose of: settling the roll uses it up. */
   dose?: boolean;
@@ -318,7 +331,8 @@ function carriers(ctx: Ctx, d: DrugTestDef, round: number): EffectTarget[] {
   const joined = joinedAfterBattle(ctx, round);
   const out: EffectTarget[] = [];
   for (const m of ctx.s.models) {
-    if (joined(m.uid)) continue;
+    // whoever sat the battle out took nothing for it
+    if (joined(m.uid) || satOutBattle(ctx.s, m, round)) continue;
     const then = before?.models?.find((x) => x.uid === m.uid) ?? m;
     const always = d.units?.some((u) => u.wb === ctx.s.wb && u.unit === m.uid_def);
     if (!always && !held(then)) continue;
@@ -338,7 +352,7 @@ function carriers(ctx: Ctx, d: DrugTestDef, round: number): EffectTarget[] {
 export function effectTestsDue(ctx: Ctx, round: number, free = false): EffectLine[] {
   const settled = effectRolls(ctx, round);
   const done = new Set(settled.map((r) => r.id));
-  const out: EffectLine[] = [];
+  const out: EffectLine[] = supplyLines(ctx, round, settled, free);
   for (const { effect: e, target } of allEffects(ctx.s)) {
     const def = effectDef(ctx.data, e.key);
     const test = def?.test;
@@ -349,10 +363,16 @@ export function effectTestsDue(ctx: Ctx, round: number, free = false): EffectLin
     if (!def || !test || (last > 0 && !free)) continue;
     // passed on to him in this round's test: his own first test comes before the battle after the next one
     if (!free && e.history?.some((h) => h.round === round && h.passedIn)) continue;
+    // a test after the battle is not for who sat it out
+    if (test.when === 'after' && target.kind === 'model') {
+      const m = ctx.s.models.find((x) => x.uid === target.uid);
+      if (m && !free && satOutBattle(ctx.s, m, round)) continue;
+    }
     const who = targetName(ctx, target);
     out.push({
       id: testId(e.id, last + 1),
       kind: 'effect',
+      when: test.when,
       title: `${def.name}: ${who}`,
       text: def.text,
       who,
@@ -372,6 +392,7 @@ export function effectTestsDue(ctx: Ctx, round: number, free = false): EffectLin
         out.push({
           id,
           kind: 'drug',
+          when: 'after',
           ...(hasDose(holderOf(ctx.s, target) as Gear | undefined, d.item) ? { dose: true } : {}),
           title: `${d.name}: ${who}`,
           text: d.text,
@@ -381,7 +402,14 @@ export function effectTestsDue(ctx: Ctx, round: number, free = false): EffectLin
           ask: 'Did he take it for this battle?',
         });
       }
-  return out;
+  return [...out, ...wargearLines(ctx, round, settled, free)];
+}
+
+/** Whether a settled roll belongs before the next battle or after the one fought: what it says, else (older records) what it was. */
+export function effectRollWhen(data: GameData, r: EffectRoll): 'before' | 'after' {
+  if (r.when) return r.when;
+  if (r.id.startsWith('drug:')) return 'after';
+  return (r.before && effectDef(data, r.before.key)?.test?.when) || 'before';
 }
 
 /** Who can catch what is passed on: every other warrior and man who does not have it. */
@@ -423,6 +451,7 @@ export function effectRollProblem(
   const line = effectTestsDue(ctx, round, free).find((x) => x.id === id);
   if (!line) return 'There is nothing to roll.';
   if (input.no) return line.ask ? null : 'This test cannot be left out.';
+  if (line.dice === 0) return null;
   if (!diceOk(input.roll, line.dice)) return line.dice === 1 ? 'Enter the D6.' : 'Enter the two dice.';
   if (line.toughness != null && input.roll!.value[0] === 6 && line.effectId != null) {
     const to = passCandidates(ctx, line.effectId);
@@ -454,20 +483,26 @@ export function resolveEffectRoll(
 ): WarbandState {
   if (effectRollProblem(ctx, round, id, input, free)) return ctx.s;
   const line = effectTestsDue(ctx, round, free).find((x) => x.id === id)!;
-  const rolled = input.no ? 0 : input.roll!.value.reduce((a, b) => a + b, 0);
+  const rolled = input.no || !line.dice ? 0 : input.roll!.value.reduce((a, b) => a + b, 0);
   const found = allEffects(ctx.s).find((x) => x.effect.id === line.effectId);
   const copy = (e: LastingEffect) => JSON.parse(JSON.stringify(e)) as LastingEffect;
   const drug = line.kind === 'drug' ? ctx.data.DRUG_TESTS.find((d) => id.startsWith(`drug:${d.id}:`))! : undefined;
   const rec: DrugRoll = {
     id,
     text: '',
+    when: line.when,
     target: line.target,
-    ...(input.no ? {} : { roll: input.roll }),
+    ...(input.no || !line.dice ? {} : { roll: input.roll }),
   };
   let change: (d: WarbandDraft, c: Ctx) => void = () => {};
   let gone: string | null = null;
 
-  if (input.no) {
+  if (line.kind === 'supply' || line.kind === 'wound' || line.kind === 'tarot') {
+    const done = settleBefore(ctx, line, rec, rolled, input);
+    rec.text = done.text;
+    if (done.change) change = done.change;
+    gone = done.gone ?? null;
+  } else if (input.no) {
     rec.text = `${line.title} – no, nothing to roll.`;
   } else if (drug) {
     if (!input.keepDose) rec.useDose = true;
@@ -565,9 +600,11 @@ function rolledSince(rolls: EffectRoll[], r: EffectRoll): boolean {
 export function undoEffectRoll(ctx: Ctx, round: number, id: string): WarbandState {
   const rolls = effectRolls(ctx, round);
   const r = rolls.find((x) => x.id === id);
-  if (!r || r.gone || rolledSince(rolls, r)) return ctx.s;
+  if (!r || r.gone || rolledSince(rolls, r) || missServed(ctx, round, r)) return ctx.s;
   const ended = endedIds(ctx.s);
   return update(ctx, (d, c) => {
+    undoMiss(d, r);
+    undoBroken(d, r);
     if (r.passed != null) removeOn(d, r.passed);
     if (r.effectId != null) {
       removeOn(d, r.effectId);

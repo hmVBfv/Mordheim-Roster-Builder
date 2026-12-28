@@ -1,5 +1,6 @@
 /* The rolls of lasting effects and drugs after a battle stay short (plan E5): five due rolls at phone size, in all three themes, one step on one
-   and a half screens; the rule of each is folded away, and what is still open is counted as rolls, not as duties. */
+   and a half screens; the rule of each is folded away, and what is still open is counted as rolls, not as duties. They stand with the injuries
+   (Rob, 28.12.2026); what is rolled before a battle is on the roster instead. */
 import { addEffect, ctxOf, loadSave, type WarbandState } from '@mordheim/core';
 import { loadGameData } from '@mordheim/core/node';
 import { expect, test } from '@playwright/test';
@@ -9,7 +10,8 @@ import { playServer, SAVE } from './play.ts';
 
 const rules = loadGameData();
 
-/** The Silver Caravan with five rolls to make: two with Nurgle's Rot (one a man of a group), two tests of their own, and a drug. */
+/** The Silver Caravan with five rolls to make after a battle (four with Lycanthropy, one a man of a group, and a drug) and three before the next
+    one (two with Nurgle's Rot, one for the Temple of Skulls). */
 function sick(): WarbandState {
   const models = (SAVE.models as { uid: number }[]).map((m) =>
     m.uid === 5 ? { ...m, eq: { 'Dolch (1. gratis)': 1, Alraunenwurzel: 1 } } : m,
@@ -20,10 +22,13 @@ function sick(): WarbandState {
   const add = (key: string, uid: number, man?: number) => {
     s = addEffect(ctxOf(rules, s), { kind: 'model', uid, ...(man == null ? {} : { man }) }, { key });
   };
-  add('nurgles-rot', 6, 1);
-  add('temple-of-skulls', 7);
-  add('nurgles-rot', 2);
+  add('lycanthropy', 6, 1);
+  add('lycanthropy', 7);
+  add('lycanthropy', 2);
   add('lycanthropy', 3);
+  add('nurgles-rot', 4);
+  add('nurgles-rot', 2);
+  add('temple-of-skulls', 3);
   return s;
 }
 
@@ -42,13 +47,9 @@ for (const theme of ['ashes', 'codex', 'parchment'] as const) {
     await page.goto(`warbands/${mine}/aftermath/${b.id}`);
     await page.getByRole('button', { name: 'Start the aftermath' }).click();
 
-    // on to the step: everything before it is skipped
+    // the first step: the drugs and curses come with the injuries
     const step = page.locator('li[aria-current="step"]');
-    const title = step.getByRole('heading', { level: 3 }).first();
-    await expect(title).toBeVisible();
-    for (let i = 0; i < 10 && (await title.textContent()) !== 'Lasting effects'; i++)
-      await page.getByRole('button', { name: /^(Done|Skip) – next step$/ }).click();
-    await expect(title).toHaveText('Lasting effects');
+    await expect(step.getByRole('heading', { level: 3 }).first()).toHaveText('Injuries');
 
     const settle = step.getByRole('button', { name: 'Settle it' });
     await expect(settle).toHaveCount(5);
@@ -61,14 +62,26 @@ for (const theme of ['ashes', 'codex', 'parchment'] as const) {
       'Fritz',
       'Marksman (group)',
     ]);
-    await expect(step.locator('legend', { hasText: "Nurgle's Rot" }).first()).toBeVisible();
+    await expect(step.locator('legend', { hasText: "Nurgle's Rot" })).toHaveCount(0);
     // among what is still open they are rolls, not duties
-    await expect(page.getByRole('list', { name: 'Still open' })).toContainText('Lasting effects: 5 rolls to make');
+    await expect(page.getByRole('list', { name: 'Still open' })).toContainText('Injuries: 5 rolls to make');
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-aftermath-effect-rolls`);
-    const box = (await boxOf(step))!;
-    expect(box.height).toBeLessThanOrEqual(1400);
+    // the rolls themselves, from the first to the last: the step holds the injuries above them
+    const top = (await boxOf(
+      step
+        .getByRole('group')
+        .filter({ has: page.locator('legend') })
+        .first(),
+    ))!;
+    const bottom = (await boxOf(
+      step
+        .getByRole('group')
+        .filter({ has: page.locator('legend') })
+        .last(),
+    ))!;
+    expect(bottom.y + bottom.height - top.y).toBeLessThanOrEqual(1400);
 
     // with a number in, the outcome shows before it is settled
     const first = step.getByRole('group').first();
@@ -79,5 +92,24 @@ for (const theme of ['ashes', 'codex', 'parchment'] as const) {
     await expect(settle).toHaveCount(4);
     await noSideScroll(page);
     await shot(page, `${theme}-aftermath-effect-settled`);
+  });
+}
+
+for (const theme of ['ashes', 'codex', 'parchment'] as const) {
+  test(`the rolls before a battle are on the roster in ${theme}`, async ({ page }) => {
+    await useTheme(page, theme);
+    const srv = await playServer(page, true, { totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign' });
+    const mine = crypto.randomUUID();
+    srv.handle('POST', `/campaigns/${c.id}/enrolments`, new URLSearchParams(), { warbandId: mine, data: sick() });
+    await page.goto(`campaign/${c.id}`);
+    await page.goto(`warbands/${mine}`);
+
+    const card = page.locator('details', { hasText: 'Before the next battle' }).first();
+    await card.locator('summary').first().click();
+    await expect(card.getByRole('button', { name: 'Settle it' })).toHaveCount(3);
+    await noSideScroll(page);
+    await tapTargets(page);
+    await shot(page, `${theme}-roster-before-battle`);
   });
 }
