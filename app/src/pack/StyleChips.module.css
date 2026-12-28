@@ -29,15 +29,25 @@
   cursor: pointer;
 }
 
-.pick:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .pick:hover {
+    background: var(--surface-2);
+  }
 }
 
-.pickOn,
-.pickOn:hover {
+.pickOn {
   border-color: var(--accent);
   background: var(--surface-2);
   box-shadow: var(--chosen);
+}
+
+/* stronger than `.pick:hover` */
+@media (hover: hover) {
+  .pickOn:hover {
+    border-color: var(--accent);
+    background: var(--surface-2);
+    box-shadow: var(--chosen);
+  }
 }
 
 .pick:disabled {

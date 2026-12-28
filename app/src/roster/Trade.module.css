@@ -67,8 +67,10 @@
   background: transparent;
 }
 
-.rows .item:hover:not(:disabled) {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .rows .item:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
 }
 
 .rows .item:focus-visible {
@@ -112,8 +114,10 @@
   border-top: 0;
 }
 
-.pick button:hover:not(:disabled) {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .pick button:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
 }
 
 .pick button:focus-visible {
@@ -425,8 +429,10 @@
   cursor: default;
 }
 
-.giveChips button:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .giveChips button:hover {
+    background: var(--surface-2);
+  }
 }
 
 .giveChips button:focus-visible,
