@@ -73,6 +73,15 @@ export function usernameProblem(name: unknown): string {
   return '';
 }
 
+const sameName = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** The name shown to the others: needed, because they never get the username, and nobody else's, because it is all that tells two people apart. */
+export function displayNameProblem(db: DB, name: string): string {
+  if (!name.trim()) return 'a name to show to the others is needed';
+  const others = db.prepare('SELECT display_name FROM users').pluck().all() as string[];
+  return others.some((o) => sameName(o) === sameName(name)) ? 'that shown name is taken' : '';
+}
+
 export interface UserSummary {
   id: string;
   username: string;

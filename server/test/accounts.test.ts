@@ -300,7 +300,7 @@ describe('one-time links', () => {
     await s.user('taken');
     const inv = s.invite();
     const accept = (username: string, password: string) =>
-      s.call({ url: '/api/v1/invites/accept', body: { token: inv.token, username, password } });
+      s.call({ url: '/api/v1/invites/accept', body: { token: inv.token, username, displayName: 'New', password } });
     expect((await accept('a', PASSWORD)).json()).toMatchObject({ problem: expect.stringMatching(/3 to 32/) });
     expect((await accept('Taken', PASSWORD)).json()).toMatchObject({ problem: 'that username is taken' });
     expect((await accept('newbie', 'short')).json()).toMatchObject({ problem: 'at least 12 characters' });
@@ -316,6 +316,45 @@ describe('one-time links', () => {
       user: { username: 'newbie', isAdmin: false, mustSetUpTotp: false },
     });
     expect((await accept('second', PASSWORD)).statusCode).toBe(404);
+  });
+
+  it('register: the others see a name of its own, so one is needed and no two are the same', async () => {
+    const s = await startAccounts();
+    await s.user('anna');
+    s.db.prepare("UPDATE users SET display_name = 'Anna  of Ulm'").run();
+    const inv = s.invite();
+    const accept = (displayName?: string) =>
+      s.call({
+        url: '/api/v1/invites/accept',
+        body: {
+          token: inv.token,
+          username: 'newbie',
+          password: PASSWORD,
+          ...(displayName !== undefined && { displayName }),
+        },
+      });
+    for (const none of [undefined, '', '   '])
+      expect((await accept(none)).json()).toEqual({
+        error: 'invalid',
+        problem: 'a name to show to the others is needed',
+      });
+    expect((await accept(' ANNA of ulm ')).json()).toEqual({ error: 'invalid', problem: 'that shown name is taken' });
+    expect((await accept(' Mia ')).json()).toMatchObject({ user: { username: 'newbie', displayName: 'Mia' } });
+  });
+
+  it('register: two invites taking the same shown name at once – one account, the other link stays good', async () => {
+    const s = await startAccounts();
+    const invs = [s.invite(), s.invite()];
+    const accept = (i: number, displayName: string) =>
+      s.call({
+        url: '/api/v1/invites/accept',
+        body: { token: invs[i]!.token, username: `twin${i}`, displayName, password: PASSWORD },
+      });
+    const res = await Promise.all([accept(0, 'Twin'), accept(1, 'twin')]);
+    expect(res.map((r) => r.statusCode).sort()).toEqual([200, 400]);
+    const late = res.findIndex((r) => r.statusCode === 400);
+    expect(res[late]!.json()).toEqual({ error: 'invalid', problem: 'that shown name is taken' });
+    expect((await accept(late, 'The other twin')).statusCode).toBe(200);
   });
 
   it('expire: register after 7 days, reset after 24 hours', async () => {
