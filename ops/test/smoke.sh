@@ -86,7 +86,7 @@ api() { curl -sS -m 10 -H 'Content-Type: application/json' -H "Origin: $origin" 
 link=$(docker exec "$name" roster-cli invite --admin --note smoke)
 [[ "$link" =~ ^http://127\.0\.0\.1:$port/invite#[A-Za-z0-9_-]{43}$ ]] || fail "unexpected invite link: $link"
 token=${link#*#}
-api -c "$work/cookies" -d "{\"token\":\"$token\",\"username\":\"smoke\",\"displayName\":\"Smoke test\",\"password\":\"a long test passphrase\"}" \
+api -c "$work/cookies" -d "{\"token\":\"$token\",\"username\":\"smoke\",\"password\":\"a long test passphrase\"}" \
   "$origin/api/v1/invites/accept" | grep -q '"mustSetUpTotp":true' || fail "registering from the admin link"
 api -b "$work/cookies" -d '{}' "$origin/api/v1/account/totp/setup" | grep -q '"uri":"otpauth://totp/' || fail "no authenticator setup (TOTP_KEY)"
 [ "$(api -o /dev/null -w '%{http_code}' -d '{"username":"smoke","password":"wrong password!"}' "$origin/api/v1/auth/login")" = 401 ] ||
@@ -98,7 +98,7 @@ log_has "$name" '"event":"login_failed".*"account":"smoke"' || fail "no login_fa
 docker exec "$name" roster-cli users | grep -q $'^smoke\tadmin\t' || fail "roster-cli users does not list the admin"
 # a player's warband: core's save schema and zod are in the image
 link=$(docker exec "$name" roster-cli invite --note player)
-api -c "$work/player" -d "{\"token\":\"${link#*#}\",\"username\":\"player\",\"displayName\":\"A player\",\"password\":\"a long test passphrase\"}" \
+api -c "$work/player" -d "{\"token\":\"${link#*#}\",\"username\":\"player\",\"password\":\"a long test passphrase\"}" \
   "$origin/api/v1/invites/accept" >/dev/null || fail "registering a player"
 wid=$(cat /proc/sys/kernel/random/uuid)
 api -b "$work/player" -d "{\"id\":\"$wid\",\"source\":\"save\",\"data\":{\"wb\":\"reikland\",\"name\":\"Smoke\",\"models\":[]}}" \
