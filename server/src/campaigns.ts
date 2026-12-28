@@ -86,7 +86,6 @@ export interface CampaignSummary {
 export interface Member {
   userId: string;
   displayName: string;
-  username: string;
   role: CampaignRole;
   joinedAt: string;
 }
@@ -255,14 +254,13 @@ export function campaignView(db: DB, c: CampaignRow, role: CampaignRole): Campai
   const members = (
     db
       .prepare(
-        `SELECT m.*, u.display_name, u.username FROM members m JOIN users u ON u.id = m.user_id
+        `SELECT m.*, u.display_name FROM members m JOIN users u ON u.id = m.user_id
     WHERE m.campaign_id = ? AND m.left_at IS NULL ORDER BY CASE m.role WHEN 'leader' THEN 0 WHEN 'player' THEN 1 ELSE 2 END, u.display_name COLLATE NOCASE`,
       )
-      .all(c.id) as (MemberRow & { display_name: string; username: string })[]
+      .all(c.id) as (MemberRow & { display_name: string })[]
   ).map((m) => ({
     userId: m.user_id,
     displayName: m.display_name,
-    username: m.username,
     role: m.role,
     joinedAt: m.joined_at,
   }));
