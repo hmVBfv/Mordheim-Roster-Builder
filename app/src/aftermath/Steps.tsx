@@ -14,6 +14,7 @@ import { DramatisStep, EquipmentStep, RareStep, RecruitsStep } from './BuyingSte
 import { DutiesStep } from './DutiesStep.tsx';
 import { ExperienceStep } from './ExperienceStep.tsx';
 import { ExplorationStep } from './ExplorationStep.tsx';
+import { useTheirResults } from './others.ts';
 import { UpkeepSection } from './UpkeepSection.tsx';
 import { VeteransStep } from './VeteransStep.tsx';
 import { WyrdStep } from './WyrdStep.tsx';
@@ -98,6 +99,12 @@ export interface StepActs {
   roll: (c: CasualtyView) => void;
 }
 
+/** The casualties we caused: the others roll for them, and what they have rolled is read from their warbands when the step is opened. */
+function TheirCasualties({ a, data, wid }: { a: AftermathView; data: GameData; wid: string }) {
+  const rows = useTheirResults(data, a.casualties, a.local.serverId, wid);
+  return <CasualtyTable rows={rows} caption="The others’ casualties – their players roll for them" />;
+}
+
 function StepBody({
   k,
   a,
@@ -130,10 +137,7 @@ function StepBody({
               acts.roll(c);
             }}
           />
-          <CasualtyTable
-            rows={a.casualties.filter((c) => !c.ours)}
-            caption="The others’ casualties – their players roll for them"
-          />
+          <TheirCasualties a={a} data={data} wid={wid} />
           {a.toRoll > 0 ? (
             <p className={styles.warn}>{a.toRoll} still to roll.</p>
           ) : (

@@ -4,7 +4,7 @@
    changes frozen as core finds them; then a leader moves the campaign on.
    Against the stand-in server (sync/fakeSync.ts), which computes the
    changes with core as the server does. */
-import { FORMAT, ctxOf, postBattleSummary, stageTotals, writeSave } from '@mordheim/core';
+import { FORMAT, ctxOf, injure, postBattleSummary, stageTotals, writeSave } from '@mordheim/core';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -21,6 +21,8 @@ import { data, sampleSave } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
 import { previewChanges } from './changes.ts';
+import { takeOverBattle } from './takeover.ts';
+import type { BattleView } from '../battle/api.ts';
 
 const at = (path: string) =>
   render(
@@ -520,5 +522,35 @@ describe('the post-battle steps', () => {
     expect(
       within(screen.getByRole('list', { name: 'Still open' })).getByText(/Advances: \d+ not rolled$/),
     ).toBeTruthy();
+  });
+
+  it('reads anew what the other player has rolled for a casualty of ours', async () => {
+    const w = await world();
+    w.srv.entryElsewhere(w.b.id, {
+      id: '22222222-2222-4222-8222-222222222222',
+      turn: 3,
+      kind: 'casualty',
+      author: 'Ben',
+      payload: {
+        victim: { warbandId: w.skrittle, uid: 2, idx: 0, name: 'Champion', grade: 'hero', wb: 'merc' },
+        attacker: { warbandId: w.mine, uid: 1, idx: 0, name: 'Mercenary Captain' },
+        note: '',
+      },
+    });
+    w.b.status = 'closed';
+    // Ben has taken the battle over and rolled: his save holds the result
+    const theirs = w.c.enrolments.find((e) => e.warbandId === w.skrittle)!;
+    const view = (await w.srv
+      .handle('GET', `/campaigns/${w.c.id}/battles/${w.b.id}`, new URLSearchParams(), {})
+      .json()) as BattleView;
+    let s = takeOverBattle(data, readSave(data, theirs.data)!, view, w.skrittle, '2026-10-05');
+    s = injure(ctxOf(data, s), 2, { hero: { code: '41-55' } });
+    theirs.data = writeSave(ctxOf(data, s));
+    const user = userEvent.setup();
+    at(`/warbands/${w.mine}/aftermath/${w.b.id}`);
+    await user.click(await screen.findByRole('button', { name: 'Start the aftermath' }));
+    const table = await screen.findByRole('table', { name: 'The others’ casualties – their players roll for them' });
+    expect(await within(table).findByText(/Recovered/)).toBeTruthy();
+    expect(within(table).queryByText('To roll')).toBeNull();
   });
 });
