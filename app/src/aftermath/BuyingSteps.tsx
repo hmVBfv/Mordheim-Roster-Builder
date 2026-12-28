@@ -32,7 +32,7 @@ export function RareStep({
   const titleId = useId();
   const items = useMemo(() => rareItems(ctx), [ctx]);
   const who = searchers(ctx);
-  const rareName = (de: string) => items.find((x) => x.de === de)?.name ?? de;
+  const rareName = (de: string) => core.goodsName(ctx, { key: de, rare: true });
   const purse = ctx.s.planner === true ? Infinity : core.goldCurrent(ctx);
   const searches = roundBookings(ctx, a.round).filter((e) => e.kind === 'search');
   const heroes = ctx.s.models.filter((m) => core.isHeroModel(ctx, m));
@@ -50,7 +50,7 @@ export function RareStep({
     return [
       name(m),
       state,
-      mine.map((e) => e.item ?? e.text).join(', ') || (block && !mine.length ? block : '–'),
+      mine.map((e) => (e.item ? rareName(e.item) : e.text)).join(', ') || (block && !mine.length ? block : '–'),
       mine
         .filter((e) => e.found)
         .map((e) => gold(e.amount))

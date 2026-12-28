@@ -78,6 +78,16 @@ describe('step 6: rare items', () => {
     expect(screen.getByText('1 search so far, 0 found.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Trading Post' }).getAttribute('href')).toBe('/t');
   });
+
+  it('names the items in English, as the rest of the app does', () => {
+    const s = base();
+    const hero = s.models.find((m) => core.isHeroModel(ctxOf(s), m))!;
+    const found = core.recordSearch(ctxOf(s), hero.uid, 'Mordheim-Karte', { found: true, paid: 20 }).state;
+    wrap(<RareStep a={view(found)} ctx={ctxOf(found)} tradeLink="/t" edit={() => undefined} />);
+    const table = screen.getByRole('table', { name: 'Searches this round' });
+    expect(within(table).getByText('Mordheim map')).toBeTruthy();
+    expect(table.textContent).not.toContain('Karte');
+  });
 });
 
 describe('step 7: Dramatis Personae', () => {
