@@ -134,7 +134,7 @@ export function effectViews(
   });
 }
 
-/** His mutations, blessings and the Mark's gift that change a number, one line a kind. */
+/** His mutations, blessings, the Mark's gift and what a district gives the leader that change a number, one line a kind. */
 export function giftLines(ctx: core.Ctx, m: Model): GiftLine[] {
   const out: GiftLine[] = [];
   const mut = m.mut ?? [];
@@ -146,5 +146,6 @@ export function giftLines(ctx: core.Ctx, m: Model): GiftLine[] {
   }
   const mark = core.modText(core.giftMods(ctx, { ...m, mut: [] }));
   if (mark) out.push({ label: 'Mark of Chaos', change: mark });
+  for (const b of core.leaderBoons(ctx, m)) out.push({ label: b.district, change: core.modText({ Ld: b.by }) });
   return out;
 }

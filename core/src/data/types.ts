@@ -295,8 +295,19 @@ export interface DistrictEffect {
   keys?: string[];
   map?: Record<string, number>;
   label?: string;
+  /** What an effect of kind 'other' does, where the app works with it (K7). It stands beside `kind` because the legacy app lists
+      only that kind as text. */
+  gives?: DistrictGift;
+  /** How much: the bonus on a roll or a characteristic (`by`), gold (`gc`), or dice ('D3', '2D6'). */
+  by?: number;
+  gc?: number;
+  dice?: string;
   [key: string]: unknown;
 }
+
+/** winShards: shards for the winner of a battle there, whoever holds it. rareRoll: on the roll for rare items. leaderLd: the leader's
+    Leadership. gateFee: gold a warband without a foothold at a gate pays to fight beyond it. toll: gold for the keeper of the bridge. */
+export type DistrictGift = 'winShards' | 'rareRoll' | 'leaderLd' | 'gateFee' | 'toll';
 
 export interface District {
   id: string;

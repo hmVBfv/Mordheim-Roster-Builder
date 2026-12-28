@@ -1,12 +1,14 @@
 /* Step 3, exploration (N5): the dice go in – typed from the table or rolled here – and the total gives the shards, a double or better the
    unusual place; "Record" puts the shards into the stash and keeps the roll, taking it back undoes it. Dice from skills and equipment are
-   added with "+ A die" (docs/plan-postbattle.md, N6 offers them by name). Rolling is done here: core only reads numbers. */
+   added with "+ A die" (docs/plan-postbattle.md, N6 offers them by name); the die of a district the warband controls is counted from the
+   start (K7). Rolling is done here: core only reads numbers. */
 import * as core from '@mordheim/core';
 import type { GameData } from '@mordheim/core';
 import { useMemo } from 'react';
 import { RulesTable } from '../ui/RulesTable.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './Aftermath.module.css';
+import { DistrictGifts } from './DistrictGifts.tsx';
 import { dropDraft, useDraft } from './draft.ts';
 import { LocationCard } from './LocationCard.tsx';
 import { listLines, locationGroups, shardsTable } from './tables.ts';
@@ -46,11 +48,16 @@ export function ExplorationStep({
   draftKey?: string;
 }) {
   const key = draftKey ? `${draftKey}:${a.round}` : undefined;
+  const allowances = useMemo(() => core.exploreAllowances(acts.ctx, a.round), [acts.ctx, a.round]);
+  // a die a district gives comes every time and costs nothing, so it is there without being asked for
+  const districtDice = allowances.filter(
+    (x) => x.dice > 0 && data.PB_EXPLORE_RULES.some((rule) => rule.id === x.id && rule.from.district),
+  );
   const [draft, setDraft] = useDraft<Draft>(key && `${key}:explore`, () => ({
-    dice: Array(Math.max(1, a.explore.base)).fill('') as string[],
+    dice: Array(Math.max(1, a.explore.base + districtDice.reduce((n, x) => n + x.dice, 0))).fill('') as string[],
     by: 'entered',
     dropped: [],
-    used: [],
+    used: districtDice.map((x) => x.id),
     rerolls: 0,
     adjusts: 0,
   }));
@@ -66,12 +73,15 @@ export function ExplorationStep({
   const setRerolls = (v: (n: number) => number) => patch('rerolls', v);
   const setAdjusts = (v: (n: number) => number) => patch('adjusts', v);
   const rec = a.exploreRecord;
-  const allowances = useMemo(() => core.exploreAllowances(acts.ctx, a.round), [acts.ctx, a.round]);
   const usedList = allowances.filter((x) => used.includes(x.id));
+  // a kept draft may name what the warband has lost since: a Hired Sword, control of a district
+  const usedIds = usedList.map((x) => x.id);
   const sum = (k: 'reroll' | 'adjust' | 'drop') => usedList.reduce((n, x) => n + x[k], 0);
   const rerollsLeft = sum('reroll') - rerolls,
     adjustsLeft = sum('adjust') - adjusts,
     usedDrop = sum('drop');
+  const counted = districtDice.filter((x) => used.includes(x.id));
+  const toRoll = a.explore.capped + counted.reduce((n, x) => n + x.dice, 0);
   const places = useMemo(() => Object.fromEntries(data.PB_LOCATIONS.map((l) => [l[0], l])), [data]);
 
   const values = dice.map(die);
@@ -92,7 +102,7 @@ export function ExplorationStep({
   const keptIdx = rolled.flatMap((_, i) => (dropSet.has(i) ? [] : [i]));
   const kept = keptIdx.map((i) => rolled[i] as number);
   const result = complete && kept.length ? core.exploreResult(data, kept) : null;
-  const problem = complete ? core.explorationProblem(acts.ctx, a.round, { rolled, kept, by, used }) : null;
+  const problem = complete ? core.explorationProblem(acts.ctx, a.round, { rolled, kept, by, used: usedIds }) : null;
   const tooMany = kept.length > core.EXPLORE_DICE_MAX;
   const place = result?.location ? places[result.location] : undefined;
 
@@ -141,7 +151,7 @@ export function ExplorationStep({
     });
   const record = () =>
     acts.edit(
-      (c) => core.recordExploration(c, a.round, { rolled, kept, by, used }),
+      (c) => core.recordExploration(c, a.round, { rolled, kept, by, used: usedIds }),
       result ? `Explored: ${result.shards} shard${result.shards === 1 ? '' : 's'} into the stash.` : undefined,
     );
   const shardsRow = result ? data.PB_EXPLORE_SHARDS.findIndex(([, n]) => n === result.shards) : null;
@@ -150,12 +160,12 @@ export function ExplorationStep({
   return (
     <>
       <p>
-        Roll <strong>{a.explore.capped}</strong> {a.explore.capped === 1 ? 'die' : 'dice'}: one for each Hero not taken
-        out of action
+        Roll <strong>{toRoll}</strong> {toRoll === 1 ? 'die' : 'dice'}: one for each Hero not taken out of action
         {a.explore.searching.length ? ` (${a.explore.searching.join(', ')})` : ''}
         {a.explore.winDie ? ', one for the win' : ''}
-        {a.explore.base > 6 ? ', six at most' : ''}. Dice from skills and equipment come on top – add them with “+ A
-        die”. Type what the table showed, or roll here.
+        {a.explore.base > 6 ? ', six at most' : ''}
+        {counted.map((x) => `, and one more for controlling ${x.name}`).join('')}. Dice from skills and equipment come
+        on top – add them with “+ A die”. Type what the table showed, or roll here.
       </p>
 
       {rec && (
@@ -204,6 +214,8 @@ export function ExplorationStep({
           </ul>
         </details>
       )}
+
+      <DistrictGifts round={a.round} held={a.wyrd.shards} acts={acts} draftKey={key} />
 
       {allowances.length > 0 && (
         <fieldset className={styles.scenario}>
