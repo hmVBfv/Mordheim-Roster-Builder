@@ -83,6 +83,8 @@ export const LEADER2_STEPS: Step[] = [
     body: { battleId: GONE },
   },
   { name: 'the scenarios', url: '/campaigns/{c}/scenarios' },
+  { name: 'the battle names its scenario', url: `/campaigns/{c}/battles/${BATTLE}` },
+  { name: 'so does the list of battles', url: '/campaigns/{c}/battles' },
   { name: 'take out a scenario', method: 'DELETE', url: `/campaigns/{c}/scenarios/${S2}` },
   { name: 'take out the released one', method: 'DELETE', url: `/campaigns/{c}/scenarios/${S1}` },
   { name: 'take out one there is not', method: 'DELETE', url: `/campaigns/{c}/scenarios/${GONE}` },

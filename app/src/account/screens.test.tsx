@@ -214,11 +214,9 @@ describe('a link from the admin', () => {
     expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeTruthy();
     expect(window.location.hash).toBe('');
     expect(s.calls.find((c) => c.path === '/invites/check')!.body).toEqual({ token: 'tok-123' });
-    // the others see the shown name, never the username, so it is asked for
-    expect(screen.getByText(/The others see this name, never your username/)).toBeTruthy();
+    // optional, and it says what the others see without it (Rob, 28.12.2026)
+    expect(screen.getByText(/Left empty, the others see your username/)).toBeTruthy();
     await user.type(screen.getByLabelText('Username'), 'taken');
-    expect(screen.getByRole('button', { name: 'Create the account' })).toHaveProperty('disabled', true);
-    await user.type(screen.getByLabelText('Name shown to the others'), 'Kai of Ulm');
     await user.type(screen.getByLabelText('Password'), 'short');
     await user.type(screen.getByLabelText('The password again'), 'short');
     await user.click(screen.getByRole('button', { name: 'Create the account' }));
@@ -236,7 +234,7 @@ describe('a link from the admin', () => {
     expect(s.calls.filter((c) => c.path === '/invites/accept').at(-1)!.body).toMatchObject({
       token: 'tok-123',
       username: 'kai',
-      displayName: 'Kai of Ulm',
+      displayName: '',
       password: 'correct horse battery',
     });
   });
