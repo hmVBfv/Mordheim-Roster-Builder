@@ -1,0 +1,41 @@
+/* The handle of a sheet one only reads (SheetDialog.tsx, useSheetPull.ts): a line of its own above the title, a small bar in its middle.
+   It is there for a finger, and where the sheet hugs the lower edge of the screen (ui.module.css); a window on a desktop, a mouse and a
+   sheet one writes in have none. */
+@value mobile from './widths.module.css';
+
+.handle {
+  display: none;
+}
+
+@media mobile {
+  @media (any-pointer: coarse) {
+    dialog[data-outside] > .handle {
+      display: grid;
+      place-items: center;
+      height: 24px;
+      /* over the padding of the sheet, from edge to edge; the title follows right below */
+      margin: calc(-1 * var(--sheet-pad)) calc(-1 * var(--sheet-pad)) var(--sheet-pad);
+      /* the finger moves the sheet, not what it holds */
+      touch-action: none;
+    }
+  }
+}
+
+.handle::before {
+  content: '';
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+/* let go too early: the sheet slides back */
+dialog[data-outside]:not([data-pulling]):has(> .handle) {
+  transition: transform 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[data-outside]:not([data-pulling]):has(> .handle) {
+    transition: none;
+  }
+}
