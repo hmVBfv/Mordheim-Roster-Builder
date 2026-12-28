@@ -264,8 +264,9 @@ describe('the post-battle sequence on the save', () => {
     expect(a.xpAwarded).toBe(true);
     // #166: the same step counts the battle for each who took part (the Captain did, once)
     expect(s.models.find((m) => m.uid === 1)!.battles).toBe(1);
-    // everyone survived; the leader won
-    expect(a.pendingXp.filter((x) => x.reason === 'survived the battle')).toHaveLength(4);
+    // everyone survived, the Hired Sword too (S3); the leader won
+    expect(s.hired).toHaveLength(1);
+    expect(a.pendingXp.filter((x) => x.reason === 'survived the battle')).toHaveLength(s.models.length + 1);
     expect(a.pendingXp.filter((x) => x.reason === 'led the winning warband')).toHaveLength(1);
     s = core.applyBattleResults(ctx(s));
     expect(aftermathView(data, s, 'b-1')!.pendingXp).toEqual([]);

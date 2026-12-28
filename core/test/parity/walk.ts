@@ -13,6 +13,7 @@ import { expect } from 'vitest';
 import * as core from '../../src/index.ts';
 import { isFixedOnly } from '../support/fixedWeapons.ts';
 import { awardSurvivingGroups } from '../support/survivingGroups.ts';
+import { awardWithoutHires } from '../support/hiredXp.ts';
 import { deathsUnlinked, withoutMark } from '../support/henchDeaths.ts';
 import { gamesFromEarlier, noGamesToMiss, serveAndAdvance } from '../support/sitOuts.ts';
 import type { Ctx, GameData, Model, WarbandState } from '../../src/index.ts';
@@ -890,7 +891,8 @@ function injuryStep(r: Rng, d: GameData, s: WarbandState, m: Model | undefined):
         'awardBattleXp',
         () => awardSurvivingGroups(L, { ...opts }),
         // legacy keeps everybody with games to miss out, also of the battle he was hurt in (support/sitOuts.ts)
-        (c) => core.awardBattleXp(gamesFromEarlier(c), null, { ...opts }),
+        // and gives Hired Swords no experience (support/hiredXp.ts)
+        (c) => awardWithoutHires(gamesFromEarlier(c), (x) => core.awardBattleXp(x, null, { ...opts })),
       ];
     }
     default: {

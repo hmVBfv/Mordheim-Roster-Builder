@@ -39,6 +39,10 @@ export interface CasualtyView {
   meaning: string;
   /** Who put him out of action, with his warband ('' if unknown). */
   by: string;
+  /** Set for one of our Hired Swords or Dramatis Personae, who have no model uid. */
+  hireUid?: string;
+  /** A Dramatis Persona goes by rules of his own: no roll is offered. */
+  noRoll?: boolean;
 }
 
 export interface AftermathView {
@@ -82,7 +86,7 @@ function stepSummaries(
     rating: number;
   },
 ): Record<string, string | null> {
-  const ours = o.casualties.filter((c) => c.ours);
+  const ours = o.casualties.filter((c) => c.ours && !c.noRoll);
   const rolled = ours.filter((c) => c.result !== 'pending').length;
   const plural = (n: number, w: string, many = `${w}s`) => `${n} ${n === 1 ? w : many}`;
   const bookings = (ctx.s.ledger ?? []).filter((e) => e.round === round);
@@ -118,8 +122,12 @@ export function aftermathView(data: GameData, s: WarbandState, battleId: string)
   const pb = core.postbattleState(ctx, round);
   const cas: Casualty[] = (s.campaign?.casualties ?? []).filter((c) => c.battleId === local.id);
   const casualties = cas.map((c) => {
-    const ours = core.casualtyIsOurs(c);
-    const onRoster = ours && s.models.some((m) => m.uid === c.victim.uid);
+    const hireUid = typeof c.victim.hireUid === 'string' ? c.victim.hireUid : undefined;
+    const ours = core.casualtyIsOurs(c) || !!hireUid;
+    const noRoll = !!hireUid && (s.dp ?? []).some((h) => h.uid === hireUid);
+    const onRoster = hireUid
+      ? (s.hired ?? []).some((h) => h.uid === hireUid)
+      : ours && s.models.some((m) => m.uid === c.victim.uid);
     return {
       id: c.id,
       text: core.casualtyText(ctx, c),
@@ -132,6 +140,8 @@ export function aftermathView(data: GameData, s: WarbandState, battleId: string)
       uid: c.victim.uid ?? null,
       hero: core.casualtyIsHero(ctx, c),
       open: ours && onRoster && c.result === 'pending',
+      ...(hireUid ? { hireUid } : {}),
+      ...(noRoll ? { noRoll } : {}),
     };
   });
   const v = rosterView(data, s);
@@ -269,6 +279,15 @@ export function effectRollList(data: GameData, s: WarbandState, round: number): 
     .map((e) => ({ e, place: placeOf(e) }))
     .sort((a, b) => a.place.map((x, i) => x - b.place[i]!).find((d) => d !== 0) ?? 0)
     .map((x) => x.e);
+}
+
+/** The D6 of a Hired Sword out of action (rulebook p. 107): the casualty record is closed with it, and on 1–2 he is gone with his
+    equipment. Nothing changes without a record of his in this battle. */
+export function rollHireCasualty(data: GameData, ctx: core.Ctx, casualtyId: number, d6: number): WarbandState {
+  const uid = core.casualtyById(ctx, casualtyId)?.victim.hireUid;
+  if (typeof uid !== 'string') return ctx.s;
+  const s = core.resolveCasualtyRoll(ctx, casualtyId, d6 <= 2 ? '1-2' : '3-6');
+  return core.injure(core.ctxOf(data, s), uid, { d6 });
 }
 
 /** Grants the battle's experience once, and counts the battle for those who took part: +1 to whoever survived, +1 to the leader if it was won
