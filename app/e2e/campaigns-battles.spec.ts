@@ -149,6 +149,7 @@ for (const theme of ['ashes', 'codex'] as const) {
     await expect(battles(page).first().getByRole('row').nth(1)).toContainText('The Festering Troupe');
     await noSideScroll(page);
     await tapTargets(page);
+    await expect(page.getByRole('region', { name: 'Suggested battles' })).toContainText('A suggestion only');
     await shot(page, `${theme}-campaign-battles`);
 
     // folded on a phone
@@ -192,5 +193,22 @@ for (const theme of ['ashes', 'codex'] as const) {
     }).toPass();
     await noSideScroll(page);
     await shot(page, `${theme}-campaign-battles-desktop`);
+
+    // a suggested pair: "New battle…" opens with both ticked, a place opens the map with the two chosen
+    const suggested = page.getByRole('region', { name: 'Suggested battles' });
+    await suggested.getByRole('button', { name: 'New battle…' }).first().click();
+    const sheet = page.getByRole('dialog', { name: 'Battle 4' });
+    await expect(sheet.getByRole('checkbox', { checked: true })).toHaveCount(2);
+    await expect(sheet.getByRole('combobox', { name: 'District' })).toHaveValue('marketsquare');
+    await noSideScroll(page);
+    await sheet.getByRole('button', { name: 'Cancel' }).click();
+    await expect(sheet).toBeHidden();
+    await expect
+      .poll(() => page.evaluate(() => (history.state as { mordheimSheet?: unknown })?.mordheimSheet))
+      .toBeFalsy();
+    await suggested.getByRole('link', { name: 'Market Square' }).first().click();
+    await expect(page.getByRole('combobox', { name: 'One warband' })).toHaveValue(c.enrolments[0]!.warbandId);
+    await expect(page.getByRole('combobox', { name: 'The other warband' })).toHaveValue(c.enrolments[3]!.warbandId);
+    await noSideScroll(page);
   });
 }
