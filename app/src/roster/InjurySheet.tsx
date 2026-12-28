@@ -232,7 +232,7 @@ export type InjuryFor =
       men: { i: number; name: string }[];
       /** '1': written off as dead without a roll ("Out of action for good"). */ dice?: string;
     }
-  | { kind: 'hire'; uid: string; name: string };
+  | { kind: 'hire'; uid: string; name: string; /** core hireLostOn: lost on this result and below. */ lostOn?: number };
 
 function HeroBody({
   w,
@@ -305,14 +305,15 @@ function D6Body({
   const r = Number(roll);
   const ok = roll !== '' && r >= 1 && r <= 6;
   const who = w.kind === 'hench' ? (w.men.find((m) => m.i === man)?.name ?? w.name) : w.name;
+  const lostOn = (w.kind === 'hire' && w.lostOn) || 2;
   const verdict = !ok
     ? 'Enter one die, 1–6.'
-    : r <= 2
+    : r <= lostOn
       ? `${r} — ${who} is dead${w.kind === 'hire' ? ' and gone with his equipment' : ''}.`
       : `${r} — ${who} fights on.`;
   const text = !ok
     ? ''
-    : r > 2
+    : r > lostOn
       ? `${who} fights on.`
       : w.kind === 'hench'
         ? `${who} is dead; ${w.men.length - 1 > 0 ? `${w.name}: ${w.men.length - 1} left` : `${w.name} are no more`}.`
@@ -334,7 +335,8 @@ function D6Body({
           {w.kind === 'hire'
             ? 'A Hired Sword out of action rolls a D6 after the battle, like a Henchman'
             : 'Each Henchman taken out of action rolls a D6 after the battle'}
-          : 1–2 he is dead, 3–6 he fights on.
+          : {lostOn === 1 ? '1' : `1–${lostOn}`} he is dead, {lostOn + 1}–6 he fights on.
+          {lostOn !== 2 && ' This range is his own.'}
         </p>
       </div>
       {w.kind === 'hench' && w.men.length > 1 && (

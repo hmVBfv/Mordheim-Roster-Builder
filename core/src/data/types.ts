@@ -254,6 +254,10 @@ export interface HireEntry {
   rating?: number;
   sizeBonus?: number;
   slot?: boolean;
+  /** The highest D6 after a battle on which he is lost, where his entry differs from the Henchman's 1–2. */
+  lostOn?: number;
+  /** A skill that cancels `lostOn` (the Ungor Trapper's Fearless). */
+  lostOnUnless?: string;
   rule?: HireRule;
   grudge?: { tag: string; upkeep: number; note?: string };
   conflict?: unknown;

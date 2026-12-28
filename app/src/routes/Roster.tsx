@@ -450,7 +450,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
           askExp(h.name, h.xp, (v) => ed.edit((c) => core.setHsExp(c, h.uid, v), `${h.name}: experience ${v}.`));
       },
       advance: () => openAdvance(h.uid),
-      injury: () => openInjury({ kind: 'hire', uid: h.uid, name: h.name }),
+      injury: () => openInjury({ kind: 'hire', uid: h.uid, name: h.name, lostOn: core.hireLostOn(ctx, h.uid) }),
       ...effectActs({ kind: 'hire', uid: h.uid, name: h.name }),
       rename: (nm) => ed.edit((c) => (hs ? core.setHsName(c, h.uid, nm) : core.setDpName(c, h.uid, nm)), 'Name saved.'),
       editName: () =>

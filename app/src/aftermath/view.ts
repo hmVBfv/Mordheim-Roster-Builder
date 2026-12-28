@@ -133,7 +133,8 @@ export function aftermathView(data: GameData, s: WarbandState, battleId: string)
       text: core.casualtyText(ctx, c),
       result: c.result,
       name: c.victim.name || 'a warrior',
-      roll: c.code ?? '',
+      // the record holds the Henchman's codes, which are not a Hired Sword's range where his own entry differs
+      roll: hireUid && c.code ? 'D6' : (c.code ?? ''),
       meaning: c.detail || '',
       by: c.attacker.name ? `${c.attacker.name}${c.attacker.wb ? ` (${core.wbName(ctx, c.attacker.wb)})` : ''}` : '',
       ours,
@@ -284,12 +285,12 @@ export function effectRollList(
     .map((x) => x.e);
 }
 
-/** The D6 of a Hired Sword out of action (rulebook p. 107): the casualty record is closed with it, and on 1–2 he is gone with his
-    equipment. Nothing changes without a record of his in this battle. */
+/** The D6 of a Hired Sword out of action (rulebook p. 107): the casualty record is closed with it, and on 1–2 (some have their own
+    range, core hireLostOn) he is gone with his equipment. Nothing changes without a record of his in this battle. */
 export function rollHireCasualty(data: GameData, ctx: core.Ctx, casualtyId: number, d6: number): WarbandState {
   const uid = core.casualtyById(ctx, casualtyId)?.victim.hireUid;
   if (typeof uid !== 'string') return ctx.s;
-  const s = core.resolveCasualtyRoll(ctx, casualtyId, d6 <= 2 ? '1-2' : '3-6');
+  const s = core.resolveCasualtyRoll(ctx, casualtyId, d6 <= core.hireLostOn(ctx, uid) ? '1-2' : '3-6');
   return core.injure(core.ctxOf(data, s), uid, { d6 });
 }
 

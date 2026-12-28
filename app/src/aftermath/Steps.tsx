@@ -110,7 +110,7 @@ function InjuriesBody({ a, data, wid, acts }: { a: AftermathView; data: GameData
     <>
       <p>
         Heroes taken out of action roll a D66 on the Serious Injuries chart; Henchmen and Hired Swords a D6 – 1–2 the
-        man is dead, 3–6 he fights on.
+        man is dead, 3–6 he fights on. A few Hired Swords have their own range.
       </p>
       {a.casualties.length === 0 && <p className={ui.muted}>No casualties in this battle.</p>}
       <CasualtyTable
@@ -123,7 +123,8 @@ function InjuriesBody({ a, data, wid, acts }: { a: AftermathView; data: GameData
             return;
           }
           const uid = c.hireUid;
-          setHire((p) => ({ kind: 'hire', uid, name: c.name, casualtyId: c.id, key: (p?.key ?? 0) + 1 }));
+          const lostOn = core.hireLostOn(acts.ctx, uid);
+          setHire((p) => ({ kind: 'hire', uid, name: c.name, lostOn, casualtyId: c.id, key: (p?.key ?? 0) + 1 }));
           sheet.open();
         }}
       />

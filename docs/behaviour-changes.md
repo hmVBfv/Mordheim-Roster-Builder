@@ -700,6 +700,14 @@ dem Platz eines Hero („is a new Hero … replaces one of that warband’s hero
 mit, ihre Seite sagt dazu nichts. Bereits gespeicherte Verkäufe bleiben, wie sie sind. Die alte App zählt jeden Hired Sword mit
 (Ausnahme `core/test/support/hiredSize.ts`). Test: `core/test/hired-size.test.ts`.
 
+## Eigene Würfe einzelner Hired Swords nach der Schlacht (28.12.2026)
+
+Ein Hired Sword, der ausgeschaltet wurde, ist nach der allgemeinen Regel bei 1–2 weg. Vier Einträge auf mordheimer.net weichen ab: Human
+Scout („leave on a 1-3“), Chaos Fury („destroyed on a D6 roll of 1-3“), Ungor Trapper („leave the warband on a 1-3“, mit der Skill
+Fearless wieder 1–2) und Goblin Lantern Bearer („1 – Lost, 2-6 – Survives“). Die Daten nennen das als `lostOn` und `lostOnUnless`; core
+rechnet damit (`hireLostOn`), die alte App rechnet immer mit 1–2. In der Ausfalltabelle des Nachspiels steht bei Hired Swords „D6“ statt
+der Henchman-Spanne. Test: `core/test/hired-rolls.test.ts`.
+
 ## Tod eines Henchman nur einmal (28.12.2026)
 
 Wird ein Henchman auf seiner Karte als tot eingetragen, nimmt ihn die alte App aus der Gruppe, merkt sich am Verlusteintrag aber nicht,

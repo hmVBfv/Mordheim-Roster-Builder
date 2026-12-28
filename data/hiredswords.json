@@ -979,6 +979,7 @@
    }
   },
   "humanscout": {
+    "lostOn": 3,
    "hsSpecial": [
     [
      "Expert Hunter",
@@ -1924,6 +1925,7 @@
    }
   },
   "chaosfury": {
+    "lostOn": 3,
    "race": "possessed",
    "name": "Chaos Fury",
    "grade": "2a",
@@ -2236,6 +2238,7 @@
    }
   },
   "goblinlanternbearer": {
+    "lostOn": 1,
    "race": "goblin",
    "name": "Goblin Lantern Bearer",
    "grade": "2a",
@@ -2540,6 +2543,8 @@
    }
   },
   "ungortrapper": {
+    "lostOn": 3,
+    "lostOnUnless": "Fearless",
    "hsSpecial": [
     [
      "Mutant",
