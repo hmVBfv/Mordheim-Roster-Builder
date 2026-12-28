@@ -3,7 +3,7 @@ import * as core from '@mordheim/core';
 import type { WarbandState } from '@mordheim/core';
 import { describe, expect, it } from 'vitest';
 import { data } from '../test/data.ts';
-import { moreMenVerdict, moreMenView } from './men.ts';
+import { moreMenText, moreMenVerdict, moreMenView } from './men.ts';
 import { createWarband } from './view.ts';
 
 const ctx = (s: WarbandState) => core.ctxOf(data, s);
@@ -20,6 +20,13 @@ function band(round: number, exp = 3) {
 }
 
 describe('more men', () => {
+  it('the notice names who joins, by the typed name or else the next fallback, and what they cost', () => {
+    const { s, warr } = band(0);
+    const v = moreMenView(ctx(s), warr)!;
+    expect(moreMenText(v, 1, [])).toBe(`${v.fallbacks[0]} joins ${v.name} (${v.each} gc).`);
+    expect(moreMenText(v, 2, ['  Karl  ', ''])).toBe(`Karl, ${v.fallbacks[1]} join ${v.name} (${2 * v.each} gc).`);
+  });
+
   it("price: the unit with the group's gear, and 2 gc per point of experience", () => {
     const { s, warr } = band(0);
     const v = moreMenView(ctx(s), warr)!;

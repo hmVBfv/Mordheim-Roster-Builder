@@ -75,17 +75,12 @@ export function usernameProblem(name: unknown): string {
 
 const sameName = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** Is this the name someone shows to the others? It is all that tells two people apart, since nobody else gets the username. */
-export function displayNameTaken(db: DB, name: string): boolean {
+/** The shown name of a new account, `name` or else the username (Rob, 28.12.2026): nobody else may show it, since it is all that tells two
+    people apart. */
+export function shownNameProblem(db: DB, name: string, username: string): string {
   const others = db.prepare('SELECT display_name FROM users').pluck().all() as string[];
-  return others.some((o) => sameName(o) === sameName(name));
-}
-
-/** A free name for an account made without one; the username is not it, that would give it away. */
-export function neutralDisplayName(db: DB): string {
-  let n = (db.prepare('SELECT count(*) FROM users').pluck().get() as number) + 1;
-  while (displayNameTaken(db, `Player ${n}`)) n++;
-  return `Player ${n}`;
+  if (!others.some((o) => sameName(o) === sameName(name || username))) return '';
+  return name ? 'that shown name is taken' : 'somebody else shows that name already: choose a name shown to the others';
 }
 
 export interface UserSummary {
