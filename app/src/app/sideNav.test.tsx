@@ -186,6 +186,7 @@ describe('the side navigation', () => {
     ).toEqual([
       'Overview',
       'Warbands',
+      'Map',
       'Notes',
       'Timeline',
       'Chronicle',
