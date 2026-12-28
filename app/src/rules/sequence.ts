@@ -87,9 +87,13 @@ export const SEQUENCE: SeqPart[] = [
         id: 'A3',
         group: 'Warband',
         title: 'Lasting effects and addictions',
-        who: 'Every warrior who carries a lasting effect or an addiction, whether he will fight in this battle or not. A warrior with games to miss or an Old Battle Wound is tested like everyone else.',
-        text: 'These come first, before any injury is looked at (A5). Staying behind spares a warrior nothing: he still takes his Toughness test for Nurgle’s Rot, and his addiction still has to be fed. A test that was rolled ahead of time after the last battle (C4+) is not rolled again.',
+        who: 'Every warrior who carries a lasting effect or an addiction. The tests are for each of them, whether he will fight in this battle or not; Crimson Shade and Mad Cap Mushrooms are needed only by those who would fight. A warrior with games to miss or an Old Battle Wound is tested like everyone else.',
+        text: 'These come first, before any injury is looked at (A5). The supplies of the addicted are checked first, then the tests are rolled. Staying behind spares a warrior none of his tests: he still takes his Toughness test for Nurgle’s Rot.',
         subs: [
+          {
+            name: 'Addictions',
+            text: 'A warrior Addicted to Crimson Shade needs a new batch bought for this battle, or he leaves the warband. An Addict needs his Mad Cap Mushrooms, or he stays behind (A5). One who has games to miss or is left at home needs neither.',
+          },
           {
             name: 'Nurgle’s Rot',
             text: 'Roll a D6 for each infected warrior. His Toughness or less passes; a 6 always fails. Failed, he loses 1 Toughness for good and dies at Toughness 0. If the die shows a 6, he also passes the Rot on to another warrior of the warband, picked at random.',
@@ -97,10 +101,6 @@ export const SEQUENCE: SeqPart[] = [
           {
             name: 'Chaos Icon and Temple of Skulls frenzy',
             text: 'Roll a D6 for each. On a 1 the warrior leaves the warband for good. On a 6 the frenzy of the Temple of Skulls ends.',
-          },
-          {
-            name: 'Addictions',
-            text: 'A warrior Addicted to Crimson Shade needs a new batch bought for this battle, or he leaves the warband. An Addict needs his Mad Cap Mushrooms, or he stays behind (A5).',
           },
           {
             name: 'Other effects',
@@ -112,7 +112,7 @@ export const SEQUENCE: SeqPart[] = [
           },
         ],
         rules: [{ label: 'the entry of the effect', to: '' }],
-        app: 'The tests are asked in the aftermath of the battle before this one (C4+), ahead of time, for every warrior who carries the effect, whether he fought or not. Outside a campaign they are rolled from the warrior’s card.',
+        app: 'The roster has the card “Before the next battle” (outside a campaign “Before a battle”), worked from the top: the Crimson Shade and Mad Cap Mushroom supplies of those who would fight, then Nurgle’s Rot, the Chaos Icon and the Temple of Skulls for everyone who carries them. After these the rating is settled (A4), and the card goes on to Old Battle Wounds and Tarot cards (A5) and the Dwarf Rangers’ runes (A6). The tests can also be rolled from the warrior’s card.',
       },
       {
         id: 'A4',
@@ -186,7 +186,7 @@ export const SEQUENCE: SeqPart[] = [
           },
           {
             name: 'What follows',
-            text: 'A warrior who takes Mandrake Root, Crimson Shade or Mad Cap Mushrooms now rolls for the side effect after the battle (C4+).',
+            text: 'A warrior who takes Mandrake Root, Crimson Shade or Mad Cap Mushrooms now rolls for the side effect after the battle (C1).',
           },
         ],
         rules: [{ label: 'the entry of the item, spell or Hired Sword', to: '' }],
@@ -248,7 +248,7 @@ export const SEQUENCE: SeqPart[] = [
           { label: 'Rulebook pp. 86–92', to: '' },
           { label: 'the scenario', to: '' },
         ],
-        app: 'A leader taps “Start the game night” on the battle’s page. From here on, every warrior taken out of action goes into its protocol.',
+        app: '“Start the game night” is the button under “New battle” (A1): it opens the battle’s page. From here on, every warrior taken out of action goes into its protocol.',
       },
     ],
   },
@@ -492,10 +492,13 @@ export const SEQUENCE: SeqPart[] = [
         id: 'C1',
         group: 'The warriors',
         title: 'Injuries',
-        who: 'Every warrior who was taken out of action in this battle (W2). Nobody else: not a warrior who was only knocked down or stunned at the end, and not one who stayed behind.',
-        text: 'Every warrior who was taken out of action rolls.',
+        who: 'Injuries: every warrior who was taken out of action in this battle (W2), and nobody else: not one who was only knocked down or stunned at the end, and not one who stayed behind. Drugs and curses: every warrior who took a drug for this battle (A6) or carries a lasting effect that asks for a roll after a battle, out of action or not.',
+        text: 'Every warrior who was taken out of action rolls. Right after the injuries, drugs and curses ask for their rolls.',
         subs: [
-          { name: 'Henchmen and Hired Swords', text: 'A D6 each. On 1–2 he is lost, on 3–6 he recovers.' },
+          {
+            name: 'Henchmen and Hired Swords',
+            text: 'A D6 each. On 1–2 he is lost, on 3–6 he recovers. A few Hired Swords have a range of their own; their entry says so.',
+          },
           {
             name: 'Heroes',
             text: 'A D66 on the Serious Injuries chart. Some results ask for more dice: Multiple Injuries (D6 further rolls), Arm Wound, Madness, Smashed Leg and Bitter Enmity (a D6 each), Deep Wound (D3 games).',
@@ -511,13 +514,22 @@ export const SEQUENCE: SeqPart[] = [
             name: 'A dead leader',
             text: 'The Hero with the next highest Leadership takes command. A tie goes to the one with more experience, then to a D6.',
           },
+          {
+            name: 'Drug rolls',
+            text: 'After the injuries, for drugs taken for this battle (A6), such as Mandrake Root, Crimson Shade and Mad Cap Mushrooms. Each warrior who took one rolls.',
+          },
+          {
+            name: 'Curses',
+            text: 'A lasting effect that asks after a battle, such as Lycanthropy, is rolled now as well.',
+          },
         ],
         rules: [
           { label: 'Rulebook pp. 78–80, 105, 111', to: '' },
           { label: 'Serious injuries', to: 'https://mordheimer.net/docs/campaigns' },
           { label: 'Tables', to: '/rules/post-battle' },
+          { label: 'the entry of the item or effect', to: '' },
         ],
-        app: 'Step 1 of the aftermath, opened with “Start the aftermath”.',
+        app: 'Step 1 of the aftermath, opened with “Start the aftermath”. The rolls for drugs and curses stand on the same step.',
       },
       {
         id: 'C2',
@@ -542,7 +554,7 @@ export const SEQUENCE: SeqPart[] = [
           },
           {
             name: 'Hired Swords',
-            text: 'Gain experience as Henchmen do and roll their advances on the Heroes’ table. Dramatis Personae gain none.',
+            text: 'Gain experience as Henchmen do and roll their advances on the Heroes’ table. Dramatis Personae gain none, nor does a Hired Sword whose entry says so.',
           },
           {
             name: 'Advances',
@@ -563,14 +575,14 @@ export const SEQUENCE: SeqPart[] = [
         id: 'C3',
         group: 'Income',
         title: 'Exploration',
-        who: 'Each Hero who took part and was not taken out of action. Henchmen never roll. A Hero who stayed behind (W3) rolls no die.',
+        who: 'Each Hero who took part and was not taken out of action. Henchmen never roll. A Hero who stayed behind (W3) rolls no die, unless a house rule of the campaign gives him one for games to miss (never after a Deep Wound).',
         text: 'The Heroes search the ruins.',
         subs: [
           { name: 'Dice', text: 'One D6 for each Hero who came through the battle without going out of action.' },
           { name: 'Winning', text: 'One more die if the warband won.' },
           {
             name: 'Extra dice',
-            text: 'Those that skills, items and Hired Swords add. The skills and items of a Hero who stayed behind add none.',
+            text: 'Those that skills, items and Hired Swords add. The skills and items of a Hero who rolls no die of his own add none.',
           },
           {
             name: 'Re-rolls',
@@ -603,7 +615,10 @@ export const SEQUENCE: SeqPart[] = [
             name: 'Price',
             text: 'By the number of shards sold and the size of the warband. Smaller lots pay more for each shard.',
           },
-          { name: 'Size of the warband', text: 'Its warriors. Hired Swords do not count.' },
+          {
+            name: 'Size of the warband',
+            text: 'Its warriors. Hired Swords do not count, except one who takes a Hero’s place, such as the Priest of Morr.',
+          },
           { name: 'Where it goes', text: 'Into the treasury.' },
         ],
         rules: [
@@ -616,7 +631,7 @@ export const SEQUENCE: SeqPart[] = [
         id: 'C4+',
         group: 'Income',
         title: 'Upkeep, duties and lasting effects',
-        who: 'Upkeep: each Hired Sword and Dramatis Persona who fought. Drug rolls: each warrior who took the drug for this battle (A6). Effect tests: every warrior who carries the effect, whether he fought or stayed behind.',
+        who: 'Upkeep: each Hired Sword and Dramatis Persona who fought. Duties: a warband that owes any.',
         text: 'What the warband owes after a battle. The rulebook gives these no number of their own; here they come after the sale, when the gold is there.',
         subs: [
           {
@@ -625,19 +640,15 @@ export const SEQUENCE: SeqPart[] = [
           },
           { name: 'Duties', text: 'What the warband owes besides, such as a Troll that is Always Hungry.' },
           {
-            name: 'Drug rolls',
-            text: 'For drugs taken for this battle (A6), such as Mandrake Root, Crimson Shade and Mad Cap Mushrooms. Each warrior who took one rolls.',
-          },
-          {
-            name: 'Tests ahead of time',
-            text: 'Tests due before the next battle, such as Nurgle’s Rot and the Chaos Icon, belong to A3 of that battle. They may be rolled here, for every warrior who carries the effect, also one who stayed behind. Rolled here, they are not rolled again in A3.',
+            name: 'Lasting effects',
+            text: 'None are rolled here. Drugs and curses follow the injuries (C1), and the tests before a battle belong to A3 of the next one.',
           },
         ],
         rules: [
           { label: 'Rulebook pp. 105, 111', to: '' },
-          { label: 'the entry of the Hired Sword, warrior, item or effect', to: '' },
+          { label: 'the entry of the Hired Sword or warrior', to: '' },
         ],
-        app: 'Shown after step 4 as “Upkeep and duties”, “Upkeep and effects” or “Lasting effects”, and only for a warband that has any of them.',
+        app: 'Shown after step 4 as “Upkeep and duties”, “Upkeep” or “Warband duties”, and only for a warband that has any of them.',
       },
       {
         id: 'C5',
@@ -666,7 +677,7 @@ export const SEQUENCE: SeqPart[] = [
           { name: 'One each', text: 'One roll for each Hero, and one item for each roll that succeeds.' },
           {
             name: 'Who stayed behind',
-            text: 'A Hero who stayed behind (W3) was not taken out of action and may search. A Hero recovering from a Deep Wound does nothing at all until he is back.',
+            text: 'A Hero who stayed behind (W3) was not taken out of action and may search, unless a house rule of the campaign bars one who sat out with games to miss. A captive (W4) cannot, and a Hero recovering from a Deep Wound does nothing at all until he is back.',
           },
         ],
         rules: [
@@ -799,8 +810,8 @@ export const SEQUENCE_WHO: SeqCase[] = [
       'He is not set up and does nothing in the battle. He does not count for the Rout test.',
       'He cannot be taken out of action, so he rolls no injury (C1).',
       'He gains no experience, and the battle is not counted for him (C2).',
-      'He rolls no exploration die and adds none through his skills and items (C3).',
-      'His lasting effects and addictions apply all the same, before the battle (A3) and after it (C4+).',
+      'He rolls no exploration die and adds none through his skills and items (C3), unless a house rule of the campaign gives him one for games to miss.',
+      'His lasting effects stay on him: he takes their tests before the battle (A3). One with games to miss, or left at home, needs no Crimson Shade or Mad Cap Mushrooms for it. After the battle there is nothing for him to roll (C1).',
       'He stays on the roster and counts in the rating (A4, C10).',
       'This battle is one of the games he had to miss. A round in which his warband does not play is not.',
     ],
