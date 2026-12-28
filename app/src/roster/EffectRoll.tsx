@@ -1,9 +1,20 @@
-/* One roll a lasting effect or a drug asks for (core effectTestsDue): the question first, then the dice – typed or rolled here – and, when a
-   6 passes the effect on, to whom. Used on the warrior's card and in the post-battle sequence, so the fields and the buttons come apart. */
+/* One roll a lasting effect or a drug asks for (core effectTestsDue): what is tested, the rule folded away, the question, then the dice – typed
+   or rolled here – and, when a 6 passes the effect on, to whom. Before it is settled it says what settling will do. Used on the warrior's card
+   and in the post-battle sequence, so the fields and the buttons come apart. */
 import * as core from '@mordheim/core';
 import { useState, type ReactNode } from 'react';
 import { DiceField, diceValues } from '../ui/DiceField.tsx';
 import ui from '../ui/ui.module.css';
+import styles from './Effects.module.css';
+
+/** What "Settle it" would record, in core's words: the roll is made on the state as it stands, and that state is thrown away. */
+function outcomeOf(ctx: core.Ctx, round: number, line: core.EffectLine, input: core.EffectRollInput): string {
+  const after = core.ctxOf(ctx.data, core.resolveEffectRoll(ctx, round, line.id, input));
+  const text = core.effectRolls(after, round).find((r) => r.id === line.id)?.text ?? '';
+  // the title stands above the field already
+  const said = text.replace(`${line.title} – `, '');
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
 
 export function useEffectRoll({
   ctx,
@@ -27,14 +38,18 @@ export function useEffectRoll({
     ...(to ? { passTo: to } : {}),
   };
   const problem = core.effectRollProblem(ctx, round, line.id, input);
+  const outcome = rolled && !problem ? outcomeOf(ctx, round, line, input) : '';
   const fields = (
     <>
-      <p>{line.text}</p>
       {line.toughness != null && (
         <p>
           {line.who} tests on Toughness <strong>{line.toughness}</strong>.
         </p>
       )}
+      <details className={styles.more}>
+        <summary className={ui.fold}>Rule</summary>
+        <p>{line.text}</p>
+      </details>
       {line.ask && <p>{line.ask}</p>}
       <DiceField
         label={line.dice === 1 ? 'D6' : '2D6, die'}
@@ -71,6 +86,9 @@ export function useEffectRoll({
         </>
       )}
       {problem && rolled && <p role="alert">{problem}</p>}
+      <p className={styles.outcome} aria-live="polite">
+        {outcome}
+      </p>
     </>
   );
   const buttons = (
