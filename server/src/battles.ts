@@ -4,7 +4,6 @@
    who may is asked in the routes. Every change takes a seq from the audit
    log (visibility public: mechanics are open, ADR 0002) and gives it to
    the battle, so a device that has seen the battle asks only for news. */
-import { randomUUID } from 'node:crypto';
 import { existsSync, rmSync } from 'node:fs';
 import { battlefields, type MapBattle } from '@mordheim/core';
 import { z } from 'zod';
@@ -497,7 +496,8 @@ export function createBattle(db: DB, n: NewBattle, now: Date): BattleRow {
       const place = gameData().DISTRICTS.find((d) => d.id === n.district)?.name ?? n.district;
       const text = `Set at ${place} outside the reach rule (leaders’ call).`;
       const b = battleById(db, n.id)!;
-      putEntry(db, b, { id: randomUUID(), turn: 1, kind: 'event', payload: { text }, by: n.by }, now);
+      // the note goes by the battle's id: one of a kind, and the same wherever the battle was sent from
+      putEntry(db, b, { id: n.id, turn: 1, kind: 'event', payload: { text }, by: n.by }, now);
     }
     db.prepare('UPDATE campaigns SET updated_at = ? WHERE id = ?').run(iso(now), n.campaignId);
     return battleById(db, n.id)!;
