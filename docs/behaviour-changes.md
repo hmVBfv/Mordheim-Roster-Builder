@@ -560,6 +560,15 @@ Domnu (nur gegen Magie) und Snotling Mob (nur gegen Beschuss) ohne Rüstung —*
 der Order of the Mare), gelten als normaler Wurf und bleiben ohne Stern. **Der Vergleich der Parität läuft ohne `svAlways`**
 (`core/test/support/parityData.ts`). Test: `core/test/conditional-saves.test.ts`.
 
+## Nachfolge bei Gleichstand und der Segen des Tainted One (Nachspiel, 28.12.2026)
+
+Sind nach dem Tod des Anführers zwei Helden in Leadership und Erfahrung gleich, verlangt die Regel einen W6
+([mordheimer.net, Campaigns: Death of a leader](https://mordheimer.net/docs/campaigns#death-of-a-leader): „In the case of a tie roll a
+D6 to decide the new leader“). Die alte App wählte still. `core/` nennt weiter einen der beiden, bis der Spieler wählt (`leaderTie`,
+`setLeader`), und warnt mit den Namen. Der Hinweis zu einem Tainted One ohne Segen spricht von „Blessing of Nurgle“ statt von
+„Mutant … mutation“. **Paritätsausnahmen:** genau diese zwei Warnungen (`core/test/support/leaderAndBlessing.ts`). Tests:
+`core/test/leader-tie.test.ts`.
+
 ## Erfahrung der Nachbereitung: Underdog und Szenario (N4, Rob, 14.11.2026)
 
 `awardBattleXp` nimmt zwei neue, **optionale** Angaben: `underdog` (Bonus je Kämpfer) und `scenario` (Punkte für bestimmte Krieger,
@@ -661,3 +670,30 @@ dass das erledigt ist. „Written onto the roster“ zieht dann für denselben T
 `applied`, und ein Eintrag aus einem älteren Stand, der schon auf einen Gefallenen verweist, gilt als erledigt. Das ist ein
 Buchungsfehler, keine Regelfrage. **Paritätsausnahme** (`core/test/support/henchDeaths.ts`): der Vergleich nimmt `core/` genau diese
 Markierung und den Verweis wieder ab. Test: `core/test/henchman-death-once.test.ts`.
+
+## Kontrolle folgt der Karte der Kampagne (Paket K3, 28.12.2026)
+
+In der alten App stand in jeder Datei, welche Bezirke die Warband hält, und „Control“ wurde von Hand gesetzt. Zwei Warbands konnten so
+denselben Bezirk kontrollieren. In einer Kampagne auf dem Server gilt jetzt:
+
+- **Kontrolle hat, wer als Einziger einen Stützpunkt in einem Bezirk hat.** Wer wo steht, folgt aus den geschlossenen Schlachten (Sieg gibt
+  einen Stützpunkt, Niederlage und Rout nehmen ihn) und den Korrekturen der Leiter mit Grund. Spieler schlagen Korrekturen vor.
+- **Die Datei folgt der Karte** (`core` `followMap`): beim Öffnen von Roster, Nachbereitung, Hausregeln und Bezirken schreibt die App den
+  Stand in `campaign.districts`, mit einem Eintrag `district` samt Ursache unter der Runde, nach der die Warband als Nächstes markiert
+  wird. Preise und Verletzungen lesen weiter die Datei.
+- **Freie Warbands** setzen „None“, „Foothold“ und „Control“ weiter selbst, wie in der alten App.
+
+Test: `core/test/follow-map.test.ts`, `server/test/map.test.ts`, `app/src/campaign/districts.test.tsx`.
+
+## Hausregel „District benefits“ (Paket K3, 28.12.2026)
+
+`house.districtBenefits` (Vorgabe an) kennt die alte App nicht. Aus, geben Bezirke nichts: keine halben Preise (`activeDistrictEffects`) und
+keine Vorteile bei Verletzungen (`injuryDistricts`: Temple of Morr, Temple of Sigmar, Gaol, Amphitheatre). An ist alles wie bisher; der
+Export nennt die Regel, wenn sie aus ist. **Paritätsausnahme:** der Schlüssel steht in `NEW_HOUSE_KEYS` (`core/test/support/canon.ts`) und
+fehlt damit im Vergleich der Hausregeln, sonst nichts. Test: `core/test/follow-map.test.ts`.
+
+## Gegner ohne Warband tragen keinen fremden Typ (28.12.2026)
+
+Kam ein Verlust gegen ein Modell zustande, das zu keiner Warband der Schlacht gehört, setzte die App es beim Übernehmen auf die Seite der
+ersten Warband. Hinter seinem Namen stand dann deren Typ. Es steht jetzt auf keiner Seite, nur mit seinem Namen; die Erfahrung war und ist
+richtig. Die alte App kennt keine Übernahme vom Server, die Parität ist nicht berührt. Test: `app/src/aftermath/takeover.test.ts`.

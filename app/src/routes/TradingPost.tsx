@@ -251,7 +251,8 @@ function Locked({ ed, ctx }: { ed: ReturnType<typeof useEditor>; ctx: core.Ctx }
   const navigate = useNavigate();
   const tab: Tab = TABS.find(([t]) => `#${t}` === location.hash)?.[0] ?? 'buy';
   const setTab = (t: Tab) => {
-    void navigate({ hash: t === 'buy' ? '' : t }, { replace: true });
+    // the query stays: `?from=` is the way back to the aftermath, whatever tab is open
+    void navigate({ search: location.search, hash: t === 'buy' ? '' : t }, { replace: true });
   };
   // a planner has no gold to run out of (#89)
   const planner = ctx.s.planner === true;

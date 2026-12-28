@@ -35,7 +35,7 @@ import {
 } from './api.ts';
 import { ChapterCard, ChapterSheet, chapterTitle, ImportChaptersSheet } from './ChapterParts.tsx';
 import type { Lang } from './chapters.ts';
-import { buildTimeline, stepPlace, type Block, type Segment } from './build.ts';
+import { buildTimeline, mapText, stepPlace, type Block, type Segment } from './build.ts';
 import { between } from './order.ts';
 import styles from './Timeline.module.css';
 import { inBackground } from '../ui/attempt.tsx';
@@ -207,8 +207,11 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
     [view.enrolments],
   );
   const segs: Segment[] = useMemo(
-    () => (tl.data ? buildTimeline(view.battles ?? [], notes.notes ?? [], pics.pictures ?? [], tl.data) : []),
-    [view.battles, notes.notes, pics.pictures, tl.data],
+    () =>
+      tl.data
+        ? buildTimeline(view.battles ?? [], notes.notes ?? [], pics.pictures ?? [], tl.data, view.map?.history)
+        : [],
+    [view.battles, view.map, notes.notes, pics.pictures, tl.data],
   );
   const writer = view.role !== 'viewer';
 
@@ -331,6 +334,14 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
                     <Crest wb={crestOf[m.warbandId]?.wb} subtype={crestOf[m.warbandId]?.subtype} size={40} />
                     {markText(m)}
                   </p>
+                </li>
+              ))}
+              {s.map.map((e) => (
+                <li key={e.id} className={`${styles.block} ${styles.fixedBlock}`}>
+                  <small className={styles.meta}>
+                    {e.kind === 'switch' ? 'House rules · fixed' : 'Map corrected · fixed'}
+                  </small>
+                  <p>{mapText(e)}</p>
                 </li>
               ))}
               {s.blocks.map((b) => {

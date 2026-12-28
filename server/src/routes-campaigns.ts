@@ -92,7 +92,7 @@ export function registerCampaignRoutes(app: FastifyInstance, deps: CampaignDeps)
     }
     return { c, role };
   };
-  const view = (c: CampaignRow, role: CampaignRole) => campaignView(db(), campaignById(db(), c.id) ?? c, role);
+  const view = (c: CampaignRow, role: CampaignRole) => campaignView(db(), campaignById(db(), c.id) ?? c, role, now());
   const trimmed = (s: string) => s.trim().replace(/\s+/g, ' ');
 
   app.get('/api/v1/campaigns', { config: { action: 'campaigns.list' } }, async (req) => ({
@@ -103,7 +103,7 @@ export function registerCampaignRoutes(app: FastifyInstance, deps: CampaignDeps)
     '/api/v1/campaigns',
     {
       config: { action: 'campaigns.create' },
-      schema: body({ name: NAME, place: PLACE, vanilla: { type: 'boolean' } }, ['name']),
+      schema: body({ name: NAME, place: PLACE, vanilla: { type: 'boolean' }, mapReach: { type: 'boolean' } }, ['name']),
     },
     async (req, reply) => {
       const name = trimmed((req.body as { name: string }).name);
@@ -119,7 +119,13 @@ export function registerCampaignRoutes(app: FastifyInstance, deps: CampaignDeps)
           .send({ error: 'invalid', problem: 'a campaign that plays Vanilla Mordheim plays in Mordheim' });
       const c = createCampaign(
         db(),
-        { name, place: vanilla ? VANILLA_PLACE : asked, vanilla, by: req.actor!.id },
+        {
+          name,
+          place: vanilla ? VANILLA_PLACE : asked,
+          vanilla,
+          mapReach: (req.body as { mapReach?: boolean }).mapReach,
+          by: req.actor!.id,
+        },
         now(),
       );
       return reply.code(201).send(view(c, 'leader'));

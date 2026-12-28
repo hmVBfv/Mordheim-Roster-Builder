@@ -1,7 +1,7 @@
 /* Lasting effects (data/effects.json; Rob, 27.12.2026): what changes a warrior for good and is neither gear, an advance nor an injury –
    Nurgle's Rot, a drug's side effect, a curse, or one the player writes himself. Reading only; the changes are in campaign/effects.ts.
    In a henchman group an effect may sit on one man: the group's profile stays, his own differs. */
-import type { GameData, LastingEffectDef, StatKey } from '../data/types.ts';
+import type { EffectTrait, GameData, LastingEffectDef, StatKey } from '../data/types.ts';
 import type { LastingEffect, Model } from '../state/types.ts';
 
 export type Mods = Partial<Record<StatKey, number>>;
@@ -18,6 +18,22 @@ export function effectName(data: GameData, e: LastingEffect): string {
 
 export function effectText(data: GameData, e: LastingEffect): string {
   return effectDef(data, e.key)?.text ?? e.text ?? '';
+}
+
+/** The special rules an effect can bring, in the order they are written. */
+export const EFFECT_TRAITS: readonly EffectTrait[] = ['Frenzy', 'Stupidity', 'Fear', 'Hatred'];
+
+export function effectTraits(data: GameData, e: LastingEffect): EffectTrait[] {
+  const def = effectDef(data, e.key);
+  const has = (def ? def.traits : e.traits) ?? [];
+  return EFFECT_TRAITS.filter((t) => has.includes(t));
+}
+
+/** The number of battles an effect lasts from the one after it came; null for one that stays until it is removed. */
+export function effectLasts(data: GameData, e: LastingEffect): number | null {
+  const def = effectDef(data, e.key);
+  const n = Number(def ? def.lasts : e.lasts);
+  return n > 0 ? n : null;
 }
 
 /** Two sets of changes added up; zeros dropped. */
@@ -39,6 +55,11 @@ export function modText(mod: Mods | undefined): string {
   return EFFECT_STATS.filter((k) => mod?.[k])
     .map((k) => `${k} ${mod![k]! > 0 ? '+' : '−'}${Math.abs(mod![k]!)}`)
     .join(', ');
+}
+
+/** What an effect does to a warrior in a few words: "T −1, Stupidity"; "" for one that has only its rule. */
+export function effectChange(data: GameData, e: LastingEffect): string {
+  return [modText(e.mod), ...effectTraits(data, e)].filter(Boolean).join(', ');
 }
 
 const men = (m: Model) => Math.max(1, Number(m.qty) || 1);

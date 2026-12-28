@@ -39,13 +39,16 @@ export function WarbandMarks({
   ctx,
   onAdd,
   onRemove,
+  free = false,
 }: {
   ctx: core.Ctx;
   onAdd: () => void;
   onRemove: (id: number) => void;
+  /** The warband is in no campaign: no battle is counted, so the player ends an effect that has a time himself. */
+  free?: boolean;
 }) {
   if (!hasWarbandMarks(ctx)) return null;
-  const effects = effectViews(ctx, ctx.s);
+  const effects = effectViews(ctx, ctx.s, undefined, free);
   const advantages = advantageViews(ctx);
   const chips = countChips([
     ...effects.map((e): Chip => ({ label: e.title, tone: e.bad ? 'danger' : 'plain' })),
@@ -66,14 +69,15 @@ export function WarbandMarks({
             {effects.map((e) => (
               <li key={e.id}>
                 <strong>{e.title}</strong>
-                <small>{e.text}</small>
+                {e.text && <small>{e.text}</small>}
+                {e.status && <small className={ui.muted}>{e.status}</small>}
                 <button
                   type="button"
                   className={ui.buttonQuiet}
-                  aria-label={`Remove ${e.title}`}
+                  aria-label={`${e.ownEnd ? 'Ended:' : 'Remove'} ${e.title}`}
                   onClick={() => onRemove(e.id)}
                 >
-                  Remove
+                  {e.ownEnd ? 'Ended' : 'Remove'}
                 </button>
               </li>
             ))}

@@ -3,10 +3,11 @@
    undoes it. The places and their rules are data (PB_LOCATION_RULES, N7); core walks them. */
 import * as core from '@mordheim/core';
 import type { GameData } from '@mordheim/core';
-import { useMemo, useState } from 'react';
+import { useId, useMemo } from 'react';
 import { RulesTable } from '../ui/RulesTable.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './Aftermath.module.css';
+import { useDraft } from './draft.ts';
 import { listLines } from './tables.ts';
 import type { AftermathView } from './view.ts';
 
@@ -22,10 +23,90 @@ const rollOf = (expr: string): number[] => {
   return Array.from({ length: n }, () => 1 + Math.floor(Math.random() * sides));
 };
 
-function Question({ q, ctx, onAnswer }: { q: core.Question; ctx: core.Ctx; onAnswer: (v: core.Answer) => void }) {
-  const [typed, setTyped] = useState<string[]>([]);
+/** A Toughness test (the Well): the value of the Hero who tries is shown, and the die decides – "equal to or lower than his Toughness". */
+function ToughnessTest({
+  name,
+  toughness,
+  value,
+  onType,
+  onAnswer,
+}: {
+  name: string;
+  toughness: number;
+  value: string;
+  onType: (v: string) => void;
+  onAnswer: (v: boolean) => void;
+}) {
+  const id = useId();
+  const roll = Number(value);
+  const valid = value !== '' && roll >= 1 && roll <= 6;
+  return (
+    <div className={ui.stack}>
+      <p>
+        {name}: <strong>Toughness {toughness}</strong>
+      </p>
+      <div className={ui.field}>
+        <label htmlFor={id}>D6 as rolled</label>
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          maxLength={1}
+          className={ui.input}
+          value={value}
+          onChange={(e) => onType(e.target.value.replace(/[^1-6]/g, ''))}
+        />
+      </div>
+      <p aria-live="polite">
+        {!valid
+          ? 'Enter one die, 1–6.'
+          : roll <= toughness
+            ? `${roll}: equal to or under his Toughness – he passes.`
+            : `${roll}: above his Toughness – he fails.`}
+      </p>
+      <div className={ui.row}>
+        <button type="button" className={ui.button} disabled={!valid} onClick={() => onAnswer(roll <= toughness)}>
+          OK
+        </button>
+        <button type="button" className={ui.buttonQuiet} onClick={() => onType(String(rollOf('D6')[0]))}>
+          Roll
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Question({
+  q,
+  ctx,
+  who,
+  typed,
+  setTyped,
+  onAnswer,
+}: {
+  q: core.Question;
+  ctx: core.Ctx;
+  /** The Hero named last, for a test on his own value. */
+  who: number | undefined;
+  typed: string[];
+  setTyped: (next: (t: string[]) => string[]) => void;
+  onAnswer: (v: core.Answer) => void;
+}) {
   const heroes = ctx.s.models.filter((m) => core.isHeroModel(ctx, m));
   if (q.kind === 'pass') {
+    const hero = heroes.find((m) => m.uid === who);
+    const toughness = hero ? core.statNum(core.effProfile(ctx, hero)?.T) : null;
+    if (hero && toughness != null && /Toughness/.test(q.label)) {
+      return (
+        <ToughnessTest
+          name={core.modelLabel(ctx, hero)}
+          toughness={toughness}
+          value={typed[0] ?? ''}
+          onType={(v) => setTyped(() => [v])}
+          onAnswer={onAnswer}
+        />
+      );
+    }
     return (
       <div className={ui.row}>
         <button type="button" className={ui.button} onClick={() => onAnswer(true)}>
@@ -114,20 +195,31 @@ function Question({ q, ctx, onAnswer }: { q: core.Question; ctx: core.Ctx; onAns
   );
 }
 
+/** What has been entered for a place and not yet taken: kept as a draft of the step (draft.ts). */
+interface Draft {
+  answers: Record<string, core.Answer>;
+  typed: Record<string, string[]>;
+  pick: Record<number, string>;
+  spread: Record<number, string>;
+  who?: number;
+}
+const EMPTY: Draft = { answers: {}, typed: {}, pick: {}, spread: {} };
+
 export function LocationCard({
   a,
   data,
   acts,
   keyOfPlace,
+  draftKey,
 }: {
   a: AftermathView;
   data: GameData;
   acts: LocationActs;
   keyOfPlace: string;
+  draftKey?: string;
 }) {
-  const [answers, setAnswers] = useState<Record<string, core.Answer>>({});
-  const [pick, setPick] = useState<Record<number, string>>({});
-  const [spread, setSpread] = useState<Record<number, string>>({});
+  const [draft, setDraft] = useDraft<Draft>(draftKey && `${draftKey}:place:${keyOfPlace}`, () => EMPTY);
+  const { answers, pick, spread } = draft;
   const place = useMemo(() => data.PB_LOCATIONS.find((l) => l[0] === keyOfPlace), [data, keyOfPlace]);
   const taken = a.locationRecord;
   const res = core.resolveLocation(acts.ctx, keyOfPlace, answers);
@@ -203,7 +295,21 @@ export function LocationCard({
             key={res.question.id}
             q={res.question}
             ctx={acts.ctx}
-            onAnswer={(v) => setAnswers((x) => ({ ...x, [res.question!.id]: v }))}
+            who={draft.who}
+            typed={draft.typed[res.question.id] ?? []}
+            setTyped={(next) =>
+              setDraft((d) => ({
+                ...d,
+                typed: { ...d.typed, [res.question!.id]: next(d.typed[res.question!.id] ?? []) },
+              }))
+            }
+            onAnswer={(v) =>
+              setDraft((d) => ({
+                ...d,
+                answers: { ...d.answers, [res.question!.id]: v },
+                who: res.question!.kind === 'hero' && typeof v === 'number' ? v : d.who,
+              }))
+            }
           />
         </>
       )}
@@ -224,7 +330,7 @@ export function LocationCard({
                           type="radio"
                           name={`pick-${i}`}
                           checked={(pick[i] ?? f.options![0]) === o}
-                          onChange={() => setPick((p) => ({ ...p, [i]: o }))}
+                          onChange={() => setDraft((d) => ({ ...d, pick: { ...d.pick, [i]: o } }))}
                         />{' '}
                         {o}
                       </label>
@@ -248,7 +354,9 @@ export function LocationCard({
                     className={styles.cell}
                     aria-label={`Experience for ${core.modelLabel(acts.ctx, m)}`}
                     value={spread[m.uid] ?? ''}
-                    onChange={(e) => setSpread((s) => ({ ...s, [m.uid]: e.target.value.replace(/\D/g, '') }))}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, spread: { ...d.spread, [m.uid]: e.target.value.replace(/\D/g, '') } }))
+                    }
                   />
                 </label>
               ))}
@@ -271,15 +379,7 @@ export function LocationCard({
       )}
       {Object.keys(answers).length > 0 && (
         <div className={ui.row}>
-          <button
-            type="button"
-            className={ui.buttonQuiet}
-            onClick={() => {
-              setAnswers({});
-              setPick({});
-              setSpread({});
-            }}
-          >
+          <button type="button" className={ui.buttonQuiet} onClick={() => setDraft(EMPTY)}>
             Start the place over
           </button>
         </div>
