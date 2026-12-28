@@ -66,6 +66,10 @@ export function setPassword(db: DB, id: string, pwHash: string): void {
   db.prepare('UPDATE users SET pw_hash = ? WHERE id = ?').run(pwHash, id);
 }
 
+export function setDisplayName(db: DB, id: string, name: string): void {
+  db.prepare('UPDATE users SET display_name = ? WHERE id = ?').run(name, id);
+}
+
 /** A username: 3–32 letters, digits, dot, dash or underscore. */
 export function usernameProblem(name: unknown): string {
   if (typeof name !== 'string' || !name.trim()) return 'a username is needed';
@@ -75,10 +79,10 @@ export function usernameProblem(name: unknown): string {
 
 const sameName = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** The shown name of a new account, `name` or else the username (Rob, 28.12.2026): nobody else may show it, since it is all that tells two
-    people apart. */
-export function shownNameProblem(db: DB, name: string, username: string): string {
-  const others = db.prepare('SELECT display_name FROM users').pluck().all() as string[];
+/** The name an account shows, `name` or else the username (Rob, 28.12.2026): nobody else may show it, since it is all that tells two people
+    apart. `ownId`: the account it is for, when there is one already. */
+export function shownNameProblem(db: DB, name: string, username: string, ownId = ''): string {
+  const others = db.prepare('SELECT display_name FROM users WHERE id != ?').pluck().all(ownId) as string[];
   if (!others.some((o) => sameName(o) === sameName(name || username))) return '';
   return name ? 'that shown name is taken' : 'somebody else shows that name already: choose a name shown to the others';
 }
