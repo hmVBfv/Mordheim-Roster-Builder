@@ -15,6 +15,7 @@
    districts held); pictures – a raw body arrives as { raw, type }; the
    campaign's history (4a5); the campaign's map (fakeMap.ts). */
 import {
+  battlefields,
   districtsOnMap,
   effectiveHouse,
   houseDifferences,
@@ -22,6 +23,7 @@ import {
   normalizeHidden,
   redactNpc,
   releasedChangeProblem,
+  type GameData,
   type ScenarioNpc,
 } from '@mordheim/core';
 import {
@@ -437,6 +439,8 @@ export function createFakeSync(
     districtName?: (id: string) => string;
     /** Whether a district id exists in the game's data; without it every one does. */
     districtOk?: (id: string) => boolean;
+    /** The map's districts and roads: with them, a new battle is asked the reach rule, as on the server. */
+    mapData?: Pick<GameData, 'DISTRICTS' | 'DISTRICT_LINKS'>;
   } = {},
 ) {
   const me = opts.me ?? { id: 'u1', username: 'kai', displayName: ME_NAME };
@@ -2673,6 +2677,18 @@ export function createFakeSync(
           });
         if (body.district && opts.districtOk && !opts.districtOk(String(body.district)))
           return json(400, { error: 'invalid', problem: 'no such district' });
+        // as the server (beyondReach): a district none of them reaches is the leaders' call, noted in the protocol
+        const district = String(body.district ?? '');
+        const beyond =
+          !!opts.mapData &&
+          battlefields(opts.mapData, mapView(mapInput(c)).battles, ws, {
+            mapReach: mapReach(c.houseRules ?? {}),
+          }).some((f) => f.district === district && !f.open);
+        if (beyond && body.outsideReach !== true)
+          return json(400, {
+            error: 'invalid',
+            problem: `${districtName(district)} is out of reach for the warbands that fight: pick another district, or set it as the leaders’ call`,
+          });
         const round = body.round === undefined ? c.round + 1 : Number(body.round);
         const h = Math.max(
           0,
@@ -2696,6 +2712,17 @@ export function createFakeSync(
         b.id = id;
         b.district = String(body.district ?? '');
         b.scenario = String(body.scenario ?? '').trim();
+        if (beyond)
+          b.entries.push({
+            // the server names the note after the battle too
+            id,
+            turn: 1,
+            kind: 'event',
+            payload: { text: `Set at ${districtName(district)} outside the reach rule (leaders’ call).` },
+            author: me.displayName,
+            createdAt: at(),
+            updatedAt: at(),
+          });
         s.battles.set(id, b);
         return json(201, battleView(b));
       }

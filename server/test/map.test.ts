@@ -73,6 +73,8 @@ async function world(create: Record<string, unknown> = {}) {
       title: `Battle ${round}`,
       district,
       warbandIds,
+      // the map is what these tests are about, not the reach rule of setting a battle up (battle-reach.test.ts)
+      outsideReach: true,
     });
     expect(made.statusCode).toBeLessThan(300);
     await anna('PATCH', url, { outcomes });

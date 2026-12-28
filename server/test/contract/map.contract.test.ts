@@ -56,7 +56,7 @@ const MAP_STEPS: Step[] = [
   {
     name: 'set up a battle',
     url: '/campaigns/{c}/battles',
-    body: { id: B1, title: 'The square', district: 'marketsquare', warbandIds: [W1] },
+    body: { id: B1, title: 'The square', district: 'marketsquare', warbandIds: [W1], outsideReach: true },
   },
   { name: 'it was won', method: 'PATCH', url: `/campaigns/{c}/battles/${B1}`, body: { outcomes: { [W1]: 'victory' } } },
   { name: 'close it', url: `/campaigns/{c}/battles/${B1}/close`, body: {} },
@@ -106,6 +106,7 @@ describe('contract: the map', () => {
         wbName: (wb) => (gameData().WARBANDS as Record<string, { name?: string }>)[wb]?.name ?? wb,
         districtName: (id) => district(id)?.name ?? id,
         districtOk: (id) => !!district(id),
+        mapData: gameData(),
       },
       { me: 'u1' },
     );

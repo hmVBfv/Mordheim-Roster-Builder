@@ -38,8 +38,11 @@ async function world() {
     ben = as(users.ben),
     vic = as(users.vic),
     rob = as(users.rob);
+  // without the map's reach rule: these battles are set wherever the story goes (battle-reach.test.ts has the rule)
   const id = (
-    (await anna('POST', '/campaigns', { name: 'The Hel Fenn Campaign' })).json() as { campaign: { id: string } }
+    (await anna('POST', '/campaigns', { name: 'The Hel Fenn Campaign', mapReach: false })).json() as {
+      campaign: { id: string };
+    }
   ).campaign.id;
   await anna('PUT', `/campaigns/${id}/members/${users.kai.id}`, { role: 'player' });
   await anna('PUT', `/campaigns/${id}/members/${users.ben.id}`, { role: 'player' });

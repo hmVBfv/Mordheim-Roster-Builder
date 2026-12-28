@@ -2,20 +2,32 @@
    confirmed in the campaign – where on the map, and a title. It is battle
    N of the campaign: the next one unless the leader says otherwise (a
    campaign that comes into the app at battle 4 starts with 4; battles of
-   the history before the app are taken). Then the game night opens. */
+   the history before the app are taken). Then the game night opens.
+
+   The district follows the campaign's map (core mapRules.ts): per district
+   whether the ticked warbands reach it, the others locked while the reach
+   rule is on unless it is the leaders' call, and under it what the place
+   brings. The server asks the same. The district can be picked on the map
+   itself (map/CityMap.tsx, loaded when asked for). */
+import { battlefields, explored, fees, scenarioHint, type GameData } from '@mordheim/core';
 import { Crest } from '../art/Crest.tsx';
-import { Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { errorText } from '../account/api.ts';
 import { useSession } from '../account/session.ts';
 import { createBattle } from '../battle/api.ts';
 import { newId } from '../db/ids.ts';
+import { loadGameData } from '../game/gameData.ts';
 import { useGameData } from '../game/useGameData.ts';
+import { inBackground } from '../ui/attempt.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
-import type { CampaignView } from './api.ts';
+import type { CampaignMap, CampaignView } from './api.ts';
 import styles from './Campaign.module.css';
+import { Switches } from './map/Switches.tsx';
+
+const CityMap = lazy(() => import('./map/CityMap.tsx').then((m) => ({ default: m.CityMap })));
 
 export function Districts({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const data = useGameData();
@@ -31,12 +43,77 @@ export function Districts({ value, onChange }: { value: string; onChange: (v: st
   );
 }
 
-export function NewBattleSheet({ id, view }: { id: string; view: CampaignView }) {
+/** "a", "a and b", "a, b and c" (or with "or"). */
+const listed = (names: string[], word = 'and') =>
+  names.length > 1 ? `${names.slice(0, -1).join(', ')} ${word} ${names.at(-1)!}` : (names[0] ?? '');
+
+/** What a battle at this district brings for those who fight it: the scenario the map suggests, what the way there costs,
+    and a first game away from the gates. Hints only; nothing is booked here. */
+function placeHints(
+  data: GameData,
+  map: CampaignMap,
+  district: string,
+  fighting: string[],
+  nameOf: (warbandId: string) => string,
+): string[] {
+  const place = data.DISTRICTS.find((d) => d.id === district);
+  if (!place) return [];
+  const out: string[] = [];
+  if (fighting.length === 2) {
+    const hint = scenarioHint(map.holders, fighting[0]!, fighting[1]!, district);
+    if (hint?.kind === 'surprise')
+      out.push(
+        `Surprise Attack (scenario 9): ${nameOf(hint.attacker)} attacks, ${nameOf(hint.defender)} defends its ground.`,
+      );
+    else if (hint) out.push('Defend the Find (scenario 1): both hold a foothold here.');
+  }
+  // gate fee and toll are part of what the districts give
+  if (map.districtBenefits) {
+    const way = fighting.map((id) => ({ id, ...fees(data, map.holders, id, district) }));
+    const atGate = way.filter((w) => w.gateFee).map((w) => nameOf(w.id));
+    if (atGate.length) out.push(`Gate fee 5 gc for ${listed(atGate)}: no foothold at a gate.`);
+    const toll = way.filter((w) => w.tollTo);
+    if (toll.length)
+      out.push(
+        `Toll: ${nameOf(toll[0]!.tollTo!)} gains 2D6 gc if ${listed(
+          toll.map((w) => nameOf(w.id)),
+          'or',
+        )} crosses the Middle Bridge.`,
+      );
+  }
+  if (map.mapReach && !place.gate) {
+    const fresh = fighting.filter((id) => !explored(map.battles, id).length).map(nameOf);
+    if (fresh.length) out.push(`First game of ${listed(fresh)}: the map rules set it at a gate.`);
+  }
+  return out;
+}
+
+interface NewBattleProps {
+  id: string;
+  view: CampaignView;
+  /** The district the sheet opens with ("New battle here…"). */
+  district?: string;
+  /** The words of the button. */
+  label?: string;
+}
+
+/** The rules data when it has arrived, without suspending: the button does not wait for it. */
+function useDataWhenThere(): GameData | null {
+  const [data, setData] = useState<GameData | null>(null);
+  useEffect(() => inBackground(loadGameData().then(setData)), []);
+  return data;
+}
+
+export function NewBattleSheet({ id, view, district: here = '', label = 'New battle' }: NewBattleProps) {
+  const data = useDataWhenThere();
   const { ref, open, close } = useSheet();
   const navigate = useNavigate();
   const ready = view.enrolments.filter((e) => e.status === 'active');
   const [title, setTitle] = useState('');
-  const [district, setDistrict] = useState('');
+  const [district, setDistrict] = useState(here);
+  /** A district out of reach, all the same: the leaders' call. */
+  const [outside, setOutside] = useState(false);
+  const [onMap, setOnMap] = useState(false);
   /** What the leader ticked or unticked by hand; everyone else follows the battle number. */
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
@@ -52,6 +129,19 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
   const fought = new Set(same.flatMap((b) => b.warbandIds ?? []));
   const fights = (warbandId: string) => ticked[warbandId] ?? !fought.has(warbandId);
   const fighting = ready.map((e) => e.warbandId).filter(fights);
+  const map = view.map;
+  // by district, whether these warbands may fight there; nothing is said before somebody is ticked
+  const reach =
+    data && map?.mapReach && fighting.length
+      ? new Map(battlefields(data, map.battles, fighting, map).map((f) => [f.district, f.open]))
+      : null;
+  const beyond = reach?.get(district) === false;
+  const nameOf = (warbandId: string) => {
+    const e = ready.find((x) => x.warbandId === warbandId) ?? view.enrolments.find((x) => x.warbandId === warbandId);
+    return e?.name || e?.wbName || 'another warband';
+  };
+  const hints = data && map ? placeHints(data, map, district, fighting, nameOf) : [];
+  const areas = data ? Object.entries(Object.groupBy(data.DISTRICTS, (d) => d.area ?? 'Elsewhere')) : [];
   // one button in the accent colour: without a warband of one's own in, "Enter a warband" is the main one
   const session = useSession();
   const me = session.status === 'in' || session.status === 'unreachable' ? session.user?.id : undefined;
@@ -60,7 +150,10 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
     setBusy(true);
     setError(null);
     try {
-      const v = await createBattle(id, { id: newId(), round, title: title.trim(), district, warbandIds: fighting });
+      const battle = { id: newId(), round, title: title.trim(), district, warbandIds: fighting };
+      // the server notes the call in the battle's protocol
+      const sent: typeof battle & { outsideReach?: boolean } = beyond ? { ...battle, outsideReach: true } : battle;
+      const v = await createBattle(id, sent);
       close(() => void navigate(`/campaign/${id}/battles/${v.battle.id}`));
     } catch (e) {
       setError(errorText(e));
@@ -72,19 +165,21 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
     <>
       <button
         type="button"
-        className={quiet ? ui.buttonQuiet : ui.button}
+        className={quiet || here ? ui.buttonQuiet : ui.button}
         onClick={() => {
           setNumber(String(Math.max(next, first)));
           setTitle('');
-          setDistrict('');
+          setDistrict(here);
+          setOutside(false);
+          setOnMap(false);
           setTicked({});
           setError(null);
           open();
         }}
       >
-        New battle
+        {label}
       </button>
-      <SheetDialog dialogRef={ref} labelledBy="nb-title">
+      <SheetDialog dialogRef={ref} labelledBy="nb-title" wide={onMap}>
         <form
           className={ui.page}
           onSubmit={(e) => {
@@ -155,18 +250,73 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>
+          {/* a link in it leaves for the house rules: the sheet closes first */}
+          <div
+            onClickCapture={(e) => {
+              const link = (e.target as Element).closest('a');
+              if (!link) return;
+              e.preventDefault();
+              close(() => void navigate(`/campaign/${id}/house-rules`));
+            }}
+          >
+            <Switches id={id} view={view} />
+          </div>
           <label className={ui.field}>
             <span>District</span>
-            <Suspense
-              fallback={
-                <select className={ui.select} disabled>
-                  <option>Loading the map…</option>
-                </select>
-              }
-            >
-              <Districts value={district} onChange={setDistrict} />
-            </Suspense>
+            <select className={ui.select} value={district} onChange={(e) => setDistrict(e.target.value)}>
+              <option value="">{data ? 'Not on the map' : 'Loading the map…'}</option>
+              {areas.map(([area, list]) => (
+                <optgroup key={area} label={area}>
+                  {list!.map((d) => {
+                    const open = reach?.get(d.id);
+                    return (
+                      <option key={d.id} value={d.id} disabled={open === false && !outside}>
+                        {reach ? `${d.name} – ${open ? 'open' : 'out of reach'}` : d.name}
+                      </option>
+                    );
+                  })}
+                </optgroup>
+              ))}
+            </select>
           </label>
+          {map && (
+            <button type="button" className={ui.buttonQuiet} aria-expanded={onMap} onClick={() => setOnMap((o) => !o)}>
+              {onMap ? 'Close the map' : 'Pick on the map'}
+            </button>
+          )}
+          {onMap && (
+            <Suspense fallback={<p className={ui.muted}>Loading the map…</p>}>
+              <CityMap
+                view={view}
+                me={me ?? ''}
+                selected={district}
+                onSelect={(d) => {
+                  setDistrict(d);
+                  setOnMap(false);
+                }}
+                open={reach && new Set([...reach].flatMap(([d, isOpen]) => (isOpen ? [d] : [])))}
+                locked={!outside}
+              />
+            </Suspense>
+          )}
+          {beyond && !outside && (
+            <p className={ui.muted} role="status">
+              {data?.DISTRICTS.find((d) => d.id === district)?.name} is out of reach for the warbands ticked.
+            </p>
+          )}
+          {reach && (
+            <label className={styles.choice}>
+              <input type="checkbox" checked={outside} onChange={(e) => setOutside(e.target.checked)} />
+              <span>Outside the reach rule (leaders’ call)</span>
+            </label>
+          )}
+          {hints.length > 0 && (
+            <ul className={ui.lineList} aria-label="At this district">
+              {hints.map((h) => (
+                <li key={h}>{h}</li>
+              ))}
+            </ul>
+          )}
           {error && (
             <p className={`${ui.message} ${ui.error}`} role="alert">
               {error}
@@ -176,7 +326,11 @@ export function NewBattleSheet({ id, view }: { id: string; view: CampaignView })
             <button type="button" className={ui.buttonQuiet} onClick={() => close()}>
               Cancel
             </button>
-            <button type="submit" className={ui.button} disabled={busy || fighting.length === 0 || !valid}>
+            <button
+              type="submit"
+              className={ui.button}
+              disabled={busy || fighting.length === 0 || !valid || (beyond && !outside)}
+            >
               Start the game night
             </button>
           </div>
