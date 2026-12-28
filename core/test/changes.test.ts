@@ -257,14 +257,24 @@ describe('diffWarbands and reconcile', () => {
   });
 });
 
+/** Evidence that stands behind several changes. Everything else explains one. (Robbed and a place that was found do so too, see
+    changes-causes.test.ts; the walks do not come across them.) */
+const SHARED: Record<string, (c: core.ReconciledChange) => boolean> = {
+  'a man promoted out of a group takes along what it had earned': (c) =>
+    (c.kind === 'stat' || c.kind === 'experience') && c.payload.fromUid != null,
+  "a leader's death makes a new leader": (c) => c.kind === 'leader',
+};
+
 describe('diffWarbands over random walks', () => {
   it('keys are unique, warriors real, and nothing changes against itself', () => {
     useLegacy(null);
+    const shared = new Set<string>(),
+      explained = new Set<string>();
     for (const w of freshWalks().filter((_, i) => i % 3 === 0)) {
       const r = rng(7);
       let s = core.normalizeState(ctx(structuredClone(w.start.core)));
       let marked = s;
-      for (let i = 0; i < 120; i++) {
+      for (let i = 0; i < 400; i++) {
         const step = randomStep(r, data, s);
         if (!step) continue;
         s = step[2](ctx(s));
@@ -276,16 +286,32 @@ describe('diffWarbands over random walks', () => {
         for (const c of cs) if (c.uid != null) expect(uids.has(c.uid), `${w.label}: ${c.changeKey}`).toBe(true);
         expect(core.diffWarbands(data, s, s, 2)).toEqual([]);
         const rec = core.reconcile(cs, core.evidenceSince(marked, s));
-        // one piece of evidence, one change – but one that did several things (an injury roll, Robbed, a place, a group's experience that a
-        // man takes along when he is promoted, a leader's death) may stand behind each of them
-        const refs = rec
-          .filter((c) => ['recruited', 'promoted', 'died', 'stat', 'skill', 'experience', 'district'].includes(c.kind))
-          .filter((c) => c.payload.fromUid == null || c.kind === 'promoted')
-          .map((c) => c.eventRef)
-          .filter(Boolean);
-        expect(new Set(refs).size, `${w.label}: evidence used once`).toBe(refs.length);
+        // one piece of evidence, one change, whatever its kind; what may stand behind several is named in SHARED
+        const casualties = new Map((s.campaign?.casualties ?? []).map((x) => [`cas:${x.id}`, x]));
+        const uses = new Map<string, number>();
+        for (const c of rec) {
+          if (!c.eventRef) continue;
+          explained.add(c.kind);
+          const why = Object.entries(SHARED).find(([, is]) => is(c))?.[0];
+          if (why) shared.add(why);
+          else uses.set(c.eventRef, (uses.get(c.eventRef) ?? 0) + 1);
+        }
+        for (const [ref, n] of uses) {
+          // an injury roll explains one change for each of its results (Multiple Injuries has several)
+          const cas = casualties.get(ref);
+          const most = Math.max(1, cas ? core.injuryResults(cas).length : 1);
+          expect(n, `${w.label}: ${ref} used once`).toBeLessThanOrEqual(most);
+        }
         marked = s;
       }
     }
+    // the walks went far enough to try it on what matters
+    expect([...shared].sort()).toEqual(Object.keys(SHARED).sort());
+    expect([...explained]).toEqual(
+      expect.arrayContaining([
+        ...['died', 'district', 'experience', 'injury', 'leader', 'misses'],
+        ...['promoted', 'rare_added', 'recruited', 'skill', 'stat'],
+      ]),
+    );
   });
 });
