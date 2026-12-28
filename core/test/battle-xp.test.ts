@@ -138,3 +138,76 @@ describe('battleXpPlan: what the table shows is what awardBattleXp then holds', 
     expect(core.battleXpPlan(ctx(died), 1, {}).find((r) => r.uid === group)).toMatchObject({ dead: true, total: 0 });
   });
 });
+
+/* A group that lost a man and is still on the roster has survived (FAQ, Mordheim Annual 2002 p. 108: "if at least one member from the
+   Henchman group survived, the group gets +1 experience"). Only a single model, or a group whose last man fell, gets nothing. */
+describe('the experience of a group that lost men in the battle', () => {
+  const groupOf = (n: number) => {
+    const { s, leader, group } = warband();
+    return { s: { ...s, models: s.models.map((m) => (m.uid === group ? { ...m, qty: n } : m)) }, leader, group };
+  };
+  const row = (s: WarbandState, uid: number) =>
+    core.battleXpPlan(ctx(s), 1, { underdog: 1 }).find((r) => r.uid === uid);
+  const bothAmounts = [
+    [1, 'survived the battle'],
+    [1, 'underdog (+1)'],
+  ];
+  /** Notes `n` men of the group as dead without taking them off the roster. */
+  const noteDead = (s: WarbandState, uid: number, n: number) => {
+    let t = s;
+    for (let i = 0; i < n; i++) {
+      t = core.addCasualty(ctx(t), { victim: { uid, name: `Man ${i + 1}`, wb: 'merc' } });
+      t = core.resolveCasualty(ctx(t), (t.campaign!.casualties as Casualty[]).at(-1)!.id, 'dead', 'Dead');
+    }
+    return t;
+  };
+
+  it('one of two dies on his roll: the survivor gets the point and the underdog bonus', () => {
+    const { s, group } = groupOf(2);
+    const t = core.injure(ctx(s), group, { d6: 1 });
+    expect(t.models.find((m) => m.uid === group)?.qty).toBe(1);
+    expect(row(t, group)).toMatchObject({ dead: false, survives: 1, underdog: 1, total: 2 });
+    expect(of(core.awardBattleXp(ctx(t), 1, { underdog: 1 }), group)).toEqual(bothAmounts);
+  });
+
+  it('one of two is killed on the card: the same', () => {
+    const { s, group } = groupOf(2);
+    const t = core.killHench(ctx(s), group);
+    expect(row(t, group)).toMatchObject({ dead: false, total: 2 });
+    expect(of(core.awardBattleXp(ctx(t), 1, { underdog: 1 }), group)).toEqual(bothAmounts);
+  });
+
+  it('the last man dies: nothing', () => {
+    const { s, group } = groupOf(1);
+    const t = core.injure(ctx(s), group, { d6: 1 });
+    expect(t.models.some((m) => m.uid === group)).toBe(false);
+    expect(row(t, group)).toBeUndefined();
+    expect(of(core.awardBattleXp(ctx(t), 1, { underdog: 1 }), group)).toEqual([]);
+  });
+
+  it('deaths noted but not yet taken off the roster: nothing only when they cover every man', () => {
+    const { s, group } = groupOf(2);
+    const one = noteDead(s, group, 1);
+    expect(row(one, group)).toMatchObject({ dead: false, total: 2 });
+    expect(of(core.awardBattleXp(ctx(one), 1, { underdog: 1 }), group)).toEqual(bothAmounts);
+    const both = noteDead(s, group, 2);
+    expect(row(both, group)).toMatchObject({ dead: true, total: 0 });
+    expect(of(core.awardBattleXp(ctx(both), 1, { underdog: 1 }), group)).toEqual([]);
+  });
+
+  it('a slain Hero gets nothing, noted or rolled', () => {
+    const g = groupOf(2);
+    const leader = g.leader;
+    // a lost battle: the leader's point for the victory is not what is tested here
+    const s = {
+      ...g.s,
+      campaign: { ...g.s.campaign!, battles: [{ id: 1, round: 1, outcome: 'Defeat' }] },
+    } as WarbandState;
+    const noted = noteDead(s, leader, 1);
+    expect(row(noted, leader)).toMatchObject({ dead: true, survives: 0, total: 0 });
+    expect(of(core.awardBattleXp(ctx(noted), 1, { underdog: 1 }), leader)).toEqual([]);
+    const rolled = core.killHero(ctx(s), leader);
+    expect(row(rolled, leader)).toBeUndefined();
+    expect(of(core.awardBattleXp(ctx(rolled), 1, { underdog: 1 }), leader)).toEqual([]);
+  });
+});

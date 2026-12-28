@@ -361,7 +361,7 @@ for (const theme of THEMES) {
 test('an invite: the account made from the link, the token gone from the address bar', async ({ page }) => {
   await playServer(page, { stage: 'out', user: { ...PLAYER, totp: false } });
   await page.goto('invite#tok-123');
-  await expect(page.getByRole('heading', { name: 'Join the campaign' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
   expect(new URL(page.url()).hash).toBe('');
   await page.getByLabel('Username').fill('dana');
   await page.getByLabel('Name shown to the others (optional)').fill('Dana of Marienburg');
@@ -520,9 +520,9 @@ for (const theme of ['chronicle', ...THEMES] as const) {
   });
 }
 
-/* Report #269: the ribbons across the corner (planner, favourite, both) never lie on a card's text, also with a long name on a narrow phone. */
+/* Report #269: the pennants (planner, favourite, both) never lie on a card's text, also with a long name on a narrow phone. */
 for (const theme of ['chronicle', ...THEMES] as const) {
-  test(`no ribbon covers the text of a warband's card, in ${theme}`, async ({ page }) => {
+  test(`no pennant covers the text of a warband's card, in ${theme}`, async ({ page }) => {
     const save = readFileSync(new URL('./fixtures/silver-caravan.json', import.meta.url), 'utf8');
     await useTheme(page, theme);
     const world: World = { stage: 'out', user: PLAYER };
@@ -588,36 +588,37 @@ for (const theme of ['chronicle', ...THEMES] as const) {
     await expect(page.getByRole('button', { name: /out of the favourites/ }).first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
 
-    /* a ribbon is a band at 45 degrees: it ends where the distances from the right and the top edge add up to `--c` plus half its
-       thickness measured along an edge. Every line of text must begin beyond that. */
-    const lines = await page.locator('li a:has(> span[aria-hidden])').evaluateAll((links) =>
-      links.flatMap((a) => {
-        const box = a.getBoundingClientRect();
-        const end = Math.max(
-          ...[...a.querySelectorAll(':scope > span[aria-hidden]')].map((r) => {
-            const css = getComputedStyle(r);
-            return parseFloat(css.getPropertyValue('--c')) + parseFloat(css.getPropertyValue('--h')) * Math.SQRT1_2;
-          }),
-        );
+    /* no line of text may touch the rectangle of a pennant */
+    const found = await page.locator('li a:has(> span[aria-hidden])').evaluateAll((links) =>
+      links.map((a) => {
+        const marks = [...a.querySelectorAll(':scope > span[aria-hidden]')].map((m) => m.getBoundingClientRect());
         const walker = document.createTreeWalker(a.querySelector(':scope > span:last-child')!, NodeFilter.SHOW_TEXT);
-        const out: { text: string; clear: number }[] = [];
+        const covered: string[] = [];
+        let lines = 0;
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
           const range = document.createRange();
           range.selectNodeContents(node);
           for (const line of range.getClientRects()) {
-            if (line.width > 1)
-              out.push({
-                text: node.textContent!,
-                clear: Math.round(box.right - line.right + line.top - box.top - end),
-              });
+            if (line.width <= 1) continue;
+            lines++;
+            if (
+              marks.some(
+                (m) => line.right > m.left && line.left < m.right && line.bottom > m.top && line.top < m.bottom,
+              )
+            )
+              covered.push(node.textContent!);
           }
         }
-        return out;
+        return { marks: marks.map((m) => [m.width, m.height]), lines, covered };
       }),
     );
-    expect(lines.length).toBeGreaterThan(10);
-    expect(lines.filter((l) => l.clear < 0)).toEqual([]);
+    // the favourite (in its own section and in its place below), the planner, and the one that is both
+    expect(found.flatMap((c) => c.marks).length).toBeGreaterThanOrEqual(4);
+    expect(found.flatMap((c) => c.marks).every(([w, h]) => w === 24 && h === 32)).toBe(true);
+    expect(found.some((c) => c.marks.length === 2)).toBe(true);
+    expect(found.reduce((n, c) => n + c.lines, 0)).toBeGreaterThan(10);
+    expect(found.flatMap((c) => c.covered)).toEqual([]);
     await noSideScroll(page);
-    await shot(page, `${theme}-warband-ribbons`);
+    await shot(page, `${theme}-warband-pennants`);
   });
 }

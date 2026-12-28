@@ -192,6 +192,63 @@ describe("Nurgle's Rot before a battle", () => {
   });
 });
 
+describe('an effect taken off and entered again (the same round)', () => {
+  const me: core.EffectTarget = { kind: 'model', uid: ME };
+  const only = (s: core.WarbandState) => core.allEffects(s)[0]!.effect;
+  const rollIt = (s: core.WarbandState, input: core.EffectRollInput) =>
+    core.resolveEffectRoll(ctx(s), 1, line(s, 1).id, input);
+
+  it('has a number of its own and asks for its roll again', () => {
+    for (const [key, input] of [
+      ['nurgles-rot', { roll: d6(1) }],
+      // answered with no: the roll names the effect only in its own id
+      ['lycanthropy', { no: true }],
+    ] as const) {
+      const s = core.addEffect(ctx(warband()), me, { key }, 1);
+      const rolled = rollIt(s, input);
+      const again = core.addEffect(ctx(core.removeEffect(ctx(rolled), only(s).id)), me, { key }, 1);
+      expect(only(again).id, key).not.toBe(only(s).id);
+      expect(
+        core.effectTestsDue(ctx(again), 1).map((l) => l.effectId),
+        key,
+      ).toEqual([only(again).id]);
+    }
+  });
+
+  it('is left alone when the roll of the one before is taken back', () => {
+    const custom = { key: 'custom', name: 'Blessed', mod: { Ld: 1 } };
+    // the roll that kept the effect, then the one a drug gave
+    const plain = warband();
+    const drugged = {
+      ...plain,
+      models: plain.models.map((m) => (m.uid === ME ? { ...m, eq: { ...m.eq, Alraunenwurzel: 1 } } : m)),
+    };
+    const tested = core.addEffect(ctx(warband()), me, { key: 'temple-of-skulls' }, 1);
+    for (const [s, prefix, roll] of [
+      [tested, 'effect:', d6(3)],
+      [drugged, 'drug:', d6(1, 2)],
+    ] as const) {
+      const id = line(s, 1, prefix).id;
+      const rolled = core.resolveEffectRoll(ctx(s), 1, id, { roll });
+      const next = core.addEffect(ctx(core.removeEffect(ctx(rolled), only(rolled).id)), me, custom, 1);
+      const undone = core.undoEffectRoll(ctx(next), 1, id);
+      expect(model(undone, ME).effects, prefix).toContainEqual(only(next));
+    }
+  });
+
+  it('does not take the number of one that was passed on and lifted since', () => {
+    const s = rot(warband(), me);
+    const id = line(s, 1).id;
+    const to = core.passCandidates(ctx(s), only(s).id)[0]!;
+    const passed = core.resolveEffectRoll(ctx(s), 1, id, { roll: d6(6), passTo: to.key });
+    const caught = core.effectRolls(ctx(passed), 1)[0]!.passed!;
+    const next = core.addEffect(ctx(core.removeEffect(ctx(passed), caught)), to.target, { key: 'mandrake-root' }, 1);
+    const own = core.allEffects(next).find((x) => x.effect.key === 'mandrake-root')!.effect;
+    const undone = core.undoEffectRoll(ctx(next), 1, id);
+    expect(core.allEffects(undone).map((x) => x.effect)).toContainEqual(own);
+  });
+});
+
 describe('frenzy curses', () => {
   it('the Temple of Skulls: a 1 loses him, a 6 ends it, and an ending can be taken back', () => {
     const s = core.addEffect(ctx(warband()), { kind: 'model', uid: ME }, { key: 'temple-of-skulls' }, 1);

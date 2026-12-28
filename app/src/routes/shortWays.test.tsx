@@ -10,6 +10,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppRoutes } from '../app/App.tsx';
 import { db } from '../db/db.ts';
 import { createWarband } from '../roster/view.ts';
+import { WORTH_TIP } from '../roster/worth.ts';
 import { data } from '../test/data.ts';
 import { flat } from '../test/jsx.ts';
 import { polyfillDialog } from '../test/dialog.ts';
@@ -54,6 +55,15 @@ describe('the founding of a warband', () => {
     const card = await screen.findByRole('article');
     expect(screen.getByRole('tab', { name: 'Gear' }).getAttribute('aria-selected')).toBe('true');
     expect(within(card).getByRole('button', { name: 'Equipment & rare items' })).toBeTruthy();
+  });
+});
+
+describe('the head of a warband', () => {
+  it('says at the word what Worth counts', async () => {
+    const user = userEvent.setup();
+    at('/warbands/w1');
+    await user.click(await screen.findByRole('button', { name: 'Worth' }));
+    expect(screen.getByText(WORTH_TIP)).toBeTruthy();
   });
 });
 

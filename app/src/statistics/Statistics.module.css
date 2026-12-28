@@ -156,6 +156,25 @@
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 }
 
+/* the cards of the page – each chart, each table and each warband's small line – are drawn only when they come into view; only the height
+   is guessed, a guessed width would push a phone sideways */
+.chart,
+.compare,
+.multiples > * {
+  content-visibility: auto;
+  contain-intrinsic-height: auto 480px;
+}
+/* a skipped card cuts what sticks out over its edge: room for the focus ring of the fields, taken back outside so nothing moves … */
+.compare {
+  margin: -5px;
+  padding: 5px;
+}
+/* … and the tooltip of a chart may reach past its card, so the card (and the one around it) draws everything while it shows */
+.chart:has(.tip),
+.compare:has(.tip) {
+  content-visibility: visible;
+}
+
 /* the battles: stacked and paired bars, drawn with boxes */
 .battles h2,
 .battles h3 {

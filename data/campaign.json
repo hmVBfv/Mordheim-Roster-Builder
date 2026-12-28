@@ -1,10 +1,11 @@
 {
+ "MAP_SOURCE": "District positions and the paths between them: the Mordheim Campaign Map (https://mordheim-map.com/), from Beyond the Tabletop after a campaign map by Chrismish. coords are thousandths of the map width and height; the map is 3:2.",
  "DISTRICTS": [
   {
    "id": "artisanquarter",
    "name": "Artisan Quarter",
    "area": "The West",
-   "coords": null,
+   "coords": [219, 491],
    "effects": [
     {
      "kind": "itemHalf",
@@ -26,7 +27,7 @@
    "name": "Count Steinhardt's Palace",
    "area": "The West",
    "abundance": true,
-   "coords": null,
+   "coords": [332, 461],
    "effects": [
     {
      "kind": "hireHalf",
@@ -61,7 +62,7 @@
    "id": "dwarvendistrict",
    "name": "Dwarven District",
    "area": "The West",
-   "coords": null,
+   "coords": [150, 453],
    "effects": [
     {
      "kind": "hireHalf",
@@ -91,7 +92,7 @@
    "area": "The West",
    "hardFought": true,
    "abundance": true,
-   "coords": null,
+   "coords": [302, 589],
    "effects": [
     {
      "kind": "other",
@@ -109,7 +110,7 @@
    "id": "memorialgardens",
    "name": "Memorial Gardens",
    "area": "The West",
-   "coords": null,
+   "coords": [253, 388],
    "effects": [
     {
      "kind": "other",
@@ -122,7 +123,7 @@
    "id": "ravenbarracks",
    "name": "Raven Barracks",
    "area": "The West",
-   "coords": null,
+   "coords": [273, 212],
    "effects": [
     {
      "kind": "hireHalf",
@@ -145,7 +146,7 @@
    "area": "The West",
    "hardFought": true,
    "abundance": true,
-   "coords": null,
+   "coords": [334, 319],
    "effects": [
     {
      "kind": "other",
@@ -165,7 +166,7 @@
    "area": "The West",
    "hardFought": true,
    "abundance": true,
-   "coords": null,
+   "coords": [407, 226],
    "effects": [
     {
      "kind": "other",
@@ -183,7 +184,7 @@
    "id": "templemorr",
    "name": "Temple of Morr",
    "area": "The West",
-   "coords": null,
+   "coords": [299, 734],
    "effects": [
     {
      "kind": "other",
@@ -198,7 +199,7 @@
    "area": "The West",
    "hardFought": true,
    "abundance": true,
-   "coords": null,
+   "coords": [255, 719],
    "effects": [
     {
      "kind": "unitCost",
@@ -227,7 +228,7 @@
    "area": "The West",
    "hardFought": true,
    "abundance": true,
-   "coords": null,
+   "coords": [185, 603],
    "effects": [
     {
      "kind": "hireHalf",
@@ -253,7 +254,7 @@
    "id": "amphitheatre",
    "name": "Amphitheatre",
    "area": "The East",
-   "coords": null,
+   "coords": [513, 559],
    "effects": [
     {
      "kind": "hireHalf",
@@ -282,7 +283,7 @@
    "id": "cityhall",
    "name": "City Hall",
    "area": "The East",
-   "coords": null,
+   "coords": [695, 438],
    "effects": [
     {
      "kind": "other",
@@ -297,7 +298,7 @@
    "area": "The East",
    "hardFought": true,
    "abundance": true,
-   "coords": null,
+   "coords": [682, 699],
    "effects": [
     {
      "kind": "other",
@@ -316,7 +317,7 @@
    "name": "Fence Alley",
    "area": "The East",
    "hardFought": true,
-   "coords": null,
+   "coords": [605, 333],
    "effects": [
     {
      "kind": "itemHalf",
@@ -339,7 +340,7 @@
    "id": "littlemoot",
    "name": "Little Moot",
    "area": "The East",
-   "coords": null,
+   "coords": [768, 267],
    "effects": [
     {
      "kind": "hireHalf",
@@ -364,7 +365,7 @@
    "name": "Merchants' Quarter",
    "area": "The East",
    "abundance": true,
-   "coords": null,
+   "coords": [505, 416],
    "effects": [
     {
      "kind": "hireHalf",
@@ -407,7 +408,7 @@
    "area": "The East",
    "hardFought": true,
    "abundance": true,
-   "coords": null,
+   "coords": [622, 449],
    "effects": [
     {
      "kind": "other",
@@ -426,7 +427,7 @@
    "name": "Poor Quarter",
    "area": "The East",
    "hardFought": true,
-   "coords": null,
+   "coords": [581, 721],
    "effects": [
     {
      "kind": "other",
@@ -439,7 +440,7 @@
    "id": "quayside",
    "name": "Quayside",
    "area": "The East",
-   "coords": null,
+   "coords": [509, 292],
    "effects": [
     {
      "kind": "other",
@@ -452,7 +453,7 @@
    "id": "sageshall",
    "name": "Sage's Hall",
    "area": "The East",
-   "coords": null,
+   "coords": [746, 560],
    "effects": [
     {
      "kind": "hireHalf",
@@ -481,7 +482,7 @@
    "id": "templesigmar",
    "name": "Temple of Sigmar",
    "area": "The East",
-   "coords": null,
+   "coords": [770, 405],
    "effects": [
     {
      "kind": "other",
@@ -494,7 +495,7 @@
    "id": "greatlibrary",
    "name": "The Great Library",
    "area": "The East",
-   "coords": null,
+   "coords": [673, 250],
    "effects": [
     {
      "kind": "itemHalf",
@@ -515,7 +516,7 @@
    "area": "The East",
    "hardFought": true,
    "abundance": true,
-   "coords": null,
+   "coords": [619, 600],
    "effects": [
     {
      "kind": "other",
@@ -535,7 +536,7 @@
    "area": "The River",
    "hardFought": true,
    "abundance": true,
-   "coords": null,
+   "coords": [410, 447],
    "effects": [
     {
      "kind": "other",
@@ -554,7 +555,7 @@
    "name": "The Rock",
    "area": "The River",
    "abundance": true,
-   "coords": null,
+   "coords": [422, 646],
    "effects": [
     {
      "kind": "other",
@@ -573,7 +574,7 @@
    "name": "West Gate",
    "area": "The Gates",
    "gate": true,
-   "coords": null,
+   "coords": [162, 326],
    "effects": [
     {
      "kind": "hireHalf",
@@ -595,7 +596,7 @@
    "name": "River Gate",
    "area": "The Gates",
    "gate": true,
-   "coords": null,
+   "coords": [532, 171],
    "effects": [
     {
      "kind": "hireHalf",
@@ -617,7 +618,7 @@
    "name": "East Gate",
    "area": "The Gates",
    "gate": true,
-   "coords": null,
+   "coords": [806, 541],
    "effects": [
     {
      "kind": "hireHalf",
@@ -639,7 +640,7 @@
    "name": "South Gate",
    "area": "The Gates",
    "gate": true,
-   "coords": null,
+   "coords": [483, 750],
    "effects": [
     {
      "kind": "hireHalf",
@@ -656,5 +657,70 @@
     }
    ]
   }
+ ],
+ "DISTRICT_LINKS": [
+  ["westgate", "ravenbarracks"],
+  ["westgate", "memorialgardens"],
+  ["westgate", "dwarvendistrict"],
+  ["westgate", "artisanquarter"],
+  ["ravenbarracks", "statuegotthard"],
+  ["ravenbarracks", "memorialgardens"],
+  ["ravenbarracks", "richquarter"],
+  ["statuegotthard", "richquarter"],
+  ["statuegotthard", "middlebridge"],
+  ["statuegotthard", "rivergate"],
+  ["richquarter", "memorialgardens"],
+  ["richquarter", "steinhardt"],
+  ["richquarter", "middlebridge"],
+  ["memorialgardens", "steinhardt"],
+  ["memorialgardens", "artisanquarter"],
+  ["dwarvendistrict", "artisanquarter"],
+  ["dwarvendistrict", "gaol"],
+  ["artisanquarter", "steinhardt"],
+  ["artisanquarter", "gaol"],
+  ["artisanquarter", "execsquare"],
+  ["steinhardt", "middlebridge"],
+  ["steinhardt", "execsquare"],
+  ["execsquare", "middlebridge"],
+  ["execsquare", "cemetery"],
+  ["execsquare", "templemorr"],
+  ["gaol", "cemetery"],
+  ["cemetery", "templemorr"],
+  ["templemorr", "southgate"],
+  ["middlebridge", "therock"],
+  ["middlebridge", "merchantsquarter"],
+  ["middlebridge", "amphitheatre"],
+  ["therock", "amphitheatre"],
+  ["therock", "southgate"],
+  ["rivergate", "quayside"],
+  ["rivergate", "greatlibrary"],
+  ["quayside", "greatlibrary"],
+  ["quayside", "fencealley"],
+  ["quayside", "merchantsquarter"],
+  ["fencealley", "merchantsquarter"],
+  ["fencealley", "marketsquare"],
+  ["greatlibrary", "littlemoot"],
+  ["greatlibrary", "templesigmar"],
+  ["greatlibrary", "cityhall"],
+  ["littlemoot", "templesigmar"],
+  ["cityhall", "templesigmar"],
+  ["cityhall", "marketsquare"],
+  ["cityhall", "eastgate"],
+  ["cityhall", "thepit"],
+  ["templesigmar", "eastgate"],
+  ["sageshall", "eastgate"],
+  ["sageshall", "thepit"],
+  ["sageshall", "clocktower"],
+  ["merchantsquarter", "marketsquare"],
+  ["merchantsquarter", "amphitheatre"],
+  ["marketsquare", "amphitheatre"],
+  ["marketsquare", "thepit"],
+  ["amphitheatre", "thepit"],
+  ["amphitheatre", "poorquarter"],
+  ["amphitheatre", "southgate"],
+  ["thepit", "poorquarter"],
+  ["thepit", "clocktower"],
+  ["poorquarter", "clocktower"],
+  ["poorquarter", "southgate"]
  ]
 }

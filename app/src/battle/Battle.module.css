@@ -111,6 +111,19 @@
   border-left-color: var(--border);
 }
 
+/* who and when, and at the end the ⋯ of the entry: its touch target reaches into the card's padding, so the line stays low */
+.entryHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.entryMore {
+  flex: none;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
+}
+
 .pending {
   color: var(--gold);
 }

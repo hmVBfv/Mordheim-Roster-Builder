@@ -74,9 +74,24 @@ export function allEffects(s: WarbandState): { effect: LastingEffect; target: Ef
   return out;
 }
 
+/** The numbers the settled rolls of any round name. */
+function rolledIds(s: WarbandState): number[] {
+  const rounds = (s.campaign as { postbattle?: Record<string, PostBattleState> } | undefined)?.postbattle ?? {};
+  return Object.values(rounds)
+    .flatMap((r) => r.effects ?? [])
+    .flatMap((r) => [
+      r.effectId ?? 0,
+      r.passed ?? 0,
+      // a test answered with no names its effect only here
+      r.id.startsWith('effect:') ? Number(r.id.slice('effect:'.length)) || 0 : 0,
+    ]);
+}
+
+/** A number no effect has and no roll names: an effect taken off leaves its rolls behind, and a new one must not inherit them. */
 function nextEffectId(s: WarbandState | WarbandDraft): number {
   const fallen = ((s as WarbandState).fallen ?? []).flatMap((f) => f.m.effects ?? []);
-  return [...allEffects(s as WarbandState).map((x) => x.effect), ...fallen].reduce((n, e) => Math.max(n, e.id), 0) + 1;
+  const held = [...allEffects(s as WarbandState).map((x) => x.effect), ...fallen].map((e) => e.id);
+  return [...held, ...rolledIds(s as WarbandState)].reduce((n, id) => Math.max(n, id), 0) + 1;
 }
 
 /** Who it is, as the player reads it. */

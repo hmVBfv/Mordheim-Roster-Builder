@@ -266,79 +266,61 @@
   color: var(--text-muted);
 }
 
-/* A planner's mark (#87): a ribbon with a P across the top right corner of its entry */
-.listLink:has(.ribbon) {
+/* A favourite's and a planner's mark: small pennants hanging from the top edge of the entry, the favourite's
+   nearest the corner. The ground comes from the theme, the drawing takes the contrasting colour. */
+.listLink:has(.pennant) {
   position: relative;
   overflow: hidden;
 }
 
-/* The ribbons lie across the corner and are placed by `--c`, the distance of their centre line from the corner (measured along
-   the two edges); they are far longer than the box is deep, so the box cuts them edge to edge wherever they lie (report #102:
-   a planner's ribbon moved aside by a favourite's must stay as long). `--h` is how thick the ribbon is. */
-.ribbon {
-  --c: 44px;
-  --h: 20px;
+.pennant {
   position: absolute;
-  top: calc(var(--c) / 2 - var(--h) / 2);
-  right: calc(var(--c) / 2 - 130px);
-  width: 260px;
-  height: var(--h);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: var(--type-xs);
-  font-weight: 700;
-  line-height: 1;
-  transform: rotate(45deg);
+  top: 0;
+  right: var(--space-3);
+  width: 24px;
+  height: 32px;
   pointer-events: none;
 }
 
-/* A favourite (#95, #103): a dark blue ribbon nearest the corner with a golden comet with two tails on it, the comet alone as
-   the medal; the blue is the same in both themes and sets itself apart from the planner's ribbon. A planner that is a
-   favourite as well lies further out, so both can be read. */
-.ribbonFavourite {
-  --c: 66px;
-  --h: 34px;
-  background: #1d3a73;
-  color: #f0c75e;
+.pennant svg {
+  display: block;
 }
 
-.ribbonFurther {
-  --c: 118px;
+.pennantFavourite {
+  background: var(--gold);
+  color: var(--surface);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
 }
 
-/* The text of an entry flows around its ribbons (#269): a float in the shape of the corner they cut off, so no line lies under
-   one. `--under` is how far the outermost ribbon reaches along the edges (`--c` + `--h` × 0.71, and a little air). */
-.listLink:has(.ribbon) {
-  --under: 62px;
+.pennantPlanner {
+  background: var(--surface-2);
+  color: var(--text);
+  clip-path: polygon(0 0, 100% 0, 100% 81.25%, 50% 100%, 0 81.25%);
 }
 
-.listLink:has(.ribbonFavourite) {
-  --under: 94px;
+.pennantFavourite + .pennantPlanner {
+  right: calc(var(--space-3) + 28px);
 }
 
-.listLink:has(.ribbonFurther) {
-  --under: 136px;
-}
-
-.listLink:has(.ribbon) .listBody {
+/* The first line of the text ends before the pennants, every further line runs the full width (#269). */
+.listLink:has(.pennant) .listBody {
   display: block;
   flex: 1;
 }
 
-.listLink:has(.ribbon) .listBody > * {
+.listLink:has(.pennant) .listBody > * {
   display: block;
 }
 
-/* the body begins --space-2 under the top edge and ends --space-4 before the right one */
-.listLink:has(.ribbon) .listBody::before {
+.listLink:has(.pennant) .listBody::before {
   content: '';
   float: right;
-  width: calc(var(--under) - var(--space-4));
-  height: calc(var(--under) - var(--space-2));
-  shape-outside: polygon(0 0, 100% 0, 100% 100%);
+  width: 26px;
+  height: 24px;
+}
+
+.listLink:has(.pennantFavourite + .pennantPlanner) .listBody::before {
+  width: 54px;
 }
 
 /* A titled group of entries (#86): heading and entries are one block with room above it, little between title and entries */

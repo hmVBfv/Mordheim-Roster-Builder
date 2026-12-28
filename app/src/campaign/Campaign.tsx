@@ -48,7 +48,7 @@ import { ChronicleTab } from '../chronicle/Chronicle.tsx';
 import { StatisticsTab } from '../statistics/StatisticsTab.tsx';
 import { StyleSection } from '../pack/StyleSection.tsx';
 import { CanonSection } from '../canon/CanonSection.tsx';
-import { campaignMap } from './map.ts';
+import { campaignMap, holdingsText } from './map.ts';
 import { BackgroundTab } from '../background/Background.tsx';
 import { openItems } from '../open/items.ts';
 import { OpenList } from '../open/OpenList.tsx';
@@ -99,6 +99,21 @@ function useCampaign(id: string) {
   return { view, setView, error, gone, reload };
 }
 
+/** A battle played since the campaign last moved on, under the head's "After battle N": "Battle 3 · 4 of 4 marked". */
+function roundStand(view: CampaignView): string {
+  const battles = (view.battles ?? []).filter((b) => !b.takenOver);
+  const round = Math.max(0, ...battles.map((b) => b.round));
+  if (round <= view.campaign.round) return '';
+  const now = battles.filter((b) => b.round === round);
+  const fought = now.reduce((n, b) => n + (b.warbandIds?.length ?? 0), 0);
+  const state = now.every((b) => b.status === 'open')
+    ? 'live'
+    : fought
+      ? `${now.reduce((n, b) => n + (b.marked?.length ?? 0), 0)} of ${fought} marked`
+      : 'closed';
+  return `Battle ${round} · ${state}`;
+}
+
 function WarbandRows({ id, view, me }: { id: string; view: CampaignView; me: string }) {
   if (!view.enrolments.length) return <Empty scene="camp" title="No warband entered yet." compact />;
   return (
@@ -106,6 +121,7 @@ function WarbandRows({ id, view, me }: { id: string; view: CampaignView; me: str
       {view.enrolments.map((e) => {
         const st = stateWord(e);
         const t = e.tag?.totals;
+        const held = holdingsText(view, e);
         return (
           <li key={e.id}>
             <Link
@@ -118,9 +134,7 @@ function WarbandRows({ id, view, me }: { id: string; view: CampaignView; me: str
                 <small>
                   {e.player} · {e.wbName}
                   {t ? ` · Rating ${t.rating}` : ''}
-                  {(e.districts ?? []).length
-                    ? ` · holds ${(e.districts ?? []).map((d) => `${d.name}${d.hold === 'control' ? ' (control)' : ''}`).join(', ')}`
-                    : ''}
+                  {held ? ` · ${held}` : ''}
                 </small>
                 {(e.houseDiffers ?? []).length > 0 && (
                   <small className={styles.differs}>⚠ its own house rules differ</small>
@@ -165,7 +179,14 @@ function Overview({
           <WarbandRows id={id} view={view} me={me} />
           <div className={ui.row}>
             {view.role !== 'viewer' && (
-              <EnterSheet id={id} rules={view.campaign.houseRules} vanilla={!!view.campaign.vanilla} onDone={onView} />
+              <EnterSheet
+                id={id}
+                rules={view.campaign.houseRules}
+                vanilla={!!view.campaign.vanilla}
+                // one button in the accent colour: for a leader who has a warband in, the new battle is the main one
+                quiet={lead && view.enrolments.some((e) => e.playerId === me)}
+                onDone={onView}
+              />
             )}
             <Link to={`/campaign/${id}/house-rules`} className={ui.buttonQuiet}>
               House rules
@@ -499,7 +520,6 @@ function Manage({
                   {outside.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.displayName}
-                      {p.displayName !== p.username ? ` (${p.username})` : ''}
                     </option>
                   ))}
                 </select>
@@ -663,6 +683,7 @@ export function Campaign() {
       </section>
     ) : null;
   const lead = view.role === 'leader';
+  const playing = roundStand(view);
   const manage = tab === 'manage' && lead;
   const notes = tab === 'notes';
   const timeline = tab === 'timeline';
@@ -711,6 +732,7 @@ export function Campaign() {
           </span>
           <RoleChip role={view.role} />
         </p>
+        {playing && <p className={ui.muted}>{playing}</p>}
       </header>
       {error && (
         <p className={ui.message} role="status">

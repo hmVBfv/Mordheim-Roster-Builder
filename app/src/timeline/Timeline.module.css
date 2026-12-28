@@ -13,6 +13,9 @@
 .segment {
   display: grid;
   gap: var(--space-2);
+  /* a segment out of view is not drawn; only its height is guessed, a guessed width would push a phone sideways */
+  content-visibility: auto;
+  contain-intrinsic-height: auto 480px;
 }
 
 .anchor {

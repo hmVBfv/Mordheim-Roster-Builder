@@ -1,8 +1,21 @@
 /* What every spec of the app checks (docs/ui.md checklist). */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+/* A full-page picture. What the app skips while out of view (content-visibility: auto) would be blank in it, so for as long as the picture
+   takes, everything is drawn. */
 export async function shot(page: Page, name: string) {
+  const skipped = await page.evaluateHandle(() => {
+    const all = [...document.querySelectorAll<HTMLElement>('*')].filter(
+      (e) => getComputedStyle(e).contentVisibility === 'auto',
+    );
+    for (const e of all) e.style.contentVisibility = 'visible';
+    return all;
+  });
   await page.screenshot({ path: `test-results/screens/${test.info().project.name}-${name}.png`, fullPage: true });
+  await skipped.evaluate((all) => {
+    for (const e of all) e.style.contentVisibility = '';
+  });
+  await skipped.dispose();
 }
 
 /* docs/ui.md checklist: usable at 360 px without horizontal scrolling. */

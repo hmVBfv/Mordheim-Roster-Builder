@@ -1,0 +1,18 @@
+/* The six keys of a die (DiceField.tsx): a finger's size each, and six of them with their gaps fit the narrowest screen. */
+.keys {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(var(--tap), 3.5rem));
+  gap: var(--space-1);
+}
+
+.keys .key {
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the die that is chosen (`--chosen` in tokens.css) */
+.keys .key[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  box-shadow: var(--chosen);
+}

@@ -84,21 +84,56 @@ describe('the list of warbands', () => {
     expect(within(plain!).queryByText(/Planner/)).toBeNull();
   });
 
-  it('a planner wears a ribbon with a P over its corner (#87), a played warband none', () => {
+  const planner = () => {
     const w = warband('p', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z');
+    return { ...w, state: { ...w.state, planner: true } };
+  };
+  const played = () => warband('q', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z');
+
+  it('a planner wears a pennant (#87), a played warband none', () => {
     render(
       <MemoryRouter>
-        <WarbandList
-          warbands={[
-            { ...w, state: { ...w.state, planner: true } },
-            warband('q', '2026-10-05T12:00:00.000Z', '2026-10-05T12:00:00.000Z'),
-          ]}
-        />
+        <WarbandList warbands={[planner(), played()]} />
       </MemoryRouter>,
     );
-    const [planner, plain] = screen.getAllByRole('link');
-    expect(planner!.querySelector(`.${ui.ribbon}`)?.textContent).toBe('P');
-    expect(plain!.querySelector(`.${ui.ribbon}`)).toBeNull();
+    const [first, second] = screen.getAllByRole('link');
+    expect(first!.querySelector(`.${ui.pennantPlanner} svg`)).not.toBeNull();
+    expect(first!.querySelector(`.${ui.pennantPlanner}`)?.getAttribute('aria-hidden')).toBe('true');
+    expect(second!.querySelector(`.${ui.pennant}`)).toBeNull();
+  });
+
+  it("a favourite wears its own pennant, before the planner's where it has both", () => {
+    render(
+      <MemoryRouter>
+        <WarbandList warbands={[planner(), played()]} favourites={{ has: () => true }} />
+      </MemoryRouter>,
+    );
+    const [both, one] = screen.getAllByRole('link');
+    const marks = [...both!.querySelectorAll(`.${ui.pennant}`)];
+    expect(marks).toHaveLength(2);
+    expect(marks[0]!.className).toContain(ui.pennantFavourite);
+    expect(marks[1]!.className).toContain(ui.pennantPlanner);
+    // the style sheet moves the planner's by the sibling selector: the two must be next to each other
+    expect(marks[0]!.nextElementSibling).toBe(marks[1]);
+    expect(one!.querySelector(`.${ui.pennantFavourite} svg`)).not.toBeNull();
+    expect(one!.querySelector(`.${ui.pennantPlanner}`)).toBeNull();
+  });
+
+  it('the pennant and the button show a favourite, so the word is only there to be read out (B2)', () => {
+    render(
+      <MemoryRouter>
+        <WarbandList warbands={[planner()]} favourites={{ has: () => true }} />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link');
+    expect(link.textContent).toContain('Favourite');
+    expect(within(link).getByText(/Favourite/).classList).toContain('visually-hidden');
+    // the planner stays in sight: the dividers alone do not explain themselves to a new player
+    expect(
+      within(link)
+        .getByText(/Planner/)
+        .closest('.visually-hidden'),
+    ).toBeNull();
   });
 });
 

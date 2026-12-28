@@ -16,6 +16,7 @@
    taken more than once where that makes sense. A mutation that replaces an
    arm (Great Claw, Tentacle) needs an arm: at most two, plus one for every
    Extra Arm. One whose effect cannot add up is taken once (ONCE). */
+import type { Profile, StatKey, UnitDef } from '../data/types.ts';
 import type { Model, WarbandState } from '../state/types.ts';
 import { ctxOf, type Ctx } from '../rules/context.ts';
 import { mutKindFor, startOnlyRow, warbandHasFought } from '../rules/equipment.ts';
@@ -23,6 +24,20 @@ import { eqListFor, unitDef } from '../rules/lookup.ts';
 import { tradeKind } from '../trade/market.ts';
 import { addUnit, setEqQty, trimUpgrades } from './roster.ts';
 import { findModel, update } from './update.ts';
+
+/** The profile a warrior of this unit will have when recruited: the unit's, with what the warband's variant changes (a Reikland
+    Marksman has BS 4). Null where the unit has none. */
+export function recruitProfile(ctx: Ctx, def: UnitDef): Profile | null {
+  if (!def.profile) return null;
+  const sub = (def.profSub && ctx.s.subtype != null && def.profSub[ctx.s.subtype]) || {};
+  const out: Profile = {};
+  for (const k of Object.keys(def.profile) as StatKey[]) {
+    const base = def.profile[k] as number | string;
+    const b = Number((sub as Record<string, unknown>)[k]) || 0;
+    out[k] = b ? (typeof base === 'number' ? base + b : base + (b > 0 ? '+' : '') + b) : base;
+  }
+  return out;
+}
 
 /** The campaign's round: the latest battle's, else the current stage. */
 export function campaignRound(ctx: Ctx): number {

@@ -19,6 +19,8 @@ import { usePrinting } from '../roster/Print.tsx';
 import { rosterView } from '../roster/view.ts';
 import { readSave } from '../sync/engine.ts';
 import ui from '../ui/ui.module.css';
+import { TipWord } from '../ui/Tip.tsx';
+import { WORTH_TIP } from '../roster/worth.ts';
 import { readWarband, type CampaignWarband as Read } from './api.ts';
 
 function Body({ id, read }: { id: string; read: Read }) {
@@ -61,7 +63,9 @@ function Body({ id, read }: { id: string; read: Read }) {
           </div>
           <ModelsTile models={v.models} max={v.maxModels} bonus={v.maxBonus} />
           <div className={headCss.tile}>
-            <dt>Worth</dt>
+            <dt>
+              <TipWord label="Worth" tips={[{ name: 'Worth', line: '', text: WORTH_TIP }]} />
+            </dt>
             <dd>{v.worth}</dd>
           </div>
         </dl>
