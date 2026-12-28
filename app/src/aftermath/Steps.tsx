@@ -14,6 +14,7 @@ import { DramatisStep, EquipmentStep, RareStep, RecruitsStep } from './BuyingSte
 import { DutiesStep } from './DutiesStep.tsx';
 import { ExperienceStep } from './ExperienceStep.tsx';
 import { ExplorationStep } from './ExplorationStep.tsx';
+import { LeaderChoice } from './LeaderChoice.tsx';
 import { useTheirResults } from './others.ts';
 import { UpkeepSection } from './UpkeepSection.tsx';
 import { VeteransStep } from './VeteransStep.tsx';
@@ -302,6 +303,7 @@ export function Steps({
     <section aria-labelledby="am-steps" className={ui.page}>
       <h2 id="am-steps">After the battle</h2>
       <Progress a={a} current={current} />
+      <LeaderChoice ctx={acts.ctx} edit={acts.edit} />
       <ol className={styles.steps} ref={list}>
         {a.steps.map((s, i) => {
           const state = stepStateOf(s);
