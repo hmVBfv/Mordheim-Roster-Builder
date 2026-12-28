@@ -76,6 +76,8 @@ export const effectSchema = z.looseObject({
   name: z.optional(text(60)),
   text: z.optional(text(500)),
   mod: z.optional(stats),
+  lasts: z.optional(count),
+  traits: z.optional(z.array(text(40)).check(z.maxLength(20))),
   man: z.optional(count),
   round: z.optional(z.number()),
   history: z.optional(z.array(z.looseObject({ round: z.number(), text: text(200) })).check(z.maxLength(500))),

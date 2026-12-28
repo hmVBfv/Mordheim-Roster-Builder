@@ -9,6 +9,7 @@ import { goldCurrent, totalHeroes, totalModels, totalRating, totalSpent } from '
 import { unitDef } from '../rules/lookup.ts';
 import { campState, logEvent, logEventAt } from '../warband/log.ts';
 import { update, type WarbandDraft } from '../warband/update.ts';
+import { endEffectsOn } from './effectEnd.ts';
 import { postbattleOn, postbattleState, satOutBattle } from './postbattle.ts';
 import { districtName } from './territory.ts';
 
@@ -243,9 +244,11 @@ export function snapshotStage(ctx: Ctx, round: number, today: string): WarbandSt
 
 /** The battle of this round is over for those who sat it out (draft level): each goes into the chronicle under the round he missed, has one
     game less to miss, and is written into the round's record, which keeps who was out once the games are served. Once per round, however
-    often it is asked. Nothing happens for Setup: no battle was played. */
+    often it is asked. The lasting effects whose time was up with this battle end here too. Nothing happens for Setup: no battle was played. */
 export function serveSitOutsOn(d: WarbandDraft, c: Ctx, round: number): void {
-  if (!campState(d).on || round < 1 || postbattleState(c, round).satOut) return;
+  if (!campState(d).on || round < 1) return;
+  endEffectsOn(d, c, round);
+  if (postbattleState(c, round).satOut) return;
   const out = (d.models as Model[]).filter((m) => satOutBattle(d, m, round));
   const told = (uid: number) =>
     (campState(d).log ?? []).some((e) => e.type === 'missed' && e.round === round && e.data?.uid === uid);
