@@ -517,11 +517,28 @@ describe('the post-battle steps', () => {
     await screen.findByRole('table', { name: 'Your casualties' });
     return { ...w, user };
   };
+  const current = () =>
+    within(screen.getByRole('list', { name: 'Steps' }))
+      .getAllByRole('button')
+      .filter((b) => b.getAttribute('aria-current') === 'step')
+      .map((b) => b.getAttribute('aria-label'));
+
   it('names the advances that are not rolled under “Still open”', async () => {
     await start(true);
     expect(
       within(screen.getByRole('list', { name: 'Still open' })).getByText(/Advances: \d+ not rolled$/),
     ).toBeTruthy();
+  });
+
+  it('“Go to step” makes that step the current one, also one not reached yet', async () => {
+    const { user } = await start();
+    expect(current()).toEqual(['1. Injuries']);
+    await user.click(screen.getByRole('button', { name: 'Go to Exploration' }));
+    expect(current()).toEqual(['3. Exploration']);
+    expect(screen.getByText(/^Step 3 of \d+: Exploration$/)).toBeTruthy();
+    expect(screen.getAllByRole('textbox', { name: /^Die \d+$/ }).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Close Exploration' }));
+    expect(current()).toEqual(['1. Injuries']);
   });
 
   it('reads anew what the other player has rolled for a casualty of ours', async () => {
