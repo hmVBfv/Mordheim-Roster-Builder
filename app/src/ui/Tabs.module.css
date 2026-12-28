@@ -38,8 +38,10 @@
     border-color 0.12s;
 }
 
-.tabs a:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .tabs a:hover {
+    color: var(--text);
+  }
 }
 
 .tabs a[aria-current='page'] {

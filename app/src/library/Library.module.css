@@ -130,8 +130,10 @@
   cursor: pointer;
 }
 
-.tag:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .tag:hover {
+    color: var(--text);
+  }
 }
 
 /* The lore: hundreds of entries, each a name and one line until it is opened. The search stays under the header: it sticks in this

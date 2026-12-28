@@ -411,6 +411,10 @@ describe('the campaign after the battle', () => {
 describe('before the battle: the version that goes in', () => {
   it('a player confirms their warband – saved as a version, its numbers fixed; a leader confirms the others’ newest', async () => {
     const { srv, c, b, mine, skrittle } = await world();
+    // changed since it was entered: the confirmation has something to save
+    await db.warbands.update(mine, {
+      state: { ...(await db.warbands.get(mine))!.state, name: 'The Silver Caravan II' },
+    });
     const user = userEvent.setup();
     at(`/campaign/${c.id}/battles/${b.id}`);
     const fought = await screen.findByRole('region', { name: 'Who fought' });

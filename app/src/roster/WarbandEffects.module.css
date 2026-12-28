@@ -1,0 +1,55 @@
+/* What lies on the whole warband, under the figures of the roster's head: chips, and with a tap their words. */
+
+.marks {
+  min-width: 0;
+}
+
+/* the chips of the bar, a second line of them included, clear of its frame */
+.marks > summary {
+  padding-block: var(--space-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* an effect of one's own may have a name of 60 letters: it breaks instead of running over the edge */
+.chips > span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.words {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.words ul {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.words li {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+
+.words small {
+  font-size: var(--type-s);
+}
+
+@media print {
+  .marks {
+    display: none;
+  }
+}

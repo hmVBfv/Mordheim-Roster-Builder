@@ -9,10 +9,14 @@ export interface Pick {
   key: string;
   label: string;
   side: Side;
+  /** misses this battle: games to miss, or kept away until switched back */
+  sitsOut?: true;
 }
 
 export function warriorsOf(data: GameData, state: WarbandState, warbandId: string): Pick[] {
+  const away = new Set(state.models.filter((m) => Number(m.miss) > 0 || m.sitsOut).map((m) => m.uid));
   return core.sideModels(core.ctxOf(data, state), null, 'me').map((m) => ({
+    ...(!m.dead && away.has(m.uid) ? { sitsOut: true as const } : {}),
     key: m.dead ? `f${m.fallenIdx}` : `${m.uid}:${m.idx}`,
     label: m.dead ? `${m.label} (fallen)` : m.label,
     side: {

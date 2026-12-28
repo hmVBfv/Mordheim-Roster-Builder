@@ -20,7 +20,12 @@
   cursor: pointer;
 }
 
-.reportButton:hover,
+@media (hover: hover) {
+  .reportButton:hover {
+    color: var(--text);
+  }
+}
+
 .reportButton:focus-visible {
   color: var(--text);
 }

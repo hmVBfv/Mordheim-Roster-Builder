@@ -699,6 +699,80 @@ test('a player at the game night sees the protocol and suggests a correction', a
   await shot(page, 'game-night-player');
 });
 
+/* The game night after a test campaign: the scenario on the battle, the opponents
+   in the casualty list, a second battle of the same number, two winners. */
+for (const theme of ['ashes', 'codex'] as const) {
+  test(`setting up and closing a battle: what the leader is told, in ${theme}`, async ({ page }) => {
+    await useTheme(page, theme);
+    const srv = await playServer(page, true, { totp: true });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [others[0]!, { ...others[1]!, pending: false }],
+    });
+    const b = srv.addBattle(c.id, { title: 'Among the graves' });
+    srv.scenarioFrom(c.id, {
+      title: 'The Comet’s Shard',
+      body: 'A shard of wyrdstone lies in the middle of the table.\nWhoever holds it at the end wins.',
+      battleId: b.id,
+    });
+    srv.opponentGroupFrom(c.id, {
+      name: 'The ferrymen',
+      profiles: [
+        {
+          id: 'p1',
+          name: 'Bargemaster Brandt',
+          type: 'Hero',
+          count: 1,
+          profile: {},
+          sv: '',
+          skills: [],
+          equipment: '',
+          equipmentTips: [],
+          rules: '',
+          note: '',
+          from: null,
+        },
+      ],
+    });
+
+    await page.goto(`campaign/${c.id}/battles/${b.id}`);
+    const scenario = page.getByRole('region', { name: 'Scenario: The Comet’s Shard' });
+    await scenario.getByText('Rules').click();
+    await expect(scenario).toContainText('Whoever holds it at the end wins.');
+    await page.getByRole('button', { name: '+ Casualty' }).click();
+    const cas = page.getByRole('dialog', { name: 'Out of action · turn 1' });
+    await cas.getByRole('combobox', { name: 'Warband' }).first().selectOption({ label: 'Someone else' });
+    await cas.getByRole('combobox', { name: 'Opponent' }).selectOption({ label: 'Bargemaster Brandt' });
+    await noSideScroll(page);
+    await tapTargets(page);
+    await shot(page, `${theme}-battle-casualty-opponent`);
+    await cas.getByRole('button', { name: 'Add to the protocol' }).click();
+    await expect(page.getByRole('list', { name: 'Protocol' })).toContainText('Bargemaster Brandt is out of action');
+
+    await page.getByLabel('Outcome for The Grey Penitents').selectOption('victory');
+    await page.getByLabel('Outcome for Clan Skrittle').selectOption('victory');
+    await expect(page.getByRole('region', { name: 'Who fought' })).toContainText('More than one warband has “Victory”');
+    await noSideScroll(page);
+    await shot(page, `${theme}-battle-two-winners`);
+    await page.getByRole('button', { name: 'Close the battle…' }).click();
+    const closing = page.getByRole('dialog', { name: /^Close Battle 1/ });
+    await expect(closing.getByRole('alert')).toContainText('More than one warband has “Victory”');
+    await tapTargets(page);
+    await shot(page, `${theme}-battle-close-two-winners`);
+    await closing.getByRole('button', { name: 'Close it anyway' }).click();
+    await expect(page.getByText('This battle is closed', { exact: false })).toBeVisible();
+    // a second battle of the same number: it is named, and who fought it is not ticked
+    await page.goto(`campaign/${c.id}`);
+    await page.getByRole('button', { name: 'New battle' }).click();
+    const setup = page.getByRole('dialog', { name: 'Battle 1' });
+    await expect(setup.getByText('Battle 1 exists: Among the graves.')).toBeVisible();
+    for (const box of await setup.getByRole('checkbox').all()) await expect(box).not.toBeChecked();
+    await noSideScroll(page);
+    await tapTargets(page);
+    await shot(page, `${theme}-battle-new-again`);
+  });
+}
+
 /* Notes (phase 4a3). */
 for (const theme of ['ashes', 'codex'] as const) {
   test(`the Notes tab: who can read a note, chosen when writing, in ${theme}`, async ({ page }) => {
