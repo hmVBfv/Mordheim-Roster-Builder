@@ -15,6 +15,7 @@ import type { CampaignView } from '../campaign/api.ts';
 import { db } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
 import { useNotice } from '../ui/Notice.tsx';
+import { SwipeHint } from '../ui/swipe/SwipeHint.tsx';
 import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
@@ -136,6 +137,13 @@ export function NotesTab({ id, view, user, lead }: { id: string; view: CampaignV
     return out.filter((g) => g.items.length > 0);
   }, [notes, pics.pictures, battles]);
 
+  // a row can be swiped away where this user may take something out
+  const removable = groups.some((g) =>
+    g.items.some(({ note: n, picture: p }) =>
+      p ? writer && (p.uploaderId === user.id || lead) : noteRights(n!, user, lead, writer).remove,
+    ),
+  );
+
   const saveNote = (body: NoteBody) => {
     const nid = editing?.id ?? newId();
     attempt(save(nid, bodyFor(body, editing, user), editing ? 'Saved.' : 'Note saved.'), 'The note was not saved.');
@@ -176,6 +184,7 @@ export function NotesTab({ id, view, user, lead }: { id: string; view: CampaignV
           Scenes, quotes, dice moments, open threads, pictures of the table – whatever the story should keep.
         </Empty>
       )}
+      {removable && <SwipeHint />}
       {groups.map((g) => (
         <section key={g.key} className={ui.section} aria-label={g.title}>
           <h2>{g.title}</h2>
@@ -189,6 +198,7 @@ export function NotesTab({ id, view, user, lead }: { id: string; view: CampaignV
                     cid={id}
                     canRemove={writer && (p.uploaderId === user.id || lead)}
                     onRemove={() => attempt(pictures.remove(p), 'The picture was not taken out.')}
+                    swipe
                   />
                 );
               const r = noteRights(n!, user, lead, writer);
@@ -203,6 +213,7 @@ export function NotesTab({ id, view, user, lead }: { id: string; view: CampaignV
                   canRemove={r.remove}
                   onEdit={() => open(n as FullNote)}
                   onRemove={() => attempt(remove(n!), 'The note was not taken out.')}
+                  swipe
                 />
               );
             })}
