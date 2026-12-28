@@ -2,7 +2,7 @@
    battle and writes its protocol – also without a connection, nothing is
    lost – players see it and suggest corrections, the leader takes them
    over or not. Against the stand-in server (sync/fakeSync.ts). */
-import { ctxOf, stageTotals, writeSave } from '@mordheim/core';
+import { ctxOf, FORMAT, stageTotals, writeSave } from '@mordheim/core';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -11,6 +11,7 @@ import { resetSession, signedIn } from '../account/session.ts';
 import { ME as KAI } from '../account/testServer.ts';
 import { AppRoutes } from '../app/App.tsx';
 import { db } from '../db/db.ts';
+import { newId } from '../db/ids.ts';
 import { readSave } from '../sync/engine.ts';
 import { createFakeSync } from '../sync/fakeSync.ts';
 import { stopSync } from '../sync/runner.ts';
@@ -531,6 +532,266 @@ describe('taking an open battle out', () => {
     at(`/campaign/${c2.id}/battles/${b2.id}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Battle 1 · Hel Fenn ferry' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Delete the battle…' })).toBeNull();
+  });
+});
+
+/* Report of a test campaign (S5): two winners went unnoticed, "New battle" ticked
+   warbands that had fought already, the released scenario was not on the battle,
+   the casualty list did not tell who sits out and knew no opponents, and
+   confirming an unchanged warband made a new version each time. */
+describe('the outcomes of a battle', () => {
+  it('says when two warbands won, and closing asks again, by name', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    const b = srv.addBattle(c.id, { title: 'Hel Fenn ferry' });
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    await user.selectOptions(await screen.findByLabelText('Outcome for The Grey Penitents'), 'victory');
+    await screen.findByText('Outcome saved.');
+    expect(screen.queryByText(/More than one warband/)).toBeNull();
+    await user.selectOptions(screen.getByLabelText('Outcome for Clan Skrittle'), 'victory');
+    const fought = screen.getByRole('region', { name: 'Who fought' });
+    expect(
+      await within(fought).findByText('More than one warband has “Victory”: The Grey Penitents, Clan Skrittle.'),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Close the battle…' }));
+    const sheet = screen.getByRole('dialog', { name: 'Close Battle 1 · Hel Fenn ferry?' });
+    expect(within(sheet).getByRole('alert').textContent).toContain('More than one warband has “Victory”');
+    expect(within(sheet).queryByRole('button', { name: 'Close the battle' })).toBeNull();
+    await user.click(within(sheet).getByRole('button', { name: 'Close it anyway' }));
+    expect(await screen.findByText(/This battle is closed/)).toBeTruthy();
+    expect(srv.state.battles.get(b.id)!.status).toBe('closed');
+  });
+
+  it('says when one drew in a battle another won; a plain result is not remarked on', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    const b = srv.addBattle(c.id);
+    b.participants[0]!.outcome = 'victory';
+    b.participants[1]!.outcome = 'draw';
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    const fought = await screen.findByRole('region', { name: 'Who fought' });
+    expect(
+      within(fought).getByText('“Draw” beside “Victory”: Clan Skrittle drew, The Grey Penitents won.'),
+    ).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText('Outcome for Clan Skrittle'), 'routed');
+    await waitFor(() => expect(within(fought).queryByText(/beside “Victory”/)).toBeNull());
+    await user.click(screen.getByRole('button', { name: 'Close the battle…' }));
+    const sheet = screen.getByRole('dialog', { name: 'Close Battle 1?' });
+    expect(within(sheet).queryByRole('alert')).toBeNull();
+    expect(within(sheet).getByRole('button', { name: 'Close the battle' })).toBeTruthy();
+  });
+});
+
+describe('who is ticked in a new battle', () => {
+  const ticked = (sheet: HTMLElement) =>
+    within(sheet)
+      .getAllByRole('checkbox')
+      .map((x) => (x as HTMLInputElement).checked);
+
+  it('leaves out who already fought the battle of this number, and names the battles of it', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [...others(), { player: 'Cleo', data: saveOf('The Drowned Men') }],
+    });
+    const [penitents] = c.enrolments.map((e) => e.warbandId) as [string];
+    srv.addBattle(c.id, { title: 'Among the graves', warbandIds: [penitents] });
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}`);
+    await user.click(await screen.findByRole('button', { name: 'New battle' }));
+    const sheet = screen.getByRole('dialog', { name: 'Battle 1' });
+    expect(within(sheet).getByText('Battle 1 exists: Among the graves.')).toBeTruthy();
+    expect(ticked(sheet)).toEqual([false, true, true]);
+    const number = within(sheet).getByLabelText('Battle number');
+    await user.clear(number);
+    await user.type(number, '2');
+    expect(within(sheet).queryByText(/exists:/)).toBeNull();
+    expect(ticked(sheet)).toEqual([true, true, true]);
+    // what the leader ticked stays ticked, whatever the number
+    await user.click(within(sheet).getAllByRole('checkbox')[1]!);
+    await user.clear(number);
+    await user.type(number, '1');
+    expect(ticked(sheet)).toEqual([false, false, true]);
+  });
+
+  it('for a leader without a warband, "Enter a warband" is the one button in the accent colour', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    at(`/campaign/${c.id}`);
+    const battle = await screen.findByRole('button', { name: 'New battle' });
+    expect(battle.className).toContain('buttonQuiet');
+    expect(screen.getByRole('button', { name: 'Enter a warband' }).className).not.toContain('buttonQuiet');
+  });
+});
+
+describe('the scenario of a battle', () => {
+  it('stands above the protocol, its rules folded, for every member', async () => {
+    const srv = server();
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: 'player',
+      others: [{ ...others()[0]!, role: 'leader' }, others()[1]!],
+    });
+    const b = srv.addBattle(c.id);
+    srv.scenarioFrom(c.id, { title: 'The Comet’s Shard', body: 'The shard lies in the middle.', battleId: b.id });
+    srv.scenarioFrom(c.id, { title: 'Not this one', body: 'Elsewhere.' });
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    const scenario = await screen.findByRole('region', { name: 'Scenario: The Comet’s Shard' });
+    const rules = within(scenario).getByText('Rules').closest('details')!;
+    expect(rules.open).toBe(false);
+    expect(rules.textContent).toContain('The shard lies in the middle.');
+    expect(screen.queryByText(/Not this one/)).toBeNull();
+    const protocol = screen.getByRole('list', { name: 'Protocol' });
+    expect(scenario.compareDocumentPosition(protocol) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('who went out of action', () => {
+  /** A profile of a group of opponents, as the leaders keep it. */
+  const profile = (p: { id: string; name?: string; type: string; count?: number }) => ({
+    name: '',
+    count: 1,
+    profile: {},
+    sv: '',
+    skills: [],
+    equipment: '',
+    equipmentTips: [],
+    rules: '',
+    note: '',
+    from: null,
+    ...p,
+  });
+
+  const casualtySheet = async () => {
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: '+ Casualty' }));
+    return { user, sheet: screen.getByRole('dialog', { name: 'Out of action · turn 1' }) };
+  };
+
+  it('marks who sits the battle out and lists them last', async () => {
+    const srv = server({ totp: true });
+    const hurt = sampleSave();
+    hurt.name = 'The Grey Penitents';
+    const [first, second] = hurt.models.filter((m) => (Number(m.qty) || 1) === 1);
+    first!.miss = 2;
+    second!.sitsOut = true;
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [{ player: 'Anna', data: writeSave(ctxOf(data, hurt)) }, others()[1]!],
+    });
+    const b = srv.addBattle(c.id);
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    const { user, sheet } = await casualtySheet();
+    await user.selectOptions(
+      within(sheet).getAllByRole('combobox', { name: 'Warband' })[0]!,
+      b.participants[0]!.warbandId,
+    );
+    const who = await within(sheet).findByRole('combobox', { name: 'Who' });
+    await waitFor(() => expect(within(who).getAllByRole('option').length).toBeGreaterThan(1));
+    const labels = within(who)
+      .getAllByRole('option')
+      .slice(1)
+      .map((o) => o.textContent!);
+    const out = labels.filter((l) => l.endsWith('(sits out)'));
+    expect(out).toHaveLength(2);
+    expect(labels.slice(-2)).toEqual(out);
+    // the protocol keeps the plain name
+    await user.selectOptions(who, out[0]!);
+    await user.click(within(sheet).getByRole('button', { name: 'Add to the protocol' }));
+    await waitFor(() => expect(srv.state.battles.get(b.id)!.entries).toHaveLength(1));
+    expect(
+      (srv.state.battles.get(b.id)!.entries[0]!.payload as { victim: { name: string } }).victim.name,
+    ).not.toContain('sits out');
+  });
+
+  it('offers the opponents of the leaders under "Someone else", for the fallen and for who felled them', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    const b = srv.addBattle(c.id);
+    srv.opponentGroupFrom(c.id, {
+      name: 'The ferrymen',
+      profiles: [
+        profile({ id: 'p1', name: 'Bargemaster Brandt', type: 'Hero' }),
+        profile({ id: 'p2', type: 'Ghoul', count: 3 }),
+      ],
+    });
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    const { user, sheet } = await casualtySheet();
+    const [victim, attacker] = within(sheet).getAllByRole('combobox', { name: 'Warband' });
+    await user.selectOptions(victim!, 'other');
+    await user.selectOptions(await within(sheet).findByRole('combobox', { name: 'Opponent' }), 'Ghoul ×3');
+    expect((within(sheet).getByLabelText('Name') as HTMLInputElement).value).toBe('Ghoul');
+    await user.selectOptions(attacker!, 'other');
+    const picks = await within(sheet).findAllByRole('combobox', { name: 'Opponent' });
+    await user.selectOptions(picks[1]!, 'Bargemaster Brandt');
+    await user.click(within(sheet).getByRole('button', { name: 'Add to the protocol' }));
+    await waitFor(() => expect(srv.state.battles.get(b.id)!.entries).toHaveLength(1));
+    expect(srv.state.battles.get(b.id)!.entries[0]!.payload).toEqual({
+      victim: { name: 'Ghoul' },
+      attacker: { name: 'Bargemaster Brandt' },
+      note: '',
+    });
+    expect(within(screen.getByRole('list', { name: 'Protocol' })).getByText('Ghoul')).toBeTruthy();
+  });
+});
+
+describe('confirming one’s warband', () => {
+  /** Kai's warband on the server and on the device, as entered, in a battle. */
+  async function entered() {
+    const srv = server();
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: 'player',
+      others: [{ ...others()[0]!, role: 'leader' }],
+    });
+    const mine = newId();
+    const save = saveOf('The Silver Caravan');
+    await srv
+      .handle('POST', `/campaigns/${c.id}/enrolments`, new URLSearchParams(), { warbandId: mine, data: save })
+      .json();
+    const stamp = '2026-10-01T10:00:00.000Z';
+    await db.warbands.add({
+      id: mine,
+      name: 'The Silver Caravan',
+      wb: 'merc',
+      wbName: 'Mercenaries',
+      state: readSave(data, save)!,
+      format: FORMAT,
+      createdAt: stamp,
+      updatedAt: stamp,
+      syncedAt: stamp,
+      serverRev: 1,
+      draftSeq: null,
+      ownerId: KAI.id,
+      origin: 'save',
+      campaignId: c.id,
+    });
+    const b = srv.addBattle(c.id, { warbandIds: [mine] });
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    const user = userEvent.setup();
+    const button = await screen.findByRole('button', { name: 'Confirm my warband for battle 1' });
+    return { srv, b, mine, user, button };
+  }
+
+  it('makes no new version of a warband nothing changed in', async () => {
+    const { srv, b, mine, user, button } = await entered();
+    await user.click(button);
+    expect(await screen.findByText(/✓ Version 1 goes in · confirmed by/)).toBeTruthy();
+    expect(srv.state.calls).not.toContain(`POST /warbands/${mine}/versions`);
+    expect(srv.state.battles.get(b.id)!.participants[0]).toMatchObject({ confirm: { rev: 1 } });
+  });
+
+  it('saves a version first when the warband was changed', async () => {
+    const { srv, b, mine, user, button } = await entered();
+    await db.warbands.update(mine, {
+      state: { ...(await db.warbands.get(mine))!.state, name: 'The Silver Caravan II' },
+    });
+    await user.click(button);
+    expect(await screen.findByText(/✓ Version 2 goes in · confirmed by/)).toBeTruthy();
+    expect(srv.state.calls).toContain(`POST /warbands/${mine}/versions`);
+    expect(srv.state.battles.get(b.id)!.participants[0]).toMatchObject({ confirm: { rev: 2 } });
   });
 });
 

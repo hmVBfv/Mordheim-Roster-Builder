@@ -44,6 +44,9 @@ import type { FullNote, Kind, NoteBody } from '../notes/api.ts';
 import { NoteCard, NoteSheet } from '../notes/NoteParts.tsx';
 import { bodyFor, noteRights, useNoteActions } from '../notes/Notes.tsx';
 import { useNotes } from '../notes/useNotes.ts';
+import { cachedOpponents, getOpponents, type Group } from '../opponents/api.ts';
+import scenarioStyles from '../scenarios/Scenarios.module.css';
+import { useScenarios } from '../scenarios/useScenarios.ts';
 import { PictureCard, PictureSheet } from '../pictures/PictureParts.tsx';
 import { usePictureActions, usePictures } from '../pictures/usePictures.ts';
 import { usePicks, useWarbandLoader } from './picks.ts';
@@ -144,6 +147,36 @@ function useBattle(cid: string, bid: string, userId: string | undefined) {
     };
   }, [cid, bid, refresh]);
   return { view, setView, error, refresh };
+}
+
+/** The leaders' groups of opponents, for the casualty sheet: asked for when it opens, the last answer meanwhile. Without them (not a leader's to read, or nothing kept) a name is typed. */
+function useFoes(cid: string): { foes: Group[]; loadFoes: () => void } {
+  const [foes, setFoes] = useState<Group[]>([]);
+  const loadFoes = useCallback(() => {
+    inBackground(
+      cachedOpponents(cid).then((c) => {
+        if (c) setFoes((cur) => (cur.length ? cur : c.groups));
+      }),
+    );
+    inBackground(
+      getOpponents(cid).then(
+        (o) => setFoes(o.groups),
+        () => undefined,
+      ),
+    );
+  }, [cid]);
+  return { foes, loadFoes };
+}
+
+/** What is odd about the outcomes set: more than one winner, or a draw beside a winner. */
+function outcomeProblems(participants: BattleView['participants']): string[] {
+  const names = (o: Outcome) => participants.filter((p) => p.outcome === o).map((p) => p.name);
+  const won = names('victory');
+  const drew = names('draw');
+  const out: string[] = [];
+  if (won.length > 1) out.push(`More than one warband has “Victory”: ${won.join(', ')}.`);
+  if (won.length && drew.length) out.push(`“Draw” beside “Victory”: ${drew.join(', ')} drew, ${won.join(', ')} won.`);
+  return out;
 }
 
 /** The user's role in the campaign: undefined until known (from this device, or the server). */
@@ -340,6 +373,9 @@ function GameNight({
     [view.participants],
   );
   const { picks, error: picksError } = usePicks(fighters, loadWarband, wantPicks);
+  const { foes, loadFoes } = useFoes(cid);
+  // the scenario released to this battle; its rules are open to every member from then on
+  const scenarios = useScenarios(cid).data?.scenarios.filter((s) => s.playedInBattle === bid) ?? [];
   // notes of this battle, everybody's (phase 4a3), laid into the protocol by turn
   const noteState = useNotes(cid, user, POLL_MS);
   const battleNotes = useMemo(() => (noteState.notes ?? []).filter((n) => n.battleId === bid), [noteState.notes, bid]);
@@ -374,6 +410,7 @@ function GameNight({
   const closed = view.battle.status === 'closed';
   // a battle of the history (4a5): played before the app – who fought and how it ended is all there is
   const past = !!view.battle.takenOver;
+  const problems = lead && !closed ? outcomeProblems(view.participants) : [];
   // the warbands of one's own that fought: after the close, their aftermath is what comes next
   const ownFighters = view.participants.filter((p) => p.playerId === user.id);
   // the battle shown takes what was entered at once, so nothing flickers once it is sent
@@ -585,6 +622,17 @@ function GameNight({
               )}
             </div>
           )}
+          {scenarios.map((s) => (
+            <section key={s.id} className={ui.card} aria-label={`Scenario: ${s.title}`}>
+              <h2>Scenario: {s.title}</h2>
+              {s.body && (
+                <details>
+                  <summary className={ui.fold}>Rules</summary>
+                  <p className={scenarioStyles.text}>{s.body}</p>
+                </details>
+              )}
+            </section>
+          ))}
           <section aria-labelledby="b-protocol" className={ui.page}>
             <h2 id="b-protocol">{past ? 'Notes and pictures' : 'Protocol'}</h2>
             {timeline.length === 0 && (
@@ -616,6 +664,7 @@ function GameNight({
                       setFormKey((k) => k + 1);
                       if (t.entry!.kind === 'casualty') {
                         setWantPicks(true);
+                        loadFoes();
                         cas.open();
                       } else ev.open();
                     }}
@@ -708,6 +757,11 @@ function GameNight({
                 </li>
               ))}
             </ul>
+            {problems.map((x) => (
+              <p key={x} className={ui.message}>
+                {x}
+              </p>
+            ))}
           </section>
           {lead && !closed && (
             <Suspense fallback={null}>
@@ -788,6 +842,7 @@ function GameNight({
                   setEditing(null);
                   setFormKey((k) => k + 1);
                   setWantPicks(true);
+                  loadFoes();
                   cas.open();
                 }}
               >
@@ -862,6 +917,7 @@ function GameNight({
         participants={view.participants}
         picks={picks}
         picksError={picksError}
+        foes={foes}
         turn={shownTurn}
         entry={editing?.kind === 'casualty' ? (editing as Entry & { kind: 'casualty' }) : null}
         onSave={(payload, t) => saveEntry({ turn: t, kind: 'casualty', payload })}
@@ -966,6 +1022,14 @@ function GameNight({
           {merged.proposals.some((p) => p.status === 'open') && (
             <p className={ui.muted}>Corrections still open stay as they are.</p>
           )}
+          {problems.length > 0 && (
+            <div className={`${ui.message} ${ui.error}`} role="alert">
+              {problems.map((x) => (
+                <p key={x}>{x}</p>
+              ))}
+              <p>The outcomes are fixed with the protocol.</p>
+            </div>
+          )}
           <div className={ui.actions}>
             <button type="button" className={ui.buttonQuiet} onClick={() => closeClose()}>
               Cancel
@@ -976,7 +1040,7 @@ function GameNight({
               disabled={waiting > 0 || !online}
               onClick={() => closeClose(close)}
             >
-              Close the battle
+              {problems.length > 0 ? 'Close it anyway' : 'Close the battle'}
             </button>
           </div>
         </div>

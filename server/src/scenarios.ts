@@ -340,6 +340,13 @@ export function releaseScenario(db: DB, campaignId: string, id: string, battleId
     db.prepare(
       "UPDATE scenarios SET visibility = 'public', played_in_battle = ?, released_at = ?, released_by = ?, updated_at = ?, seq = ? WHERE id = ?",
     ).run(battleId, iso(now), by, iso(now), seq, id);
+    // the battle names its scenario; its seq moves, so a device that has seen it learns of it
+    db.prepare('UPDATE battles SET scenario_id = ?, seq = ?, updated_at = ? WHERE id = ?').run(
+      id,
+      seq,
+      iso(now),
+      battleId,
+    );
     return { ok: true, row: scenarioById(db, id)! };
   })();
 }

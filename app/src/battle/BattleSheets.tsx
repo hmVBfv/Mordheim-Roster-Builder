@@ -4,6 +4,7 @@
 import { useId, useState, type RefObject } from 'react';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
+import type { Group } from '../opponents/api.ts';
 import type { CasualtyPayload, Entry, Participant, Side } from './api.ts';
 import { keyOf, type Pick } from './sides.ts';
 import styles from './Battle.module.css';
@@ -13,10 +14,14 @@ type Sheet = { dialogRef: RefObject<HTMLDialogElement | null>; close: (then?: ()
 const ENV = 'env';
 const OTHER = 'other';
 
+/** What a profile of the opponents is called in the protocol. */
+const foeName = (g: Group, p: Group['profiles'][number]) => p.name.trim() || p.type.trim() || g.name;
+
 function SidePicker({
   label,
   participants,
   picks,
+  foes,
   value,
   onChange,
   attacker,
@@ -24,12 +29,19 @@ function SidePicker({
   label: string;
   participants: Participant[];
   picks: Record<string, Pick[]>;
+  /** The leaders' groups of opponents, offered under "Someone else". */
+  foes: Group[];
   attacker?: boolean;
   value: { warband: string; pick: string; name: string };
   onChange: (v: { warband: string; pick: string; name: string }) => void;
 }) {
-  const ids = { wb: useId(), who: useId(), name: useId() };
-  const list = picks[value.warband] ?? [];
+  const ids = { wb: useId(), who: useId(), foe: useId(), name: useId() };
+  // who sits the battle out is the least likely to fall: last in the list
+  const list = [...(picks[value.warband] ?? [])].sort((a, b) => Number(!!a.sitsOut) - Number(!!b.sitsOut));
+  const profiles = foes.filter((g) => g.profiles.length > 0);
+  const foe = profiles
+    .flatMap((g) => g.profiles.map((p) => ({ key: `${g.id}:${p.id}`, name: foeName(g, p) })))
+    .find((x) => x.name === value.name);
   const free = value.warband === OTHER || (value.warband && value.warband !== ENV && list.length === 0);
   return (
     <fieldset className={styles.side}>
@@ -50,7 +62,7 @@ function SidePicker({
             </option>
           ))}
           {attacker && <option value={ENV}>The surroundings</option>}
-          {attacker && <option value={OTHER}>Someone else</option>}
+          <option value={OTHER}>Someone else</option>
         </select>
       </label>
       {value.warband && value.warband !== ENV && value.warband !== OTHER && list.length > 0 && (
@@ -67,7 +79,36 @@ function SidePicker({
             {list.map((p) => (
               <option key={p.key} value={p.key}>
                 {p.label}
+                {p.sitsOut ? ' (sits out)' : ''}
               </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {value.warband === OTHER && profiles.length > 0 && (
+        <label className={ui.field} htmlFor={ids.foe}>
+          <span>Opponent</span>
+          <select
+            id={ids.foe}
+            className={ui.select}
+            value={foe?.key ?? ''}
+            onChange={(e) => {
+              const [gid, pid] = e.target.value.split(':');
+              const g = profiles.find((x) => x.id === gid);
+              const p = g?.profiles.find((x) => x.id === pid);
+              onChange({ ...value, name: g && p ? foeName(g, p) : '' });
+            }}
+          >
+            <option value="">Someone not listed</option>
+            {profiles.map((g) => (
+              <optgroup key={g.id} label={g.name}>
+                {g.profiles.map((p) => (
+                  <option key={p.id} value={`${g.id}:${p.id}`}>
+                    {foeName(g, p)}
+                    {p.count > 1 ? ` ×${p.count}` : ''}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>
@@ -125,6 +166,7 @@ interface CasualtyFormProps {
   participants: Participant[];
   picks: Record<string, Pick[]>;
   picksError: string | null;
+  foes: Group[];
   turn: number;
   /** Who enters it: with one warband of theirs fighting, a new casualty starts with it. */
   me: string;
@@ -137,6 +179,7 @@ function CasualtyForm({
   participants,
   picks,
   picksError,
+  foes,
   turn,
   me,
   entry,
@@ -172,11 +215,19 @@ function CasualtyForm({
     >
       <h2 id="cas-title">{entry ? 'Correct the casualty' : `Out of action · turn ${turn}`}</h2>
       {picksError && <p className={ui.message}>{picksError}</p>}
-      <SidePicker label="Out of action" participants={participants} picks={picks} value={victim} onChange={setVictim} />
+      <SidePicker
+        label="Out of action"
+        participants={participants}
+        picks={picks}
+        foes={foes}
+        value={victim}
+        onChange={setVictim}
+      />
       <SidePicker
         label="Taken out by"
         participants={participants}
         picks={picks}
+        foes={foes}
         value={attacker}
         onChange={setAttacker}
         attacker

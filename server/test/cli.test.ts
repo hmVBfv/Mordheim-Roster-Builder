@@ -93,7 +93,10 @@ describe('roster-cli: accounts', () => {
     expect(m).not.toBeNull();
     const token = m![1]!;
     expect(JSON.stringify(s.db.prepare('SELECT * FROM invites').all())).not.toContain(token);
-    const reg = await s.call({ url: '/api/v1/invites/accept', body: { token, username: 'rob', password: PASSWORD } });
+    const reg = await s.call({
+      url: '/api/v1/invites/accept',
+      body: { token, username: 'rob', displayName: 'Rob', password: PASSWORD },
+    });
     expect(reg.json()).toMatchObject({ user: { isAdmin: true } });
     const audit = s.db.prepare('SELECT action, actor_id, payload FROM audit_log ORDER BY seq').all() as {
       action: string;

@@ -67,6 +67,7 @@ export const SCREEN_WORDS: ReadonlySet<string> = new Set([
   'aftermath',
   'campaign',
   'battles',
+  'map',
   'house-rules',
   'notes',
   'sign-in',

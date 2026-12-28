@@ -31,8 +31,8 @@ describe('the others to send to', () => {
     const { kai, users } = await world();
     const people = (await kai('GET', '/people')).json() as { people: Record<string, unknown>[] };
     expect(people.people).toEqual([
-      { id: users.ben.id, username: 'ben', displayName: 'ben' },
-      { id: users.rob.id, username: 'rob', displayName: 'rob' },
+      { id: users.ben.id, displayName: 'ben' },
+      { id: users.rob.id, displayName: 'rob' },
     ]);
   });
 });

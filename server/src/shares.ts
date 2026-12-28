@@ -233,13 +233,13 @@ export function wrongCode(db: DB, userId: string, ip: string, now: Date): void {
   db.prepare('DELETE FROM code_attempts WHERE at < ?').run(iso(new Date(now.getTime() - DAY)));
 }
 
-/** Other signed-up users to send a copy to: names only, never anything else. */
-export function listPeople(db: DB, userId: string): { id: string; username: string; displayName: string }[] {
+/** Other signed-up users to send a copy to: the name they show, never the one they sign in with (Rob, 28.12.2026). */
+export function listPeople(db: DB, userId: string): { id: string; displayName: string }[] {
   return (
     db
       .prepare(
-        'SELECT id, username, display_name FROM users WHERE id != ? AND disabled_at IS NULL ORDER BY display_name COLLATE NOCASE',
+        'SELECT id, display_name FROM users WHERE id != ? AND disabled_at IS NULL ORDER BY display_name COLLATE NOCASE',
       )
-      .all(userId) as { id: string; username: string; display_name: string }[]
-  ).map((u) => ({ id: u.id, username: u.username, displayName: u.display_name }));
+      .all(userId) as { id: string; display_name: string }[]
+  ).map((u) => ({ id: u.id, displayName: u.display_name }));
 }
