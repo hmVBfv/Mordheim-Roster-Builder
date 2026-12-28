@@ -75,11 +75,17 @@ export function usernameProblem(name: unknown): string {
 
 const sameName = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** The name shown to the others: needed, because they never get the username, and nobody else's, because it is all that tells two people apart. */
-export function displayNameProblem(db: DB, name: string): string {
-  if (!name.trim()) return 'a name to show to the others is needed';
+/** Is this the name someone shows to the others? It is all that tells two people apart, since nobody else gets the username. */
+export function displayNameTaken(db: DB, name: string): boolean {
   const others = db.prepare('SELECT display_name FROM users').pluck().all() as string[];
-  return others.some((o) => sameName(o) === sameName(name)) ? 'that shown name is taken' : '';
+  return others.some((o) => sameName(o) === sameName(name));
+}
+
+/** A free name for an account made without one; the username is not it, that would give it away. */
+export function neutralDisplayName(db: DB): string {
+  let n = (db.prepare('SELECT count(*) FROM users').pluck().get() as number) + 1;
+  while (displayNameTaken(db, `Player ${n}`)) n++;
+  return `Player ${n}`;
 }
 
 export interface UserSummary {

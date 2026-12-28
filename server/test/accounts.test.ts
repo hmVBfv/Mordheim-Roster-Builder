@@ -318,28 +318,40 @@ describe('one-time links', () => {
     expect((await accept('second', PASSWORD)).statusCode).toBe(404);
   });
 
-  it('register: the others see a name of its own, so one is needed and no two are the same', async () => {
+  it('register: no two show the same name', async () => {
     const s = await startAccounts();
     await s.user('anna');
     s.db.prepare("UPDATE users SET display_name = 'Anna  of Ulm'").run();
     const inv = s.invite();
-    const accept = (displayName?: string) =>
+    const accept = (displayName: string) =>
       s.call({
         url: '/api/v1/invites/accept',
+        body: { token: inv.token, username: 'newbie', displayName, password: PASSWORD },
+      });
+    expect((await accept(' ANNA of ulm ')).json()).toEqual({ error: 'invalid', problem: 'that shown name is taken' });
+    expect((await accept(' Mia ')).json()).toMatchObject({ user: { username: 'newbie', displayName: 'Mia' } });
+  });
+
+  it('register: without a shown name the others see a neutral, free one, never the username', async () => {
+    const s = await startAccounts();
+    const register = async (username: string, displayName?: string) => {
+      const res = await s.call({
+        url: '/api/v1/invites/accept',
         body: {
-          token: inv.token,
-          username: 'newbie',
+          token: s.invite().token,
+          username,
           password: PASSWORD,
           ...(displayName !== undefined && { displayName }),
         },
       });
-    for (const none of [undefined, '', '   '])
-      expect((await accept(none)).json()).toEqual({
-        error: 'invalid',
-        problem: 'a name to show to the others is needed',
-      });
-    expect((await accept(' ANNA of ulm ')).json()).toEqual({ error: 'invalid', problem: 'that shown name is taken' });
-    expect((await accept(' Mia ')).json()).toMatchObject({ user: { username: 'newbie', displayName: 'Mia' } });
+      expect(res.statusCode, res.body).toBe(200);
+      return (res.json() as { user: { displayName: string } }).user.displayName;
+    };
+    expect(await register('first')).toBe('Player 1');
+    // someone chose the next number for themselves: it is passed over
+    expect(await register('second', 'player 3')).toBe('player 3');
+    expect(await register('third', '   ')).toBe('Player 4');
+    expect(await register('fourth', '')).toBe('Player 5');
   });
 
   it('register: two invites taking the same shown name at once – one account, the other link stays good', async () => {
