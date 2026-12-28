@@ -5,17 +5,26 @@
    there a returning test may be rolled as often as the player likes (Rob, 28.12.2026), which the caller says with `free`, as a save does not
    know whether its warband is in a campaign. A drug can be used once (FAQ,
    "Single use items"), so its roll takes the dose out of his gear, unless the player says to keep it. */
-import type { DrugTestDef, LastingEffectDef } from '../data/types.ts';
+import type { DrugTestDef, EffectTrait, LastingEffectDef } from '../data/types.ts';
 import { ctxOf, type Ctx } from '../rules/context.ts';
-import { addMods, effectDef, modText, sumEffects, type Mods } from '../rules/effects.ts';
+import { addMods, EFFECT_TRAITS, effectDef, modText, sumEffects, type Mods } from '../rules/effects.ts';
 import { isHeroModel } from '../rules/costs.ts';
-import { effProfile, hsEffProfile, memberCount, memberName } from '../rules/profile.ts';
+import { effProfile, hsEffProfile, memberCount } from '../rules/profile.ts';
 import { statNum } from '../rules/saves.ts';
-import { modelLabel } from '../rules/casualties.ts';
-import type { EffectEvent, HireRecord, LastingEffect, Model, RareHolding, WarbandState } from '../state/types.ts';
+import type { EffectEvent, LastingEffect, Model, RareHolding, WarbandState } from '../state/types.ts';
 import { dismissHire } from '../trade/market.ts';
 import { killHenchMember, killHero } from '../warband/casualties.ts';
 import { update, type WarbandDraft } from '../warband/update.ts';
+import { endedIds, removeOn } from './effectEnd.ts';
+import {
+  allEffects,
+  hireList,
+  holderOf,
+  targetKey,
+  targetName,
+  type EffectTarget,
+  type Holder,
+} from './effectTargets.ts';
 import {
   joinedAfterBattle,
   pbRound,
@@ -26,9 +35,8 @@ import {
   type Rolled,
 } from './postbattle.ts';
 
-/** Where an effect sits: a warrior (or one man of a group), a Hired Sword or Dramatis Persona, or the whole warband. */
-export type EffectTarget =
-  { kind: 'model'; uid: number; man?: number } | { kind: 'hire'; uid: string } | { kind: 'warband' };
+export { effectBattlesLeft } from './effectEnd.ts';
+export { allEffects, targetKey, targetName, type EffectTarget } from './effectTargets.ts';
 
 export interface EffectInput {
   /** A key of LASTING_EFFECTS, or 'custom'. */
@@ -37,48 +45,17 @@ export interface EffectInput {
   name?: string;
   text?: string;
   mod?: Mods;
-}
-
-/** `m:4`, `m:4:1` (man 2 of group 4), `h:<uid>`, `w`. */
-export function targetKey(t: EffectTarget): string {
-  if (t.kind === 'warband') return 'w';
-  if (t.kind === 'hire') return `h:${t.uid}`;
-  return t.man == null ? `m:${t.uid}` : `m:${t.uid}:${t.man}`;
+  /** A custom effect's time, in battles from the next one on (absent: until it is removed), and the special rules it brings. */
+  lasts?: number;
+  traits?: readonly EffectTrait[];
 }
 
 export const EFFECT_NAME_MAX = 60;
 export const EFFECT_TEXT_MAX = 500;
+export const EFFECT_LASTS_MAX = 20;
 
 /** What the history says of an effect the player entered. */
 const ADDED = 'Added.';
-
-type Holder = { effects?: LastingEffect[] };
-
-const hireList = (s: WarbandState | WarbandDraft): HireRecord[] => [
-  ...((s.hired as HireRecord[] | undefined) ?? []),
-  ...((s.dp as HireRecord[] | undefined) ?? []),
-];
-
-function holderOf(s: WarbandState | WarbandDraft, t: EffectTarget): Holder | undefined {
-  if (t.kind === 'warband') return s as Holder;
-  if (t.kind === 'hire') return hireList(s).find((h) => h.uid === t.uid);
-  return (s.models as Model[]).find((m) => m.uid === t.uid);
-}
-
-/** Every effect of the warband with where it sits. */
-export function allEffects(s: WarbandState): { effect: LastingEffect; target: EffectTarget }[] {
-  const out: { effect: LastingEffect; target: EffectTarget }[] = [];
-  for (const m of s.models)
-    for (const e of m.effects ?? [])
-      out.push({
-        effect: e,
-        target: { kind: 'model', uid: m.uid, ...(e.man != null && memberCount(m) > 1 ? { man: e.man } : {}) },
-      });
-  for (const h of hireList(s))
-    for (const e of h.effects ?? []) out.push({ effect: e, target: { kind: 'hire', uid: h.uid } });
-  for (const e of s.effects ?? []) out.push({ effect: e, target: { kind: 'warband' } });
-  return out;
-}
 
 /** The id of a returning test: `effect:4`, and from the second roll of a round on `effect:4:2`. */
 const testId = (effectId: number, nth: number) => (nth > 1 ? `effect:${effectId}:${nth}` : `effect:${effectId}`);
@@ -107,24 +84,13 @@ function rolledIds(s: WarbandState): number[] {
     ]);
 }
 
-/** A number no effect has and no roll names: an effect taken off leaves its rolls behind, and a new one must not inherit them. */
+/** A number no effect has and no roll or note names: an effect taken off leaves its rolls behind, and a new one must not inherit them. */
 function nextEffectId(s: WarbandState | WarbandDraft): number {
   const fallen = ((s as WarbandState).fallen ?? []).flatMap((f) => f.m.effects ?? []);
   const held = [...allEffects(s as WarbandState).map((x) => x.effect), ...fallen].map((e) => e.id);
-  return [...held, ...rolledIds(s as WarbandState)].reduce((n, id) => Math.max(n, id), 0) + 1;
-}
-
-/** Who it is, as the player reads it. */
-export function targetName(ctx: Ctx, t: EffectTarget): string {
-  if (t.kind === 'warband') return ctx.s.name || 'The warband';
-  if (t.kind === 'hire') {
-    const h = hireList(ctx.s).find((x) => x.uid === t.uid);
-    const e = h && (ctx.data.HIREDSWORDS[h.key] ?? ctx.data.DRAMATIS[h.key]);
-    return h?.name || e?.name || 'Hired Sword';
-  }
-  const m = ctx.s.models.find((x) => x.uid === t.uid);
-  if (!m) return 'Warrior';
-  return t.man != null && memberCount(m) > 1 ? memberName(ctx, m, t.man) : modelLabel(ctx, m);
+  return (
+    [...held, ...rolledIds(s as WarbandState), ...endedIds(s as WarbandState)].reduce((n, id) => Math.max(n, id), 0) + 1
+  );
 }
 
 /** The lowest a profile value can turn out: "—" counts as 0, dice as their lowest roll. Null if it cannot be told. */
@@ -178,6 +144,12 @@ export function addEffectProblem(ctx: Ctx, t: EffectTarget, input: EffectInput):
   if (def && !def.mod && existing(ctx, t, input.key)) return 'He has it already.';
   const low = input.key === 'custom' ? belowZero(ctx, t, input.mod) : undefined;
   if (low) return `${low} cannot go below 0.`;
+  if (input.key === 'custom') {
+    const n = input.lasts;
+    if (n != null && !(Number.isInteger(n) && n >= 1 && n <= EFFECT_LASTS_MAX))
+      return `Say for how many battles, 1 to ${EFFECT_LASTS_MAX}.`;
+    if (input.traits?.some((t) => !EFFECT_TRAITS.includes(t))) return 'There is no such trait.';
+  }
   return null;
 }
 
@@ -187,7 +159,8 @@ function existing(ctx: Ctx, t: EffectTarget, key: string): LastingEffect | undef
   return (holderOf(ctx.s, t)?.effects ?? []).find((e) => e.key === key && (e.man ?? undefined) === man);
 }
 
-/** Writes an effect onto its holder in a draft; one that adds up (Mandrake Root twice) grows the one there. Gives its id. */
+/** Writes an effect onto its holder in a draft; one that adds up (Mandrake Root twice) grows the one there, unless each goes in its own time.
+    Gives its id. */
 function addOn(
   d: WarbandDraft,
   c: Ctx,
@@ -202,9 +175,10 @@ function addOn(
   const mod = addMods(def ? def.mod : input.mod, undefined);
   const man = t.kind === 'model' ? t.man : undefined;
   const there =
-    input.key === 'custom'
+    input.key === 'custom' || def?.lasts
       ? undefined
       : (holder.effects ?? []).find((e) => e.key === input.key && (e.man ?? undefined) === man);
+  const traits = EFFECT_TRAITS.filter((x) => input.traits?.includes(x));
   const event = { round, text: note, ...(Object.keys(mod).length ? { delta: mod } : {}) };
   if (there) {
     const sum = addMods(there.mod, mod);
@@ -219,6 +193,8 @@ function addOn(
       ? {
           name: String(input.name).trim().slice(0, EFFECT_NAME_MAX),
           ...(input.text?.trim() ? { text: input.text.trim().slice(0, EFFECT_TEXT_MAX) } : {}),
+          ...(input.lasts ? { lasts: input.lasts } : {}),
+          ...(traits.length ? { traits } : {}),
         }
       : {}),
     ...(Object.keys(mod).length ? { mod } : {}),
@@ -236,16 +212,6 @@ export function addEffect(ctx: Ctx, t: EffectTarget, input: EffectInput, round: 
   return update(ctx, (d, c) => {
     addOn(d, c, t, input, round, ADDED);
   });
-}
-
-function removeOn(d: WarbandDraft, id: number): void {
-  const holders: Holder[] = [d as Holder, ...(d.models as Model[]), ...hireList(d)];
-  for (const h of holders) {
-    if (!h.effects?.some((e) => e.id === id)) continue;
-    const rest = h.effects.filter((e) => e.id !== id);
-    if (rest.length) h.effects = rest;
-    else delete h.effects;
-  }
 }
 
 /** Takes an effect off (a curse lifted, or entered by mistake). */
@@ -608,11 +574,14 @@ export function undoEffectRoll(ctx: Ctx, round: number, id: string): WarbandStat
   const rolls = effectRolls(ctx, round);
   const r = rolls.find((x) => x.id === id);
   if (!r || r.gone || rolledSince(rolls, r)) return ctx.s;
+  const ended = endedIds(ctx.s);
   return update(ctx, (d, c) => {
     if (r.passed != null) removeOn(d, r.passed);
     if (r.effectId != null) {
       removeOn(d, r.effectId);
-      const holder = r.before ? holderOf(d, r.target as EffectTarget) : undefined;
+      // one whose time was up since does not come back with its roll
+      const back = r.before && !ended.includes(r.effectId);
+      const holder = back ? holderOf(d, r.target as EffectTarget) : undefined;
       if (holder && r.before) holder.effects = [...(holder.effects ?? []), { ...r.before }];
     }
     const pb = postbattleOn(d, c, round);
