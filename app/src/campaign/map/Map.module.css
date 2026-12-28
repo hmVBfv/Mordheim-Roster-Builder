@@ -13,7 +13,7 @@
 
 @media desktop {
   .board {
-    grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 26%, 440px);
     grid-template-rows: auto 1fr;
   }
 
@@ -77,6 +77,11 @@
   align-content: start;
 }
 
+/* two names beside each other need twice the room of one */
+.bar > :has(> .pair) {
+  flex-grow: 2;
+}
+
 .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -124,7 +129,7 @@
 .frame {
   aspect-ratio: 930 / 520;
   width: 100%;
-  min-height: min(464px, 65svh);
+  min-height: min(447px, 65svh);
   max-height: 80svh;
   overflow: auto;
   overscroll-behavior: auto;
@@ -132,18 +137,27 @@
   touch-action: pan-x pan-y;
 }
 
-/* 830 px: the names are at least 12 px high, and a finger finds every district */
+/* 800 px: the names are at least 12 px high, and a finger finds every district */
 .map {
   display: block;
-  width: calc(max(100%, 830px) * var(--zoom, 1));
+  width: calc(max(100%, 800px) * var(--zoom, 1));
   height: auto;
+}
+
+.size {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.sign {
+  font-size: var(--type-xl);
 }
 
 /* ---- the drawing ---- */
 
 .river {
   fill: none;
-  stroke: color-mix(in srgb, var(--good) 22%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--good) 14%, var(--surface-2));
   stroke-width: 34;
   stroke-linecap: round;
 }
@@ -187,6 +201,11 @@
 
 .tap {
   fill: transparent;
+}
+
+/* the roads end at a district, also at a pale one */
+.under {
+  fill: var(--bg);
 }
 
 .disc {
@@ -298,6 +317,10 @@
 
 /* ---- the district's sheet ---- */
 
+.district {
+  font-size: var(--type-m);
+}
+
 .title {
   scroll-margin-top: calc(var(--header-height) + var(--space-3));
 }
@@ -356,6 +379,11 @@
   display: grid;
   align-content: center;
   min-height: var(--tap);
+  text-decoration: none;
+}
+
+.battles a > span {
+  text-decoration: underline;
 }
 
 .battles small {

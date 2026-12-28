@@ -294,7 +294,7 @@ export function CityMap({ view, me, selected, onSelect, open = null, locked = fa
                   aria-label={districtLabel(m, d, open)}
                   aria-pressed={selected === d.id}
                   aria-disabled={shut || undefined}
-                  className={`${styles.node} ${isOpen || selected === d.id ? '' : styles.pale}`}
+                  className={styles.node}
                   transform={`translate(${at(d).x},${at(d).y})`}
                   onClick={choose}
                   onKeyDown={(e: KeyboardEvent) => {
@@ -304,29 +304,32 @@ export function CityMap({ view, me, selected, onSelect, open = null, locked = fa
                   }}
                 >
                   <circle className={styles.tap} r={tapRadius(d, data.DISTRICTS)} />
-                  <Place d={d} r={r} />
-                  <Holders m={m} d={d} r={r} k={1} />
-                  {open?.has(d.id) && <circle className={styles.reach} r={r + (controlled ? 9 : 6)} />}
-                  {!!d.abundance && (
-                    <g transform={`translate(${r - 2},${1 - r})`}>
-                      <Comet />
-                    </g>
-                  )}
-                  {!!d.hardFought && (
-                    <g transform={`translate(${1 - r},${1 - r})`}>
-                      <Cross />
-                    </g>
-                  )}
-                  <text className={styles.name} {...NAME_AT[sideOf(d.id)](r)}>
-                    {shortName(d)}
-                  </text>
+                  <circle className={styles.under} r={r} />
+                  <g className={isOpen || selected === d.id ? undefined : styles.pale}>
+                    <Place d={d} r={r} />
+                    <Holders m={m} d={d} r={r} k={1} />
+                    {open?.has(d.id) && <circle className={styles.reach} r={r + (controlled ? 9 : 6)} />}
+                    {!!d.abundance && (
+                      <g transform={`translate(${r - 2},${1 - r})`}>
+                        <Comet />
+                      </g>
+                    )}
+                    {!!d.hardFought && (
+                      <g transform={`translate(${1 - r},${1 - r})`}>
+                        <Cross />
+                      </g>
+                    )}
+                    <text className={styles.name} {...NAME_AT[sideOf(d.id)](r)}>
+                      {shortName(d)}
+                    </text>
+                  </g>
                 </g>
               );
             })}
           </svg>
         </div>
       </div>
-      <div className={ui.row} role="group" aria-label="Size of the map">
+      <div className={styles.size} role="group" aria-label="Size of the map">
         <button
           type="button"
           className={ui.buttonQuiet}
@@ -334,7 +337,7 @@ export function CityMap({ view, me, selected, onSelect, open = null, locked = fa
           disabled={zoom <= ZOOM.min}
           onClick={() => step(-ZOOM.step)}
         >
-          −
+          <span className={styles.sign}>−</span>
         </button>
         <button
           type="button"
@@ -343,7 +346,7 @@ export function CityMap({ view, me, selected, onSelect, open = null, locked = fa
           disabled={zoom >= ZOOM.max}
           onClick={() => step(ZOOM.step)}
         >
-          +
+          <span className={styles.sign}>+</span>
         </button>
         <button type="button" className={ui.buttonQuiet} aria-label="Reset the map" onClick={reset}>
           Reset
