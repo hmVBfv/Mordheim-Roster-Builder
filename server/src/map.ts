@@ -113,7 +113,7 @@ const activeWarbands = (db: DB, campaignId: string): string[] =>
   (
     db
       .prepare(
-        "SELECT warband_id FROM enrolments WHERE campaign_id = ? AND status = 'active' ORDER BY confirmed_at, warband_id",
+        "SELECT warband_id FROM enrolments WHERE campaign_id = ? AND status = 'active' ORDER BY confirmed_at, rowid",
       )
       .all(campaignId) as { warband_id: string }[]
   ).map((r) => r.warband_id);

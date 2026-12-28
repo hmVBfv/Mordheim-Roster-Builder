@@ -90,6 +90,24 @@ describe('a warband’s file follows the map', () => {
     );
   });
 
+  it('the change of a district is explained in the list of changes; one set past the map is not', () => {
+    const before = band(1, { gaol: 'control' });
+    const both = map([
+      battle(1, 'gaol', { [RAVENS]: 'victory', [CLAW]: 'routed' }),
+      battle(2, 'gaol', { [CLAW]: 'victory', other: 'routed' }),
+    ]);
+    const why = (after: WarbandState) =>
+      core
+        .reconcile(core.diffWarbands(data, before, after, 2), core.battleEvidence(after, 'b2', 2))
+        .filter((c) => c.kind === 'district');
+    const after = core.followMap(ctx(before), both, RAVENS, 2);
+    const event = after.campaign!.log!.find((e) => e.type === 'district')!;
+    expect(why(after)).toEqual([expect.objectContaining({ eventRef: `evt:${event.id}`, unexplained: false })]);
+    expect(why(core.setDistrict(ctx(before), 'gaol', 'foothold'))).toEqual([
+      expect.objectContaining({ unexplained: true }),
+    ]);
+  });
+
   it('a file that agrees already stays the same object', () => {
     const s = band(1, { gaol: 'control' });
     const m = map([battle(1, 'gaol', { [RAVENS]: 'victory', [CLAW]: 'routed' })]);
