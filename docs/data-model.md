@@ -79,8 +79,12 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
 - **Verluste** (`campaign.casualties[]`): `{ id, round, battleId, victim,
   attacker, result: 'pending'|'recovered'|'injured'|'dead', detail,
   fallenId, note, code, applied, xpId, injury }`; `victim`/`attacker` =
-  `{ uid, name, wb, grade, value, memberIdx, uid_def }`, `uid` nur bei
-  eigenen Kriegern. `fallenId` ist ein Index in `fallen` – das liest die
+  `{ uid, name, wb, grade, value, memberIdx, uid_def, hireUid }`, `uid` nur bei
+  eigenen Kriegern. `hireUid` (28.12.2026, optional): ein eigener Hired Sword
+  oder eine Dramatis Persona (`hired[]`/`dp[]`, `uid` wie `hs1`); `uid` ist
+  dann `null`, erkannt wird er am Namen, unter dem das Protokoll ihn führt
+  (`hiresOf`). Die alte App liest ihn als jemanden ohne Roster-Eintrag.
+  `fallenId` ist ein Index in `fallen` – das liest die
   alte App; `fallenRef` (ab Format 2, V2) verweist über die `id` und hält
   auch, wenn ein früherer Gefallener gelöscht wird. `core/` hält `fallenId`
   mit `fallenRef` im Gleichschritt und repariert beim Laden, was die alte
@@ -98,7 +102,9 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   Roster, bis `releaseCaptive` den Schlüssel entfernt oder ihn zu den
   Gefallenen legt. Die alte App führt ihn als gewöhnlichen Krieger.
 - **Gehaltene Erfahrung** (`campaign.xp[]`): `{ id, round, uid, name,
-  amount, reason, applied }`; `applyPendingXp` schreibt sie auf die Krieger.
+  amount, reason, applied, hireUid }`; `applyPendingXp` schreibt sie auf die Krieger.
+  Ein Eintrag für einen Hired Sword (28.12.2026) hat `uid: 0` (kein Modell) und
+  `hireUid`; er geht auf `hired[].exp`.
 - **Schlachten** (`campaign.battles[]`): `{ id, round, sides: [{ key, name,
   wb, outcome }], opponents: [{ name, wb }], district, outcome, notes }`;
   `key: 'me'` ist die eigene Warband, `opponents` bleibt für ältere Leser.

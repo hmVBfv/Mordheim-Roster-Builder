@@ -663,6 +663,35 @@ Erfahrung und das Weiterschalten den Stand, in dem beide Regeln dasselbe ergeben
 Weiterschalten gezählt); die Erkundungswürfel werden ohne Aussetzer verglichen; `missFrom` und `satOut` kennt die alte App nicht. Test:
 `core/test/sit-outs.test.ts`, `app/src/aftermath/takeover.test.ts`.
 
+## Erfahrung für Hired Swords, auch im Protokoll (Rob, 28.12.2026)
+
+Die alte App gibt Hired Swords keine Erfahrung aus der Schlacht, und ihr Protokoll kennt sie weder als Opfer noch als Täter. In `core/`
+und in der neuen App gilt:
+
+- **Erfahrung wie Henchmen:** +1 fürs Überleben, der Underdog-Bonus und die Szenario-Punkte; nichts für einen ausgeschalteten Gegner und
+  nichts als Anführer. Der Aufstieg läuft wie bisher bei 2, 5, 9 und 14 auf der Heldentabelle. Keine Erfahrung bekommen Dramatis
+  Personae und wer laut eigenem Eintrag keine bekommt (Daten `noXP`: Rat Ogre, Bone Goliath, Chaos Fury; dazu der Ninja, dessen Text es
+  sagt, ohne das Feld zu haben).
+- **Protokoll:** Hired Swords und Dramatis Personae stehen in beiden Auswahllisten, mit Namen. Ein eigener trägt im Verlusteintrag
+  `hireUid`. Im Nachspiel würfelt ein Hired Sword seinen W6 wie ein Henchman (1–2 fort mit Ausrüstung). Für Dramatis Personae wird kein
+  Wurf angeboten (eigene Regeln je Figur).
+- **Größe beim Verkauf von Wyrdstone:** unverändert, sie zählen wie bisher mit (offene Frage an Rob).
+
+Quellen: mordheimer.net, [Hired Swords](https://mordheimer.net/docs/campaigns/hired-swords) („Hired Swords gain experience in exactly the
+same way as Henchmen“, „roll on the Heroes Advancement table“, „If a Hired Sword goes out of action during the game, roll for his
+injuries as you would roll for a Henchman“). **Paritätsausnahme** (`core/test/support/hiredXp.ts`): beim Vergeben der Erfahrung bekommt
+`core/` den Stand ohne Hired Swords. Tests: `core/test/hired-xp.test.ts`, `app/src/aftermath/hired.test.tsx`.
+
+## Wer zurückgestellt oder gefangen ist, hat nicht gekämpft (28.12.2026)
+
+Ergänzung zu „Aussetzer zählen zur richtigen Schlacht“. Rob (28.12.2026): Wer aussetzt, bekommt keine Erfahrung; die Schlacht, die zum
+Aussetzen zwingt, zählt noch, weil er aufgestellt war, mit Erkundungswürfel, wenn er am Ende nicht ausgefallen ist. Wer bis zum Zurückschalten draußen bleibt (`sitsOut`) oder seit einer früheren
+Schlacht gefangen ist (`captive`), bekommt keine Erfahrung, keinen Zähler „Battles fought“ und keinen Erkundungswürfel. Wer in dieser
+Schlacht gefangen wurde, hat sie gekämpft. Ein Zurückgestellter, den das Protokoll der Schlacht als Opfer oder Täter nennt, hat ebenfalls
+gekämpft (er wurde erst danach zurückgestellt). Wer nach der Schlacht zurückgestellt wird, ohne im Protokoll zu stehen, gilt bis zum
+Zurückschalten als ausgesetzt; die Erfahrungstabelle zeigt es vor dem Vergeben als „sits it out“. Beide Zustände kennt die alte App
+nicht. Test: `core/test/away.test.ts`.
+
 ## Tod eines Henchman nur einmal (28.12.2026)
 
 Wird ein Henchman auf seiner Karte als tot eingetragen, nimmt ihn die alte App aus der Gruppe, merkt sich am Verlusteintrag aber nicht,

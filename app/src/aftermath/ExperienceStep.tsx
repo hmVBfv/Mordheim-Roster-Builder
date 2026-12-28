@@ -38,7 +38,7 @@ export function ExperienceStep({
   const suggested = underdog?.bonus ?? 0;
   const [bonus, setBonus] = useState<string>(String(suggested));
   const [reason, setReason] = useState('');
-  const [points, setPoints] = useState<Record<number, string>>({});
+  const [points, setPoints] = useState<Record<string, string>>({});
   const [all, setAll] = useState('1');
   const tables = useMemo(() => experienceTables(data), [data]);
   const { ref: advRef, open: openAdv, close: closeAdv } = useSheet('advance');
@@ -46,7 +46,8 @@ export function ExperienceStep({
   const advView = advOf ? advanceView(acts.ctx, advOf.id) : null;
 
   const scenario = Object.entries(points)
-    .map(([uid, v]) => ({ uid: Number(uid), amount: num(v), reason: reason.trim() }))
+    // a model's uid is a number, a Hired Sword's a text like "hs1"
+    .map(([uid, v]) => ({ uid: /^\d+$/.test(uid) ? Number(uid) : uid, amount: num(v), reason: reason.trim() }))
     .filter((x) => x.amount > 0);
   const opts: core.BattleXpOptions = { underdog: num(bonus), scenario: reason.trim() ? scenario : [] };
   const plan = core.battleXpPlan(acts.ctx, a.local.id, opts);
@@ -65,9 +66,9 @@ export function ExperienceStep({
   return (
     <>
       <p>
-        +1 to every Hero and Henchman group that survived, +1 to the leader of the winning warband, +1 to a Hero for
-        every enemy he put out of action, and the underdog bonus to everyone who fought. A scenario may give more: enter
-        its points below.
+        +1 to every Hero, Henchman group and Hired Sword that survived, +1 to the leader of the winning warband, +1 to a
+        Hero for every enemy he put out of action, and the underdog bonus to everyone who fought. A scenario may give
+        more: enter its points below.
       </p>
       {a.xpAwarded ? (
         <>
@@ -210,8 +211,6 @@ export function ExperienceStep({
               </thead>
               <tbody>
                 {plan.map((r) => {
-                  const m = acts.ctx.s.models.find((x) => x.uid === r.uid);
-                  const exp = Number(m?.exp) || 0;
                   return (
                     <tr key={r.uid}>
                       <th scope="row">
@@ -243,7 +242,7 @@ export function ExperienceStep({
                         <strong>{r.total}</strong>
                       </td>
                       <td>
-                        {exp} → {exp + r.total}
+                        {r.exp} → {r.exp + r.total}
                       </td>
                     </tr>
                   );

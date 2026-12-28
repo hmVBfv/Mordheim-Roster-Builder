@@ -2,8 +2,9 @@
 import * as core from '@mordheim/core';
 import type { GameData, WarbandState } from '@mordheim/core';
 import { useEffect, useRef, useState } from 'react';
-import { nameTheMan } from '../roster/InjurySheet.tsx';
+import { InjurySheet, nameTheMan, type InjuryFor } from '../roster/InjurySheet.tsx';
 import { RulesTable } from '../ui/RulesTable.tsx';
+import { useSheet } from '../ui/useSheet.ts';
 import ui from '../ui/ui.module.css';
 import { LinkedAbove } from '../ui/linkedAbove.ts';
 import styles from './Aftermath.module.css';
@@ -20,7 +21,7 @@ import { UpkeepSection } from './UpkeepSection.tsx';
 import { VeteransStep } from './VeteransStep.tsx';
 import { WyrdStep } from './WyrdStep.tsx';
 import type { UnderdogView } from './underdog.ts';
-import { stepStateOf, type AftermathView, type CasualtyView } from './view.ts';
+import { rollHireCasualty, stepStateOf, type AftermathView, type CasualtyView } from './view.ts';
 import { WyrdPrices } from './WyrdPrices.tsx';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -65,7 +66,7 @@ function CasualtyTable({
               </th>
               <td>{c.roll || '–'}</td>
               <td>
-                {RESULT_NAME[c.result] ?? c.result}
+                {c.noRoll && c.result === 'pending' ? 'Own rules' : (RESULT_NAME[c.result] ?? c.result)}
                 {c.meaning && c.result !== 'pending' ? <small> {c.meaning}</small> : null}
               </td>
               <td>
@@ -100,6 +101,50 @@ export interface StepActs {
   roll: (c: CasualtyView) => void;
 }
 
+/** The injuries step. A model's roll is the aftermath's sheet (acts.roll); a Hired Sword, who is none, has his D6 here. */
+function InjuriesBody({ a, data, wid, acts }: { a: AftermathView; data: GameData; wid: string; acts: StepActs }) {
+  const sheet = useSheet('injury');
+  const [hire, setHire] = useState<(InjuryFor & { key: number; casualtyId: number }) | null>(null);
+  return (
+    <>
+      <p>
+        Heroes taken out of action roll a D66 on the Serious Injuries chart; Henchmen and Hired Swords a D6 – 1–2 the
+        man is dead, 3–6 he fights on.
+      </p>
+      {a.casualties.length === 0 && <p className={ui.muted}>No casualties in this battle.</p>}
+      <CasualtyTable
+        rows={a.casualties.filter((c) => c.ours)}
+        caption="Your casualties"
+        onRoll={(c) => {
+          if (!c.hireUid) {
+            nameTheMan(c.name);
+            acts.roll(c);
+            return;
+          }
+          const uid = c.hireUid;
+          setHire((p) => ({ kind: 'hire', uid, name: c.name, casualtyId: c.id, key: (p?.key ?? 0) + 1 }));
+          sheet.open();
+        }}
+      />
+      <TheirCasualties a={a} data={data} wid={wid} />
+      {a.toRoll > 0 ? (
+        <p className={styles.warn}>{a.toRoll} still to roll.</p>
+      ) : (
+        <p className={ui.muted}>Nothing left to roll.</p>
+      )}
+      <InjurySheet
+        dialogRef={sheet.ref}
+        close={sheet.close}
+        who={hire}
+        onApply={(r, text) => {
+          if (hire && 'd6' in r)
+            acts.edit((c) => rollHireCasualty(data, c, hire.casualtyId, r.d6), text, { gold: 'keep' });
+        }}
+      />
+    </>
+  );
+}
+
 /** The casualties we caused: the others roll for them, and what they have rolled is read from their warbands when the step is opened. */
 function TheirCasualties({ a, data, wid }: { a: AftermathView; data: GameData; wid: string }) {
   const rows = useTheirResults(data, a.casualties, a.local.serverId, wid);
@@ -123,29 +168,7 @@ function StepBody({
   const roster = `/warbands/${wid}`;
   switch (k) {
     case 'injuries':
-      return (
-        <>
-          <p>
-            Heroes taken out of action roll a D66 on the Serious Injuries chart; Henchmen a D6 – 1–2 the man is dead,
-            3–6 he fights on.
-          </p>
-          {a.casualties.length === 0 && <p className={ui.muted}>No casualties in this battle.</p>}
-          <CasualtyTable
-            rows={a.casualties.filter((c) => c.ours)}
-            caption="Your casualties"
-            onRoll={(c) => {
-              nameTheMan(c.name);
-              acts.roll(c);
-            }}
-          />
-          <TheirCasualties a={a} data={data} wid={wid} />
-          {a.toRoll > 0 ? (
-            <p className={styles.warn}>{a.toRoll} still to roll.</p>
-          ) : (
-            <p className={ui.muted}>Nothing left to roll.</p>
-          )}
-        </>
-      );
+      return <InjuriesBody a={a} data={data} wid={wid} acts={acts} />;
     case 'experience':
       return <ExperienceStep a={a} data={data} acts={acts} underdog={acts.underdog} rosterLink={`${roster}${from}`} />;
     case 'exploration':
