@@ -6,6 +6,7 @@
    pixels. With a finger, "Take a photo" opens the camera straight away. */
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
+import { SwipeRow } from '../ui/swipe/SwipeRow.tsx';
 import ui from '../ui/ui.module.css';
 import type { BattleChoice } from '../notes/NoteParts.tsx';
 import { localAddress, pictureUrl, type PictureMeta, type PictureVisibility, type ShownPicture } from './api.ts';
@@ -18,17 +19,21 @@ export function PictureCard({
   where,
   canRemove,
   onRemove,
+  swipe,
 }: {
   p: ShownPicture;
   cid: string;
   where?: string;
   canRemove: boolean;
   onRemove: () => void;
+  /** The row can be swiped away: on the Notes tab, never at the game night. */
+  swipe?: boolean;
 }) {
   const src = p.localUrl ?? (p.stored ? pictureUrl(cid, p.id) : undefined);
   const alt = p.caption || `A picture by ${p.uploader}`;
-  return (
-    <li className={`${styles.picture} ${p.visibility === 'leader' ? styles.leader : ''}`}>
+  const look = `${styles.picture} ${p.visibility === 'leader' ? styles.leader : ''}`;
+  const shown = (
+    <>
       <figure>
         {src ? (
           <a href={src} target="_blank" rel="noopener noreferrer" className={styles.frame}>
@@ -58,7 +63,15 @@ export function PictureCard({
           </button>
         </div>
       )}
-    </li>
+    </>
+  );
+  if (!swipe) return <li className={look}>{shown}</li>;
+  return (
+    <SwipeRow
+      name={alt}
+      gone={canRemove ? { label: 'Take out', run: onRemove, safe: 'none' } : undefined}
+      head={<div className={look}>{shown}</div>}
+    />
   );
 }
 
