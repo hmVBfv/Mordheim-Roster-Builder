@@ -1,7 +1,7 @@
 /* What the "Battles" tab reads out of the campaign's list of battles (server/src/battles.ts BattleSummary): who fought each and how, the day,
    the filters, and who has met whom. A summary kept from before those fields, or from an older server, simply says less. */
 import type { BattleSummary, Outcome, SummaryTotals } from '../../battle/api.ts';
-import { dayName } from '../api.ts';
+import { dayName, type CampaignView } from '../api.ts';
 
 export interface Side {
   id: string;
@@ -34,6 +34,12 @@ export function dayOf(playedAt: string | null | undefined): string {
   if (playedAt.length === 10) return dayName(playedAt);
   const d = new Date(playedAt);
   return dayName([d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'));
+}
+
+/** The number the next battle gets: the one after the campaign's round, past the history taken over from before the app. */
+export function nextNumber(view: CampaignView): number {
+  const first = Math.max(1, ...(view.battles ?? []).filter((b) => b.takenOver).map((b) => b.round + 1));
+  return Math.max(view.campaign.round + 1, first);
 }
 
 export interface Filter {

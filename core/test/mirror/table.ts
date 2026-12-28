@@ -22,6 +22,7 @@ import { canonOf, data, withoutNewHouseKeys } from '../support/canon.ts';
 import { legacyTtsText } from '../support/mutationLines.ts';
 import { deathsUnlinked, withoutMark } from '../support/henchDeaths.ts';
 import { gamesFromEarlier, noGamesToMiss, serveAndAdvance } from '../support/sitOuts.ts';
+import { priceWithHires, sellWithHires, sizeWithHires } from '../support/hiredSize.ts';
 import type { Legacy } from '../legacy/loadLegacy.ts';
 import { splitText } from '../parity/exportReport.ts';
 import {
@@ -199,7 +200,7 @@ export const TABLE: Record<string, Spec> = {
   'app.addBattle': st((x, [b]) => core.addBattle(x, b)),
   'app.removeBattle': act((c) => (declined(c) ? {} : { s: core.removeBattle(ctx(c.w), c.args[0]) })),
   'app.pbSetStepDone': st((x, [step, on, r]) => core.setPostBattleStep(x, step, on, r)),
-  'app.pbSellWyrd': st((x, [r, n]) => core.sellWyrdstone(x, r, n)),
+  'app.pbSellWyrd': st((x, [r, n]) => sellWithHires(x, r, n)),
   'app.pbClearWyrd': st((x, [r]) => core.undoWyrdstoneSale(x, r)),
 
   /* ---- the campaign file and the map ---- */
@@ -283,8 +284,9 @@ export const TABLE: Record<string, Spec> = {
   'app.totalRating': q((c) => core.totalRating(ctx(c.w))),
   'app.warbandWorth': q((c) => core.warbandWorth(ctx(c.w))),
   'app.worthAdvOf': pure((c) => core.worthAdvOf(c.args[0])),
-  'app.warbandSize': q((c) => core.warbandSize(ctx(c.w))),
-  'app.wyrdPrice': q((c) => core.wyrdPrice(ctx(c.w), c.args[0], c.args[1])),
+  // legacy counts every Hired Sword (support/hiredSize.ts)
+  'app.warbandSize': q((c) => sizeWithHires(ctx(c.w))),
+  'app.wyrdPrice': q((c) => priceWithHires(ctx(c.w), c.args[0], c.args[1])),
   'app.wyrdSizeBand': pure((c) => core.wyrdSizeBand(c.args[0])),
   'app.roundLabel': pure((c) => core.roundLabel(c.args[0])),
   'app.pbRound': q((c) => core.pbRound(ctx(c.w))),

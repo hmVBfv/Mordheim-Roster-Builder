@@ -317,3 +317,65 @@
 .meetings small {
   color: var(--text-muted);
 }
+
+/* the suggestions: the three ways beside each other where there is room */
+.suggested {
+  container-type: inline-size;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.choice {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.choice > h3,
+.pair > h4 {
+  margin: 0;
+}
+
+.pair {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.pair > h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  font-size: var(--type-m);
+}
+
+/* crest and name stay together */
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* a long warband name may break inside its chip */
+.reason {
+  white-space: normal;
+}

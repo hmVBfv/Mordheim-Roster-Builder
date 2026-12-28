@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { errorText } from '../account/api.ts';
 import { useOnline } from '../app/SyncState.tsx';
 import type { LibraryWarbandGroup } from '../library/api.ts';
+import { SwipeHint } from '../ui/swipe/SwipeHint.tsx';
+import { SwipeRow } from '../ui/swipe/SwipeRow.tsx';
 import ui from '../ui/ui.module.css';
 import type { useWarbandGroups } from './useWarbandGroups.ts';
 
@@ -22,35 +24,46 @@ function Row({
   api: ReturnType<typeof useWarbandGroups>;
 }) {
   const [name, setName] = useState(g.name);
+  const changeable = online && !busy;
+  const renamable = changeable && !!name.trim() && name.trim() !== g.name;
+  const rename = () => run(() => api.rename(g, name.trim()));
+  const remove = () => run(() => api.remove(g));
   return (
-    <li className={ui.groupRow}>
-      <input
-        className={ui.input}
-        aria-label={`Name of ${g.name}`}
-        value={name}
-        maxLength={MAX_NAME}
-        autoComplete="off"
-        onChange={(e) => setName(e.target.value)}
-      />
-      <button
-        type="button"
-        className={ui.buttonQuiet}
-        aria-label={`Rename ${g.name}`}
-        disabled={!online || busy || !name.trim() || name.trim() === g.name}
-        onClick={() => run(() => api.rename(g, name.trim()))}
-      >
-        Rename
-      </button>
-      <button
-        type="button"
-        className={ui.buttonQuiet}
-        aria-label={`Remove ${g.name}`}
-        disabled={!online || busy}
-        onClick={() => run(() => api.remove(g))}
-      >
-        Remove
-      </button>
-    </li>
+    <SwipeRow
+      name={g.name}
+      gone={changeable ? { label: 'Remove', run: remove, safe: 'none' } : undefined}
+      menu={renamable ? [{ label: 'Rename', run: rename }] : undefined}
+      head={
+        <div className={ui.groupRow}>
+          <input
+            className={ui.input}
+            aria-label={`Name of ${g.name}`}
+            value={name}
+            maxLength={MAX_NAME}
+            autoComplete="off"
+            onChange={(e) => setName(e.target.value)}
+          />
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            aria-label={`Rename ${g.name}`}
+            disabled={!renamable}
+            onClick={rename}
+          >
+            Rename
+          </button>
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            aria-label={`Remove ${g.name}`}
+            disabled={!changeable}
+            onClick={remove}
+          >
+            Remove
+          </button>
+        </div>
+      }
+    />
   );
 }
 
@@ -82,6 +95,7 @@ export function GroupsSheet({
         out leaves its warbands where they are, without a group.
       </p>
       {!online && <p className={`${ui.message} ${ui.error}`}>Changing groups needs the connection.</p>}
+      {online && api.groups.length > 0 && <SwipeHint />}
       {api.groups.length > 0 && (
         <ul className={ui.list} aria-label="Your groups">
           {api.groups.map((g) => (

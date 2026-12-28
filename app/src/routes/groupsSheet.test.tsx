@@ -35,9 +35,10 @@ const rule = (sel: string) => new RegExp(`(?:^|\\n)\\.${sel}\\s*\\{([^}]*)\\}`).
 describe('the groups sheet', () => {
   it('lays each group out as a row that wraps, the name field on a line of its own over the buttons', () => {
     render(<GroupsSheet api={api} close={() => undefined} titleId="t" />);
-    const li = screen.getByLabelText('Name of Reikland bands').closest('li')!;
-    expect(li.className).toMatch(/groupRow/);
-    expect(li.contains(screen.getByRole('button', { name: 'Remove Reikland bands' }))).toBe(true);
+    // the row that wraps is what moves under a finger, inside the list's item (ui/swipe/SwipeRow)
+    const row = screen.getByLabelText('Name of Reikland bands').closest('[class*="groupRow"]')!;
+    expect(row.closest('li')).not.toBeNull();
+    expect(row.contains(screen.getByRole('button', { name: 'Remove Reikland bands' }))).toBe(true);
     const r = rule('groupRow');
     expect(r).toMatch(/display:\s*flex/);
     expect(r).toMatch(/flex-wrap:\s*wrap/);

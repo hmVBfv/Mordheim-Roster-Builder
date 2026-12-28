@@ -22,6 +22,9 @@ import { useNotice } from '../ui/Notice.tsx';
 import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
+import { SwipeHint } from '../ui/swipe/SwipeHint.tsx';
+import { SwipeRow } from '../ui/swipe/SwipeRow.tsx';
+import head from '../ui/RowHead.module.css';
 import {
   frozenProblem,
   LIMITS,
@@ -209,22 +212,44 @@ function Card({
 }) {
   const draft = s.visibility === 'leader';
   const copyable = !!s.npcStatlines.trim() || s.npcs.length > 0;
+  // only a draft is taken out, by a leader
+  const removable = lead && draft && online;
   return (
     <li>
       <article
         className={`${ui.card} ${styles.card} ${draft ? styles.draft : ''}`}
         aria-label={draft ? `Draft: ${s.title}` : s.title}
       >
-        <h3>{s.title}</h3>
-        {draft ? (
-          <p className={styles.secret}>⚑ Draft – only leaders read it</p>
-        ) : (
-          <p className={styles.meta}>
-            Played in {battleLabel}
-            {s.releasedBy ? ` · released by ${s.releasedBy}` : ''}
-            {s.edited ? ' · corrected since' : ''}
-          </p>
-        )}
+        <SwipeRow
+          as="div"
+          name={s.title}
+          gone={removable ? { label: 'Remove', run: onRemove, safe: 'asks' } : undefined}
+          menu={
+            removable
+              ? [
+                  ...(copyable ? [{ label: 'Copy statlines', run: onCopy }] : []),
+                  { label: 'Change', run: onEdit },
+                  { label: s.npcs.length > 0 ? 'Change NPCs' : 'Add NPCs', run: onNpcs },
+                  { label: 'Save to Library', run: onKeep },
+                  { label: 'Release', run: onRelease },
+                ]
+              : undefined
+          }
+          head={
+            <div className={head.head}>
+              <h3>{s.title}</h3>
+              {draft ? (
+                <p className={styles.secret}>⚑ Draft – only leaders read it</p>
+              ) : (
+                <p className={styles.meta}>
+                  Played in {battleLabel}
+                  {s.releasedBy ? ` · released by ${s.releasedBy}` : ''}
+                  {s.edited ? ' · corrected since' : ''}
+                </p>
+              )}
+            </div>
+          }
+        />
         {s.body && (
           <details className={styles.more}>
             <summary className={ui.fold}>Rules</summary>
@@ -325,12 +350,14 @@ export function Scenarios({
   lead,
   warbands = [],
   templates = [],
+  hint = true,
 }: {
   id: string;
   view: CampaignView;
   lead: boolean;
   /** the warbands whose warriors an NPC can be copied from, and the NPCs of the world as models */ warbands?: WarbandRef[];
   templates?: OpponentTemplate[];
+  /** false: the page has said already that rows can be swiped. */ hint?: boolean;
 }) {
   const { data, setData, error, reload } = useScenarios(id);
   const online = useOnline();
@@ -432,6 +459,7 @@ export function Scenarios({
       {drafts.length > 0 && (
         <>
           <p className={styles.group}>Drafts</p>
+          {hint && online && <SwipeHint />}
           <ul className={styles.cards} aria-label="Drafts">
             {drafts.map((s) => (
               <Card

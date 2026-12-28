@@ -18,6 +18,8 @@ import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useTabLine } from '../ui/useTabLine.ts';
 import { useSheet } from '../ui/useSheet.ts';
+import { SwipeHint } from '../ui/swipe/SwipeHint.tsx';
+import { SwipeRow } from '../ui/swipe/SwipeRow.tsx';
 import {
   advanceRound,
   cachedCampaign,
@@ -420,46 +422,56 @@ function Manage({
       <div className={ui.page}>
         <section className={ui.section} aria-labelledby="m-members">
           <h2 id="m-members">Members</h2>
+          <SwipeHint />
           <ul className={styles.list}>
-            {view.members.map((m) => (
-              <li key={m.userId} className={styles.member}>
-                <span>
-                  {m.displayName}
-                  {m.userId === me ? ' (you)' : ''}
-                </span>
-                <span className={styles.controls}>
-                  <select
-                    className={ui.select}
-                    aria-label={`Role of ${m.displayName}`}
-                    value={m.role}
-                    disabled={busy}
-                    onChange={(e) =>
-                      void run(
-                        () => setMember(id, m.userId, e.target.value as CampaignRole),
-                        `${m.displayName}: ${ROLE_NAMES[e.target.value as CampaignRole]}.`,
-                      )
-                    }
-                  >
-                    {(['leader', 'player', 'viewer'] as const).map((r) => (
-                      <option key={r} value={r}>
-                        {ROLE_NAMES[r]}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className={ui.buttonQuiet}
-                    disabled={busy}
-                    aria-label={`Take ${m.displayName} out of the campaign`}
-                    onClick={() =>
-                      void run(() => removeMember(id, m.userId), `${m.displayName} is no longer part of it.`)
-                    }
-                  >
-                    Take out
-                  </button>
-                </span>
-              </li>
-            ))}
+            {view.members.map((m) => {
+              const takeOut = () =>
+                void run(() => removeMember(id, m.userId), `${m.displayName} is no longer part of it.`);
+              return (
+                <SwipeRow
+                  key={m.userId}
+                  name={m.displayName}
+                  gone={busy ? undefined : { label: 'Take out', run: takeOut, safe: 'none' }}
+                  head={
+                    <div className={styles.member}>
+                      <span>
+                        {m.displayName}
+                        {m.userId === me ? ' (you)' : ''}
+                      </span>
+                      <span className={styles.controls}>
+                        <select
+                          className={ui.select}
+                          aria-label={`Role of ${m.displayName}`}
+                          value={m.role}
+                          disabled={busy}
+                          onChange={(e) =>
+                            void run(
+                              () => setMember(id, m.userId, e.target.value as CampaignRole),
+                              `${m.displayName}: ${ROLE_NAMES[e.target.value as CampaignRole]}.`,
+                            )
+                          }
+                        >
+                          {(['leader', 'player', 'viewer'] as const).map((r) => (
+                            <option key={r} value={r}>
+                              {ROLE_NAMES[r]}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className={ui.buttonQuiet}
+                          disabled={busy}
+                          aria-label={`Take ${m.displayName} out of the campaign`}
+                          onClick={takeOut}
+                        >
+                          Take out
+                        </button>
+                      </span>
+                    </div>
+                  }
+                />
+              );
+            })}
           </ul>
         </section>
         <form
