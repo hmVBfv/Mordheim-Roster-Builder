@@ -43,7 +43,8 @@ function Rule({ r, act, read }: { r: RuleView; act: RuleActs | null; read?: bool
         )}
       </div>
       <span className={styles.std}>
-        {r.on && r.effect ? `${r.effect} · ` : ''}As written: {r.std}
+        {r.on && r.effect ? `${r.effect} · ` : ''}
+        {r.stdWord}: {r.std}
       </span>
       {r.kind === 'grades' && (act || r.on) && (
         <div className={ui.seg} role="group" aria-label={r.label}>

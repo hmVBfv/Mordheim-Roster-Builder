@@ -3403,7 +3403,7 @@ export function createFakeSync(
       const known = new Set([...Object.keys(effectiveHouse({})), 'mapReach']);
       const stray = Object.keys(body.rules as object).filter((k) => !known.has(k));
       if (stray.length) return json(400, { error: 'invalid', problem: `not house rules (${stray[0]}: unknown)` });
-      const odd = ['mapReach', 'districtBenefits'].find((k) => {
+      const odd = ['mapReach', 'districtBenefits', 'satOutExplores', 'satOutNoSearch'].find((k) => {
         const v = (body.rules as Record<string, unknown>)[k];
         return v !== undefined && typeof v !== 'boolean';
       });
@@ -3411,9 +3411,20 @@ export function createFakeSync(
       // as the server (setHouseRules): rules that change nothing and no new notes leave what is stored as it is;
       // the map's two switches stay as they are where the rules sent do not name them
       const was = c.houseRules ?? {};
-      const sent = body.rules as { districtBenefits?: boolean; mapReach?: boolean };
+      const sent = body.rules as {
+        districtBenefits?: boolean;
+        mapReach?: boolean;
+        satOutExplores?: boolean;
+        satOutNoSearch?: boolean;
+      };
+      const kept = effectiveHouse(was);
       const rules = {
-        ...effectiveHouse({ ...sent, districtBenefits: sent.districtBenefits ?? benefitsOf(was) }),
+        ...effectiveHouse({
+          ...sent,
+          districtBenefits: sent.districtBenefits ?? benefitsOf(was),
+          satOutExplores: sent.satOutExplores ?? kept.satOutExplores,
+          satOutNoSearch: sent.satOutNoSearch ?? kept.satOutNoSearch,
+        }),
         showRarity: false,
         mapReach: sent.mapReach ?? mapReach(was),
       };

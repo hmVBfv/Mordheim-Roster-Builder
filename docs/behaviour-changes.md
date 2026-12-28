@@ -700,6 +700,31 @@ dem Platz eines Hero („is a new Hero … replaces one of that warband’s hero
 mit, ihre Seite sagt dazu nichts. Bereits gespeicherte Verkäufe bleiben, wie sie sind. Die alte App zählt jeden Hired Sword mit
 (Ausnahme `core/test/support/hiredSize.ts`). Test: `core/test/hired-size.test.ts`.
 
+## Aussetzer: Erkundung und seltene Waren wählt die Kampagne (Rob, 28.12.2026)
+
+Ob ein Hero, der eine Schlacht ausgesetzt hat, danach erkundet und nach seltenen Waren sucht, lässt der Wortlaut offen. Rob
+(28.12.2026) lässt es die Leitung je Kampagne wählen, mit zwei Hausregeln, die getrennt schalten und auf jedem Export stehen:
+
+- `satOutExplores` („Exploration die for Heroes who sat out“, Vorgabe aus): an, würfelt ein Hero mit verpassten Spielen seinen
+  Erkundungswürfel trotzdem, und seine Fertigkeiten und Gegenstände zählen mit.
+- `satOutNoSearch` („No rare item search for Heroes who sat out“, Vorgabe aus): an, sucht er nach der verpassten Schlacht nicht.
+  In einer Stufe, in der noch keine Schlacht eingetragen ist, hat niemand ausgesetzt.
+
+Ohne die Schalter bleibt es wie bisher: kein Würfel, Suche erlaubt. Erfahrung gibt es fürs Aussetzen in keinem Fall. Die Schalter
+meinen nur verpasste Spiele: Gefangene und bis zum Zurückschalten Draußenbleibende bleiben, wie sie sind.
+
+**Deep Wound** ist ausgenommen, gleich wie geschaltet ist: „He may do nothing at all while recovering.“ Solange er Spiele davon offen
+hat und nach den Schlachten, die er deswegen verpasst, gibt es weder Würfel noch Suche (vorher durfte er suchen). Die Liste dieser
+Verletzungen ist `DOES_NOTHING` in `core/src/campaign/postbattle.ts`; in den Daten steht kein zweiter Eintrag, der Ähnliches so
+ausdrücklich sagt. Grenze: Eine Schlacht, die vor dieser Änderung gezählt wurde, merkt sich den Grund nicht; nach ihr gilt der Hero als
+gewöhnlicher Aussetzer, sobald er keine Spiele mehr offen hat.
+
+Quellen: mordheimer.net, [Income](https://mordheimer.net/docs/campaigns/income) („Roll a D6 for each Hero in your warband who survives
+without going out of action“), [Trading](https://mordheimer.net/docs/campaigns/trading) und das Regelbuch („Warriors taken out of action
+during the last battle may not look for rare items“), [Serious Injuries](https://mordheimer.net/docs/campaigns#serious-injuries) (Deep
+Wound). Die alte App kennt keinen der Schalter (Paritätstests: `NEW_HOUSE_KEYS`, `satOutGames`, `satOutLaidUp`). Test:
+`core/test/sat-out-choice.test.ts`.
+
 ## Eigene Würfe einzelner Hired Swords nach der Schlacht (28.12.2026)
 
 Ein Hired Sword, der ausgeschaltet wurde, ist nach der allgemeinen Regel bei 1–2 weg. Vier Einträge auf mordheimer.net weichen ab: Human

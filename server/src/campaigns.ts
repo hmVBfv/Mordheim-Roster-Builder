@@ -543,6 +543,8 @@ export const HouseRulesBody = z
     hireNewLeader: z.boolean(),
     noRacialMax: z.boolean(),
     districtBenefits: z.boolean(),
+    satOutExplores: z.boolean(),
+    satOutNoSearch: z.boolean(),
     hsEquip: z.boolean(),
     hsGrades: grades(['1a', '1b', '1c', '2a']),
     dpGrades: grades(['core', '1a', '1b', '1c', '2a']),
@@ -563,8 +565,15 @@ export function setHouseRules(
   now: Date,
 ): void {
   const was = JSON.parse(c.house_rules) as unknown;
+  const kept = effectiveHouse(was);
   const next = {
-    ...effectiveHouse({ ...rules, districtBenefits: rules.districtBenefits ?? benefitsOf(was) }),
+    ...effectiveHouse({
+      ...rules,
+      districtBenefits: rules.districtBenefits ?? benefitsOf(was),
+      // as with the map's switches: an app from before them must not turn them
+      satOutExplores: rules.satOutExplores ?? kept.satOutExplores,
+      satOutNoSearch: rules.satOutNoSearch ?? kept.satOutNoSearch,
+    }),
     showRarity: false,
     mapReach: rules.mapReach ?? mapReach(was),
   };
