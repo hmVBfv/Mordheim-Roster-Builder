@@ -15,6 +15,7 @@ import {
   campaignHouseState,
   declaration,
   houseView,
+  reachRule,
   ruleLabel,
   setBodyOnly,
   setGrade,
@@ -37,6 +38,13 @@ const rulesOf = (s: WarbandState) => {
   delete h.showRarity;
   return h;
 };
+
+/** The rules as they stand, every key named: the server leaves a switch of the map as it is where the rules sent do not name it, so Undo
+    would not put it back. */
+const allOf = (data: core.GameData, rules: unknown) => ({
+  ...rulesOf(campaignHouseState(data, rules)),
+  mapReach: core.mapReach(rules),
+});
 
 /* Vanilla Mordheim (#167): the campaign plays only the rulebook. Everybody reads it; a leader can end it – for good: it cannot be switched on again. */
 function VanillaCard({
@@ -111,6 +119,9 @@ function Body({ id, view, setView }: { id: string; view: CampaignView; setView: 
   const state = useMemo(() => campaignHouseState(data, view.campaign.houseRules), [data, view.campaign.houseRules]);
   const ctx = useMemo(() => core.ctxOf(data, state), [data, state]);
   const v = houseView(data, state, { campaign: true });
+  const groups = v.groups.map((g) =>
+    g.key === 'map' ? { ...g, rules: [reachRule(view.campaign.houseRules), ...g.rules] } : g,
+  );
   const saved = String((view.campaign.houseRules as Record<string, unknown> | null)?.notes ?? '');
   const [notes, setNotes] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ n: number; text: string; before: Record<string, unknown> } | null>(null);
@@ -120,7 +131,7 @@ function Body({ id, view, setView }: { id: string; view: CampaignView; setView: 
 
   const send = useCallback(
     (rules: Record<string, unknown>, text?: string) => {
-      const before = (view.campaign.houseRules ?? {}) as Record<string, unknown>;
+      const before = allOf(data, view.campaign.houseRules);
       const n = ++changes.current;
       setView({ ...view, campaign: { ...view.campaign, houseRules: rules } });
       setError(null);
@@ -134,15 +145,23 @@ function Body({ id, view, setView }: { id: string; view: CampaignView; setView: 
           setView({ ...view });
         });
     },
-    [id, view, setView],
+    [id, view, setView, data],
   );
   const save = (next: WarbandState, text?: string) => {
     if (next !== state) send(rulesOf(next), text);
   };
 
   const act: RuleActs = {
-    toggle: (key, on, label) =>
-      save(setRule(ctx, key, on), `${label}: ${on ? 'house rule on' : 'as written again'} – for every warband.`),
+    toggle: (key, on, label) => {
+      if (key === 'mapReach')
+        send(
+          { ...rulesOf(state), mapReach: !on },
+          on
+            ? 'Reach rule switched off: a battle may be set in any district.'
+            : 'Reach rule as written again: battles where a warband can reach.',
+        );
+      else save(setRule(ctx, key, on), `${label}: ${on ? 'house rule on' : 'as written again'} – for every warband.`);
+    },
     step: (key, dir) => save(stepRule(ctx, key, dir)),
     grade: (key, grade, played) =>
       save(
@@ -196,7 +215,7 @@ function Body({ id, view, setView }: { id: string; view: CampaignView; setView: 
           {error}
         </p>
       )}
-      <RuleGroups groups={v.groups} act={lead ? act : null} />
+      <RuleGroups groups={groups} act={lead ? act : null} whole="map" />
       {(lead || saved) && (
         <section className={styles.group} aria-labelledby="ch-notes">
           <h2 id="ch-notes">Notes</h2>

@@ -30,6 +30,7 @@ function StartSheet() {
   const [name, setName] = useState('');
   const [place, setPlace] = useState('');
   const [vanilla, setVanilla] = useState(false);
+  const [reach, setReach] = useState(true);
   const lore = useLore();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +38,7 @@ function StartSheet() {
     setBusy(true);
     setError(null);
     try {
-      const v = await startCampaign(name, vanilla ? 'mordheim' : place, vanilla);
+      const v = await startCampaign(name, vanilla ? 'mordheim' : place, vanilla, reach);
       close(() => void navigate(`/campaign/${v.campaign.id}/manage`));
     } catch (e) {
       setError(errorText(e));
@@ -54,6 +55,7 @@ function StartSheet() {
           setName('');
           setPlace('');
           setVanilla(false);
+          setReach(true);
           setError(null);
           open();
         }}
@@ -106,6 +108,16 @@ function StartSheet() {
               <small className={ui.noteLine}>
                 Only the rulebook: its warbands, its items and its skills. It cannot be switched on later; a leader can
                 switch it off for good.
+              </small>
+            </span>
+          </label>
+          <label className={styles.choice}>
+            <input type="checkbox" checked={reach} onChange={(e) => setReach(e.target.checked)} />
+            <span>
+              Reach rule of the map
+              <small className={ui.noteLine}>
+                Battles only at a gate, in a district a warband has fought in, or next to one. Unticked, a battle may be
+                set in any district; a leader can change it later.
               </small>
             </span>
           </label>

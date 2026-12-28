@@ -16,6 +16,8 @@ interface RuleDef {
   key: string;
   group: string;
   label: string;
+  /** What it is called where it is only read, if the label says what switching does. */
+  name?: string;
   kind: Kind;
   /** What the rules as written say; a function when it depends on the warband. */
   std: string | ((plain: core.Ctx) => string);
@@ -35,6 +37,7 @@ export const GROUPS = [
   ['cost', 'Prices'],
   ['access', 'What may be bought and carried'],
   ['hire', 'Hired Swords and Dramatis Personae'],
+  ['map', 'The map'],
   ['show', 'Display'],
 ] as const;
 
@@ -220,6 +223,16 @@ const RULES: RuleDef[] = [
     std: 'their equipment is fixed',
     on: 'from the warband’s Hero equipment list',
   },
+  // on by default in core: offered the other way round, like the equipment list
+  {
+    key: 'districtBenefits',
+    group: 'map',
+    label: 'District benefits switched off',
+    name: 'District benefits',
+    kind: 'bool',
+    std: 'footholds and control give their prices, hires, rolls and wyrdstone',
+    on: 'districts are held for the story only',
+  },
   // a display setting the Roster Builder kept with the house rules (proposed for More)
   { key: 'showRarity', group: 'show', label: 'Show rarity on the cards', kind: 'bool', std: 'off' },
 ];
@@ -228,6 +241,10 @@ export interface RuleView {
   key: string;
   group: string;
   label: string;
+  /** What it is called where it is only read. */
+  name: string;
+  /** The tag beside a rule that is on; '' for none. */
+  tag: string;
   kind: Kind;
   std: string;
   on: boolean;
@@ -248,6 +265,7 @@ const hr = (s: WarbandState) => core.houseRules(s) as unknown as Record<string, 
 
 function isOn(h: Record<string, unknown>, r: RuleDef): boolean {
   if (r.key === 'anyEq') return h.eqLimitOn === false;
+  if (r.key === 'districtBenefits') return h.districtBenefits === false;
   if (r.key === 'rangedCap') return !!h.rangedCapOn;
   if (r.kind === 'grades') return Object.values((h[r.key] ?? {}) as Record<string, boolean>).some((v) => v === false);
   if (r.kind === 'bool') return !!h[r.key];
@@ -295,6 +313,8 @@ export function houseView(
       key: r.key,
       group: r.group,
       label: r.label,
+      name: r.name ?? r.label,
+      tag: 'house rule',
       kind: r.kind,
       std: typeof r.std === 'function' ? (o.campaign ? 'each warband’s own' : r.std(plain)) : r.std,
       on,
@@ -327,6 +347,8 @@ export function setRule(ctx: core.Ctx, key: string, on: boolean): WarbandState {
   switch (r.key) {
     case 'anyEq':
       return core.setHouseBool(ctx, 'eqLimitOn', !on);
+    case 'districtBenefits':
+      return core.setHouseBool(ctx, 'districtBenefits', !on);
     case 'rangedCap': {
       const s = core.setHouseBool(ctx, 'rangedCapOn', on);
       return core.setHouseNum(core.ctxOf(ctx.data, s), 'rangedCap', on ? r.start : 0);
@@ -401,6 +423,29 @@ export function differingRules(campaign: unknown, own: unknown): string[] {
       core.houseDifferences(campaign, own).map((k) => (k === 'rangedCap' ? ruleLabel('rangedCapOn') : ruleLabel(k))),
     ),
   ];
+}
+
+/** The reach rule of a campaign's map: a setting of the campaign alone (core mapReach), so no warband carries it, no export names it and
+    it is not counted among the house rules. On the screen it is a switch like them: on means the rule is off. */
+export function reachRule(campaignRules: unknown): RuleView {
+  const off = !core.mapReach(campaignRules);
+  return {
+    key: 'mapReach',
+    group: 'map',
+    label: 'Reach rule switched off',
+    name: 'Reach rule',
+    tag: '',
+    kind: 'bool',
+    std: 'battles only at a gate, in a district a warband has fought in, or next to one',
+    on: off,
+    effect: 'a battle may be set in any district',
+    value: '',
+    unit: '',
+    grades: [],
+    bodyOnly: null,
+    canLess: false,
+    canMore: false,
+  };
 }
 
 /** A stand-in warband carrying a campaign's rules, so the warband's own switches work on them. */

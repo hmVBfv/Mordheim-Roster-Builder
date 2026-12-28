@@ -16,13 +16,19 @@ export interface RuleActs {
   bodyOnly: (on: boolean) => void;
 }
 
-function Rule({ r, act }: { r: RuleView; act: RuleActs | null }) {
+/** `read`: the rule is shown with its state, on or off, under its own name (the map's switches, which everybody reads). */
+function Rule({ r, act, read }: { r: RuleView; act: RuleActs | null; read?: boolean }) {
   return (
     <div className={`${styles.rule} ${r.on ? styles.on : ''}`}>
       <div className={styles.head}>
         <span>
-          <b>{r.label}</b>
-          {r.on && <span className={styles.tag}>house rule</span>}
+          <b>{read ? r.name : r.label}</b>
+          {read && ' '}
+          {read ? (
+            <span className={styles.tag}>{r.on ? 'switched off' : 'as written'}</span>
+          ) : (
+            r.on && r.tag && <span className={styles.tag}>{r.tag}</span>
+          )}
         </span>
         {act && r.kind !== 'grades' && (
           <label className={styles.switch}>
@@ -96,30 +102,33 @@ function Rule({ r, act }: { r: RuleView; act: RuleActs | null }) {
   );
 }
 
-/** The groups of rules; without `act`, only the rules that are on. */
+/** The groups of rules; without `act`, only the rules that are on – but the group `whole` in full, each rule with its state. */
 export function RuleGroups({
   groups,
   act,
+  whole,
 }: {
   groups: { key: string; label: string; rules: RuleView[] }[];
   act: RuleActs | null;
+  whole?: string;
 }) {
   const shown = groups
-    .map((g) => ({ ...g, rules: act ? g.rules : g.rules.filter((r) => r.on) }))
+    .map((g) => ({ ...g, rules: act || g.key === whole ? g.rules : g.rules.filter((r) => r.on) }))
     .filter((g) => g.rules.length > 0);
+  const anyOn = groups.some((g) => g.rules.some((r) => r.on));
   return (
     <>
       {shown.map((g) => (
         <section key={g.key} className={styles.group} aria-label={g.label}>
           <h2>{g.label}</h2>
           {g.rules.map((r) => (
-            <Rule key={r.key} r={r} act={act} />
+            <Rule key={r.key} r={r} act={act} read={!act && g.key === whole} />
           ))}
         </section>
       ))}
       {!act && (
         <p className={ui.muted}>
-          {shown.length ? 'Everything else is played as written.' : 'No house rules: everything is played as written.'}
+          {anyOn ? 'Everything else is played as written.' : 'No house rules: everything is played as written.'}
         </p>
       )}
     </>
