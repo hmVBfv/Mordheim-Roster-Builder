@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { data, sampleSave } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { useSheet } from '../ui/useSheet.ts';
-import { AddEffectSheet } from './EffectSheets.tsx';
+import { AddEffectSheet, EffectRollSheet } from './EffectSheets.tsx';
 import { Detail, type UnitActs } from './Detail.tsx';
 import { rosterView, unitRow } from './view.ts';
 
@@ -65,6 +65,142 @@ describe('a warrior with Nurgle’s Rot', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('heading', { name: 'Lasting effects' })).toBeTruthy();
+  });
+});
+
+const atRound = (s: core.WarbandState, round: number): core.WarbandState => ({
+  ...s,
+  campaign: { ...s.campaign, round },
+});
+const card = (s: core.WarbandState, uid: number) =>
+  render(
+    <MemoryRouter>
+      <Detail
+        u={view(s, uid)}
+        tab="skills"
+        acts={{ addEffect: vi.fn(), rollEffect: vi.fn(), removeEffect: vi.fn(), chaos: [] } as unknown as UnitActs}
+      />
+    </MemoryRouter>,
+  );
+const section = () => screen.getByRole('heading', { name: 'Lasting effects' }).closest('section')!;
+const give = (s: core.WarbandState, uid: number, key: string) =>
+  core.addEffect(ctx(s), { kind: 'model', uid }, { key });
+const roll = (s: core.WarbandState, value: number, passTo?: string) => {
+  const line = core.effectTestsDue(ctx(s), core.pbRound(ctx(s)))[0]!;
+  return core.resolveEffectRoll(ctx(s), core.pbRound(ctx(s)), line.id, {
+    roll: { value: [value], by: 'entered' },
+    ...(passTo ? { passTo } : {}),
+  });
+};
+
+describe('an effect on the card is short', () => {
+  it('keeps the rule in the bubble of its name', async () => {
+    const { s, uid } = captain();
+    card(give(s, uid, 'nurgles-rot'), uid);
+    expect(screen.queryByText(/deadly contagion/)).toBeNull();
+    await userEvent.click(within(section()).getByRole('button', { name: "Nurgle's Rot" }));
+    expect(screen.getByRole('tooltip').textContent).toMatch(/deadly contagion/);
+  });
+
+  it('says that a test is due, and after the roll when the next one is', () => {
+    const { s, uid } = captain();
+    const rot = give(atRound(s, 1), uid, 'nurgles-rot');
+    card(rot, uid);
+    expect(within(section()).getByText('Test due before the next battle')).toBeTruthy();
+    cleanup();
+    card(roll(rot, 5), uid);
+    expect(within(section()).getByText('Rolled after battle 1 · next roll after battle 2')).toBeTruthy();
+  });
+
+  it('counts the roll before the first battle', () => {
+    const { s, uid } = captain();
+    card(roll(give(atRound(s, 0), uid, 'nurgles-rot'), 2), uid);
+    expect(within(section()).getByText('Rolled before the first battle · next roll after battle 1')).toBeTruthy();
+  });
+
+  it('says so when there was nothing to roll', () => {
+    const { s, uid } = captain();
+    const wolf = give(atRound(s, 1), uid, 'lycanthropy');
+    card(wolf, uid);
+    expect(within(section()).getByText('Test due after the battle')).toBeTruthy();
+    cleanup();
+    const line = core.effectTestsDue(ctx(wolf), 1)[0]!;
+    card(core.resolveEffectRoll(ctx(wolf), 1, line.id, { no: true }), uid);
+    expect(within(section()).getByText('No roll after battle 1 · next one after battle 2')).toBeTruthy();
+  });
+
+  it('tells a warrior who caught it when his first roll is', () => {
+    const { s, uid } = captain();
+    const other = rosterView(data, s).heroes[1]!.uid;
+    const rot = give(atRound(s, 1), uid, 'nurgles-rot');
+    card(roll(rot, 6, `m:${other}`), other);
+    expect(within(section()).getByText('Caught after battle 1 · first roll after battle 2')).toBeTruthy();
+  });
+
+  it('has no status line without a test', () => {
+    const { s, uid } = captain();
+    card(give(s, uid, 'mandrake-root'), uid);
+    expect(within(section()).queryByText(/roll|due/i)).toBeNull();
+  });
+
+  it('shows the latest thing that happened and puts the older ones away', () => {
+    const { s, uid } = captain();
+    const first = roll(give(atRound(s, 1), uid, 'nurgles-rot'), 2);
+    const second = roll(atRound(first, 2), 1);
+    card(second, uid);
+    const lines = () => within(section()).getAllByText(/^Battle \d:/);
+    expect(
+      lines()
+        .filter((l) => !l.closest('details'))
+        .map((l) => l.textContent),
+    ).toEqual(['Battle 2: Test passed (rolled 1).']);
+    const older = within(section()).getByText('History (1)').closest('details')!;
+    expect(older.open).toBe(false);
+    expect(within(older).getByText('Battle 1: Test passed (rolled 2).')).toBeTruthy();
+  });
+
+  it('writes the same side effect taken twice as ×2', () => {
+    const { s, uid } = captain();
+    card(give(give(s, uid, 'mandrake-root'), uid, 'mandrake-root'), uid);
+    const list = within(section()).getByRole('list', { name: /^Lasting effects of/ });
+    expect(within(list).getByText('×2')).toBeTruthy();
+    expect(within(list).getByText('T −2')).toBeTruthy();
+  });
+
+  it('is only the heading and the button when there is nothing', () => {
+    const { s, uid } = captain();
+    card(s, uid);
+    expect(section().textContent).toBe('Lasting effects+ Add effect');
+  });
+});
+
+describe('the roll sheet', () => {
+  function Host({ s, lineId, onSettle }: { s: core.WarbandState; lineId: string; onSettle: () => void }) {
+    const { ref, open, close } = useSheet('effect-roll');
+    return (
+      <>
+        <button type="button" onClick={open}>
+          Open
+        </button>
+        <EffectRollSheet dialogRef={ref} close={close} ctx={ctx(s)} lineId={lineId} onSettle={onSettle} />
+      </>
+    );
+  }
+
+  it('folds the rule away and says what the roll will do before it is settled', async () => {
+    const { s, uid } = captain();
+    const rot = give(s, uid, 'nurgles-rot');
+    const onSettle = vi.fn();
+    render(<Host s={rot} lineId={core.effectTestsDue(ctx(rot), core.pbRound(ctx(rot)))[0]!.id} onSettle={onSettle} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    expect(screen.getByText(/deadly contagion/).closest('details')!.open).toBe(false);
+    expect(screen.getByText(/tests on Toughness/)).toBeTruthy();
+    await userEvent.type(screen.getByRole('textbox', { name: 'D6' }), '5');
+    const outcome = screen.getByText('Toughness test failed (rolled 5): T −1.');
+    expect(outcome.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(onSettle).not.toHaveBeenCalled();
+    await userEvent.clear(screen.getByRole('textbox', { name: 'D6' }));
+    expect(screen.queryByText(/test failed/)).toBeNull();
   });
 });
 

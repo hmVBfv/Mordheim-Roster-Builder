@@ -1,0 +1,22 @@
+/* A lasting effect on the card and its roll (Detail.tsx, EffectRoll.tsx): one short line each, the rest a tap away. */
+
+.times {
+  color: var(--text-muted);
+}
+
+.status,
+.outcome {
+  margin: 0;
+  font-size: var(--type-s);
+}
+
+/* holds its line before there is a number, so the buttons under it stay where they are */
+.outcome {
+  min-height: 1.5em;
+  font-weight: 600;
+}
+
+/* "Rule" and "History (n)", bars of ui.module.css's fold */
+.more > summary {
+  font-size: var(--type-s);
+}
