@@ -7,7 +7,7 @@
    a campaign no round moves on: there a roll may be made as often as the player likes (Rob, 28.12.2026), which the caller says with `free`, as
    a save does not know whether its warband is in a campaign. A drug can be used once (FAQ, "Single use items"), so its roll takes the dose
    out of his gear, unless the player says to keep it. */
-import type { DrugTestDef, EffectTrait, GameData, LastingEffectDef } from '../data/types.ts';
+import type { CreatureKind, DrugTestDef, EffectTrait, GameData, LastingEffectDef } from '../data/types.ts';
 import { ctxOf, type Ctx } from '../rules/context.ts';
 import { addMods, EFFECT_TRAITS, effectDef, modText, sumEffects, type Mods } from '../rules/effects.ts';
 import { isHeroModel } from '../rules/costs.ts';
@@ -19,6 +19,7 @@ import { killHenchMember, killHero } from '../warband/casualties.ts';
 import { update, type WarbandDraft } from '../warband/update.ts';
 import { missServed, settleBefore, supplyLines, undoMiss, wargearLines } from './before.ts';
 import { endedIds, removeOn } from './effectEnd.ts';
+import { effectIsFor, immuneAs } from './locations.ts';
 import { undoBroken } from './runes.ts';
 import { allEffects, hireList, holderOf, targetKey, targetName, type EffectTarget } from './effectTargets.ts';
 import {
@@ -38,7 +39,7 @@ export { allEffects, targetKey, targetName, type EffectTarget } from './effectTa
 export interface EffectInput {
   /** A key of LASTING_EFFECTS, or 'custom'. */
   key: string;
-  /** A custom effect's name, words and changes. */
+  /** A custom effect's name, words and changes; for a catalogue entry with `pick`, `mod` is the value the player chose. */
   name?: string;
   text?: string;
   mod?: Mods;
@@ -101,8 +102,9 @@ function lowestOf(v: unknown): number | null {
   return (m[3]!.match(/[+-]\d+/g) ?? []).reduce((n, x) => n + Number(x), base);
 }
 
-/** The first value of the effective profile these changes would lower below 0; for a whole group the weakest man counts. */
-function belowZero(ctx: Ctx, t: EffectTarget, changes: Mods | undefined): keyof Mods | undefined {
+/** The first value of the effective profile these changes would lower below 0, or below what `least` says for it; for a whole group the weakest
+    man counts. */
+function belowZero(ctx: Ctx, t: EffectTarget, changes: Mods | undefined, least: Mods = {}): keyof Mods | undefined {
   const mod = addMods(changes, undefined);
   let profile: Record<string, unknown> | null | undefined;
   let own: Mods[] = [{}];
@@ -120,16 +122,21 @@ function belowZero(ctx: Ctx, t: EffectTarget, changes: Mods | undefined): keyof 
   }
   return (Object.keys(mod) as (keyof Mods)[]).find((k) => {
     const value = lowestOf(profile?.[k]);
-    return value != null && mod[k]! < 0 && own.some((o) => value + (o[k] ?? 0) + mod[k]! < 0);
+    return value != null && mod[k]! < 0 && own.some((o) => value + (o[k] ?? 0) + mod[k]! < (least[k] ?? 0));
   });
 }
+
+const IMMUNE: Record<CreatureKind, string> = {
+  undead: 'The Undead are immune.',
+  daemon: 'Daemons are immune.',
+  possessed: 'The Possessed are immune.',
+};
 
 /** Why the effect cannot be added (null if it can). */
 export function addEffectProblem(ctx: Ctx, t: EffectTarget, input: EffectInput): string | null {
   const def = effectDef(ctx.data, input.key);
   if (!def && input.key !== 'custom') return 'There is no such effect.';
   if (input.key === 'custom' && !String(input.name ?? '').trim()) return 'Give it a name.';
-  if (def && def.scope !== (t.kind === 'warband' ? 'warband' : 'warrior')) return 'This effect does not fit here.';
   if (!holderOf(ctx.s, t)) return 'He is not on the roster.';
   if (t.kind === 'model') {
     const m = ctx.s.models.find((x) => x.uid === t.uid)!;
@@ -138,8 +145,15 @@ export function addEffectProblem(ctx: Ctx, t: EffectTarget, input: EffectInput):
     // a test can take a man's life: it needs to know whose
     if (def?.test && n > 1 && t.man == null) return 'Say which man of the group.';
   }
-  if (def && !def.mod && existing(ctx, t, input.key)) return 'He has it already.';
-  const low = input.key === 'custom' ? belowZero(ctx, t, input.mod) : undefined;
+  if (def && !effectIsFor(ctx, t, def)) return 'This effect does not fit here.';
+  const immune = def && immuneAs(ctx, t, def);
+  if (immune) return IMMUNE[immune];
+  if (def && !def.mod && !def.pick && existing(ctx, t, input.key)) return 'He has it already.';
+  if (def?.pick) {
+    const [k, ...more] = Object.keys(input.mod ?? {}) as (keyof Mods)[];
+    if (!k || more.length || !def.pick.of.includes(k) || input.mod![k] !== def.pick.by) return 'Say which value.';
+  }
+  const low = input.key === 'custom' || def?.pick ? belowZero(ctx, t, input.mod) : undefined;
   if (low) return `${low} cannot go below 0.`;
   if (input.key === 'custom') {
     const n = input.lasts;
@@ -169,7 +183,10 @@ function addOn(
   const holder = holderOf(d, t);
   if (!holder) return null;
   const def = effectDef(c.data, input.key);
-  const mod = addMods(def ? def.mod : input.mod, undefined);
+  const mod = addMods(def && !def.pick ? def.mod : input.mod, undefined);
+  // a value that stands at its lowest already stays there
+  for (const k of Object.keys(def?.least ?? {}) as (keyof Mods)[])
+    if (belowZero(c, t, { [k]: mod[k] }, def!.least)) delete mod[k];
   const man = t.kind === 'model' ? t.man : undefined;
   const there =
     input.key === 'custom' || def?.lasts
@@ -412,10 +429,11 @@ export function effectRollWhen(data: GameData, r: EffectRoll): 'before' | 'after
   return (r.before && effectDef(data, r.before.key)?.test?.when) || 'before';
 }
 
-/** Who can catch what is passed on: every other warrior and man who does not have it. */
+/** Who can catch what is passed on: every other warrior and man who does not have it and is not immune. Nobody, where a 6 passes nothing on. */
 export function passCandidates(ctx: Ctx, effectId: number): { key: string; label: string; target: EffectTarget }[] {
   const from = allEffects(ctx.s).find((x) => x.effect.id === effectId);
-  if (!from) return [];
+  const def = from && effectDef(ctx.data, from.effect.key);
+  if (!def?.test?.passes) return [];
   const targets: EffectTarget[] = [];
   for (const m of ctx.s.models) {
     const n = memberCount(m);
@@ -423,7 +441,7 @@ export function passCandidates(ctx: Ctx, effectId: number): { key: string; label
   }
   for (const h of hireList(ctx.s)) targets.push({ kind: 'hire', uid: h.uid });
   return targets
-    .filter((t) => targetKey(t) !== targetKey(from.target) && !existing(ctx, t, from.effect.key))
+    .filter((t) => targetKey(t) !== targetKey(from!.target) && !existing(ctx, t, def.key) && !immuneAs(ctx, t, def))
     .map((t) => ({ key: targetKey(t), label: targetName(ctx, t), target: t }));
 }
 
@@ -538,9 +556,10 @@ export function resolveEffectRoll(
       } else {
         const to = rolled === 6 ? passCandidates(ctx, e.id).find((x) => x.key === input.passTo) : undefined;
         const step = test.step ?? {};
-        const dies = value + (step.T ?? 0) <= 0;
-        rec.text = `${line.title} – Toughness test failed (rolled ${rolled}): ${modText(step)}.${dies ? ` ${line.who} dies.` : ''}${to ? ` The effect passes on to ${to.label}.` : ''}`;
-        const failed = note(`Test failed (rolled ${rolled}): ${modText(step)}.`, step);
+        const dies = step.T != null && value + step.T <= 0;
+        const what = modText(step) || test.fails;
+        rec.text = `${line.title} – Toughness test failed (rolled ${rolled}): ${what}.${dies ? ` ${line.who} dies.` : ''}${to ? ` The effect passes on to ${to.label}.` : ''}`;
+        const failed = note(`Test failed (rolled ${rolled}): ${what}.`, test.step);
         change = (d, c) => {
           failed(d);
           if (!to) return;

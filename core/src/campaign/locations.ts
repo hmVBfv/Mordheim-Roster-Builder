@@ -3,9 +3,10 @@
    advantage. `resolveLocation` walks a place's steps (data PB_LOCATION_RULES) with the answers given so far: it either returns the next
    question or – when everything is answered – what was found. It rolls nothing: core never does; the interface rolls or the player types. */
 import type { Ctx } from '../rules/context.ts';
-import type { GameData } from '../data/types.ts';
+import type { CreatureKind, GameData, LastingEffectDef } from '../data/types.ts';
 import { isHeroModel } from '../rules/costs.ts';
 import { leaderUid } from '../rules/profile.ts';
+import { hireList, type EffectTarget } from './effectTargets.ts';
 import type { Find } from './postbattle.ts';
 
 export type Answer = number | number[] | boolean | string;
@@ -73,6 +74,38 @@ export function warbandTags(ctx: Ctx): string[] {
   if (ctx.s.wb === 'sos') tags.push('sisters');
   if (ctx.s.wb === 'wh') tags.push('witchhunters');
   return tags;
+}
+
+/** Whether a list of the data names this warrior or hired one: "undead/vamp" the unit of one warband, and with "*" for the warband a hired one
+    wherever he fights. */
+function fitsWarrior(ctx: Ctx, t: EffectTarget, list: readonly string[]): boolean {
+  if (t.kind === 'warband') return false;
+  const key =
+    t.kind === 'model'
+      ? ctx.s.models.find((m) => m.uid === t.uid)?.uid_def
+      : hireList(ctx.s).find((h) => h.uid === t.uid)?.key;
+  return !!key && (list.includes(`${ctx.s.wb}/${key}`) || (t.kind === 'hire' && list.includes(`*/${key}`)));
+}
+
+/** What a single warrior is, where `warbandTags` speaks for the whole warband: a Vampire is Undead and his Dreg is not, the Possessed are
+    possessed and their Brethren are not. Ghouls are not Undead (FAQ). */
+export function creatureKinds(ctx: Ctx, t: EffectTarget): CreatureKind[] {
+  return (Object.keys(ctx.data.CREATURES) as CreatureKind[]).filter((k) => fitsWarrior(ctx, t, ctx.data.CREATURES[k]));
+}
+
+/** Whether an effect of the catalogue is meant for him at all. */
+export function effectIsFor(ctx: Ctx, t: EffectTarget, def: LastingEffectDef): boolean {
+  if (def.scope !== (t.kind === 'warband' ? 'warband' : 'warrior')) return false;
+  if (def.for?.hero) {
+    const m = t.kind === 'model' ? ctx.s.models.find((x) => x.uid === t.uid) : undefined;
+    if (!m || !isHeroModel(ctx, m)) return false;
+  }
+  return !def.for?.units || fitsWarrior(ctx, t, def.for.units);
+}
+
+/** What makes him immune to an effect; undefined if he can get it. */
+export function immuneAs(ctx: Ctx, t: EffectTarget, def: LastingEffectDef): CreatureKind | undefined {
+  return def.immune?.length ? creatureKinds(ctx, t).find((k) => def.immune!.includes(k)) : undefined;
 }
 
 interface Dice {

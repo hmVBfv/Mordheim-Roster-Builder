@@ -56,41 +56,98 @@ describe('the list of effects', () => {
     const { s, uid } = captain();
     await openSheet(s, warrior(uid));
     const rows = within(effects()).getAllByRole('button');
-    const defs = data.LASTING_EFFECTS.filter((d) => d.scope === 'warrior');
-    expect(rows).toHaveLength(defs.length + 1);
+    // what only strikes a Sorcerer of the Chaos Dwarfs, a Liche or a wizard of another warband is left out
+    const others = [
+      'curse-of-stone',
+      'liche-wound-lost',
+      'liche-wound-gained',
+      'spell-stupidity',
+      'aberrantius-addiction',
+    ];
+    const defs = data.LASTING_EFFECTS.filter((d) => d.scope === 'warrior' && !others.includes(d.key));
+    const names = () =>
+      within(effects())
+        .getAllByRole('button')
+        .slice(1)
+        .map((r) => r.querySelector('strong')!.textContent);
+    const [usual, optional] = [defs.filter((d) => !d.optional), defs.filter((d) => d.optional)].map((l) =>
+      l.map((d) => d.name),
+    );
+    expect(names()).toEqual([...usual!, 'From optional rules (3)']);
     expect(rows[0]!.textContent).toBe('Own effect…');
     const row = (name: string) => within(effects()).getByRole('button', { name: new RegExp(`^${name}`) });
     expect(row("Nurgle's Rot").textContent).toBe("Nurgle's Rot test before each battle");
     expect(row('Lycanthropy').textContent).toBe('Lycanthropy roll after the battle');
-    expect(row('Curse of Stone').textContent).toBe('Curse of Stone M −1');
+    expect(row('Mandrake Root').textContent).toBe('Mandrake Root side effect T −1');
+    expect(row('Curse of the Old Crone').textContent).toBe('Curse of the Old Crone one value −1');
     expect(row('Addicted to Crimson Shade').textContent).toBe('Addicted to Crimson Shade ');
     for (const d of defs) expect(screen.queryByText(d.text)).toBeNull();
     expect(screen.queryByRole('button', { name: /^Add / })).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
+    // those of optional rules wait behind a line of their own
+    await userEvent.click(row('From optional rules'));
+    expect(names()).toEqual([...usual!, 'From optional rules (3)', ...optional!]);
+    expect(row('Brain surgery: raving').textContent).toBe('Brain surgery: raving lunatic I −1, Fear');
+    await userEvent.click(row('From optional rules'));
+    expect(names()).toHaveLength(usual!.length + 1);
   });
 
   it('opens one entry at a time, with its rule and the way to add it', async () => {
     const { s, uid } = captain();
     const onAdd = await openSheet(s, warrior(uid));
     const text = (key: string) => data.LASTING_EFFECTS.find((d) => d.key === key)!.text;
-    const stone = () => within(effects()).getByRole('button', { name: /^Curse of Stone/ });
+    const shade = () => within(effects()).getByRole('button', { name: /^Crimson Shade side effect/ });
     const mandrake = () => within(effects()).getByRole('button', { name: /^Mandrake Root/ });
 
-    await userEvent.click(stone());
-    expect(stone().getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByText(text('curse-of-stone'))).toBeTruthy();
+    await userEvent.click(shade());
+    expect(shade().getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText(text('crimson-initiative'))).toBeTruthy();
     await userEvent.click(mandrake());
-    expect(stone().getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText(text('curse-of-stone'))).toBeNull();
+    expect(shade().getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText(text('crimson-initiative'))).toBeNull();
     expect(screen.getByText(text('mandrake-root'))).toBeTruthy();
     await userEvent.click(mandrake());
     expect(screen.queryByText(text('mandrake-root'))).toBeNull();
 
-    await userEvent.click(stone());
-    await userEvent.click(screen.getByRole('button', { name: 'Add Curse of Stone' }));
+    await userEvent.click(shade());
+    await userEvent.click(screen.getByRole('button', { name: 'Add Crimson Shade side effect' }));
     await waitFor(() =>
-      expect(onAdd).toHaveBeenCalledWith({ kind: 'model', uid }, { key: 'curse-of-stone' }, 'Curse of Stone'),
+      expect(onAdd).toHaveBeenCalledWith(
+        { kind: 'model', uid },
+        { key: 'crimson-initiative' },
+        'Crimson Shade side effect',
+      ),
     );
+  });
+
+  it('asks which value the Old Crone has lowered, and offers none that is at 0', async () => {
+    const { s: clean, uid } = captain();
+    const bs = Number(
+      core.effProfile(
+        ctx(clean),
+        clean.models.find((m) => m.uid === uid)!,
+      )!.BS,
+    );
+    const none = { key: 'custom', name: 'Blind', mod: { BS: -bs } };
+    const onAdd = await openSheet(core.addEffect(ctx(clean), { kind: 'model', uid }, none), warrior(uid));
+    await userEvent.click(within(effects()).getByRole('button', { name: /^Curse of the Old Crone/ }));
+    const add = screen.getByRole<HTMLButtonElement>('button', { name: 'Add Curse of the Old Crone' });
+    expect(add.disabled).toBe(true);
+    expect(screen.getByRole<HTMLOptionElement>('option', { name: 'BS' }).disabled).toBe(true);
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Which value' }), 'WS');
+    await userEvent.click(add);
+    const input = { key: 'crone-curse', mod: { WS: -1 } };
+    await waitFor(() => expect(onAdd).toHaveBeenCalledWith({ kind: 'model', uid }, input, 'Curse of the Old Crone'));
+  });
+
+  it("shows a Vampire Nurgle's Rot with the reason he cannot catch it", async () => {
+    let s = core.newWarband(data, 'undead');
+    s = core.addUnit(ctx(s), 'vamp');
+    await openSheet(s, warrior(s.models[0]!.uid));
+    const rot = within(effects()).getByRole('button', { name: /^Nurgle's Rot/ });
+    expect(rot.textContent).toContain('The Undead are immune.');
+    await userEvent.click(rot);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: "Add Nurgle's Rot" }).disabled).toBe(true);
   });
 
   it('says on the closed line why one cannot be added', async () => {
