@@ -1,4 +1,4 @@
-/* Stages of a campaign: closing one (sit-outs served, snapshot, next round)
+/* Stages of a campaign: closing one (snapshot, next round), the battles missed,
    and reading the snapshots back (legacy app.js snapshotStage, recordSitOuts,
    advanceRound, stageSnapshots, snapRows, diffStages, foundingMembers,
    districtsAt, totalsAt). */
@@ -9,6 +9,7 @@ import { goldCurrent, totalHeroes, totalModels, totalRating, totalSpent } from '
 import { unitDef } from '../rules/lookup.ts';
 import { campState, logEvent, logEventAt } from '../warband/log.ts';
 import { update, type WarbandDraft } from '../warband/update.ts';
+import { postbattleOn, postbattleState, satOutBattle } from './postbattle.ts';
 import { districtName } from './territory.ts';
 
 const camp = (ctx: Ctx): CampaignState => ctx.s.campaign ?? {};
@@ -240,45 +241,58 @@ export function snapshotStage(ctx: Ctx, round: number, today: string): WarbandSt
   });
 }
 
-/** Warriors who sat the battle out are recorded, and the game they missed is
-    served. Nothing happens when Setup closes: no battle was played. */
-function recordSitOutsOn(d: WarbandDraft, c: Ctx, round: unknown): void {
-  const camp = campState(d);
-  if (!camp.on) return;
-  if ((Number(round) || 0) < 1) return;
+/** The battle of this round is over for those who sat it out (draft level): each goes into the chronicle under the round he missed, has one
+    game less to miss, and is written into the round's record, which keeps who was out once the games are served. Once per round, however
+    often it is asked. Nothing happens for Setup: no battle was played. */
+export function serveSitOutsOn(d: WarbandDraft, c: Ctx, round: number): void {
+  if (!campState(d).on || round < 1 || postbattleState(c, round).satOut) return;
+  const out = (d.models as Model[]).filter((m) => satOutBattle(d, m, round));
+  const told = (uid: number) =>
+    (campState(d).log ?? []).some((e) => e.type === 'missed' && e.round === round && e.data?.uid === uid);
   for (const m of d.models as Model[]) {
-    const n = Number(m.miss) || 0;
-    // one kept away until he is switched back sits the battle out without a count to tick down
-    if (n <= 0 && m.sitsOut) {
-      const who = m.name || unitDef(c, m.uid_def)?.name;
-      logEventAt(d, round, 'missed', `${who} sat out the battle (not taking part).`, {
-        uid: m.uid,
-        name: who,
-        uid_def: m.uid_def,
-      });
+    const who = m.name || unitDef(c, m.uid_def)?.name;
+    if (!out.includes(m)) {
+      // one kept away until he is switched back sits the battle out without a count to tick down
+      if (m.sitsOut && (Number(m.miss) || 0) <= 0 && !told(m.uid))
+        logEventAt(d, round, 'missed', `${who} sat out the battle (not taking part).`, {
+          uid: m.uid,
+          name: who,
+          uid_def: m.uid_def,
+        });
       continue;
     }
-    if (n <= 0) continue;
-    const who = m.name || unitDef(c, m.uid_def)?.name;
     const why =
       m.missWhy || (m.inj || []).map((j) => (j.name || j.code) as string).filter((x) => /old battle wound/i.test(x))[0];
+    const n = Number(m.miss) - 1;
     logEventAt(d, round, 'missed', `${who} sat out the battle${why ? ` (${why})` : ''}.`, {
       uid: m.uid,
       name: who,
       uid_def: m.uid_def,
-      remaining: n - 1,
+      remaining: n,
     });
-    m.miss = n - 1;
-    if (m.miss <= 0) delete m.missWhy;
+    m.miss = n;
+    if (n <= 0) {
+      delete m.missWhy;
+      delete m.missFrom;
+    }
   }
+  if (out.length) postbattleOn(d, c, round).satOut = out.map((m) => m.uid);
 }
 
-/** Closes the current stage: sit-outs are served, the stage is
-    snapshotted, and the campaign moves on to the next. */
+/** The same as an action, for a battle whose experience was never granted: the games it cost are served before the next one. */
+export function serveSitOuts(ctx: Ctx, round: number): WarbandState {
+  return update(ctx, (d, c) => serveSitOutsOn(d, c, round));
+}
+
+/** Closes the current stage: games to miss that came up in it are marked with its round, the stage is snapshotted, and the campaign moves on
+    to the next. No game is served here: that happens when the battle is counted (countBattle). */
 export function advanceRound(ctx: Ctx, today: string): WarbandState {
   return update(ctx, (d, c) => {
     const camp = campState(d);
-    recordSitOutsOn(d, c, camp.round);
+    for (const m of d.models as Model[]) {
+      if ((Number(m.miss) || 0) <= 0) delete m.missFrom;
+      else if (m.missFrom == null) m.missFrom = Number(camp.round) || 0;
+    }
     snapshotStageOn(d, c, camp.round, today);
     camp.round = (Number(camp.round) || 0) + 1;
     logEvent(d, 'round', `Campaign moved to “${roundLabel(camp.round)}”.`);

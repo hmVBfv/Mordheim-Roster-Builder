@@ -122,10 +122,13 @@ describe('taking a battle over', () => {
     view.battle.round = 5;
     const s = takeOverBattle(data, s0, view, ME, '2026-10-05', 4);
     expect(s.campaign!.round).toBe(5);
-    // the stage "After battle 4" closed with its snapshot, the game missed served there – none before
+    // the stage "After battle 4" closed with its snapshot – none before; the game to miss is battle 5 itself, served when it is counted
     expect(Object.keys(s.campaign!.snapshots ?? {})).toEqual(['4']);
-    expect(s.models[0]!.miss).toBe(0);
-    expect((s.campaign!.log ?? []).filter((e) => e.type === 'missed').map((e) => e.round)).toEqual([4]);
+    expect(s.models[0]!).toMatchObject({ miss: 1, missFrom: 4 });
+    const after = grantBattleXp(data, ctx(s), localBattle(s, 'b-1')!.id);
+    expect(after.models[0]!.miss).toBe(0);
+    expect(after.models[0]!.battles ?? 0).toBe(0);
+    expect((after.campaign!.log ?? []).filter((e) => e.type === 'missed').map((e) => e.round)).toEqual([5]);
     // without the history, each stage up to the battle closes, as the Roster Builder's "Next stage" did
     expect(Object.keys(takeOverBattle(data, sampleSave(), view, ME, '2026-10-05').campaign!.snapshots ?? {})).toEqual([
       '0',
@@ -182,6 +185,54 @@ describe('taking a battle over', () => {
     expect(draftOf(data, s0, battle([cas(ours(2, 'Champion', 'hero'), null)]), ME).cas[0]).toMatchObject({
       vPick: 'f0',
     });
+  });
+});
+
+describe('a warrior who misses the next battle', () => {
+  const at = (round: number, id: string) => {
+    const v = battle();
+    return { ...v, battle: { ...v.battle, id, round }, entries: [] };
+  };
+  /** Battle 1 taken over, the Champion's leg smashed in it. */
+  const hurt = () =>
+    core.injure(ctx(takeOverBattle(data, sampleSave(), at(1, 'b-1'), ME, '2026-12-28')), 2, {
+      hero: { code: '25', d6: 4 },
+    });
+  const champion = (s: WarbandState) => s.models.find((m) => m.uid === 2)!;
+
+  it('keeps his part in the battle he was hurt in; the next one is served by its experience step, not by opening its aftermath', () => {
+    let s = hurt();
+    const exp = Number(champion(s).exp);
+    s = core.applyBattleResults(ctx(grantBattleXp(data, ctx(s), localBattle(s, 'b-1')!.id)));
+    expect(champion(s)).toMatchObject({ exp: exp + 1, battles: 1, miss: 1 });
+
+    s = takeOverBattle(data, s, at(2, 'b-2'), ME, '2026-12-28');
+    // the roster still says so while the aftermath of battle 2 is open
+    expect(core.participation(ctx(s), champion(s)).text).toBe('Misses next battle');
+    const heroes = aftermathView(data, s, 'b-1')!.explore.searching.length;
+    expect(aftermathView(data, s, 'b-2')!.explore.searching).not.toContain('Champion');
+    s = core.applyBattleResults(ctx(grantBattleXp(data, ctx(s), localBattle(s, 'b-2')!.id)));
+    expect(champion(s)).toMatchObject({ exp: exp + 1, battles: 1, miss: 0 });
+    const a = aftermathView(data, s, 'b-2')!;
+    expect(a.explore.searching).not.toContain('Champion');
+    // battle 1 is as it was, seen from here
+    expect(aftermathView(data, s, 'b-1')!.explore.searching).toHaveLength(heroes);
+
+    s = takeOverBattle(data, s, at(3, 'b-3'), ME, '2026-12-28');
+    expect(aftermathView(data, s, 'b-3')!.explore.searching).toContain('Champion');
+  });
+
+  it('is free again after a battle whose experience was skipped, and granting it late serves nothing twice', () => {
+    let s = hurt();
+    s = grantBattleXp(data, ctx(s), localBattle(s, 'b-1')!.id);
+    s = takeOverBattle(data, s, at(2, 'b-2'), ME, '2026-12-28');
+    s = takeOverBattle(data, s, at(3, 'b-3'), ME, '2026-12-28');
+    expect(champion(s).miss).toBe(0);
+    expect(aftermathView(data, s, 'b-3')!.explore.searching).toContain('Champion');
+    const late = grantBattleXp(data, ctx(s), localBattle(s, 'b-2')!.id);
+    expect(champion(late)).toMatchObject({ miss: 0, battles: 1 });
+    expect((late.campaign!.log ?? []).filter((e) => e.type === 'missed').map((e) => e.round)).toEqual([2]);
+    expect(core.pendingXp(ctx(late)).filter((x) => x.uid === 2 && x.round === 2)).toEqual([]);
   });
 });
 

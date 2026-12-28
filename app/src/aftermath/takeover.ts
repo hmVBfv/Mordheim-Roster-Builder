@@ -3,7 +3,8 @@
    Roster Builder's mechanics, 1:1. Once per battle (the battle in the save
    carries the server's id):
    - the campaign layer on, and the stage moved on to the battle's round
-     (each stage closed with its snapshot, as "Next stage" did) – from the
+     (each stage closed with its snapshot; games to miss are not served by
+     it, but by each battle the warband plays, view.ts grantBattleXp) – from the
      end of the campaign's history, for a warband that fought in it (4a5:
      those stages were played before the app);
    - the battle recorded through the Roster Builder's battle form (core
@@ -94,6 +95,9 @@ export function takeOverBattle(
   let s = s0;
   if (!s.campaign?.on) s = core.setCampaignOn(ctx(s), true);
   if (history < view.battle.round && (Number(s.campaign?.round) || 0) < history) s = takeStage(ctx(s), history);
+  // a battle whose experience was skipped was never counted: the games its absentees missed are served now, before the next one
+  for (const b of (s.campaign?.battles ?? []) as unknown as LocalBattle[])
+    if (b.serverId && !b.xpAwarded && b.round < view.battle.round) s = core.serveSitOuts(ctx(s), b.round);
   while ((Number(s.campaign?.round) || 0) < view.battle.round) s = core.advanceRound(ctx(s), today);
   s = core.saveBattleDraft(ctx(s), null, draftOf(data, s, view, warbandId)).s;
   const local = (s.campaign?.battles ?? []).at(-1) as { id: number };

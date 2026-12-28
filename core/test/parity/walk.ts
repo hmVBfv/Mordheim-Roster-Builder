@@ -14,6 +14,7 @@ import * as core from '../../src/index.ts';
 import { isFixedOnly } from '../support/fixedWeapons.ts';
 import { awardSurvivingGroups } from '../support/survivingGroups.ts';
 import { deathsUnlinked, withoutMark } from '../support/henchDeaths.ts';
+import { gamesFromEarlier, noGamesToMiss, serveAndAdvance } from '../support/sitOuts.ts';
 import type { Ctx, GameData, Model, WarbandState } from '../../src/index.ts';
 import { canonOf, data } from '../support/canon.ts';
 import type { Legacy } from '../legacy/loadLegacy.ts';
@@ -888,7 +889,8 @@ function injuryStep(r: Rng, d: GameData, s: WarbandState, m: Model | undefined):
       return [
         'awardBattleXp',
         () => awardSurvivingGroups(L, { ...opts }),
-        (c) => core.awardBattleXp(c, null, { ...opts }),
+        // legacy keeps everybody with games to miss out, also of the battle he was hurt in (support/sitOuts.ts)
+        (c) => core.awardBattleXp(gamesFromEarlier(c), null, { ...opts }),
       ];
     }
     default: {
@@ -951,8 +953,9 @@ function casualtyReport(ctx: Ctx): unknown {
     pb: [
       core.pbRound(ctx),
       core.pbActiveStep(ctx),
-      core.pbExploreDice(ctx),
-      core.pbSearchingHeroes(ctx),
+      // legacy lets one who sat the battle out search (support/sitOuts.ts)
+      core.pbExploreDice(noGamesToMiss(ctx)),
+      core.pbSearchingHeroes(noGamesToMiss(ctx)),
       core.pbWonThisRound(ctx, 1),
       core.warbandSize(ctx),
       [1, 3, 9].map((n) => core.wyrdPrice(ctx, n)),
@@ -1050,7 +1053,8 @@ function campaignStep(r: Rng, d: GameData, s: WarbandState): Step | null {
     }
     case 3:
     case 4:
-      return ['advanceRound', () => a.advanceRound(), (c) => core.advanceRound(c, '2026-09-27')];
+      // legacy serves the games to miss here, core when the battle is counted (support/sitOuts.ts)
+      return ['advanceRound', () => a.advanceRound(), (c) => serveAndAdvance(c, '2026-09-27')];
     case 5:
     case 6: {
       const foes = Array.from({ length: r.int(0, 2) }, (_, i) => ({

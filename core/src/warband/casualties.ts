@@ -556,7 +556,10 @@ export function setParticipation(ctx: Ctx, uid: number, v: { miss?: number; sits
     const m = findModel(d, uid) as Model;
     if (v.miss !== undefined) {
       m.miss = Math.max(0, Math.round(Number(v.miss) || 0));
-      if (!m.miss) delete m.missWhy;
+      if (!m.miss) {
+        delete m.missWhy;
+        delete m.missFrom;
+      }
     }
     if (v.sitsOut !== undefined) {
       if (v.sitsOut) m.sitsOut = true;
@@ -568,7 +571,9 @@ export function setParticipation(ctx: Ctx, uid: number, v: { miss?: number; sits
 export function adjustMiss(ctx: Ctx, uid: number, delta: number): WarbandState {
   return update(ctx, (d) => {
     const m = findModel(d, uid);
-    if (m) m.miss = Math.max(0, (Number(m.miss) || 0) + delta);
+    if (!m) return;
+    m.miss = Math.max(0, (Number(m.miss) || 0) + delta);
+    if (!m.miss) delete m.missFrom;
   });
 }
 

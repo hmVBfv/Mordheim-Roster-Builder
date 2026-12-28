@@ -13,7 +13,8 @@ import { canEarnXp, modelLabel } from '../rules/casualties.ts';
 import { isHeroModel } from '../rules/costs.ts';
 import { unitDef } from '../rules/lookup.ts';
 import { leaderUid } from '../rules/profile.ts';
-import { postbattleOn } from '../campaign/postbattle.ts';
+import { postbattleOn, satOutBattle } from '../campaign/postbattle.ts';
+import { serveSitOutsOn } from '../campaign/stages.ts';
 import { campState, logEvent, nextLogId } from './log.ts';
 import { update, type WarbandDraft } from './update.ts';
 
@@ -132,22 +133,23 @@ export function awardBattleXp(ctx: Ctx, battleId: number | null, opts?: BattleXp
     // A warrior sitting the battle out did not survive it; nor did one carried
     // off dead, even if the roster has not caught up yet.
     const slain = slainIn(camp.casualties, round);
+    const out = (m: Model) => satOutBattle(d, m, Number(round) || 0);
     for (const m of d.models as Model[]) {
-      if ((Number(m.miss) || 0) > 0) continue;
+      if (out(m)) continue;
       if (slain(m)) continue;
       grantXpOn(d, c, m.uid, o.survives, 'survived the battle', round);
     }
     if (won) {
       const lu = leaderUid(c);
       const lm = lu != null ? (d.models as Model[]).find((x) => x.uid === lu) : null;
-      if (lm && (Number(lm.miss) || 0) <= 0) grantXpOn(d, c, lu, o.winningLeader, 'led the winning warband', round);
+      if (lm && !out(lm)) grantXpOn(d, c, lu, o.winningLeader, 'led the winning warband', round);
     }
     // the underdog bonus and the scenario's points (N4): only when asked for, so a call without them is what it always was
     const under = Math.max(0, Math.floor(Number(o.underdog) || 0));
     const scen = (o.scenario ?? []).filter((x) => Number(x.amount) > 0 && String(x.reason ?? '').trim());
     if (under > 0) {
       for (const m of d.models as Model[]) {
-        if ((Number(m.miss) || 0) > 0) continue;
+        if (out(m)) continue;
         if (slain(m)) continue;
         grantXpOn(d, c, m.uid, under, `underdog (+${under})`, round);
       }
@@ -174,7 +176,7 @@ export interface XpPlanRow {
   underdog: number;
   scenario: number;
   total: number;
-  /** Sits the battle out (games to miss): no points. */
+  /** Sat the battle out (games to miss from an earlier one): no points. */
   sitsOut: boolean;
   /** Slain in the battle: no points. */
   dead: boolean;
@@ -194,7 +196,7 @@ export function battleXpPlan(ctx: Ctx, battleId: number | null, opts: BattleXpOp
   const under = Math.max(0, Math.floor(Number(o.underdog) || 0));
   const heldNow = (camp.xp ?? []).filter((x) => !x.applied && x.round === round);
   return ctx.s.models.map((m) => {
-    const sitsOut = (Number(m.miss) || 0) > 0;
+    const sitsOut = satOutBattle(ctx.s, m, Number(round) || 0);
     const dead = slain(m);
     const earns = canEarnXp(ctx, m);
     const fights = earns && !sitsOut && !dead;
@@ -226,18 +228,19 @@ export function battleXpPlan(ctx: Ctx, battleId: number | null, opts: BattleXpOp
 }
 
 /** Counts a battle for everyone who took part (wish #166): +1 to each model, group and Hired Sword on the roster who did not sit it out
-    (games to miss), and to those killed in it who are already in the Fallen – so they fell after as many battles as they fought, the
-    last one included. Called once for each battle, when its experience is granted. Outside a campaign nothing is counted. */
+    (games to miss from an earlier one), and to those killed in it who are already in the Fallen – so they fell after as many battles as they fought, the
+    last one included. Who sat it out has served one of his games to miss. Called once for each battle, when its experience is granted.
+    Outside a campaign nothing is counted. */
 export function countBattle(ctx: Ctx, battleId: number | null): WarbandState {
-  return update(ctx, (d) => {
+  return update(ctx, (d, c) => {
     const camp = campState(d);
     if (!camp.on) return;
     const bat = (camp.battles ?? []).find((b) => b.id === Number(battleId)) as { round?: number } | undefined;
-    const round = bat ? bat.round : camp.round;
+    const round = Number(bat ? bat.round : camp.round) || 0;
     const bump = (x: { battles?: number }) => {
       x.battles = (Number(x.battles) || 0) + 1;
     };
-    for (const m of d.models as Model[]) if ((Number(m.miss) || 0) <= 0) bump(m);
+    for (const m of d.models as Model[]) if (!satOutBattle(d, m, round)) bump(m);
     for (const h of d.hired ?? []) bump(h);
     const slain = new Set(
       ((camp.casualties ?? []) as Casualty[])
@@ -245,6 +248,7 @@ export function countBattle(ctx: Ctx, battleId: number | null): WarbandState {
         .map((r) => r.fallenRef),
     );
     for (const f of d.fallen ?? []) if (f.id != null && slain.has(f.id)) bump(f.m);
+    serveSitOutsOn(d, c, round);
   });
 }
 

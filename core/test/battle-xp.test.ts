@@ -78,7 +78,7 @@ describe('awardBattleXp with the underdog bonus and the scenario', () => {
 
   it('one who sat the battle out or was slain gets no underdog bonus, as no survival point', () => {
     const { s, leader, group } = warband();
-    const out = { ...s, models: s.models.map((m) => (m.uid === group ? { ...m, miss: 1 } : m)) };
+    const out = { ...s, models: s.models.map((m) => (m.uid === group ? { ...m, miss: 1, missFrom: 0 } : m)) };
     const t = core.awardBattleXp(ctx(out), 1, { underdog: 3 });
     expect(of(t, group)).toEqual([]);
     expect(of(t, leader)).toContainEqual([3, 'underdog (+3)']);
@@ -128,7 +128,7 @@ describe('battleXpPlan: what the table shows is what awardBattleXp then holds', 
 
   it('a warrior who sits it out or was slain has no points and is marked', () => {
     const { s, group } = warband();
-    const sat = { ...s, models: s.models.map((m) => (m.uid === group ? { ...m, miss: 1 } : m)) };
+    const sat = { ...s, models: s.models.map((m) => (m.uid === group ? { ...m, miss: 1, missFrom: 0 } : m)) };
     expect(core.battleXpPlan(ctx(sat), 1, { underdog: 2 }).find((r) => r.uid === group)).toMatchObject({
       sitsOut: true,
       total: 0,

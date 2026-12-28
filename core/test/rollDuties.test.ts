@@ -215,7 +215,7 @@ describe('Eye of the Gods reads the battle record', () => {
 
   it('a leader who has to miss games did not fight', () => {
     const s = marauders();
-    const t = { ...s, models: s.models.map((m) => (m.uid_def === 'chieftain' ? { ...m, miss: 1 } : m)) };
+    const t = { ...s, models: s.models.map((m) => (m.uid_def === 'chieftain' ? { ...m, miss: 1, missFrom: 0 } : m)) };
     expect(core.eyeSuggest(ctx(t), 1).leaderFought).toBe(false);
   });
 });
