@@ -302,9 +302,16 @@ export interface District {
   id: string;
   name: string;
   area?: string;
+  /** Where it lies on the campaign map: thousandths of the map width and height (the map is 3:2). */
+  coords: [x: number, y: number];
+  /** One of the four gates of the city. */
+  gate?: boolean;
   effects: DistrictEffect[];
   [key: string]: unknown;
 }
+
+/** A path on the campaign map between two districts, by id. It runs both ways and is listed once. */
+export type DistrictLink = [string, string];
 
 export interface SkillList {
   name: string;
@@ -428,6 +435,9 @@ export interface GameData {
   DRUG_TESTS: DrugTestDef[];
   SHEET: Record<string, unknown>;
   DISTRICTS: District[];
+  /** The paths of the campaign map. Positions and paths come from the source named in MAP_SOURCE (data/campaign.json). */
+  DISTRICT_LINKS: DistrictLink[];
+  MAP_SOURCE: string;
   PENDING_1A: unknown[];
   UNITRACE: Record<string, string>;
   WARBANDS: Record<string, WarbandDef>;

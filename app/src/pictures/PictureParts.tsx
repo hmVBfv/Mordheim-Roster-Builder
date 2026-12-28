@@ -3,8 +3,8 @@
    the table, at a battle (and its turn) or about the campaign in general.
    Who may see it is chosen like a note's: everyone, or leaders only. The
    picture is made smaller on this phone first; what leaves it is only the
-   pixels. */
-import { useEffect, useId, useState, type RefObject } from 'react';
+   pixels. With a finger, "Take a photo" opens the camera straight away. */
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { BattleChoice } from '../notes/NoteParts.tsx';
@@ -89,6 +89,10 @@ export function PictureSheet({
 
 function PictureForm({ close, battles, fixed, canLead, onSave }: FormProps & { close: (then?: () => void) => void }) {
   const ids = { file: useId(), caption: useId(), battle: useId() };
+  const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  // a finger among the pointers: a phone or a tablet, with a camera at hand
+  const [coarse] = useState(() => typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches);
   const [shrunk, setShrunk] = useState<(Shrunk & { url?: string }) | null>(null);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,6 +143,7 @@ function PictureForm({ close, battles, fixed, canLead, onSave }: FormProps & { c
       <label className={ui.field} htmlFor={ids.file}>
         <span>Screenshot or photo</span>
         <input
+          ref={fileRef}
           id={ids.file}
           type="file"
           accept="image/png,image/jpeg,image/webp"
@@ -146,6 +151,28 @@ function PictureForm({ close, battles, fixed, canLead, onSave }: FormProps & { c
           onChange={(e) => pick(e.target.files?.[0])}
         />
       </label>
+      {coarse && (
+        <div className={ui.row}>
+          <button type="button" className={ui.buttonQuiet} onClick={() => cameraRef.current?.click()}>
+            Take a photo
+          </button>
+          <input
+            ref={cameraRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            onChange={(e) => {
+              const photo = e.target.files?.[0];
+              if (!photo) return;
+              // the field would still name a file that is no longer the one shown
+              if (fileRef.current) fileRef.current.value = '';
+              e.target.value = '';
+              pick(photo);
+            }}
+          />
+        </div>
+      )}
       {reading && (
         <p className={ui.muted} role="status">
           Making it smaller…
