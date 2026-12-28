@@ -182,7 +182,7 @@ for (const theme of ['ashes', 'codex'] as const) {
     const first = battles(page).first();
     await expect(async () => {
       const [name, place, who] = [
-        await boxOf(first.getByRole('link')),
+        await boxOf(first.getByRole('link').first()),
         await boxOf(first.getByText('Market Square', { exact: true })),
         await boxOf(first.getByRole('table')),
       ];
