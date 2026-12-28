@@ -274,7 +274,7 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
 
 | Tabelle | Spalten | Hinweise |
 | --- | --- | --- |
-| `users` | `id`, `username` (eindeutig ohne Groß/klein), `display_name`, `pw_hash`, `is_admin`, `totp_secret_enc`, `totp_pending_enc`, `totp_enabled_at`, `totp_last_step`, `totp_recovery`, `created_at`, `disabled_at` | seit Migration 2. `pw_hash`: `scrypt$N$r$p$salz$hash`. TOTP-Geheimnis mit `TOTP_KEY` aus `app.env` verschlüsselt (AES-256-GCM); ein Geheimnis im Einrichten wartet in `totp_pending_enc`, bis sein erster Code stimmt. `totp_last_step`: Zeitschritt des zuletzt benutzten Codes (jeder Code nur einmal). `totp_recovery`: JSON-Liste der Hashes der Wiederherstellungscodes; ein benutzter fällt heraus |
+| `users` | `id`, `username` (eindeutig ohne Groß/klein), `display_name`, `pw_hash`, `is_admin`, `totp_secret_enc`, `totp_pending_enc`, `totp_enabled_at`, `totp_last_step`, `totp_recovery`, `created_at`, `disabled_at` | seit Migration 2. `display_name` ist freiwillig: ohne ihn steht der Anmeldename darin; `POST /account/display-name` ändert ihn (leer: wieder der Anmeldename), das Audit-Log hält alt und neu fest. Den `username` anderer Personen gibt nur die Admin-Ansicht aus (28.12.2026). `pw_hash`: `scrypt$N$r$p$salz$hash`. TOTP-Geheimnis mit `TOTP_KEY` aus `app.env` verschlüsselt (AES-256-GCM); ein Geheimnis im Einrichten wartet in `totp_pending_enc`, bis sein erster Code stimmt. `totp_last_step`: Zeitschritt des zuletzt benutzten Codes (jeder Code nur einmal). `totp_recovery`: JSON-Liste der Hashes der Wiederherstellungscodes; ein benutzter fällt heraus |
 | `sessions` | `id`, `user_id`, `token_hash`, `stage` (`totp` · `full`), `device_label`, `ip`, `created_at`, `last_seen_at`, `active_at`, `expires_at`, `revoked_at` | nur Hash des Tokens. `totp`: Passwort stimmte, Code steht aus (5 Minuten); `full`: angemeldet, 30 Tage ab letzter Nutzung (höchstens stündlich nachgeführt, mit Adresse); bei mehr als fünf offenen Sitzungen eines Kontos beendet eine Anmeldung die seit 7 Tagen unbenutzten (`sessions.prune`). Mit dem Code bekommt die Sitzung ein neues Token. **`active_at`** (Migration 44, Rob, 31.10.2026): wann jemand wirklich in der App war – der Browser schickt `X-Roster-Active: 1` nur, wenn der Tab vorn ist und die Person ihn kurz zuvor berührt hat (Wechsel des Bereichs, Arbeit am Roster, Scrollen; `app/src/account/activity.ts`), und alle vier Minuten eine eigene Anfrage, solange jemand da ist. Der Server schreibt es höchstens alle fünf Minuten. „Last seen“ des Admins (größter Wert über die offenen Sitzungen) und „Last used“ der Geräte lesen `active_at`; `last_seen_at` hält nur die Sitzung am Leben (jede Anfrage, höchstens stündlich) – ein Tab im Hintergrund, der nur synchronisiert, verändert „Last seen“ nicht |
 | `invites` | `id`, `token_hash`, `kind` (`register` · `reset`), `created_by`, `for_user_id`, `campaign_id`, `is_admin`, `note`, `created_at`, `expires_at`, `used_at`, `revoked_at` | einmal gültig; Register 7 Tage, Reset 24 Stunden. `created_by` leer: von `roster-cli`; nur von dort `is_admin`. Ein neuer Reset-Link widerruft den älteren. `campaign_id` ab Phase 4a |
 | `login_attempts` | `id`, `username`, `ip`, `device` (seit Migration 38, Wunsch #72: das Gerät des Versuchs, höchstens 80 Zeichen, bei älteren leer), `at`, `ok`, `reason` (`password` · `unknown` · `disabled` · `code` · `braked` · `registered` · leer) | für Bremse, Fail2Ban und die Admin-Ansicht „wer wann“ (Rob, 03.10.2026); 180 Tage aufbewahrt. `GET /admin/logins` filtert auf dem Server nach `user` (ein Teil des Namens), `type` (`signin` · `joined` · `failed`), `from` und `to` (Tage `JJJJ-MM-TT`, beide eingeschlossen); ein unbekannter Wert ist 400 Von der Bremse abgewiesene Versuche zählen nicht für sie |
@@ -523,3 +523,24 @@ selbst ist nicht im Repo.
 Einheiten (`data/warbands/…`), Hired Swords und Dramatis Personae können `svAlways` tragen: ihr Text nennt einen Wurf, der nur unter einer
 Bedingung gilt (beritten, Nahkampf, Beschuss, Magie). Der Wert ist der Wurf, der immer gilt (`4`), oder `null` für keinen; er ersetzt die
 aus dem Text gelesenen Würfe, getragene Rüstung einer Einheit zählt daneben. Angezeigt wird er mit Stern. Kein Teil eines Spielstands.
+
+## 9. Regeldaten: dauerhafte Effekte (`data/effects.json`)
+
+`LASTING_EFFECTS` ist der Katalog der dauerhaften Effekte, `DRUG_TESTS` die Drogen, deren Gebrauch vor einer Schlacht einen Wurf nach
+sich zieht, `CREATURES` die Listen der Untoten, Dämonen und Besessenen. Kein Teil eines Spielstands: ein Effekt im Stand nennt nur den
+Schlüssel des Eintrags (§2). Jeder Eintrag hat `key`, `name`, `scope` (`warrior` · `warband`), `text` (in eigenen Worten) und `source`, dazu
+optional:
+
+| Feld | Bedeutung |
+| --- | --- |
+| `mod`, `least` | Änderung der Werte beim Hinzufügen (mehrfach addiert sie sich); `mod` senkt nicht unter `least` |
+| `pick` | ein Wert ändert sich um `by`, der Spieler sagt welchen (`of`) |
+| `for` | wen die Regel treffen kann: `hero`, `units` (Einheit als `warband/key`, `*/key` in jeder Warband); fehlt = jeden |
+| `immune` | `undead`, `daemon`, `possessed`: wen `CREATURES` so führt, der kann ihn nicht bekommen, auch nicht weitergereicht |
+| `optional` | die optionale Regel, aus der er stammt; die Auswahl zeigt diese zuletzt und eingeklappt |
+| `lasts` | Zahl der Schlachten, die er gilt, gezählt ab der nächsten; fehlt = bis er entfernt wird |
+| `traits` | Sonderregeln, die er bringt (`Frenzy`, `Stupidity`, `Fear`, `Hatred`) |
+| `test` | ein Würfelwurf, der sich wiederholt: `when` (`before` · `after` der Schlacht), `kind` (`toughness` mit `step` oder `fails`, `passes`: eine 6 reicht ihn weiter; `table` mit `leaves` und `ends`), `ask` (erst fragen, nur dann würfeln) |
+
+Die Untoten, Dämonen und Besessenen sind einzeln aufgezählt und nicht aus dem Warband-Merkmal abgeleitet: sonst wären auch Dregs und der
+Necromancer immun.
