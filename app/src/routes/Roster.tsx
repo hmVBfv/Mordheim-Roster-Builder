@@ -59,7 +59,9 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
   const ed = useEditor(data, rec);
   const session = useSession();
   const [shareNotice, notify] = useNotice();
-  const v = useMemo(() => rosterView(data, ed.state), [data, ed.state]);
+  // in no campaign no round moves on, so a returning test may be rolled any time
+  const free = !(FLAVOUR === 'campaign' && rec.campaignId);
+  const v = useMemo(() => rosterView(data, ed.state, free), [data, ed.state, free]);
   const ctx = useMemo(() => core.ctxOf(data, ed.state), [data, ed.state]);
   // from the first battle on, equipment changes at the Trading Post and
   // nothing a warrior leaves behind is refunded (V4–V7)
@@ -769,8 +771,9 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
         close={closeFxRoll}
         ctx={ctx}
         lineId={fxLine}
+        free={free}
         onSettle={(round, id, input) =>
-          ed.edit((c) => core.resolveEffectRoll(c, round, id, input), 'Roll recorded.', { gold: 'keep' })
+          ed.edit((c) => core.resolveEffectRoll(c, round, id, input, free), 'Roll recorded.', { gold: 'keep' })
         }
       />
       <InjurySheet

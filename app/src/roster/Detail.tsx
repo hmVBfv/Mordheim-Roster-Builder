@@ -372,9 +372,10 @@ function Effects({ u, acts }: { u: WarriorView | HireView; acts?: UnitActs }) {
                         <button
                           type="button"
                           className={`${controlsCss.btn} ${controlsCss.gold}`}
+                          aria-label={e.again ? `Roll again for ${e.title}` : undefined}
                           onClick={() => acts.rollEffect!(e.due!)}
                         >
-                          Roll for {e.title}
+                          {e.again ? 'Roll again' : `Roll for ${e.title}`}
                         </button>
                       )}
                       {acts.removeEffect && (
