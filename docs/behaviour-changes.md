@@ -743,3 +743,32 @@ Die alte App zeigt diese Boni nur als Text. In `core/` rechnen sie mit; die Rege
 **Paritätsausnahme** (`core/test/support/parityData.ts`): Der Vergleich läuft auf Daten ohne `gives: 'leaderLd'`; die Splitter und der
 Bonus auf seltene Gegenstände haben in der alten App kein Gegenstück. Test: `core/test/district-bonuses.test.ts`,
 `core/test/explore-allowances.test.ts`, `app/src/aftermath/DistrictGifts.test.tsx`.
+
+## Ein Gefangener nimmt an nichts teil (Paket S8, 28.12.2026)
+
+Wer nach einem Ergebnis 61 vorerst gefangen ist (`models[].captive`), steht bei seinem Besitzer als „Captive of …“ und zählt wie einer,
+der die nächsten Schlachten aussetzt: Er gehört nicht zu den Kämpfern (`core` `participation`), geht mit keiner bestätigten Version in eine
+Schlacht, und die Karte bietet die Schalter für ausgesetzte Spiele nicht an, solange er gefangen ist. Die alte App führt ihn als
+gewöhnlichen Krieger und kennt den Schlüssel nicht; die Parität ist nicht berührt. Test: `core/test/captives.test.ts`.
+
+## Die Seite des Fängers (Paket S8, 28.12.2026)
+
+Die alte App kennt nur den Besitzer: Er trug ein, wie die Gefangenschaft endete, und beim Fänger änderte sich nichts. In einer Kampagne
+auf dem Server entscheidet jetzt der Spieler, dessen Warband ihn hält, nach Ergebnis 61 (Text und Quelle in
+`core/src/campaign/captives.ts`):
+
+- **Lösegeld und Tausch** sind Vorschläge; der Besitzer nimmt an oder lehnt ab. Angenommen geht das Gold hier ab und dort ein; beim
+  Tausch kommen beide frei. Beide behalten ihre Ausrüstung.
+- **Verkauf** (W6 × 5 gc), **Zombie** (nur Warbands mit Zombies) und **Opfer** (nur The Possessed, der Anführer bekommt +1 Erfahrung)
+  gelten sofort. Die Ausrüstung geht in das Lager des Fängers, der Gefangene steht bei seinem Besitzer unter den Gefallenen, mit Ursache.
+- Jede App bucht ihre eigene Seite, mit einem Eintrag im Log und mit „Undo“.
+- Ohne Server, und für Absprachen am Tisch, bleibt der Eintrag von Hand, wie er war.
+
+Tests: `core/test/captives.test.ts`, `server/test/captives.test.ts`, `app/src/aftermath/captives.test.tsx`,
+`app/e2e/campaigns-captives.spec.ts`.
+
+## Mutation oder Segen schon beim Anwerben (Paket S8, 28.12.2026)
+
+Wessen Regeln mindestens eine Mutation oder einen Blessing of Nurgle verlangen (`mutReq`: Mutant, Tainted One, Rat Ogre des Clan Moulder),
+der wird im neuen Builder nur mit ihr angeworben: Die Liste fragt danach, der Preis steht auf dem Knopf. Die alte App warb ihn ohne an und
+warnte danach; die Warnung bleibt für ältere Speicherstände. `core` ist unverändert. Test: `app/src/roster/recruitGift.test.tsx`.

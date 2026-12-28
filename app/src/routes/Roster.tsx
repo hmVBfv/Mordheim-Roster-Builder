@@ -913,13 +913,19 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
         dialogRef={recruitRef}
         close={closeRecruit}
         v={v}
-        onRecruit={(u) =>
-          ed.edit((c) => {
-            const next = core.recruitUnit(c, u.id);
-            const added = next.models.find((m) => !c.s.models.some((o) => o.uid === m.uid));
-            if (added) setRecruit((p) => ({ key: String(added.uid), n: (p?.n ?? 0) + 1 }));
-            return next;
-          }, `Recruited ${u.name} (${u.cost} gc).`)
+        onRecruit={(u, gift) =>
+          ed.edit(
+            (c) => {
+              const next = core.recruitUnit(c, u.id);
+              const added = next.models.find((m) => !c.s.models.some((o) => o.uid === m.uid));
+              if (!added) return next;
+              setRecruit((p) => ({ key: String(added.uid), n: (p?.n ?? 0) + 1 }));
+              return gift ? core.setMutationCount(core.ctxOf(data, next), added.uid, gift.key, 1) : next;
+            },
+            gift
+              ? `Recruited ${u.name} with ${gift.name} (${u.cost + gift.price} gc).`
+              : `Recruited ${u.name} (${u.cost} gc).`,
+          )
         }
       />
       {ed.notice && <UndoToast key={ed.notice.id} text={ed.notice.text} onUndo={ed.undo} onDone={ed.dismiss} />}

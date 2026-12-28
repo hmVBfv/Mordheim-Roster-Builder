@@ -154,6 +154,12 @@ export interface HireView {
   effects: EffectView[];
 }
 
+/** What a warrior must bring along when he is recruited: one mutation (a Mutant) or Blessing of Nurgle (a Tainted One) at least. */
+export interface FirstGift {
+  one: 'mutation' | 'Blessing of Nurgle';
+  items: { key: string; name: string; price: number; text: string }[];
+}
+
 /** One line of the recruit list (legacy renderAddMenu). */
 export interface RecruitUnit {
   id: string;
@@ -170,6 +176,8 @@ export interface RecruitUnit {
   why: string | null;
   /** The unit's profile, to judge an addition before it is made (#131); empty for a unit without one (a vehicle). */
   stats: StatCell[];
+  /** Asked for before he joins; null for most. */
+  gift: FirstGift | null;
 }
 
 export interface RecruitGroup {
@@ -538,6 +546,17 @@ function hire(ctx: core.Ctx, rec: HireRecord, kind: HireView['kind'], free: bool
   };
 }
 
+function firstGift(ctx: core.Ctx, u: UnitDef): FirstGift | null {
+  if (!u.mutReq || !u.mut) return null;
+  return {
+    one: u.mut === 'nurgle' ? 'Blessing of Nurgle' : 'mutation',
+    items: (ctx.data.MUTSETS[u.mut] ?? ctx.data.MUTATIONS).map(([key, price]) => {
+      const name = core.mutEN(ctx.data, key);
+      return { key, name, price, text: core.abilityInfo(ctx.data, name)?.text ?? '' };
+    }),
+  };
+}
+
 /** The recruit list, grouped as the Roster Builder groups it. */
 function recruitList(ctx: core.Ctx): RecruitGroup[] {
   const wb = core.warbandDef(ctx);
@@ -562,6 +581,7 @@ function recruitList(ctx: core.Ctx): RecruitGroup[] {
       note: plainNote(u.sp),
       why,
       stats: u.profile ? statCells(core.recruitProfile(ctx, u), u.profile) : [],
+      gift: firstGift(ctx, u),
     };
   };
   const groups: [string, (u: UnitDef) => boolean, boolean][] = [
