@@ -597,6 +597,8 @@ export function searchBlock(ctx: Ctx, uid: number): string | null {
   if (why) return why;
   const m = findModel(ctx.s, uid);
   if (!m) return 'not in the roster';
+  // he sits with the other warband (61, "Captured") and cannot look for anything until he is home
+  if (m.captive) return 'held captive';
   const def = unitDef(ctx, m.uid_def);
   if (!(def?.t === 'hero' || m.promoted)) return 'only Heroes search for rare items';
   const round = Number(ctx.s.campaign?.round) || 0;

@@ -13,7 +13,9 @@
    moving the campaign on; the campaign's house rules, and what the
    overview shows of each warband's newest version (rules that differ,
    districts held); pictures – a raw body arrives as { raw, type }; the
-   campaign's history (4a5); the campaign's map (fakeMap.ts). */
+   campaign's history (4a5); the campaign's map (fakeMap.ts); captives
+   (fakeCaptives.ts). A second player at the same server: `as` changes who
+   is signed in. */
 import {
   battlefields,
   districtsOnMap,
@@ -26,6 +28,14 @@ import {
   type GameData,
   type ScenarioNpc,
 } from '@mordheim/core';
+import {
+  captivesOf,
+  dealCaptive,
+  decideCaptive,
+  type FakeCaptivesInput,
+  type FakeDeal,
+  type FakeDealt,
+} from './fakeCaptives.ts';
 import {
   benefitsOf,
   carryOver,
@@ -57,6 +67,8 @@ export interface FakeWarband {
   copiedFrom: { id: string; rev: number } | null;
   createdAt: string;
   campaignId?: string | null;
+  /** Whose it is; without one, the first signed-in user's. */
+  owner?: string;
 }
 
 export type FakeRole = 'leader' | 'player' | 'viewer';
@@ -434,16 +446,20 @@ export function createFakeSync(
     ) => unknown;
     /** Experience per warrior and the dead by unit of a mark (P14, stage 4). */ warriors?: (save: unknown) => unknown;
     wbName?: (wb: string) => string;
-    /** What changed between two saves, as the server's core finds and explains it. */
+    /** What changed between two saves, as the server's core finds and explains it. Asked twice where a later version was confirmed for the
+        battle than the one marked before it: what lies between the two stands apart ("Between the battles"). */
     changes?: (before: unknown, after: unknown, battle: { id: string; round: number }) => FakeChange[];
     districtName?: (id: string) => string;
     /** Whether a district id exists in the game's data; without it every one does. */
     districtOk?: (id: string) => boolean;
     /** The map's districts and roads: with them, a new battle is asked the reach rule, as on the server. */
     mapData?: Pick<GameData, 'DISTRICTS' | 'DISTRICT_LINKS'>;
+    /** The rules, to read from the saves who is held captive. */
+    data?: GameData;
   } = {},
 ) {
-  const me = opts.me ?? { id: 'u1', username: 'kai', displayName: ME_NAME };
+  const first = opts.me ?? { id: 'u1', username: 'kai', displayName: ME_NAME };
+  let me = first;
   const totalsOf = opts.totals ?? (() => NO_TOTALS);
   const s = {
     epoch: 'epoch-1',
@@ -459,6 +475,8 @@ export function createFakeSync(
     shares: [] as FakeShare[],
     campaigns: new Map<string, FakeCampaign>(),
     battles: new Map<string, FakeBattle>(),
+    /** What captors asked or did, the oldest first. */
+    captiveDeals: [] as FakeDeal[],
     notes: new Map<string, FakeNote>(),
     pictures: new Map<string, FakePicture>(),
     positions: new Map<
@@ -562,6 +580,12 @@ export function createFakeSync(
   const next = () => ++s.seq;
   const json = (status: number, body: unknown) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  /** The warbands of the signed-in user. */
+  const isMine = (w: FakeWarband) => (w.owner ?? first.id) === me.id;
+  const ownWarband = (id: string) => {
+    const w = s.warbands.get(id);
+    return w && isMine(w) ? w : undefined;
+  };
   /** What the server keeps beside a version: the name (at most 120 characters) and the warband's type, read from the save (server/src/warbands.ts). */
   const headOf = (w: FakeWarband) => w.versions.find((v) => v.rev === w.headRev);
   const saveWords = (w: FakeWarband) => {
@@ -739,6 +763,22 @@ export function createFakeSync(
     }
     return out;
   };
+  /** A campaign's captives; the save of a warband is its player's draft since the last version, else that version. */
+  const captivesInput = (campaignId: string): FakeCaptivesInput => ({
+    data: opts.data,
+    deals: s.captiveDeals,
+    battles: [...s.battles.values()].filter((b) => b.campaignId === campaignId),
+    active: s.campaigns
+      .get(campaignId)!
+      .enrolments.filter((e) => e.status === 'active')
+      .map((e) => {
+        const w = s.warbands.get(e.warbandId);
+        const draft = w?.draft && w.draft.baseRev === w.headRev ? w.draft.data : null;
+        return { warbandId: e.warbandId, save: draft ?? (w ? headOf(w)!.data : e.data) };
+      }),
+    nameOf: (id) => liveName(id, nameOf(id)?.name ?? ''),
+  });
+  const captivesIn = (b: FakeBattle) => captivesOf(captivesInput(b.campaignId)).filter((c) => c.battleId === b.id);
   const battleSummary = (b: FakeBattle) => {
     const ws = b.participants
       .map((p) => ({ id: p.warbandId, name: liveName(p.warbandId, nameOf(p.warbandId)?.name ?? '') }))
@@ -777,6 +817,7 @@ export function createFakeSync(
             ]),
           )
         : {},
+      captives: captivesIn(b),
     };
   };
   /** The marks that stand after a battle, by warband. */
@@ -851,6 +892,7 @@ export function createFakeSync(
       })),
     proposals: b.proposals,
     marks: marksOf(b),
+    captives: captivesIn(b),
   });
   /** A battle in a campaign, of the warbands confirmed there (all of them, unless named). */
   const addBattle = (campaignId: string, o: { title?: string; warbandIds?: string[]; round?: number } = {}) => {
@@ -2639,6 +2681,11 @@ export function createFakeSync(
       if (side?.warbandId && !fought.includes(side.warbandId)) return 'a warband named there did not fight this battle';
     return null;
   };
+  const dealt = (b: FakeBattle, r: FakeDealt) => {
+    if (r.error) return json(r.status, r.problem ? { error: r.error, problem: r.problem } : { error: r.error });
+    b.seq = next();
+    return json(200, battleView(b));
+  };
   const battleRoutes = (
     c: FakeCampaign,
     role: FakeRole,
@@ -2788,7 +2835,7 @@ export function createFakeSync(
     }
     if (method === 'POST' && sub === '/marks') {
       if (role === 'viewer') return json(403, { error: 'forbidden' });
-      const w = s.warbands.get(String(body.warbandId));
+      const w = ownWarband(String(body.warbandId));
       if (!w) return json(403, { error: 'forbidden' });
       if (b.status !== 'closed') return json(409, { error: 'open', problem: 'a battle is marked once it is closed' });
       const e = c.enrolments.find((q) => q.warbandId === w.id);
@@ -2800,8 +2847,21 @@ export function createFakeSync(
       if (confirmedRev !== undefined && v.rev < confirmedRev) return json(409, { error: 'older' });
       const before = [...(e.tags ?? [])].reverse().find((t) => !t.supersededBy && t.round < b.round);
       if (!before) return json(409, { error: 'no_start' });
+      const saveAt = (rev: number) => w.versions.find((q) => q.rev === rev)!.data;
+      const part = (from: number, to: number) =>
+        opts.changes?.(saveAt(from), saveAt(to), { id: b.id, round: b.round }) ?? [];
+      // as core's changesSinceMark: what happened between the mark before and the version confirmed for this battle stands apart
       const changes =
-        opts.changes?.(w.versions.find((q) => q.rev === before.rev)!.data, v.data, { id: b.id, round: b.round }) ?? [];
+        confirmedRev !== undefined && confirmedRev > before.rev
+          ? [
+              ...part(before.rev, confirmedRev).map((x) => ({
+                ...x,
+                changeKey: `${x.changeKey}@between`,
+                payload: { ...x.payload, between: true },
+              })),
+              ...part(confirmedRev, v.rev),
+            ]
+          : part(before.rev, v.rev);
       const tag: FakeTag = {
         id: `tag-${b.id}-${w.id}-${next()}`,
         kind: 'after_battle',
@@ -2822,6 +2882,26 @@ export function createFakeSync(
       e.tag = tag;
       b.seq = next();
       return json(200, { tag: publicTag(tag), changes });
+    }
+    if (method === 'PUT' && (x = sub.match(/^\/captives\/([^/]+)$/))) {
+      if (
+        !['ransom', 'exchange', 'sold', 'zombie', 'sacrificed'].includes(String(body.kind)) ||
+        !Number.isInteger(body.uid) ||
+        [body.by, body.warbandId].some((id) => typeof id !== 'string') ||
+        (body.gold !== undefined && !(Number.isInteger(body.gold) && Number(body.gold) >= 1)) ||
+        (body.d6 !== undefined && ![1, 2, 3, 4, 5, 6].includes(Number(body.d6)))
+      )
+        return json(400, { error: 'bad_request' });
+      if (!ownWarband(String(body.by)) || c.enrolments.find((e) => e.warbandId === body.by)?.status !== 'active')
+        return json(403, { error: 'forbidden' });
+      if (!UUID_RE.test(x[1]!)) return json(400, { error: 'invalid', problem: 'an offer is named by its device id' });
+      return dealt(b, dealCaptive(captivesInput(c.id), b, x[1]!, body, me.id, at()));
+    }
+    if (method === 'POST' && (x = sub.match(/^\/captives\/([^/]+)\/(accept|reject)$/))) {
+      const d = s.captiveDeals.find((q) => q.id === x![1] && q.battleId === b.id);
+      if (!d) return json(404, { error: 'not_found' });
+      if (!ownWarband(d.warbandId)) return json(403, { error: 'forbidden' });
+      return dealt(b, decideCaptive(captivesInput(c.id), d, x[2] === 'accept'));
     }
     if (!lead) return json(403, { error: 'forbidden' });
     if (method === 'POST' && sub === '/close') {
@@ -3466,6 +3546,7 @@ export function createFakeSync(
       const from = body.copiedFrom as FakeWarband['copiedFrom'] | undefined;
       const own = from && s.warbands.has(from.id) ? from : null;
       const w: FakeWarband = {
+        owner: me.id,
         id,
         headRev: 1,
         versions: [
@@ -3621,6 +3702,7 @@ export function createFakeSync(
   const take = (sh: FakeShare, id: string) => {
     if (s.warbands.has(id)) return json(409, { error: 'exists' });
     const w: FakeWarband = {
+      owner: me.id,
       id,
       headRev: 1,
       versions: [{ rev: 1, data: sh.data, createdAt: at(), source: 'import', note: `shared by ${sh.from}` }],
@@ -3916,7 +3998,7 @@ export function createFakeSync(
       const cursor = Number(query.get('cursor') ?? 0);
       // in the order of their last change, as the server answers
       const changed = [...s.warbands.values()]
-        .filter((w) => w.seq > cursor || (w.draft?.seq ?? 0) > cursor)
+        .filter((w) => isMine(w) && (w.seq > cursor || (w.draft?.seq ?? 0) > cursor))
         .sort((a, b) => a.seq - b.seq);
       return json(200, {
         epoch: s.epoch,
@@ -3933,7 +4015,7 @@ export function createFakeSync(
       const removed = query.get('archived') === '1';
       return json(200, {
         warbands: [...s.warbands.values()]
-          .filter((w) => !!w.archivedAt === removed)
+          .filter((w) => isMine(w) && !!w.archivedAt === removed)
           .sort((a, b) => b.seq - a.seq)
           .map(meta),
       });
@@ -3953,6 +4035,7 @@ export function createFakeSync(
           return json(400, { error: 'invalid', problem: 'a copy names a warband and version of your own' });
       }
       const w: FakeWarband = {
+        owner: me.id,
         id,
         headRev: 1,
         versions: [
@@ -3968,7 +4051,7 @@ export function createFakeSync(
       return json(201, { warband: meta(w), rev: 1 });
     }
     if ((m = path.match(/^\/warbands\/([^/]+)(\/.*)?$/))) {
-      const w = s.warbands.get(m[1]!);
+      const w = ownWarband(m[1]!);
       if (!w) return json(404, { error: 'not_found' });
       const rest = m[2] ?? '';
       if (method === 'GET' && rest === '')
@@ -4059,6 +4142,10 @@ export function createFakeSync(
   return {
     state: s,
     handle,
+    /** Who is signed in from here on (the first user again without one). */
+    as: (user: typeof first = first) => {
+      me = user;
+    },
     libraryFrom,
     versionElsewhere,
     draftElsewhere,

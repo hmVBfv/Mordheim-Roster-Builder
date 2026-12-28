@@ -33,15 +33,33 @@ export async function playServer(page: Page, signedIn = true, o: { totp?: boolea
     changes,
     wbName: (wb) => rules.WARBANDS[wb]?.name ?? wb,
     districtName: (id) => rules.DISTRICTS.find((d) => d.id === id)?.name ?? id,
+    data: rules,
   });
   let me = signedIn;
-  const user = { ...KAI, isAdmin: !!o.admin, totp: !!o.totp || !!o.admin };
+  await answer(page, f, { ...KAI, isAdmin: !!o.admin, totp: !!o.totp || !!o.admin }, () => me);
+  return {
+    ...f,
+    signIn: () => {
+      me = true;
+    },
+  };
+}
+
+/** Another player at the same server, on a page (and a device) of their own. */
+export const joinServer = (
+  page: Page,
+  f: ReturnType<typeof createFakeSync>,
+  user: { id: string; username: string; displayName: string },
+) => answer(page, f, { ...KAI, ...user }, () => true);
+
+/** The page's requests go to the stand-in, as that user. */
+async function answer(page: Page, f: ReturnType<typeof createFakeSync>, user: typeof KAI, signedIn: () => boolean) {
   await page.route('**/api/v1/**', async (route) => {
     const req = route.request();
     const url = new URL(req.url());
     const path = url.pathname.replace(/^\/api\/v1/, '');
     if (f.state.down) return route.abort('internetdisconnected');
-    if (path === '/auth/me') return route.fulfill({ json: { user: me ? user : null, pending: false } });
+    if (path === '/auth/me') return route.fulfill({ json: { user: signedIn() ? user : null, pending: false } });
     if (path === '/auth/sessions') return route.fulfill({ json: { sessions: [] } });
     f.state.calls.push(`${req.method()} ${path}`);
     const type = (await req.headerValue('content-type')) ?? '';
@@ -49,6 +67,7 @@ export async function playServer(page: Page, signedIn = true, o: { totp?: boolea
     const body = type.startsWith('image/')
       ? { raw: new Uint8Array(req.postDataBuffer() ?? Buffer.alloc(0)), type }
       : ((req.postDataJSON() ?? {}) as Record<string, unknown>);
+    f.as(user);
     const res = f.handle(req.method(), path, url.searchParams, body);
     return route.fulfill({
       status: res.status,
@@ -56,12 +75,6 @@ export async function playServer(page: Page, signedIn = true, o: { totp?: boolea
       body: Buffer.from(await res.arrayBuffer()),
     });
   });
-  return {
-    ...f,
-    signIn: () => {
-      me = true;
-    },
-  };
 }
 
 export function serverWarband(

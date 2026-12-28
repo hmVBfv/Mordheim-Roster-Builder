@@ -5,7 +5,9 @@
    campaign's view, the questions, the player's own warbands on this device)
    and get the lines for "Open for you". No explanation list here – a change
    that lacks its words says so in the aftermath itself and blocks nothing. */
+import { captiveLossText } from '@mordheim/core';
 import { battleTitle } from '../battle/api.ts';
+import { captiveLines, captivesIn, isLoss } from '../battle/captives.ts';
 import { roundName, type CampaignView } from '../campaign/api.ts';
 import type { StoredWarband } from '../db/db.ts';
 import { openFor, type Question } from '../questions/api.ts';
@@ -86,6 +88,53 @@ function interludes(
 }
 
 type Line = Omit<OpenItem, 'campaignId' | 'campaign'>;
+
+/** The captives of the battles that wait for this player: somebody we hold and have not decided about, what is asked for one of ours, and
+    what was settled but is not in our book yet. Only warbands on this device: the book is theirs. */
+function captives(
+  view: CampaignView,
+  me: string,
+  local: readonly Pick<StoredWarband, 'id' | 'name' | 'state'>[],
+): Line[] {
+  const all = captivesIn(view);
+  if (!all.length) return [];
+  const mine = view.enrolments.filter((e) => e.playerId === me && e.status === 'active');
+  return mine.flatMap((e) => {
+    const rec = local.find((w) => w.id === e.warbandId);
+    if (!rec) return [];
+    return captiveLines(all, e.warbandId, rec.state).flatMap(({ c, ours, step, key }): Line[] => {
+      const { deal } = c;
+      const line = (title: string, detail: string, chip: string) => [
+        {
+          key: `captive:${key}:${step}`,
+          to: ours ? `/warbands/${e.warbandId}` : `/warbands/${e.warbandId}/aftermath/${c.battleId}`,
+          title,
+          detail,
+          chip,
+        },
+      ];
+      if (step === 'decide' || (step === 'book' && !ours))
+        return line(
+          `Captive: ${c.name} (${c.warband})`,
+          `held by ${c.captor}`,
+          step === 'book' ? 'to book' : 'to decide',
+        );
+      if (step === 'answer')
+        return line(
+          deal?.kind === 'ransom'
+            ? `Ransom for ${c.name}: ${deal.gold} gc`
+            : `${c.name} in exchange for ${deal?.swap?.name}`,
+          `asked by ${c.captor}`,
+          'to answer',
+        );
+      if (step === 'book' && deal)
+        return isLoss(deal)
+          ? line(`${c.name}: never returned`, captiveLossText(deal.kind, c.captor), 'to book')
+          : line(`${c.name} is free`, `held by ${c.captor}`, 'to book');
+      return [];
+    });
+  });
+}
 
 /** A member with no warband in the campaign, waiting ones counted: entering one is their next step. */
 function toEnter(view: CampaignView, me: string): Line[] {
@@ -171,6 +220,7 @@ export function openItems(
     ...asked,
     ...confirms,
     ...marks,
+    ...more(captives(view, me, local)),
     ...more(toMoveOn(view)),
     ...more(advances(view, me, ready)),
     ...interludes(view, me, local),

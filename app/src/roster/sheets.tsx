@@ -2,12 +2,13 @@
    experience, more men and the recruit list. Each runs what was chosen only
    once it has closed, so a following sheet or an undo notice is not hidden
    behind it, and Back never lands on a closed sheet (useSheet). */
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import choice from '../ui/Choice.module.css';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { useSheet } from '../ui/useSheet.ts';
 import styles from './Roster.module.css';
-import type { RecruitUnit, RosterView } from './view.ts';
+import type { FirstGift, RecruitUnit, RosterView } from './view.ts';
 import { moreMenText, moreMenVerdict, type MoreMenView } from './men.ts';
 
 type Sheet = ReturnType<typeof useSheet>;
@@ -196,8 +197,29 @@ export function RecruitSheet({
   close,
   v,
   onRecruit,
-}: SheetProps & { v: RosterView; onRecruit: (u: RecruitUnit) => void }) {
+}: SheetProps & { v: RosterView; onRecruit: (u: RecruitUnit, gift?: Gift) => void }) {
   const id = useId();
+  // who was picked and must choose his first mutation or blessing before he joins
+  const [picked, setPicked] = useState<RecruitUnit | null>(null);
+  // the next time it opens, the sheet starts with the list again
+  useEffect(() => {
+    const d = dialogRef.current;
+    const back = () => setPicked(null);
+    d?.addEventListener('close', back);
+    return () => d?.removeEventListener('close', back);
+  }, [dialogRef]);
+  if (picked?.gift)
+    return (
+      <SheetDialog dialogRef={dialogRef} labelledBy={id}>
+        <GiftForm
+          u={picked}
+          gifts={picked.gift}
+          titleId={id}
+          onBack={() => setPicked(null)}
+          onPick={(g) => close(() => onRecruit(picked, g))}
+        />
+      </SheetDialog>
+    );
   return (
     <SheetDialog dialogRef={dialogRef} labelledBy={id}>
       <div className={ui.page}>
@@ -214,7 +236,7 @@ export function RecruitSheet({
             <h3>{g.label}</h3>
             <ul className={ui.list}>
               {g.units.map((u) => (
-                <UnitButton key={u.id} u={u} onPick={() => close(() => onRecruit(u))} />
+                <UnitButton key={u.id} u={u} onPick={() => (u.gift ? setPicked(u) : close(() => onRecruit(u)))} />
               ))}
             </ul>
           </section>
@@ -226,6 +248,64 @@ export function RecruitSheet({
         </div>
       </div>
     </SheetDialog>
+  );
+}
+
+type Gift = FirstGift['items'][number];
+
+/** The rules of a Mutant and a Tainted One ask for at least one: he does not join without it. More are bought on his card. */
+function GiftForm({
+  u,
+  gifts,
+  titleId,
+  onBack,
+  onPick,
+}: {
+  u: RecruitUnit;
+  gifts: FirstGift;
+  titleId: string;
+  onBack: () => void;
+  onPick: (g: Gift) => void;
+}) {
+  const [key, setKey] = useState<string | null>(null);
+  const gift = gifts.items.find((g) => g.key === key);
+  return (
+    <form
+      className={ui.page}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (gift) onPick(gift);
+      }}
+    >
+      <div>
+        <h2 id={titleId}>
+          {u.name}: his {gifts.one}
+        </h2>
+        <p className={ui.muted}>
+          His rules ask for at least one {gifts.one}, bought as he joins. What else he may buy stands on his card.
+        </p>
+      </div>
+      <fieldset className={choice.who}>
+        <legend className={ui.muted}>Choose one</legend>
+        {gifts.items.map((g) => (
+          <label key={g.key} className={`${choice.choice} ${key === g.key ? choice.chosen : ''}`}>
+            <input type="radio" name="first-gift" checked={key === g.key} onChange={() => setKey(g.key)} />
+            <span>
+              {g.name} · {g.price} gc
+              <small>{g.text}</small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className={ui.actions}>
+        <button type="button" className={ui.buttonQuiet} onClick={onBack}>
+          Back
+        </button>
+        <button type="submit" className={ui.button} disabled={!gift}>
+          Recruit · {u.cost + (gift?.price ?? 0)} gc
+        </button>
+      </div>
+    </form>
   );
 }
 

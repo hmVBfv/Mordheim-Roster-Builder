@@ -71,6 +71,8 @@ export interface ProbeContext {
   spareBattleId: string;
   ledEntryId: string;
   ledProposalIds: [string, string];
+  /** Two offers for captives of the user role's warband, open, with that battle of the admin's campaign. */
+  ledDealIds: [string, string];
   /** Two corrections of the map that the user role suggested in the admin's campaign. */
   ledSuggestionIds: [string, string];
   /** The user role's warband confirmed in the admin's campaign. */
@@ -149,7 +151,7 @@ const signedIn: Role[] = ['user', 'admin'];
 /** A campaign as its members see it. */
 const VIEW = ['campaign', 'role', 'members', 'enrolments', 'battles', 'map'];
 /** A battle as its campaign's members see it. */
-const BATTLE = ['battle', 'seq', 'participants', 'entries', 'proposals', 'unchanged', 'marks'];
+const BATTLE = ['battle', 'seq', 'participants', 'entries', 'proposals', 'unchanged', 'marks', 'captives'];
 const same = (roles: Role[], fields: string[]) =>
   Object.fromEntries(roles.map((r) => [r, fields])) as Partial<Record<Role, string[]>>;
 
@@ -756,6 +758,29 @@ export const MATRIX: Record<Action, MatrixRow> = {
       }),
     },
     fields: { user: [...BATTLE], admin: [...BATTLE] },
+  },
+  'battle.captive': {
+    // the user role plays the warband the captives are of, and asks for one in its name (the battle is open: refused, but reached); the
+    // admin, a leader there, plays none of the warbands and has no say
+    allowed: ['user'],
+    routes: {
+      'PUT /api/v1/campaigns/:id/battles/:bid/captives/:did': (c) => ({
+        method: 'PUT',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/captives/${randomUUID()}`,
+        body: { by: c.ledWarbandId, warbandId: c.enteredWarbandId, uid: 1, kind: 'ransom', gold: 30 },
+      }),
+      'POST /api/v1/campaigns/:id/battles/:bid/captives/:did/accept': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/captives/${c.ledDealIds[0]}/accept`,
+        body: {},
+      }),
+      'POST /api/v1/campaigns/:id/battles/:bid/captives/:did/reject': (c) => ({
+        method: 'POST',
+        url: `/api/v1/campaigns/${c.ledCampaignId}/battles/${c.ledBattleId}/captives/${c.ledDealIds[1]}/reject`,
+        body: {},
+      }),
+    },
+    fields: { user: [...BATTLE] },
   },
   'notes.write': {
     allowed: ['user'],

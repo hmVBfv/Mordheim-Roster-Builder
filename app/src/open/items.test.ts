@@ -161,3 +161,96 @@ describe('a member without a warband, a finished round, an advance', () => {
     expect(keys(view(), new Set(['w9']))).toEqual([]);
   });
 });
+
+describe('captives', () => {
+  type Captive = NonNullable<NonNullable<CampaignView['battles']>[number]['captives']>[number];
+  const captive = (o: Partial<Captive>): Captive => ({
+    battleId: 'b1',
+    warbandId: 'w2',
+    warband: 'The Iron Ravens',
+    uid: 7,
+    name: 'Greta',
+    captorId: 'w1',
+    captor: 'The Silver Caravan',
+    held: true,
+    deal: null,
+    ...o,
+  });
+  const deal = (o: Partial<NonNullable<Captive['deal']>>): Captive['deal'] => ({
+    id: 'd1',
+    kind: 'ransom',
+    gold: 30,
+    swap: null,
+    gear: [],
+    status: 'open',
+    createdAt: '',
+    ...o,
+  });
+  const fought = (c: Captive): CampaignView['battles'] => [
+    {
+      id: 'b1',
+      round: 1,
+      title: '',
+      status: 'closed',
+      turn: 3,
+      warbands: [],
+      warbandIds: ['w1', 'w2'],
+      marked: ['w1', 'w2'],
+      createdAt: '',
+      closedAt: '',
+      captives: [c],
+    },
+  ];
+  /** The warband on this device; `held`: its man 7 is a captive since that battle, `booked`: a dealing in its chronicle. */
+  const mine = (o: { held?: boolean; booked?: string } = {}) => [
+    {
+      id: 'w1',
+      name: 'The Silver Caravan',
+      state: {
+        models: [{ uid: 7, ...(o.held ? { captive: { by: 'X', round: 1, casualtyId: 3 } } : {}) }],
+        campaign: {
+          round: 0,
+          battles: [{ id: 2, serverId: 'b1' }],
+          casualties: [{ id: 3, battleId: 2 }],
+          log: o.booked ? [{ data: { deal: o.booked } }] : [],
+        },
+      } as never,
+    },
+  ];
+  const shown = (c: Captive, o?: Parameters<typeof mine>[0]) =>
+    openItems(view({ battles: fought(c) }), ME, [], mine(o)).map((i) => [i.title, i.detail, i.chip, i.to]);
+  const theirs = { warbandId: 'w1', warband: 'The Silver Caravan', captorId: 'w2', captor: 'Night Watch' };
+
+  it('the captors: to decide, nothing while they wait for an answer, to book once it is agreed', () => {
+    const to = '/warbands/w1/aftermath/b1';
+    const decide = ['Captive: Greta (The Iron Ravens)', 'held by The Silver Caravan', 'to decide', to];
+    expect(shown(captive({}))).toEqual([decide]);
+    expect(shown(captive({ deal: deal({ status: 'rejected' }) }))).toEqual([decide]);
+    expect(shown(captive({ deal: deal({}) }))).toEqual([]);
+    const agreed = captive({ held: false, deal: deal({ status: 'accepted' }) });
+    expect(shown(agreed)).toEqual([['Captive: Greta (The Iron Ravens)', 'held by The Silver Caravan', 'to book', to]]);
+    expect(shown(agreed, { booked: 'd1' })).toEqual([]);
+  });
+
+  it('his own player: what is asked, and that he never returned with the cause; nothing once he is home', () => {
+    const held = { held: true };
+    const to = '/warbands/w1';
+    expect(shown(captive(theirs), held)).toEqual([]);
+    expect(shown(captive({ ...theirs, deal: deal({}) }), held)).toEqual([
+      ['Ransom for Greta: 30 gc', 'asked by Night Watch', 'to answer', to],
+    ]);
+    const swap = { battleId: 'b1', warbandId: 'w2', uid: 4, name: 'Morkar' };
+    expect(shown(captive({ ...theirs, deal: deal({ kind: 'exchange', gold: 0, swap }) }), held)).toEqual([
+      ['Greta in exchange for Morkar', 'asked by Night Watch', 'to answer', to],
+    ]);
+    const sold = captive({ ...theirs, deal: deal({ kind: 'sold', gold: 20, status: 'accepted' }) });
+    expect(shown(sold, held)).toEqual([['Greta: never returned', 'sold to slavers by Night Watch', 'to book', to]]);
+    expect(shown(sold)).toEqual([]);
+    expect(shown(captive({ ...theirs, deal: deal({}) }))).toEqual([]);
+  });
+
+  it('says nothing of a warband that is not on this device, or of other players’ captives', () => {
+    expect(openItems(view({ battles: fought(captive({})) }), ME, [], [])).toEqual([]);
+    expect(shown(captive({ captorId: 'w3' }))).toEqual([]);
+  });
+});

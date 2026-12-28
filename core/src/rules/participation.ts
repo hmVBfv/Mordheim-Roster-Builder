@@ -2,7 +2,7 @@
    injuries use, `miss`), or as staying out until it is switched back (`sitsOut`). A unit that depends on another (`needs`: the Beasthounds on the
    Beastmaster, the Scarecrows on the Liche or the Necromancer, the Sabretusks on the Mountain Guide, the Wolves on the Wulfen) stays behind where
    none of its masters is on the roster or all of them miss the battle – worked out from the roster, never stored. Whoever stays out still counts in
-   the rating and the value of the warband. */
+   the rating and the value of the warband. A captive (injury 61) is out until he is home again. */
 import type { Model } from '../state/types.ts';
 import type { Ctx } from './context.ts';
 import { unitDef } from './lookup.ts';
@@ -19,6 +19,7 @@ const battles = (n: number) => (n === 1 ? 'next battle' : `next ${n} battles`);
 
 /** Is he out by what is marked on him? */
 function ownText(m: Model): string | null {
+  if (m.captive) return 'Held captive';
   const n = Number(m.miss) || 0;
   if (n > 0) return `Misses ${battles(n)}`;
   if (m.sitsOut) return 'Not taking part until switched back';

@@ -41,6 +41,8 @@ export * from './campaign/chronicle.ts';
 export * from './campaign/stages.ts';
 export * from './campaign/postbattle.ts';
 export * from './campaign/analysis.ts';
+export * from './campaign/captives.ts';
+export * from './campaign/captivity.ts';
 export * from './campaign/explore.ts';
 export * from './campaign/winShards.ts';
 export * from './campaign/locations.ts';
