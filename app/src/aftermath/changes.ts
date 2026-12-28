@@ -6,6 +6,7 @@
    mark. */
 import type { Casualty, GameData, LogEntry, WarbandState } from '@mordheim/core';
 import * as core from '@mordheim/core';
+import { WORTH_TIP } from '../roster/worth.ts';
 
 /** A change as core reports it (and as the server freezes it). */
 export interface AnyChange {
@@ -22,6 +23,8 @@ export interface AnyChange {
 export interface ChangeLine {
   key: string;
   what: string;
+  /** What the word `what` means, for those where it needs saying. */
+  tip?: string;
   from: string | null;
   to: string;
   why: string | null;
@@ -54,12 +57,16 @@ const num = (v: unknown) => Number(v) || 0;
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 const DISTRICT_WORDS: Record<string, string> = { none: 'nothing', foothold: 'foothold', control: 'control' };
 
+/** An item in English: the catalogue's name, else what the screens call a row of a list ("Dolch (1. gratis)": "Dagger"). */
 function itemName(data: GameData | null, de: string): string {
-  return data?.CATALOG.find((x) => x.de === de)?.en ?? de;
+  return data ? (data.CATALOG.find((x) => x.de === de)?.en ?? core.enItem(data, de)) : de;
 }
+/** The English name a change brought along, unless it is only the key again. */
+const brought = (data: GameData | null, p: Record<string, unknown>) =>
+  p.itemEn && p.itemEn !== p.item ? str(p.itemEn) : itemName(data, str(p.item));
 
 /** One change in words: what, from, to. */
-export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeLine, 'what' | 'from' | 'to'> {
+export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeLine, 'what' | 'from' | 'to' | 'tip'> {
   const p = c.payload;
   switch (c.kind) {
     case 'recruited':
@@ -95,9 +102,9 @@ export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeL
         to: `− ${itemName(data, str(p.item))}${num(p.before) - num(p.after) > 1 ? ` ×${num(p.before) - num(p.after)}` : ''}`,
       };
     case 'rare_added':
-      return { what: 'Rare item', from: null, to: `+ ${str(p.itemEn) || itemName(data, str(p.item))}` };
+      return { what: 'Rare item', from: null, to: `+ ${brought(data, p)}` };
     case 'rare_removed':
-      return { what: 'Rare item', from: null, to: `− ${str(p.itemEn) || itemName(data, str(p.item))}` };
+      return { what: 'Rare item', from: null, to: `− ${brought(data, p)}` };
     case 'died':
       return p.memberName
         ? { what: str(p.memberName), from: null, to: 'died, now among the Fallen' }
@@ -127,7 +134,7 @@ export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeL
     case 'rating':
       return { what: 'Rating', from: str(p.before), to: str(p.after) };
     case 'worth':
-      return { what: 'Worth', from: str(p.before), to: str(p.after) };
+      return { what: 'Worth', tip: WORTH_TIP, from: str(p.before), to: str(p.after) };
     default:
       return { what: c.kind, from: null, to: '' };
   }

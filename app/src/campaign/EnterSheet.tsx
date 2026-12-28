@@ -23,11 +23,13 @@ export function EnterSheet({
   id,
   rules,
   vanilla = false,
+  quiet = false,
   onDone,
 }: {
   id: string;
   rules?: unknown;
   /** The campaign plays Vanilla Mordheim: only the warbands of the rulebook enter (#167). */ vanilla?: boolean;
+  /** Another button beside it is the main one. */ quiet?: boolean;
   onDone: (v: CampaignView) => void;
 }) {
   const { ref, open, close } = useSheet();
@@ -87,7 +89,7 @@ export function EnterSheet({
     <>
       <button
         type="button"
-        className={ui.button}
+        className={quiet ? ui.buttonQuiet : ui.button}
         onClick={() => {
           setChosen('');
           setOwn('');

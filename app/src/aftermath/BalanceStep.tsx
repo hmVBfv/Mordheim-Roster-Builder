@@ -1,13 +1,35 @@
 /* Step 10, update the warband rating – and the balance of the round (N13): what the steps brought and cost, in tables, from the save. Every
    member of the campaign reads the same balance once it is marked (the server freezes it with the mark). */
 import * as core from '@mordheim/core';
+import type { GameData } from '@mordheim/core';
+import { useGameData } from '../game/useGameData.ts';
 import { RulesTable } from '../ui/RulesTable.tsx';
 
 const gc = (n: number) => `${n} gc`;
 const arrow = (a: number | undefined, b: number) =>
   a == null ? String(b) : `${a} → ${b}${b !== a ? ` (${b > a ? '+' : ''}${b - a})` : ''}`;
 
-export function BalanceTables({ r }: { r: core.RoundSummary }) {
+const REPEAT = ['', '', 'double', 'triple', 'four', 'five', 'six'];
+
+/** A place of the Exploration chart as a player reads it: "Well (double 1)", "Tavern (triple 1)", "Prison (four 2s)". */
+function placeName(data: GameData, key: string): string {
+  const name = data.PB_LOCATIONS.find((l) => l[0] === key)?.[1];
+  const dice = key.split(' ');
+  if (!name) return key;
+  const word = REPEAT[dice.length];
+  return `${name} (${word} ${dice[0]}${dice.length > 3 ? 's' : ''})`;
+}
+
+/** The balance of a round; `data` where the caller has the rules at hand, else they are fetched. */
+export function BalanceTables({ r, data }: { r: core.RoundSummary; data?: GameData }) {
+  return data ? <Tables r={r} data={data} /> : <WithData r={r} />;
+}
+
+function WithData({ r }: { r: core.RoundSummary }) {
+  return <Tables r={r} data={useGameData()} />;
+}
+
+function Tables({ r, data }: { r: core.RoundSummary; data: GameData }) {
   const rows: string[][] = [
     [
       'Injuries',
@@ -24,7 +46,7 @@ export function BalanceTables({ r }: { r: core.RoundSummary }) {
     [
       'Exploration',
       r.exploration
-        ? `${r.exploration.dice} dice = ${r.exploration.total} → ${r.exploration.shards} shard${r.exploration.shards === 1 ? '' : 's'}${r.exploration.location ? `, place ${r.exploration.location}` : ''}${r.exploration.by === 'app' ? ' (rolled in the app)' : ''}`
+        ? `${r.exploration.dice} dice = ${r.exploration.total} → ${r.exploration.shards} shard${r.exploration.shards === 1 ? '' : 's'}${r.exploration.location ? `, place: ${placeName(data, r.exploration.location)}` : ''}${r.exploration.by === 'app' ? ' (rolled in the app)' : ''}`
         : 'not rolled',
     ],
     ['Wyrdstone', `${r.wyrd.found} found, ${r.wyrd.sold} sold, ${r.wyrd.held} in the stash`],
@@ -69,7 +91,12 @@ export function BalanceTables({ r }: { r: core.RoundSummary }) {
           caption="What the round brought, with its origin"
           head={['What', 'Where from']}
           rowHeads={false}
-          rows={r.finds.map((f) => [f.text, f.source.replace('location:', 'place ')])}
+          rows={r.finds.map((f) => [
+            f.text,
+            f.source.startsWith('location:')
+              ? `place: ${placeName(data, f.source.slice('location:'.length))}`
+              : f.source,
+          ])}
         />
       )}
     </>
@@ -84,7 +111,7 @@ export function BalanceStep({ ctx, round }: { ctx: core.Ctx; round: number }) {
         Warband rating for the next battle: <strong>{r.after.rating}</strong>. Here is what this post-battle sequence
         brought and cost; once you mark the warband, everyone in the campaign reads the same.
       </p>
-      <BalanceTables r={r} />
+      <BalanceTables r={r} data={ctx.data} />
     </>
   );
 }

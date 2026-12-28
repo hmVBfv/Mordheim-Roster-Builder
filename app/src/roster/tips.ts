@@ -145,12 +145,18 @@ function groupOf(ctx: core.Ctx, m: Model, key: string | undefined): Group {
   return LINE_GROUP.find(([re]) => re.test(String(line)))?.[1] ?? 'Miscellaneous equipment';
 }
 
+const SHIELD = /shield(?! bash)/i;
+
 function equipment(ctx: core.Ctx, m: Model): Fact[] {
   const facts = [...core.eqDisplayItems(ctx, m), ...core.rareDisplayItems(ctx, m)].map((x) => ({
     ...fact(
       x.label,
       x.items.flatMap((k) =>
-        itemTip(ctx.data, k).map((t) => (core.isConsumable(ctx, k) ? { ...t, line: `${t.line} · one use` } : t)),
+        itemTip(ctx.data, k).map((t) => {
+          if (core.isConsumable(ctx, k)) return { ...t, line: `${t.line} · one use` };
+          // the Sv on the card is the one without it, marked with a star
+          return SHIELD.test(t.name) ? { ...t, line: `${t.line} · not counted in Sv*` } : t;
+        }),
       ),
     ),
     group: groupOf(ctx, m, x.items[0]),

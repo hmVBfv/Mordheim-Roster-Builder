@@ -274,6 +274,10 @@ describe('the districts', () => {
       'Artisan QuarterClan Skrittlecontrol',
       `${data.DISTRICTS.find((d) => d.id === 'richquarter')!.name}Clan Skrittlecontrol`,
     ]);
+    // and each warband's line says which of the two it is
+    expect(screen.getByRole('list', { name: 'Warbands' }).textContent).toContain(
+      `controls Artisan Quarter, ${data.DISTRICTS.find((d) => d.id === 'richquarter')!.name}`,
+    );
     cleanup();
 
     at(`/warbands/${mine.id}`);
