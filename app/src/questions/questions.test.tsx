@@ -253,7 +253,7 @@ describe('Open for you', () => {
     const link = await within(region).findByRole('link', { name: /Question from Anna/ });
     expect(link.getAttribute('href')).toBe(`/campaign/${c.id}/questions`);
     expect(within(link).getByText('How did Robba spend the night?')).toBeTruthy();
-    expect(within(region).getAllByRole('link')).toHaveLength(1); // the withdrawn one is not there
+    expect(within(region).getAllByRole('link', { name: /Question from/ })).toHaveLength(1); // the withdrawn one is not there
   });
 
   it('Home gathers what waits in every campaign, with its name', async () => {

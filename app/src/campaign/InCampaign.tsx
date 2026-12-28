@@ -2,7 +2,8 @@
    entered, and leaving – the warband is then free again; what the campaign
    marked of it stays in the campaign's history. Its own house rules where
    they differ from the campaign's (4a4), to take them over; its own stage
-   where it lags behind the campaign's history (4a5). */
+   where it lags behind the campaign's history (4a5); a change since it was
+   marked after the round's battle. */
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { errorText } from '../account/api.ts';
@@ -12,6 +13,7 @@ import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
 import { campaignKey, getCampaign, roundName, withdrawEnrolment, type CampaignView } from './api.ts';
+import { MarkNote } from './MarkNote.tsx';
 import { useCampaignName } from './name.ts';
 import { differingRules } from '../roster/house.ts';
 import headCss from '../roster/Head.module.css';
@@ -33,20 +35,24 @@ export function CampaignStage({
 }) {
   const camp = useCampaignRules(rec.campaignId);
   const behind = camp ? stageBehind(state, rec.id, camp.history) : null;
-  if (behind == null) return null;
   return (
-    <div className={`${ui.card} ${ui.page}`} role="status">
-      <p>
-        {camp!.name} stands after battle {behind}, which {rec.name} fought before the app; its own stage is{' '}
-        {roundName(Number(state.campaign?.round) || 0)}. Taking the campaign’s stage switches the campaign layer on:
-        from now on equipment changes at the Trading Post.
-      </p>
-      <div className={ui.row}>
-        <button type="button" className={ui.button} onClick={() => onTake(behind)}>
-          Take the campaign’s stage
-        </button>
-      </div>
-    </div>
+    <>
+      <MarkNote rec={rec} state={state} />
+      {behind != null && (
+        <div className={`${ui.card} ${ui.page}`} role="status">
+          <p>
+            {camp!.name} stands after battle {behind}, which {rec.name} fought before the app; its own stage is{' '}
+            {roundName(Number(state.campaign?.round) || 0)}. Taking the campaign’s stage switches the campaign layer on:
+            from now on equipment changes at the Trading Post.
+          </p>
+          <div className={ui.row}>
+            <button type="button" className={ui.button} onClick={() => onTake(behind)}>
+              Take the campaign’s stage
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

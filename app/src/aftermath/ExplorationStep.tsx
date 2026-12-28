@@ -3,10 +3,11 @@
    added with "+ A die" (docs/plan-postbattle.md, N6 offers them by name). Rolling is done here: core only reads numbers. */
 import * as core from '@mordheim/core';
 import type { GameData } from '@mordheim/core';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { RulesTable } from '../ui/RulesTable.tsx';
 import ui from '../ui/ui.module.css';
 import styles from './Aftermath.module.css';
+import { dropDraft, useDraft } from './draft.ts';
 import { LocationCard } from './LocationCard.tsx';
 import { listLines, locationGroups, shardsTable } from './tables.ts';
 import type { AftermathView } from './view.ts';
@@ -22,13 +23,48 @@ const die = (v: string): number | null => {
 };
 const rollDie = (): number => 1 + Math.floor(Math.random() * 6);
 
-export function ExplorationStep({ a, data, acts }: { a: AftermathView; data: GameData; acts: ExploreActs }) {
-  const [dice, setDice] = useState<string[]>(() => Array(Math.max(1, a.explore.base)).fill(''));
-  const [by, setBy] = useState<'entered' | 'app'>('entered');
-  const [dropped, setDropped] = useState<Set<number>>(new Set());
-  const [used, setUsed] = useState<string[]>([]);
-  const [rerolls, setRerolls] = useState(0);
-  const [adjusts, setAdjusts] = useState(0);
+/** What stands in the dice fields before "Record": kept as a draft of the step (draft.ts). */
+interface Draft {
+  dice: string[];
+  by: 'entered' | 'app';
+  dropped: number[];
+  used: string[];
+  rerolls: number;
+  adjusts: number;
+}
+
+export function ExplorationStep({
+  a,
+  data,
+  acts,
+  draftKey,
+}: {
+  a: AftermathView;
+  data: GameData;
+  acts: ExploreActs;
+  /** Warband and battle: the key the dice and the answers are kept under, so a reload keeps them. */
+  draftKey?: string;
+}) {
+  const key = draftKey ? `${draftKey}:${a.round}` : undefined;
+  const [draft, setDraft] = useDraft<Draft>(key && `${key}:explore`, () => ({
+    dice: Array(Math.max(1, a.explore.base)).fill('') as string[],
+    by: 'entered',
+    dropped: [],
+    used: [],
+    rerolls: 0,
+    adjusts: 0,
+  }));
+  const { dice, by, used, rerolls, adjusts } = draft;
+  const dropped = new Set(draft.dropped);
+  const patch = <K extends keyof Draft>(k: K, v: Draft[K] | ((old: Draft[K]) => Draft[K])) =>
+    setDraft((d) => ({ ...d, [k]: typeof v === 'function' ? (v as (old: Draft[K]) => Draft[K])(d[k]) : v }));
+  const setDice = (v: string[] | ((d: string[]) => string[])) => patch('dice', v);
+  const setBy = (v: Draft['by']) => patch('by', v);
+  const setDropped = (v: Set<number> | (() => Set<number>)) =>
+    patch('dropped', [...(typeof v === 'function' ? v() : v)]);
+  const setUsed = (v: (u: string[]) => string[]) => patch('used', v);
+  const setRerolls = (v: (n: number) => number) => patch('rerolls', v);
+  const setAdjusts = (v: (n: number) => number) => patch('adjusts', v);
   const rec = a.exploreRecord;
   const allowances = useMemo(() => core.exploreAllowances(acts.ctx, a.round), [acts.ctx, a.round]);
   const usedList = allowances.filter((x) => used.includes(x.id));
@@ -133,21 +169,27 @@ export function ExplorationStep({ a, data, acts }: { a: AftermathView; data: Gam
           {rec.location && places[rec.location] && (
             <p className={`${ui.muted} ${ui.lineList}`}>{listLines(places[rec.location]![2])}</p>
           )}
-          <div className={ui.row}>
-            <button
-              type="button"
-              className={ui.buttonQuiet}
-              onClick={() => acts.edit((c) => core.clearExploration(c, a.round), 'Exploration taken back.')}
-            >
-              Take it back
-            </button>
-          </div>
         </div>
       )}
 
-      {rec?.location && <LocationCard a={a} data={data} acts={acts} keyOfPlace={rec.location} />}
+      {rec?.location && <LocationCard a={a} data={data} acts={acts} keyOfPlace={rec.location} draftKey={key} />}
       {!rec?.location && a.locationRecord && (
-        <LocationCard a={a} data={data} acts={acts} keyOfPlace={a.locationRecord.key} />
+        <LocationCard a={a} data={data} acts={acts} keyOfPlace={a.locationRecord.key} draftKey={key} />
+      )}
+      {/* apart from "Take it": this takes back the roll, the place and what it brought */}
+      {rec && (
+        <div className={ui.row}>
+          <button
+            type="button"
+            className={ui.buttonQuiet}
+            onClick={() => {
+              if (key && rec.location) dropDraft(`${key}:place:${rec.location}`);
+              acts.edit((c) => core.clearExploration(c, a.round), 'Exploration taken back.');
+            }}
+          >
+            Undo the whole exploration
+          </button>
+        </div>
       )}
       {a.perks.length > 0 && (
         <details className={styles.tables}>

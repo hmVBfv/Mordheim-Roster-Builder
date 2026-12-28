@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { polyfillDialog } from '../test/dialog.ts';
-import { InjurySheet, type InjuryFor } from './InjurySheet.tsx';
+import { InjurySheet, nameTheMan, type InjuryFor } from './InjurySheet.tsx';
 
 beforeAll(polyfillDialog);
 afterEach(cleanup);
@@ -37,5 +37,21 @@ describe('a henchman out of action for good', () => {
     expect(d.getByRole('heading', { name: 'Out of action · Warriors', hidden: true })).toBeTruthy();
     expect((d.getByRole('textbox', { name: 'D6 as rolled', hidden: true }) as HTMLInputElement).value).toBe('');
     expect(screen.queryByText(/mistake/)).toBeNull();
+  });
+});
+
+describe('a row of the protocol', () => {
+  it('has the man it names picked already', async () => {
+    nameTheMan('Warrior 2');
+    const { d, onApply } = open({ kind: 'hench', uid: 7, name: 'Warriors', men });
+    expect(d.getByRole('button', { name: 'Warrior 2', hidden: true }).getAttribute('aria-pressed')).toBe('true');
+    const user = userEvent.setup();
+    await user.type(d.getByRole('textbox', { name: 'D6 as rolled', hidden: true }), '2');
+    await user.click(d.getByRole('button', { name: 'Apply', hidden: true }));
+    expect(onApply).toHaveBeenCalledWith({ d6: 2, member: 1 }, expect.stringMatching(/Warrior 2 is dead/));
+    // and only that sheet: the next one starts with the first man
+    cleanup();
+    const next = open({ kind: 'hench', uid: 7, name: 'Warriors', men });
+    expect(next.d.getByRole('button', { name: 'Otto', hidden: true }).getAttribute('aria-pressed')).toBe('true');
   });
 });

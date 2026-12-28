@@ -116,7 +116,15 @@ function pickFrom(opts: SideModel[], pick: string): SideModel | undefined {
   return opts.find((o) => !o.dead && String(o.uid) === uid && String(o.idx) === idx);
 }
 
-type PickedSide = Partial<CasualtySide> & { npc?: true; dead?: boolean; fallenIdx?: number };
+type PickedSide = Partial<CasualtySide> & { npc?: true; dead?: boolean; fallenIdx?: number; hireUid?: string };
+
+/** Our Hired Swords and Dramatis Personae as the battle's protocol names them: they are no models, so the name is what tells them apart. */
+export function hiresOf(ctx: Ctx): { uid: string; name: string }[] {
+  return [
+    ...(ctx.s.hired ?? []).map((h) => ({ uid: h.uid, name: h.name || ctx.data.HIREDSWORDS[h.key]?.name || h.key })),
+    ...(ctx.s.dp ?? []).map((h) => ({ uid: h.uid, name: h.name || ctx.data.DRAMATIS[h.key]?.name || h.key })),
+  ];
+}
 
 /* ---- the battle form ---- */
 
@@ -319,6 +327,8 @@ function casSide(
       };
     }
   }
+  const hire = side.key === 'me' ? hiresOf(ctx).find((h) => h.name === freeName) : undefined;
+  if (hire) return { uid: null, name: hire.name, wb: side.wb as string, grade: 'hench', hireUid: hire.uid };
   return { uid: null, name: freeName || side.name || '', wb: side.wb as string };
 }
 
@@ -397,6 +407,7 @@ export function saveBattleDraft(ctx: Ctx, cf: CampaignFile | null, d: BattleDraf
           const rec = ((campState(dr).casualties ?? []) as Casualty[]).find((x) => x.id === row.id);
           if (rec) {
             rec.victim = Object.assign({}, rec.victim, victim) as CasualtySide;
+            if (!victim.hireUid) delete rec.victim.hireUid;
             rec.attacker = attacker as CasualtySide;
             rec.note = row.note || '';
             retypeCasualty(dr, c, rec);

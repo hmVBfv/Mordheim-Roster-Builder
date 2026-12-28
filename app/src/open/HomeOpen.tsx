@@ -1,14 +1,19 @@
 /* "Open for you" on Home (phase 4b3a): what waits in every campaign the
-   player is part of – questions, aftermaths to mark, interludes to write –
+   player is part of – questions, aftermaths to mark, interludes to write,
+   advances to roll –
    and the copies other players sent. Last seen first (kept per account on
    the device), then from the server; without a connection the last seen
    stays, as it is. */
+import * as core from '@mordheim/core';
 import { useEffect, useState } from 'react';
+import { advancesNotRolled } from '../aftermath/open.ts';
+import { loadGameData } from '../game/gameData.ts';
 import { useOnAnyCampaign } from '../live/live.ts';
 import { cachedCampaign, cachedCampaigns, getCampaign, listCampaigns, type CampaignView } from '../campaign/api.ts';
 import { cachedQuestions, getQuestions, type Question } from '../questions/api.ts';
 import { Incoming } from '../share/Incoming.tsx';
 import { useWarbands } from '../sync/local.ts';
+import type { StoredWarband } from '../db/db.ts';
 import { openItems } from './items.ts';
 import { OpenList } from './OpenList.tsx';
 import { inBackground } from '../ui/attempt.tsx';
@@ -32,6 +37,28 @@ async function load(me: string, online: boolean): Promise<{ newcomer: boolean; l
     }),
   );
   return { newcomer: known?.length === 0, loaded: all.filter((x): x is Loaded => x !== null) };
+}
+
+/** Which of these warbands have an advance to roll: the rules are asked for only where there is a warband to ask about. */
+function useAdvanceReady(warbands: StoredWarband[]): ReadonlySet<string> {
+  const [ready, setReady] = useState<ReadonlySet<string>>(new Set());
+  const stamp = warbands.map((w) => `${w.id}@${w.updatedAt}`).join(' ');
+  useEffect(() => {
+    if (!stamp) return;
+    let live = true;
+    inBackground(
+      loadGameData().then((data) => {
+        const due = warbands.filter((w) => advancesNotRolled(core.ctxOf(data, w.state)) > 0);
+        if (live) setReady(new Set(due.map((w) => w.id)));
+      }),
+    );
+    return () => {
+      live = false;
+    };
+    // the stamp says when they changed; the array is a new one with every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stamp]);
+  return ready;
 }
 
 export function HomeOpen({ me }: { me: string }) {
@@ -58,7 +85,9 @@ export function HomeOpen({ me }: { me: string }) {
   useOnAnyCampaign(() => {
     void load(me, true).then(setState, () => undefined);
   });
-  const items = loaded.flatMap((l) => openItems(l.view, me, l.asked, local ?? []));
+  const entered = loaded.flatMap((l) => l.view.enrolments.filter((e) => e.playerId === me).map((e) => e.warbandId));
+  const ready = useAdvanceReady((local ?? []).filter((w) => entered.includes(w.id)));
+  const items = loaded.flatMap((l) => openItems(l.view, me, l.asked, local ?? [], ready));
   return (
     <>
       {items.length > 0 && <OpenList items={items} withCampaign={loaded.length > 1} />}

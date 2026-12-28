@@ -2,7 +2,9 @@
 import * as core from '@mordheim/core';
 import type { GameData, WarbandState } from '@mordheim/core';
 import { useEffect, useRef, useState } from 'react';
+import { InjurySheet, nameTheMan, type InjuryFor } from '../roster/InjurySheet.tsx';
 import { RulesTable } from '../ui/RulesTable.tsx';
+import { useSheet } from '../ui/useSheet.ts';
 import ui from '../ui/ui.module.css';
 import { LinkedAbove } from '../ui/linkedAbove.ts';
 import styles from './Aftermath.module.css';
@@ -13,11 +15,13 @@ import { DramatisStep, EquipmentStep, RareStep, RecruitsStep } from './BuyingSte
 import { DutiesStep } from './DutiesStep.tsx';
 import { ExperienceStep } from './ExperienceStep.tsx';
 import { ExplorationStep } from './ExplorationStep.tsx';
+import { LeaderChoice } from './LeaderChoice.tsx';
+import { useTheirResults } from './others.ts';
 import { UpkeepSection } from './UpkeepSection.tsx';
 import { VeteransStep } from './VeteransStep.tsx';
 import { WyrdStep } from './WyrdStep.tsx';
 import type { UnderdogView } from './underdog.ts';
-import { stepStateOf, type AftermathView, type CasualtyView } from './view.ts';
+import { rollHireCasualty, stepStateOf, type AftermathView, type CasualtyView } from './view.ts';
 import { WyrdPrices } from './WyrdPrices.tsx';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -62,7 +66,7 @@ function CasualtyTable({
               </th>
               <td>{c.roll || '–'}</td>
               <td>
-                {RESULT_NAME[c.result] ?? c.result}
+                {c.noRoll && c.result === 'pending' ? 'Own rules' : (RESULT_NAME[c.result] ?? c.result)}
                 {c.meaning && c.result !== 'pending' ? <small> {c.meaning}</small> : null}
               </td>
               <td>
@@ -97,6 +101,56 @@ export interface StepActs {
   roll: (c: CasualtyView) => void;
 }
 
+/** The injuries step. A model's roll is the aftermath's sheet (acts.roll); a Hired Sword, who is none, has his D6 here. */
+function InjuriesBody({ a, data, wid, acts }: { a: AftermathView; data: GameData; wid: string; acts: StepActs }) {
+  const sheet = useSheet('injury');
+  const [hire, setHire] = useState<(InjuryFor & { key: number; casualtyId: number }) | null>(null);
+  return (
+    <>
+      <p>
+        Heroes taken out of action roll a D66 on the Serious Injuries chart; Henchmen and Hired Swords a D6 – 1–2 the
+        man is dead, 3–6 he fights on.
+      </p>
+      {a.casualties.length === 0 && <p className={ui.muted}>No casualties in this battle.</p>}
+      <CasualtyTable
+        rows={a.casualties.filter((c) => c.ours)}
+        caption="Your casualties"
+        onRoll={(c) => {
+          if (!c.hireUid) {
+            nameTheMan(c.name);
+            acts.roll(c);
+            return;
+          }
+          const uid = c.hireUid;
+          setHire((p) => ({ kind: 'hire', uid, name: c.name, casualtyId: c.id, key: (p?.key ?? 0) + 1 }));
+          sheet.open();
+        }}
+      />
+      <TheirCasualties a={a} data={data} wid={wid} />
+      {a.toRoll > 0 ? (
+        <p className={styles.warn}>{a.toRoll} still to roll.</p>
+      ) : (
+        <p className={ui.muted}>Nothing left to roll.</p>
+      )}
+      <InjurySheet
+        dialogRef={sheet.ref}
+        close={sheet.close}
+        who={hire}
+        onApply={(r, text) => {
+          if (hire && 'd6' in r)
+            acts.edit((c) => rollHireCasualty(data, c, hire.casualtyId, r.d6), text, { gold: 'keep' });
+        }}
+      />
+    </>
+  );
+}
+
+/** The casualties we caused: the others roll for them, and what they have rolled is read from their warbands when the step is opened. */
+function TheirCasualties({ a, data, wid }: { a: AftermathView; data: GameData; wid: string }) {
+  const rows = useTheirResults(data, a.casualties, a.local.serverId, wid);
+  return <CasualtyTable rows={rows} caption="The others’ casualties – their players roll for them" />;
+}
+
 function StepBody({
   k,
   a,
@@ -114,29 +168,11 @@ function StepBody({
   const roster = `/warbands/${wid}`;
   switch (k) {
     case 'injuries':
-      return (
-        <>
-          <p>
-            Heroes taken out of action roll a D66 on the Serious Injuries chart; Henchmen a D6 – 1–2 the man is dead,
-            3–6 he fights on.
-          </p>
-          {a.casualties.length === 0 && <p className={ui.muted}>No casualties in this battle.</p>}
-          <CasualtyTable rows={a.casualties.filter((c) => c.ours)} caption="Your casualties" onRoll={acts.roll} />
-          <CasualtyTable
-            rows={a.casualties.filter((c) => !c.ours)}
-            caption="The others’ casualties – their players roll for them"
-          />
-          {a.toRoll > 0 ? (
-            <p className={styles.warn}>{a.toRoll} still to roll.</p>
-          ) : (
-            <p className={ui.muted}>Nothing left to roll.</p>
-          )}
-        </>
-      );
+      return <InjuriesBody a={a} data={data} wid={wid} acts={acts} />;
     case 'experience':
       return <ExperienceStep a={a} data={data} acts={acts} underdog={acts.underdog} rosterLink={`${roster}${from}`} />;
     case 'exploration':
-      return <ExplorationStep a={a} data={data} acts={acts} />;
+      return <ExplorationStep a={a} data={data} acts={acts} draftKey={`${wid}:${a.local.serverId}`} />;
     case 'wyrdstone':
       return <WyrdStep a={a} data={data} acts={acts} />;
     case 'duties':
@@ -220,10 +256,12 @@ export function goToStep(key: string, behavior: ScrollBehavior = 'smooth') {
   return li;
 }
 
-/** Where we are: "Step 3 of 10" and a mark per step (one more with upkeep or duties), each of which takes you to its step. */
-function Progress({ a }: { a: AftermathView }) {
-  const doneAll = a.steps.every((s) => s.done);
-  const at = a.steps.findIndex((s) => s.active);
+/** Where we are: "Step 3 of 10" and a mark per step (one more with upkeep or duties), each of which takes you to its step. A step opened
+    again is the current one while it is open. */
+function Progress({ a, current }: { a: AftermathView; current: string | undefined }) {
+  const at = a.steps.findIndex((s) => s.key === current);
+  // at the end, a step looked into counts as the current one only while something of it is missing
+  const doneAll = a.steps.every((s) => s.done) && !a.steps[at]?.open;
   const open = a.steps.filter((s) => s.open).length;
   return (
     <div className={styles.progress}>
@@ -239,9 +277,9 @@ function Progress({ a }: { a: AftermathView }) {
           <li key={s.key}>
             <button
               type="button"
-              className={`${styles.dot} ${LOOK[stepStateOf(s)]} ${s.active ? styles.dotActive : ''}`}
+              className={`${styles.dot} ${LOOK[stepStateOf(s)]} ${s.key === current ? styles.dotActive : ''}`}
               aria-label={[`${i + 1}. ${s.title}`, stepStateOf(s)].filter(Boolean).join(', ')}
-              aria-current={s.active ? 'step' : undefined}
+              aria-current={s.key === current ? 'step' : undefined}
               onClick={() => goToStep(s.key)}
             >
               {i + 1}
@@ -253,7 +291,8 @@ function Progress({ a }: { a: AftermathView }) {
   );
 }
 
-/** `opened`: a step gone past that the player looks into again to enter what is missing; the order of the ticks stays as it is. */
+/** `opened`: a step the player looks into – gone past, or not reached yet – to enter what is missing; the order of the ticks stays as it
+    is, and it is the current step while it is open. */
 export function Steps({
   a,
   data,
@@ -270,6 +309,7 @@ export function Steps({
   onOpen: (key: string | null) => void;
 }) {
   const lastDone = a.steps.filter((s) => s.done).at(-1)?.key;
+  const current = (a.steps.find((s) => s.key === opened) ?? a.steps.find((s) => s.active))?.key;
   const list = useRef<HTMLOListElement>(null);
   // after "next step" the one that opens is brought into view: the long one above it has just folded away
   const [moved, setMoved] = useState(0);
@@ -285,17 +325,18 @@ export function Steps({
   return (
     <section aria-labelledby="am-steps" className={ui.page}>
       <h2 id="am-steps">After the battle</h2>
-      <Progress a={a} />
+      <Progress a={a} current={current} />
+      <LeaderChoice ctx={acts.ctx} edit={acts.edit} />
       <ol className={styles.steps} ref={list}>
         {a.steps.map((s, i) => {
           const state = stepStateOf(s);
-          const again = s.done && opened === s.key;
+          const again = !s.active && opened === s.key;
           return (
             <li
               key={s.key}
               id={`am-step-${s.key}`}
-              className={`${styles.step} ${s.active ? styles.active : ''} ${s.locked ? styles.locked : ''}`}
-              aria-current={s.active ? 'step' : undefined}
+              className={`${styles.step} ${s.key === current ? styles.active : ''} ${s.locked && !again ? styles.locked : ''}`}
+              aria-current={s.key === current ? 'step' : undefined}
             >
               <div className={styles.stepHead}>
                 <span
@@ -310,7 +351,7 @@ export function Steps({
                   Rules ↗
                 </a>
               </div>
-              {s.summary && (s.done || s.active) && (
+              {s.summary && (s.done || s.active || again) && (
                 <p className={styles.result} aria-label={`${s.title}: result`}>
                   {s.summary}
                 </p>
@@ -319,7 +360,8 @@ export function Steps({
                 <div className={styles.allowance}>
                   {s.open ? (
                     <p className={styles.warn}>
-                      <strong>{s.open.begun ? 'Not finished' : 'Skipped'}:</strong> {s.open.text}.
+                      <strong>{s.open.begun ? 'Not finished' : s.done ? 'Skipped' : 'Not reached yet'}:</strong>{' '}
+                      {s.open.text}.
                     </p>
                   ) : (
                     <p className={ui.muted}>Nothing left to enter.</p>
@@ -342,7 +384,7 @@ export function Steps({
                     <StepBody k={s.key} a={a} data={data} wid={wid} acts={acts} />
                   </div>
                 )}
-                {(s.active || s.done) && <StepTables k={s.key} a={a} data={data} />}
+                {(s.active || s.done || again) && <StepTables k={s.key} a={a} data={data} />}
               </LinkedAbove>
               {s.active && (
                 <div className={styles.next}>
@@ -350,6 +392,7 @@ export function Steps({
                     type="button"
                     className={ui.buttonQuiet}
                     onClick={() => {
+                      onOpen(null);
                       tick(s.key, true);
                       setMoved((n) => n + 1);
                     }}
