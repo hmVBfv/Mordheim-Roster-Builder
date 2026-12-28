@@ -1,0 +1,319 @@
+/* The battles of a campaign. What depends on the room an element has asks its container: narrow, a battle and a warband's standing are
+   cards; with room, they are the rows of a table. The overview's half column stays cards, the tab of a wide screen has columns. */
+@value phone from '../../ui/widths.module.css';
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.listBox,
+.standingBox {
+  container-type: inline-size;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  align-content: start;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+/* the names of the columns: only where there are columns */
+.heads {
+  display: none;
+}
+
+.what {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* the title says that it leads on; its state beside it is a chip, not a second link */
+.title > span:first-child {
+  text-decoration: underline;
+}
+
+.where:empty {
+  display: none;
+}
+
+.where > a {
+  text-align: center;
+}
+
+.sides,
+.sides tbody {
+  display: block;
+  width: 100%;
+}
+
+/* a warband: its name on a line of its own, how it went under it */
+.side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--border);
+}
+
+.side th,
+.side td {
+  padding: 0;
+  text-align: left;
+  font-weight: normal;
+}
+
+.side .name {
+  flex-basis: 100%;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: normal;
+  text-align: left;
+}
+
+.won {
+  font-weight: 700;
+}
+
+.side td.won {
+  font-weight: 700;
+}
+
+/* there for a screen reader, not for the eye */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* a value's own name, where no column says it */
+.label {
+  color: var(--text-muted);
+  font-size: var(--type-s);
+}
+
+@container (min-width: 700px) {
+  .entry {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 7fr);
+    column-gap: var(--space-3);
+    align-items: start;
+  }
+
+  .where:empty {
+    display: block;
+  }
+
+  .heads {
+    display: grid;
+    padding-block: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--text-muted);
+    font-size: var(--type-s);
+  }
+
+  .side {
+    display: grid;
+    grid-template-columns: minmax(0, 40fr) minmax(0, 15fr) minmax(0, 27fr) minmax(0, 18fr);
+    column-gap: var(--space-2);
+  }
+
+  .side:first-child {
+    border-top: 0;
+  }
+
+  .heads .side {
+    padding: 0;
+    border: 0;
+  }
+
+  .sides .label {
+    display: none;
+  }
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+/* the standing: a card per warband with its numbers named, four to a line */
+.standing,
+.standing tbody {
+  display: block;
+  width: 100%;
+}
+
+.standing thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.tally {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.tally th,
+.tally td {
+  padding: 0;
+}
+
+.tally .name {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+
+.tally td {
+  display: grid;
+  align-content: space-between;
+  font-size: var(--type-l);
+}
+
+@container (min-width: 700px) {
+  .standing thead {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .tally {
+    grid-template-columns: minmax(0, 3fr) repeat(7, minmax(0, 1fr));
+    align-items: center;
+    margin: 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: none;
+  }
+
+  .tally th {
+    text-align: left;
+  }
+
+  .standing thead th {
+    color: var(--text-muted);
+    font-size: var(--type-s);
+    font-weight: normal;
+  }
+
+  .tally .name {
+    grid-column: auto;
+  }
+
+  .tally td .label {
+    display: none;
+  }
+}
+
+.foldTitle {
+  margin: 0;
+  font-size: var(--type-l);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+/* the section takes the room there is and no more: a wide table scrolls inside it, not the page */
+.meetingsBox {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.meetings {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.meetings th,
+.meetings td {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  text-align: center;
+  font-weight: normal;
+}
+
+.meetings tbody th {
+  text-align: left;
+}
+
+.meetings thead img {
+  display: block;
+  margin-inline: auto;
+}
+
+.meetings td > * {
+  display: block;
+}
+
+.part {
+  white-space: nowrap;
+}
+
+.meetings th > .number {
+  display: block;
+}
+
+.number {
+  color: var(--text-muted);
+  font-size: var(--type-s);
+}
+
+@media phone {
+  .meetings th,
+  .meetings td {
+    padding-inline: var(--space-1);
+  }
+
+  .meetings tbody img {
+    display: none;
+  }
+}
+
+.meetings small {
+  color: var(--text-muted);
+}
