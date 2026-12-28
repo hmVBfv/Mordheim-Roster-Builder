@@ -100,6 +100,14 @@ describe('what the warband offers', () => {
     expect(names(withDistrict('cityhall', 'control').s)).toEqual(['cityhall']);
   });
 
+  it('no district helps in a campaign without district benefits', () => {
+    for (const id of ['poorquarter', 'execsquare', 'cityhall']) {
+      const { s } = withDistrict(id, 'control');
+      expect([id, names(s)]).toEqual([id, [id]]);
+      expect([id, names(core.setHouseBool(ctx(s), 'districtBenefits', false))]).toEqual([id, []]);
+    }
+  });
+
   it('an item a Hero carries: a Compass lets the warband re-roll all the dice', () => {
     const { s } = band((st, hero) => core.addRare(ctx(st), hero, 'compass'));
     const a = core.exploreAllowances(ctx(s), 1);

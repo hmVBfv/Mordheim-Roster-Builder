@@ -78,6 +78,27 @@ describe('step 6: rare items', () => {
     expect(screen.getByText('1 search so far, 0 found.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Trading Post' }).getAttribute('href')).toBe('/t');
   });
+
+  it('names the items in English, as the rest of the app does', () => {
+    const s = base();
+    const hero = s.models.find((m) => core.isHeroModel(ctxOf(s), m))!;
+    const found = core.recordSearch(ctxOf(s), hero.uid, 'Mordheim-Karte', { found: true, paid: 20 }).state;
+    wrap(<RareStep a={view(found)} ctx={ctxOf(found)} tradeLink="/t" edit={() => undefined} />);
+    const table = screen.getByRole('table', { name: 'Searches this round' });
+    expect(within(table).getByText('Mordheim map')).toBeTruthy();
+    expect(table.textContent).not.toContain('Karte');
+  });
+
+  it('says that control of the Market Square is counted, unless districts give nothing here', () => {
+    const s = base();
+    const held = { ...s, campaign: { ...s.campaign, districts: { marketsquare: 'control' } } } as WarbandState;
+    wrap(<RareStep a={view(held)} ctx={ctxOf(held)} tradeLink="/t" edit={() => undefined} />);
+    expect(screen.getByText(/The warband controls Market Square: \+2 on this roll/)).toBeTruthy();
+    cleanup();
+    const off = core.setHouseBool(ctxOf(held), 'districtBenefits', false);
+    wrap(<RareStep a={view(off)} ctx={ctxOf(off)} tradeLink="/t" edit={() => undefined} />);
+    expect(screen.queryByText(/Market Square/)).toBeNull();
+  });
 });
 
 describe('step 7: Dramatis Personae', () => {

@@ -4,6 +4,7 @@
    core never rolls (the interface does, or the player types what the table showed). Everything the roll brought is recorded in the round
    (ADR 0032) and can be taken back. */
 import type { WarbandState } from '../state/types.ts';
+import { houseRules } from '../state/house.ts';
 import type { Ctx } from '../rules/context.ts';
 import type { GameData } from '../data/types.ts';
 import { isHeroModel } from '../rules/costs.ts';
@@ -114,7 +115,7 @@ export function exploreAllowances(ctx: Ctx, round: number): Allowance[] {
       const h = (s.hired ?? []).find((x) => x.key === r.from.hs);
       if (h && (r.needs !== 'notOOA' || !ooaOf(ctx, round).has(String(h.uid)))) from = r.name;
     } else if (r.from.district) {
-      const hold = (s.campaign?.districts ?? {})[r.from.district];
+      const hold = houseRules(s).districtBenefits ? (s.campaign?.districts ?? {})[r.from.district] : undefined;
       if (hold === 'control' || (r.from.tier === 'foothold' && hold === 'foothold')) from = `district: ${r.name}`;
     }
     if (from)

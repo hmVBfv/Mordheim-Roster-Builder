@@ -9,7 +9,7 @@ import { legacyUnitMax } from '../support/orcLimits.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as core from '../../src/index.ts';
 import type { HireEntry, HireRecord, Model, WarbandState } from '../../src/index.ts';
-import { loadParityData, withoutBrace } from '../support/parityData.ts';
+import { loadParityData, withoutBrace, withoutLeaderLd } from '../support/parityData.ts';
 import { loadLegacy, type Legacy } from '../legacy/loadLegacy.ts';
 import { withoutNewHouseKeys } from '../support/canon.ts';
 import { legacyMax } from '../support/cookbook.ts';
@@ -152,7 +152,7 @@ function legacyCalc(s: WarbandState): Calc {
       heroEqList: a.heroEqList(),
       hireEligibility: a.hireEligibility(S.wb),
       dpEligibility: a.dpEligibility(S.wb),
-      activeDistrictEffects: a.activeDistrictEffects(),
+      activeDistrictEffects: withoutLeaderLd(a.activeDistrictEffects()),
       priceModHire: Object.keys({ ...data.HIREDSWORDS, ...data.DRAMATIS }).map((k) => a.priceMod('hire', k)),
       itemHalf: data.CATALOG.map((it) => a.itemHalfActive(it.en)),
       hsGrades: data.HS_GRADE_ORDER.map((g) => [a.hsGradeIdx(g), a.hsGradeAllowed(g)]),
