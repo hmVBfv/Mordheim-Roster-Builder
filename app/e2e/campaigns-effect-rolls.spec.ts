@@ -3,6 +3,7 @@
 import { addEffect, ctxOf, loadSave, type WarbandState } from '@mordheim/core';
 import { loadGameData } from '@mordheim/core/node';
 import { expect, test } from '@playwright/test';
+import { dice } from './dice.ts';
 import { boxOf, noSideScroll, shot, tapTargets, useTheme } from './helpers.ts';
 import { playServer, SAVE } from './play.ts';
 
@@ -71,7 +72,7 @@ for (const theme of ['ashes', 'codex', 'parchment'] as const) {
 
     // with a number in, the outcome shows before it is settled
     const first = step.getByRole('group').first();
-    await first.getByRole('textbox', { name: 'D6' }).fill('5');
+    await dice(first, 'D6', [5]);
     await expect(first.locator('[aria-live="polite"]')).not.toBeEmpty();
     await shot(page, `${theme}-aftermath-effect-outcome`);
     await first.getByRole('button', { name: 'Settle it' }).click();
