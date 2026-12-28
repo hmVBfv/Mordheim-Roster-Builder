@@ -154,7 +154,7 @@ export function LinkAccept() {
             </div>
             <div className={ui.field}>
               <label className={ui.field}>
-                <span>Name shown to the others</span>
+                <span>Name shown to the others (optional)</span>
                 <input
                   className={ui.input}
                   name="displayName"
@@ -163,11 +163,10 @@ export function LinkAccept() {
                   aria-describedby="display-name-hint"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  required
                 />
               </label>
               <small id="display-name-hint" className={ui.muted}>
-                The others see this name, never your username. Best make the two different.
+                Left empty, the others see your username, the name you sign in with.
               </small>
             </div>
           </>
@@ -227,9 +226,7 @@ export function LinkAccept() {
           <button
             type="submit"
             className={ui.button}
-            disabled={
-              busy || !online || !password || !repeat || (register && (!username.trim() || !displayName.trim()))
-            }
+            disabled={busy || !online || !password || !repeat || (register && !username.trim())}
           >
             {register ? 'Create the account' : 'Set the password'}
           </button>
