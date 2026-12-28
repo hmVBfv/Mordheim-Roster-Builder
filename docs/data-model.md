@@ -436,6 +436,19 @@ Anwenden im Warband-Tab und bei der Erstellung folgen mit einem späteren Wunsch
 Nicht geprüft und nicht geändert: Fertigkeiten und Gegenstände, die nur eine Warband hat (Sonderfertigkeiten, eigene Listen).
 Das Riding/Draft Horse der Kerntabelle (40 gc, Rare 8, nur Menschen) steht seit dem 30.10.2026 als Eintrag des Regelbuchs im Katalog, neben den Varianten je Setting.
 
+## 7a. Regeldaten: Stadtplan der Bezirke (`data/campaign.json`)
+
+`DISTRICTS` hält die 30 Bezirke von Mordheim. `coords: [x, y]` sagt, wo ein Bezirk auf der Karte liegt: in Tausendsteln der
+Kartenbreite und der Kartenhöhe (Karte im Verhältnis 3:2). `gate: true` tragen die vier Stadttore. `DISTRICT_LINKS` sind die
+63 Wege zwischen den Bezirken als Paare von Bezirks-Ids; ein Weg gilt in beide Richtungen und steht einmal da. Kein Teil eines
+Spielstands; die frühere App liest `coords` und die Wege nicht.
+
+**Quelle** (auch als `MAP_SOURCE` in der Datei): die „Mordheim Campaign Map“ (<https://mordheim-map.com/>), von Beyond the Tabletop
+nach einer Kampagnenkarte von Chrismish. Die Lage stammt aus den Positionen der Schaltflächen dort, die Wege sind die roten
+Linien des Kartenbilds (zwischen je zwei Kreisen gesucht, dann einzeln am vergrößerten Bild bestätigt). Zwei Linien sind schwer zu
+lesen und gehören gegen die gedruckte Karte geprüft: Quayside – The Great Library und West Gate – Artisan Quarter. Das Kartenbild
+selbst ist nicht im Repo.
+
 ## 8. Regeldaten: bedingter Rüstungswurf (`svAlways`)
 
 Einheiten (`data/warbands/…`), Hired Swords und Dramatis Personae können `svAlways` tragen: ihr Text nennt einen Wurf, der nur unter einer

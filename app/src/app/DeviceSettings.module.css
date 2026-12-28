@@ -1,0 +1,19 @@
+.device {
+  margin: 0;
+}
+
+/* as the choices of the theme above it (More.module.css) */
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+.option input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: none;
+}

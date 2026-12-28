@@ -212,7 +212,7 @@ function warriorView(ctx: core.Ctx, m: Model): AdvanceView | null {
   const maxNote = core.noRacialMax(ctx)
     ? NO_MAX_NOTE
     : mi
-      ? `Maximum (${mi.label}): ${STATS.map((k) => `${k} ${mi.prof[k]}`).join(' · ')}${hero ? '' : '; a Henchman raises each characteristic once'}.`
+      ? `Maximum (${ctx.data.RACE_EN[mi.key ?? 'woc'] ?? mi.label}): ${STATS.map((k) => `${k} ${mi.prof[k]}`).join(' · ')}${hero ? '' : '; a Henchman raises each characteristic once'}.`
       : 'No racial maximum on file: keep track by hand.';
   const known = m.skills ?? [];
   const base: AdvanceView = {

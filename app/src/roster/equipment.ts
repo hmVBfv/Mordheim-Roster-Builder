@@ -324,7 +324,7 @@ function carriedRows(
     out.push({
       id: `s:${nm}:${i}`,
       key: nm,
-      name: nm,
+      name: core.enItem(ctx.data, nm),
       group: core.itemGroup(ctx, nm) ?? 'Starting equipment',
       from: 'start',
       price: 'in his price',

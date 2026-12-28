@@ -211,7 +211,7 @@ describe('a link from the admin', () => {
     });
     const user = userEvent.setup();
     at('/invite');
-    expect(await screen.findByRole('heading', { name: 'Join the campaign' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeTruthy();
     expect(window.location.hash).toBe('');
     expect(s.calls.find((c) => c.path === '/invites/check')!.body).toEqual({ token: 'tok-123' });
     await user.type(screen.getByLabelText('Username'), 'taken');

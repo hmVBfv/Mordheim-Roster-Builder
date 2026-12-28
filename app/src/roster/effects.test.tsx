@@ -239,7 +239,7 @@ describe('adding an effect', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Own effect/ }));
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add it' }).disabled).toBe(true);
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Curse of the Well');
-    await userEvent.type(screen.getByRole('textbox', { name: 'BS' }), '-1');
+    await userEvent.click(screen.getByRole('button', { name: 'BS: one less' }));
     await userEvent.click(screen.getByRole('button', { name: 'Add it' }));
     // the sheet closes first, then it is added
     await waitFor(() =>
