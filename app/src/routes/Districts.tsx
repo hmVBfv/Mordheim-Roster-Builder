@@ -1,20 +1,31 @@
 /* The districts a warband holds (phase 4a4; the Roster Builder's campaign
-   panel): every district of Mordheim by area with what it gives, and
-   none · foothold · control set by hand, with Undo. In a campaign on the
-   server, the other warbands' footholds stand beside each district. */
+   panel): every district of Mordheim by area with what it gives. A free
+   warband sets none · foothold · control by hand, with Undo. In a campaign
+   on the server the map follows the battles (campaign/followMap.ts): what
+   the warband holds is shown with where it comes from and who stands there
+   beside it, and a change by hand is a correction with a reason – a leader
+   makes it, a player suggests it. */
 import * as core from '@mordheim/core';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Suspense, useMemo } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { campaignKey, type CampaignView } from '../campaign/api.ts';
+import { useSession } from '../account/session.ts';
+import { campaignKey, getCampaign, type CampaignView } from '../campaign/api.ts';
+import { CorrectionForm, Suggestions, type WantedChange } from '../campaign/Corrections.tsx';
+import { followCampaignMap } from '../campaign/followMap.ts';
 import { db, type StoredWarband } from '../db/db.ts';
 import { FLAVOUR } from '../flavour.ts';
 import { useGameData } from '../game/useGameData.ts';
-import { districtsView, type Hold } from '../roster/districts.ts';
+import { useOnCampaign } from '../live/live.ts';
+import { districtsView, type DistrictRow, type Hold } from '../roster/districts.ts';
 import styles from '../roster/House.module.css';
 import { useEditor } from '../roster/useEditor.ts';
+import { inBackground } from '../ui/attempt.tsx';
 import ui from '../ui/ui.module.css';
+import { Notice } from '../ui/Notice.tsx';
+import { SheetDialog } from '../ui/SheetDialog.tsx';
 import { UndoToast } from '../ui/UndoToast.tsx';
+import { useSheet } from '../ui/useSheet.ts';
 import { useWarbandRecord } from '../sync/local.ts';
 import { BackLink } from '../ui/BackLink.tsx';
 
@@ -26,40 +37,100 @@ const HOLDS: [Hold, string][] = [
   ['control', 'Control'],
 ];
 
-/** The other warbands of the campaign with what they hold, as this device last saw the campaign. */
-function useOthers(rec: StoredWarband) {
+/** The warband's campaign as this device last saw it, asked anew here and whenever something changes in it; what its map says goes into
+    the warband's file. */
+function useCampaignOf(rec: StoredWarband): CampaignView | null {
+  const cid = FLAVOUR === 'campaign' ? (rec.campaignId ?? undefined) : undefined;
+  const refresh = useCallback(() => {
+    if (cid)
+      getCampaign(cid)
+        .then(followCampaignMap)
+        .catch(() => undefined);
+  }, [cid]);
+  useEffect(refresh, [refresh]);
+  useOnCampaign(cid, refresh);
   return (
-    useLiveQuery(async () => {
-      if (FLAVOUR !== 'campaign' || !rec.campaignId) return [];
-      const v = (await db.meta.get(campaignKey(rec.campaignId)))?.value as CampaignView | undefined;
-      return (v?.enrolments ?? [])
-        .filter((e) => e.warbandId !== rec.id && e.status === 'active')
-        .map((e) => ({ name: e.name || e.wbName, districts: e.districts ?? [] }));
-    }, [rec.id, rec.campaignId]) ?? []
+    useLiveQuery(
+      async () => (cid ? (((await db.meta.get(campaignKey(cid)))?.value as CampaignView | undefined) ?? null) : null),
+      [cid],
+    ) ?? null
   );
+}
+
+/** Where a foothold on the campaign's map comes from. */
+function sinceText(view: CampaignView | null, warbandId: string, district: string): string {
+  const h = view?.map?.holders[district]?.find((x) => x.warbandId === warbandId);
+  if (h?.by === 'battle') return `Won in battle ${h.round}.`;
+  if (!h) return '';
+  const c = view!.map!.corrections.filter((x) => x.warbandId === warbandId && x.district === district).at(-1);
+  return c ? `Set by hand: ${c.reason}${c.by ? ` (${c.by})` : ''}` : '';
 }
 
 function Body({ rec }: { rec: StoredWarband }) {
   const data = useGameData();
+  const session = useSession();
   const ed = useEditor(data, rec);
-  const others = useOthers(rec);
+  const view = useCampaignOf(rec);
+  const mine = view?.enrolments.find((e) => e.warbandId === rec.id);
+  // the map of the campaign is not the player's to set; a warband still waiting for a leader is not on it yet
+  const inCampaign = FLAVOUR === 'campaign' && !!rec.campaignId && mine?.status !== 'pending';
+  const lead = view?.role === 'leader';
+  const others = useMemo(
+    () =>
+      (view?.enrolments ?? [])
+        .filter((e) => e.warbandId !== rec.id && e.status === 'active')
+        .map((e) => ({ name: e.name || e.wbName, districts: e.districts ?? [] })),
+    [view, rec.id],
+  );
   const v = useMemo(() => districtsView(data, ed.state, others), [data, ed.state, others]);
   const name = ed.state.name || data.WARBANDS[ed.state.wb as string]?.name || 'Warband';
   const on = !!ed.state.campaign?.on;
+  const benefits = core.houseRules(ed.state).districtBenefits;
+  const { ref, open, close } = useSheet('a correction of the map');
+  const [wanted, setWanted] = useState<{ n: number; change: WantedChange } | null>(null);
+  const [said, setSaid] = useState<{ n: number; text: string } | null>(null);
+  const ask = (d: DistrictRow) => {
+    const change = {
+      district: d.id,
+      districtName: d.name,
+      warbandId: rec.id,
+      warband: name,
+      foothold: d.hold === 'none',
+    };
+    setWanted((w) => ({ n: (w?.n ?? 0) + 1, change }));
+    setSaid(null);
+    open();
+  };
+  const done = (next: CampaignView) =>
+    close(() => {
+      setSaid({ n: wanted?.n ?? 0, text: lead ? 'The map is corrected.' : 'Sent to the leaders.' });
+      inBackground(followCampaignMap(next));
+    });
+  const canAsk = inCampaign && !!view?.map && !!mine && view.role !== 'viewer';
   return (
     <section className={ui.page}>
       <div>
         <BackLink to={`/warbands/${rec.id}`}>{name}</BackLink>
         <h1>Districts</h1>
       </div>
-      <p>
-        Footholds on the map of Mordheim. Winning a battle at a district gains a foothold there, losing one loses it
-        {FLAVOUR === 'campaign' && rec.campaignId
-          ? ' – after a battle of the campaign the map follows the outcome on its own'
-          : ''}
-        . Control is the only foothold at a district: set it here when no other warband holds one.
-      </p>
-      {!on && (
+      {inCampaign ? (
+        <p>
+          Footholds on the map of the campaign. The map follows the battles: winning at a district gains a foothold
+          there, losing one loses it, and the only warband at a district controls it.{' '}
+          {lead
+            ? 'What no battle shows you correct by hand, with a reason.'
+            : 'The leaders correct what no battle shows.'}
+        </p>
+      ) : (
+        <p>
+          Footholds on the map of Mordheim. Winning a battle at a district gains a foothold there, losing one loses it.
+          Control is the only foothold at a district: set it here when no other warband holds one.
+        </p>
+      )}
+      {!benefits && (
+        <p className={ui.message}>District benefits are off (house rules): no district changes a price or an injury.</p>
+      )}
+      {!on && !inCampaign && (
         <div className={ui.row}>
           <button
             type="button"
@@ -80,6 +151,13 @@ function Body({ rec }: { rec: StoredWarband }) {
           <dd>{v.active.length}</dd>
         </div>
       </dl>
+      {inCampaign && view && (
+        <Suggestions
+          view={view}
+          me={'user' in session ? (session.user?.id ?? null) : null}
+          onDone={(next) => inBackground(followCampaignMap(next))}
+        />
+      )}
       {v.active.length > 0 && (
         <section className={styles.group} aria-labelledby="d-active">
           <h2 id="d-active">In effect</h2>
@@ -92,7 +170,7 @@ function Body({ rec }: { rec: StoredWarband }) {
           </ul>
         </section>
       )}
-      {on &&
+      {(on || inCampaign) &&
         v.areas.map((a) => (
           <section key={a.area} className={styles.group} aria-label={a.area}>
             <h2>{a.area}</h2>
@@ -121,25 +199,59 @@ function Body({ rec }: { rec: StoredWarband }) {
                   </span>
                 ))}
                 {d.others.length > 0 && <span className={styles.std}>Also a foothold here: {d.others.join(', ')}</span>}
-                <div className={ui.seg} role="group" aria-label={d.name}>
-                  {HOLDS.map(([h, label]) => (
-                    <button
-                      key={h}
-                      type="button"
-                      aria-pressed={d.hold === h}
-                      onClick={() => {
-                        if (d.hold !== h)
-                          ed.edit((c) => core.setDistrict(c, d.id, h), `${d.name}: ${label.toLowerCase()}.`, KEEP);
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                {inCampaign ? (
+                  <div className={ui.row} role="group" aria-label={d.name}>
+                    {d.hold !== 'none' && (
+                      <span>
+                        <b>{d.hold === 'control' ? 'Control' : 'Foothold'}</b>{' '}
+                        <span className={styles.std}>{sinceText(view, rec.id, d.id)}</span>
+                      </span>
+                    )}
+                    {canAsk && (
+                      <button
+                        type="button"
+                        className={ui.buttonQuiet}
+                        aria-label={`${lead ? 'Correct' : 'Suggest a correction'}: ${d.name}`}
+                        onClick={() => ask(d)}
+                      >
+                        {lead ? 'Correct…' : 'Suggest a correction…'}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className={ui.seg} role="group" aria-label={d.name}>
+                    {HOLDS.map(([h, label]) => (
+                      <button
+                        key={h}
+                        type="button"
+                        aria-pressed={d.hold === h}
+                        onClick={() => {
+                          if (d.hold !== h)
+                            ed.edit((c) => core.setDistrict(c, d.id, h), `${d.name}: ${label.toLowerCase()}.`, KEEP);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </section>
         ))}
+      <SheetDialog dialogRef={ref} labelledBy="correction-title">
+        {wanted && view && (
+          <CorrectionForm
+            key={wanted.n}
+            view={view}
+            change={wanted.change}
+            titleId="correction-title"
+            onDone={done}
+            onCancel={() => close()}
+          />
+        )}
+      </SheetDialog>
+      {said && <Notice key={said.n} text={said.text} onDone={() => setSaid(null)} />}
       {ed.notice && <UndoToast key={ed.notice.id} text={ed.notice.text} onUndo={ed.undo} onDone={ed.dismiss} />}
     </section>
   );

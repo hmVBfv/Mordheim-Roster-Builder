@@ -37,6 +37,8 @@ export const MAX_OPEN_SUGGESTIONS = 20;
 export interface Correction {
   id: string;
   district: string;
+  /** The district's name, so a screen needs no rules data for it. */
+  districtName: string;
   warbandId: string;
   foothold: boolean;
   reason: string;
@@ -49,6 +51,7 @@ export interface Correction {
 export interface Suggestion {
   id: string;
   district: string;
+  districtName: string;
   warbandId: string;
   foothold: boolean;
   reason: string;
@@ -64,6 +67,7 @@ export type MapEvent = { id: string; at: string; round: number; by: string | nul
   | {
       kind: 'correction';
       district: string;
+      districtName: string;
       warbandId: string;
       warband: string;
       foothold: boolean;
@@ -171,6 +175,7 @@ export function mapOf(db: DB, c: Pick<CampaignRow, 'id' | 'house_rules'>): MapVi
   const base = (r: NamedRow) => ({
     id: r.id,
     district: r.district,
+    districtName: gameData().DISTRICTS.find((d) => d.id === r.district)?.name ?? r.district,
     warbandId: r.warband_id,
     foothold: !!r.foothold,
     reason: r.reason,

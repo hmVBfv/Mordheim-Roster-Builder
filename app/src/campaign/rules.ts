@@ -5,6 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect } from 'react';
 import { db } from '../db/db.ts';
 import { campaignKey, getCampaign, historyOf, setHouseRules, type CampaignView } from './api.ts';
+import { followCampaignMap } from './followMap.ts';
 
 export interface CampaignRules {
   id: string;
@@ -18,7 +19,11 @@ export interface CampaignRules {
 /** undefined while it is looked up; null when this device does not know the campaign. */
 export function useCampaignRules(id: string | null | undefined): CampaignRules | null | undefined {
   useEffect(() => {
-    if (id) getCampaign(id).catch(() => undefined);
+    // what the campaign's map says goes into the warband's file as well
+    if (id)
+      getCampaign(id)
+        .then(followCampaignMap)
+        .catch(() => undefined);
   }, [id]);
   return useLiveQuery(async () => {
     if (!id) return null;
