@@ -20,3 +20,14 @@ it('turns the gestures off and on again', async () => {
   await user.click(box);
   expect([box.checked, localStorage.getItem('mordheim-gestures')]).toEqual([true, null]);
 });
+
+it('keeps the screen on to begin with, until that is switched off here', async () => {
+  const user = userEvent.setup();
+  render(<DeviceSettings />);
+  const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Keep the screen on during a battle' });
+  expect(box.checked).toBe(true);
+  await user.click(box);
+  expect([box.checked, localStorage.getItem('mordheim-wake')]).toEqual([false, 'off']);
+  await user.click(box);
+  expect([box.checked, localStorage.getItem('mordheim-wake')]).toEqual([true, null]);
+});

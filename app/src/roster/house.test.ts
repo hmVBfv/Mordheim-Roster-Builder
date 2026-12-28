@@ -182,3 +182,17 @@ describe('a campaign’s house rules (phase 4a4)', () => {
     expect(adoptHouse(ctx(s), CAMPAIGN)).toBe(s);
   });
 });
+
+describe('the district benefits', () => {
+  it('are a house rule, offered the other way round: on means switched off', () => {
+    let s = core.newWarband(data, 'merc');
+    expect(rule(s, 'districtBenefits')).toMatchObject({ on: false, group: 'map' });
+    s = setRule(ctx(s), 'districtBenefits', true);
+    expect(core.houseRules(s).districtBenefits).toBe(false);
+    expect(houseView(data, s).count).toBe(1);
+    expect(declaration(ctx(s))).toBe('House rules: District benefits: off');
+    s = setRule(ctx(s), 'districtBenefits', false);
+    expect(core.houseRules(s).districtBenefits).toBe(true);
+    expect(houseView(data, s).count).toBe(0);
+  });
+});

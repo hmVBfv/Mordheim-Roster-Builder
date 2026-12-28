@@ -425,7 +425,7 @@ describe('what changed', () => {
         m.uid === 2 ? { ...m, adv: { ...(m.adv ?? {}), WS: (Number(m.adv?.WS) || 0) + 1 } } : m,
       ),
     };
-    const changes = previewChanges(data, before, s, 'b-1', 1);
+    const changes = previewChanges(data, before, s, 1);
     expect(changes).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

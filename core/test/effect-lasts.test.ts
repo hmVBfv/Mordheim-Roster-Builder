@@ -56,7 +56,10 @@ describe('an effect for the next battle only', () => {
     expect([T(s, capt), model(s, capt).effects]).toEqual([base, undefined]);
     expect(notes(s, 2).map((f) => [f.kind, f.text])).toEqual([['note', 'Johann: Drugged is over.']]);
     expect(core.diffWarbands(data, before, s, 2).filter((c) => c.kind === 'effect')).toEqual([
-      expect.objectContaining({ uid: capt, payload: { effect: 'Drugged (T −1)', added: false } }),
+      expect.objectContaining({
+        uid: capt,
+        payload: { effect: 'Drugged (T −1)', added: false, id: core.allEffects(before)[0]!.effect.id },
+      }),
     ]);
     // the chronicle knows why it is gone; one the player takes off has no cause
     const why = (after: WarbandState) =>

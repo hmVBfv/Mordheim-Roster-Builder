@@ -8,14 +8,17 @@
    right change even when the marked state is corrected later. The key is
    built from content, never from positions. */
 import type { GameData } from '../data/types.ts';
-import type { FallenRecord, HireRecord, LastingEffect, Model, WarbandState } from '../state/types.ts';
+import type { Casualty, FallenRecord, HireRecord, LastingEffect, Model, Perk, WarbandState } from '../state/types.ts';
 import { houseDefaults, houseRules } from '../state/house.ts';
 import { ctxOf, type Ctx } from '../rules/context.ts';
 import { goldCurrent, isHeroModel, totalRating } from '../rules/costs.ts';
-import { unitDef } from '../rules/lookup.ts';
-import { effectName, modText } from '../rules/effects.ts';
+import { eqListFor, unitDef } from '../rules/lookup.ts';
+import { effectChange, effectName } from '../rules/effects.ts';
 import { wbName } from '../rules/casualties.ts';
+import { leaderUid } from '../rules/profile.ts';
 import { warbandWorth } from '../rules/worth.ts';
+import { enItem } from '../export/rulesText.ts';
+import type { HeroRoll } from '../warband/injury.ts';
 
 export type ChangeKind =
   | 'recruited'
@@ -29,12 +32,18 @@ export type ChangeKind =
   | 'skill'
   | 'spell'
   | 'injury'
+  | 'misses'
+  | 'captive'
   | 'effect'
   | 'gear_added'
   | 'gear_removed'
   | 'rare_added'
   | 'rare_removed'
   | 'hired'
+  | 'leader'
+  | 'stash_added'
+  | 'stash_removed'
+  | 'perk'
   | 'district'
   | 'house_rules'
   | 'gold'
@@ -53,6 +62,7 @@ export interface Change {
   changeKey: string;
 }
 
+const hireList = (s: WarbandState): HireRecord[] => [...(s.hired ?? []), ...(s.dp ?? [])];
 const STATS = ['M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Ld'] as const;
 
 /** Occurrences of each value, for lists that may repeat (skills, injuries). */
@@ -65,6 +75,43 @@ function counts(xs: string[]): Map<string, number> {
 function nameOf(c: Ctx, m: Model): string {
   return m.name || unitDef(c, m.uid_def)?.name || m.uid_def;
 }
+
+/** An item as the screens call it: the catalogue's English name, else that of a row of a list ("Dolch (1. gratis)": "Dagger"). */
+export function itemNameEn(data: GameData, key: string): string {
+  return data.CATALOG.find((x) => x.de === key)?.en ?? enItem(data, key);
+}
+
+/** The results an injury roll came to, Multiple Injuries and the roll after a lost pit fight taken apart; one that was saved is none. */
+export function injuryResults(c: Casualty): HeroRoll[] {
+  const out: HeroRoll[] = [];
+  const walk = (r: HeroRoll | undefined, depth: number) => {
+    if (!r || typeof r !== 'object' || r.saved || depth > 3) return;
+    if (r.code !== '16-21') out.push(r);
+    else if (Array.isArray(r.more)) for (const x of r.more.slice(0, 6)) walk(x, depth + 1);
+    if (r.code === '65' && r.pit && !r.pit.won) walk(r.pit.then, depth + 1);
+  };
+  walk((c.injury as { hero?: HeroRoll } | undefined)?.hero, 0);
+  return out;
+}
+
+/** The casualty records written or settled since `before`. */
+export function casualtiesSince(before: WarbandState, after: WarbandState): Casualty[] {
+  const old = new Map((before.campaign?.casualties ?? []).map((c) => [c.id, c]));
+  return (after.campaign?.casualties ?? []).filter((c) => {
+    const b = old.get(c.id);
+    return !b || b.result !== c.result || b.detail !== c.detail;
+  });
+}
+
+/** Is it a weapon or a piece of armour of his (what a lost pit fight takes)? */
+function isArms(c: Ctx, m: Model, key: string): boolean {
+  const def = unitDef(c, m.uid_def);
+  const list = def?.eq ? eqListFor(c, def) : undefined;
+  return Object.entries(list ?? {}).some(
+    ([cat, rows]) => /^(Nahkampf|Fernkampf|Rüstung)/.test(cat) && rows.some(([nm]) => nm === key),
+  );
+}
+const ARMS = new Set(['cc', 'missile', 'bp', 'armour']);
 
 /** Compares two states of the same warband. `round` is the stage the
     change belongs to (the battle it followed). */
@@ -86,17 +133,68 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
     if (hireUid) ch.hireUid = hireUid;
     out.push(ch);
   };
-  /* lasting effects of a warrior, a Hired Sword or the warband, as the list names them */
-  const fx = (effects: LastingEffect[] | undefined) =>
-    (effects ?? []).map((e) => `${effectName(data, e)}${e.mod ? ` (${modText(e.mod)})` : ''}`);
+  /* Lasting effects of a warrior, a Hired Sword or the warband. An effect keeps its number: one that grew is one change with before and
+     after, and one that went along with a man promoted out of his group is neither gone nor new. */
+  const wasHeld = new Map(
+    [...before.models, ...hireList(before), before].flatMap((h) => (h.effects ?? []).map((e) => [e.id, e] as const)),
+  );
+  const isHeld = new Set(
+    [...after.models, ...hireList(after), after].flatMap((h) => (h.effects ?? []).map((e) => e.id)),
+  );
+  const label = (e: LastingEffect) => {
+    const does = effectChange(data, e);
+    return `${effectName(data, e)}${does ? ` (${does})` : ''}`;
+  };
+  const diffEffects = (
+    uid: number | null,
+    name: string,
+    b: LastingEffect[] = [],
+    a: LastingEffect[] = [],
+    hireUid?: string,
+    shrank = false,
+  ) => {
+    const seen = new Map<string, number>();
+    const add = (detail: string, payload: Record<string, unknown>) => {
+      const n = (seen.get(detail) ?? 0) + 1;
+      seen.set(detail, n);
+      push('effect', uid, name, n > 1 ? `${detail}#${n}` : detail, payload, hireUid);
+    };
+    const fresh: LastingEffect[] = [];
+    for (const e of a) {
+      const was = b.find((x) => x.id === e.id && x.key === e.key) ?? wasHeld.get(e.id);
+      if (!was || was.key !== e.key) fresh.push(e);
+      else if (label(was) !== label(e))
+        add(`~${effectName(data, e)}`, {
+          effect: effectName(data, e),
+          before: effectChange(data, was) || '—',
+          after: effectChange(data, e) || '—',
+          id: e.id,
+        });
+    }
+    // what sat on a man who left his group went with him
+    const gone = b.filter((e) => !isHeld.has(e.id) && !(shrank && e.man != null));
+    for (const e of fresh) {
+      const i = gone.findIndex((x) => label(x) === label(e));
+      if (i >= 0) gone.splice(i, 1);
+      else add(label(e), { effect: label(e), added: true, id: e.id });
+    }
+    for (const e of gone) add(`-${label(e)}`, { effect: label(e), added: false, id: e.id });
+  };
+  const settledCaptures = casualtiesSince(before, after).flatMap((c) =>
+    injuryResults(c)
+      .filter((r) => r.code === '61' && (r.captured?.fate === 'exchanged' || r.captured?.fate === 'ransomed'))
+      .map((r) => ({ id: c.id, uid: c.victim?.uid, captured: r.captured! })),
+  );
   const beforeById = new Map(before.models.map((m) => [m.uid, m]));
   const afterById = new Map(after.models.map((m) => [m.uid, m]));
 
   /* ---- warriors present afterwards ---- */
   for (const m of after.models) {
-    const p = beforeById.get(m.uid);
+    let p = beforeById.get(m.uid);
     const name = nameOf(ca, m);
     const def = unitDef(ca, m.uid_def);
+    /** The group a new Hero came out of: what it had is what he started with. */
+    let fromUid: number | undefined;
     if (!p) {
       // a Hero made from a group (The Lad's Got Talent) is a promotion, not a recruit
       const from = m.promoted
@@ -108,8 +206,7 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
               (Number(afterById.get(g.uid)?.qty ?? 0) < Number(g.qty ?? 1) || !afterById.has(g.uid)),
           )
         : undefined;
-      if (from) push('promoted', m.uid, name, 'hero', { uid_def: m.uid_def, fromUid: from.uid });
-      else
+      if (!from) {
         push('recruited', m.uid, name, m.uid_def, {
           uid_def: m.uid_def,
           unit: def?.name ?? m.uid_def,
@@ -117,20 +214,26 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
           grade: isHeroModel(ca, m) ? 'hero' : 'hench',
           exp: Number(m.exp) || 0,
         });
-      continue;
+        continue;
+      }
+      push('promoted', m.uid, name, 'hero', { uid_def: m.uid_def, fromUid: from.uid });
+      fromUid = from.uid;
+      p = { ...from, effects: undefined };
+    } else {
+      if (!p.promoted && m.promoted) push('promoted', m.uid, name, 'hero', { uid_def: m.uid_def, fromUid: m.uid });
+      if ((p.name || '') !== (m.name || ''))
+        push('renamed', m.uid, name, 'name', { before: p.name || '', after: m.name || '' });
+      if ((Number(p.qty) || 1) !== (Number(m.qty) || 1))
+        push('group_size', m.uid, name, 'qty', { before: Number(p.qty) || 1, after: Number(m.qty) || 1 });
     }
-    if (!p.promoted && m.promoted) push('promoted', m.uid, name, 'hero', { uid_def: m.uid_def, fromUid: m.uid });
-    if ((p.name || '') !== (m.name || ''))
-      push('renamed', m.uid, name, 'name', { before: p.name || '', after: m.name || '' });
-    if ((Number(p.qty) || 1) !== (Number(m.qty) || 1))
-      push('group_size', m.uid, name, 'qty', { before: Number(p.qty) || 1, after: Number(m.qty) || 1 });
+    const group = fromUid == null ? {} : { fromUid };
     const xb = Number(p.exp) || 0,
       xa = Number(m.exp) || 0;
-    if (xb !== xa) push('experience', m.uid, name, 'exp', { before: xb, after: xa, gained: xa - xb });
+    if (xb !== xa) push('experience', m.uid, name, 'exp', { before: xb, after: xa, gained: xa - xb, ...group });
     for (const st of STATS) {
       const b = Number((p.adv ?? {})[st]) || 0,
         a = Number((m.adv ?? {})[st]) || 0;
-      if (b !== a) push('stat', m.uid, name, st, { stat: st, before: b, after: a });
+      if (b !== a) push('stat', m.uid, name, st, { stat: st, before: b, after: a, ...group });
     }
     diffList(push, 'skill', m.uid, name, p.skills ?? [], m.skills ?? [], (x) => ({ skill: x }));
     diffList(
@@ -154,13 +257,36 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
         return { code: j?.code ?? null, injury: data.INJEN[x] || j?.name || x };
       },
     );
-    diffList(push, 'effect', m.uid, name, fx(p.effects), fx(m.effects), (x) => ({ effect: x }));
-    diffQty(push, 'gear', m.uid, name, p.eq ?? {}, m.eq ?? {}, (de) => ({ item: de }));
-    const rq = (r: Model['rare']) => Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, Number(v.q) || 1]));
-    diffQty(push, 'rare', m.uid, name, rq(p.rare), rq(m.rare), (de) => ({
+    const mb = Math.max(0, Number(p.miss) || 0),
+      ma = Math.max(0, Number(m.miss) || 0);
+    if (mb !== ma)
+      push('misses', m.uid, name, 'games', { before: mb, after: ma, why: (ma > mb ? m.missWhy : p.missWhy) || null });
+    if (!p.captive && m.captive)
+      push('captive', m.uid, name, 'held', {
+        fate: 'held',
+        by: m.captive.by || '',
+        casualty: m.captive.casualtyId ?? null,
+      });
+    const settled = settledCaptures.filter((x) => x.uid === m.uid);
+    settled.forEach((x, i) =>
+      push('captive', m.uid, name, i ? `settled#${i + 1}` : 'settled', {
+        ...x.captured,
+        ...(p.captive ? { heldBy: p.captive.by || '' } : {}),
+        casualty: x.id,
+      }),
+    );
+    if (p.captive && !m.captive && !settled.length)
+      push('captive', m.uid, name, 'settled', { fate: 'free', heldBy: p.captive.by || '', casualty: null });
+    diffEffects(m.uid, name, p.effects, m.effects, undefined, (Number(m.qty) || 1) < (Number(p.qty) || 1));
+    diffQty(push, 'gear', m.uid, name, p.eq ?? {}, m.eq ?? {}, (de) => ({
       item: de,
-      itemEn: data.CATALOG.find((x) => x.de === de)?.en ?? de,
+      ...(isArms(ca, m, de) ? { arms: true } : {}),
     }));
+    const rq = (r: Model['rare']) => Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, Number(v.q) || 1]));
+    diffQty(push, 'rare', m.uid, name, rq(p.rare), rq(m.rare), (de) => {
+      const cat = data.CATALOG.find((x) => x.de === de);
+      return { item: de, itemEn: cat?.en ?? de, ...(cat && ARMS.has(cat.cat) ? { arms: true } : {}) };
+    });
   }
 
   /* ---- deaths: every Fallen record added since ---- */
@@ -211,21 +337,66 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
   for (const { h, dp } of ha) {
     const p = hb.find((x) => x.h.uid === h.uid)?.h;
     if (!p) continue;
-    diffList(
-      (kind, uid, name, detail, payload) => push(kind, uid, name, detail, payload, h.uid),
-      'effect',
-      null,
-      hireName(ca, h, dp),
-      fx(p.effects),
-      fx(h.effects),
-      (x) => ({ effect: x }),
-    );
+    diffEffects(null, hireName(ca, h, dp), p.effects, h.effects, h.uid);
   }
 
   /* ---- the warband ---- */
-  diffList(push, 'effect', null, after.name || wbName(ca, after.wb), fx(before.effects), fx(after.effects), (x) => ({
-    effect: x,
-  }));
+  const band = after.name || wbName(ca, after.wb);
+  diffEffects(null, band, before.effects, after.effects);
+  const lb = leaderUid(cb),
+    la = leaderUid(ca);
+  if (lb != null && lb !== la) {
+    const nameIn = (c: Ctx, uid: number | null) => {
+      const m = c.s.models.find((x) => x.uid === uid);
+      return m ? nameOf(c, m) : '';
+    };
+    push('leader', null, band, 'leader', {
+      before: nameIn(cb, lb),
+      after: nameIn(ca, la),
+      beforeUid: lb,
+      afterUid: la,
+    });
+  }
+  const pieces = (s: WarbandState) => {
+    const o = new Map<string, { qty: number; name: string }>();
+    for (const it of s.stash?.items ?? []) {
+      const k = it.key || it.name;
+      const e = o.get(k) ?? { qty: 0, name: it.key ? itemNameEn(data, it.key) : it.name };
+      e.qty += Number(it.qty) || 0;
+      o.set(k, e);
+    }
+    return o;
+  };
+  const sb = pieces(before),
+    sa = pieces(after);
+  for (const k of new Set([...sb.keys(), ...sa.keys()])) {
+    const b = sb.get(k)?.qty ?? 0,
+      a = sa.get(k)?.qty ?? 0;
+    if (a !== b)
+      push(a > b ? 'stash_added' : 'stash_removed', null, band, k, {
+        item: k,
+        itemEn: (sa.get(k) ?? sb.get(k))!.name,
+        before: b,
+        after: a,
+      });
+  }
+  // an advantage is known by the place it was won at and the round
+  const perkKey = (p: Perk) => `${p.round}:${p.key}:${p.id}`;
+  const pb = new Map((before.campaign?.perks ?? []).map((p) => [perkKey(p), p])),
+    pa = new Map((after.campaign?.perks ?? []).map((p) => [perkKey(p), p]));
+  for (const k of new Set([...pb.keys(), ...pa.keys()])) {
+    const b = pb.get(k),
+      a = pa.get(k),
+      p = (a ?? b)!;
+    const state = !b ? 'won' : !a ? 'gone' : !b.used && a.used ? 'used' : null;
+    if (state)
+      push('perk', null, band, state === 'won' ? k : `${state}:${k}`, {
+        perk: data.PB_LOCATIONS.find((l) => l[0] === p.key)?.[1] ?? p.id,
+        text: p.text,
+        round: p.round,
+        state,
+      });
+  }
   const db = before.campaign?.districts ?? {},
     da = after.campaign?.districts ?? {};
   for (const id of [...new Set([...Object.keys(db), ...Object.keys(da)])]) {
@@ -267,7 +438,7 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
 /* Added and removed entries of a list, with repeats numbered (#2, #3). */
 function diffList(
   push: (kind: ChangeKind, uid: number | null, name: string, detail: string, payload: Record<string, unknown>) => void,
-  kind: 'skill' | 'spell' | 'injury' | 'effect',
+  kind: 'skill' | 'spell' | 'injury',
   uid: number | null,
   name: string,
   before: string[],

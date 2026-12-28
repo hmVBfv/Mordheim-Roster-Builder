@@ -13,15 +13,33 @@
    moving the campaign on; the campaign's house rules, and what the
    overview shows of each warband's newest version (rules that differ,
    districts held); pictures – a raw body arrives as { raw, type }; the
-   campaign's history (4a5). */
+   campaign's history (4a5); the campaign's map (fakeMap.ts). */
 import {
+  battlefields,
+  districtsOnMap,
   effectiveHouse,
   houseDifferences,
+  mapReach,
   normalizeHidden,
   redactNpc,
   releasedChangeProblem,
+  type GameData,
   type ScenarioNpc,
 } from '@mordheim/core';
+import {
+  benefitsOf,
+  carryOver,
+  correctMap,
+  decideSuggestion,
+  madeId,
+  mapView,
+  readChange,
+  suggestCorrection,
+  type FakeCorrection,
+  type FakeMapInput,
+  type FakeMapSwitch,
+  type FakeSwitch,
+} from './fakeMap.ts';
 export interface FakeVersion {
   rev: number;
   data: unknown;
@@ -221,6 +239,9 @@ export interface FakeCampaign {
   /** Plays Vanilla Mordheim (#167). */ vanilla?: boolean;
   /** The leaders' opening scene (#169). */ opening?: string;
   houseRules?: Record<string, unknown>;
+  /** The map by hand (fakeMap.ts) and the changes of its two switches. */
+  corrections?: FakeCorrection[];
+  switches?: FakeSwitch[];
   /** Members who filed it away in their own list (migration 24). */
   archivedBy?: string[];
   /** The last time a change was made to it (the server lists the campaigns by that). */
@@ -418,6 +439,8 @@ export function createFakeSync(
     districtName?: (id: string) => string;
     /** Whether a district id exists in the game's data; without it every one does. */
     districtOk?: (id: string) => boolean;
+    /** The map's districts and roads: with them, a new battle is asked the reach rule, as on the server. */
+    mapData?: Pick<GameData, 'DISTRICTS' | 'DISTRICT_LINKS'>;
   } = {},
 ) {
   const me = opts.me ?? { id: 'u1', username: 'kai', displayName: ME_NAME };
@@ -578,8 +601,26 @@ export function createFakeSync(
 
   /* ---- campaigns ---- */
   const roleOf = (c: FakeCampaign) => c.members.find((m) => m.userId === me.id)?.role ?? null;
+  const districtName = (id: string) => opts.districtName?.(id) ?? id;
+  const districtOk = (id: string) => opts.districtOk?.(id) ?? true;
+  const mapInput = (c: FakeCampaign): FakeMapInput => ({
+    house: c.houseRules ?? {},
+    corrections: (c.corrections ??= []),
+    switches: (c.switches ??= []),
+    battles: [...s.battles.values()].filter((b) => b.campaignId === c.id),
+    active: c.enrolments
+      .filter((e) => e.status === 'active')
+      .sort((a, b) => (a.confirmedAt ?? '').localeCompare(b.confirmedAt ?? ''))
+      .map((e) => e.warbandId),
+    nameOf: (id) => {
+      const e = c.enrolments.find((q) => q.warbandId === id);
+      return liveName(id, e?.name ?? '');
+    },
+    districtName,
+  });
   const view = (c: FakeCampaign) => {
     const role = roleOf(c)!;
+    const map = mapView(mapInput(c));
     return {
       campaign: {
         id: c.id,
@@ -616,8 +657,19 @@ export function createFakeSync(
         headRev: s.warbands.get(e.warbandId)?.headRev ?? 1,
         updatedAt: c.createdAt,
         ...standing(c, e),
+        // a warband taking part stands on the map as the battles and corrections say, whatever its file holds
+        ...(e.status === 'active'
+          ? {
+              districts: Object.entries(districtsOnMap(map.holders, e.warbandId)).map(([id, hold]) => ({
+                id,
+                name: districtName(id),
+                hold: String(hold),
+              })),
+            }
+          : {}),
       })),
       battles: [...s.battles.values()].filter((b) => b.campaignId === c.id).map(battleSummary),
+      map,
     };
   };
 
@@ -633,7 +685,7 @@ export function createFakeSync(
     return {
       subtype: subtypeOf(e),
       houseDiffers: houseDifferences(c.houseRules ?? {}, d.house),
-      districts: held.map(([id, hold]) => ({ id, name: opts.districtName?.(id) ?? id, hold })),
+      districts: held.map(([id, hold]) => ({ id, name: districtName(id), hold })),
     };
   };
   const publicTag = (t: FakeTag) => ({
@@ -2625,6 +2677,18 @@ export function createFakeSync(
           });
         if (body.district && opts.districtOk && !opts.districtOk(String(body.district)))
           return json(400, { error: 'invalid', problem: 'no such district' });
+        // as the server (beyondReach): a district none of them reaches is the leaders' call, noted in the protocol
+        const district = String(body.district ?? '');
+        const beyond =
+          !!opts.mapData &&
+          battlefields(opts.mapData, mapView(mapInput(c)).battles, ws, {
+            mapReach: mapReach(c.houseRules ?? {}),
+          }).some((f) => f.district === district && !f.open);
+        if (beyond && body.outsideReach !== true)
+          return json(400, {
+            error: 'invalid',
+            problem: `${districtName(district)} is out of reach for the warbands that fight: pick another district, or set it as the leaders’ call`,
+          });
         const round = body.round === undefined ? c.round + 1 : Number(body.round);
         const h = Math.max(
           0,
@@ -2648,6 +2712,17 @@ export function createFakeSync(
         b.id = id;
         b.district = String(body.district ?? '');
         b.scenario = String(body.scenario ?? '').trim();
+        if (beyond)
+          b.entries.push({
+            // the server names the note after the battle too
+            id,
+            turn: 1,
+            kind: 'event',
+            payload: { text: `Set at ${districtName(district)} outside the reach rule (leaders’ call).` },
+            author: me.displayName,
+            createdAt: at(),
+            updatedAt: at(),
+          });
         s.battles.set(id, b);
         return json(201, battleView(b));
       }
@@ -2869,8 +2944,22 @@ export function createFakeSync(
     };
     e.tags = [e.tag];
     if (w) w.seq = next();
+    // the footholds it brings along stand on the map by the word of the leader who confirms it
+    const draft = w?.draft && w.draft.baseRev === w.headRev ? w.draft.data : null;
+    const x = mapInput(c);
+    carryOver(
+      x,
+      e.warbandId,
+      draft ?? dataOf(e),
+      { id: c.members.find((m) => m.displayName === by)?.userId ?? me.id, name: by },
+      c.round,
+      at(),
+      () => madeId(next()),
+      districtOk,
+    );
   };
   const leave = (c: FakeCampaign, e: FakeEnrolment) => {
+    for (const r of c.corrections ?? []) if (r.warbandId === e.warbandId) r.warbandName = liveName(e.warbandId, e.name);
     c.enrolments = c.enrolments.filter((x) => x !== e);
     const w = s.warbands.get(e.warbandId);
     if (w) {
@@ -2885,6 +2974,7 @@ export function createFakeSync(
     place?: string;
     vanilla?: boolean;
     opening?: string;
+    /** false: started without the reach rule of its map. */ mapReach?: boolean;
     role?: FakeRole;
     round?: number;
     others?: { player: string; data: unknown; role?: FakeRole; pending?: boolean }[];
@@ -2899,6 +2989,7 @@ export function createFakeSync(
       ...(c.opening ? { opening: c.opening } : {}),
       round: c.round ?? 0,
       createdAt: at(),
+      houseRules: { mapReach: c.mapReach !== false },
       members: [{ userId: me.id, displayName: me.displayName, role: c.role ?? 'leader' }],
       enrolments: [],
     };
@@ -2939,6 +3030,40 @@ export function createFakeSync(
     [...s.campaigns.values()].some(
       (x) => x.id !== exceptId && roleOf(x) && !x.archivedBy?.includes(me.id) && nameKey(x.name) === nameKey(name),
     );
+  /* ---- the map by hand (server/src/routes-map.ts) ---- */
+  const mapRoutes = (
+    c: FakeCampaign,
+    role: FakeRole,
+    method: string,
+    rest: string,
+    body: Record<string, unknown>,
+  ): Response | null => {
+    const m = rest.match(/^\/map\/(corrections|suggestions)\/([^/]+)(\/accept|\/reject)?$/);
+    if (!m) return null;
+    const [, kind, raw, verb] = m;
+    if (verb ? method !== 'POST' || kind !== 'suggestions' : method !== 'PUT') return null;
+    const id = raw!.toLowerCase();
+    if (!UUID_RE.test(id)) return json(400, { error: 'bad_request' });
+    const change = verb ? null : readChange(body);
+    if (!verb && !change) return json(400, { error: 'bad_request' });
+    const lead = !!verb || kind === 'corrections';
+    if (lead ? role !== 'leader' : role === 'viewer') return json(403, { error: 'forbidden' });
+    const x = mapInput(c);
+    const write = {
+      id,
+      by: { id: me.id, name: me.displayName },
+      round: c.round,
+      now: at(),
+      districtOk,
+      usedElsewhere: [...s.campaigns.values()].some((o) => o !== c && o.corrections?.some((r) => r.id === id)),
+    };
+    const r = verb
+      ? decideSuggestion(x, verb === '/accept', write)
+      : (kind === 'corrections' ? correctMap : suggestCorrection)(x, change!, write);
+    if (!r.ok) return json(r.status, r.body);
+    next();
+    return json(200, view(c));
+  };
   const campaignRoutes = (
     method: string,
     path: string,
@@ -2982,7 +3107,8 @@ export function createFakeSync(
         const asked = String(body.place ?? '');
         if (vanilla && asked && asked !== 'mordheim')
           return json(400, { error: 'invalid', problem: 'a campaign that plays Vanilla Mordheim plays in Mordheim' });
-        return json(201, view(addCampaign({ name, place: vanilla ? 'mordheim' : asked, vanilla })));
+        const reach = body.mapReach !== false;
+        return json(201, view(addCampaign({ name, place: vanilla ? 'mordheim' : asked, vanilla, mapReach: reach })));
       }
     }
     const m = path.match(/^\/campaigns\/([^/]+)(\/.*)?$/);
@@ -3011,6 +3137,7 @@ export function createFakeSync(
       if (body.vanilla !== true) c.vanilla = false;
       return json(200, view(c));
     }
+    if (rest.startsWith('/map/')) return mapRoutes(c, role, method, rest, body);
     if (rest.startsWith('/battles')) return battleRoutes(c, role, method, rest, query, body);
     if (rest.startsWith('/background')) return backgroundRoutes(c, role, method, rest, query, body);
     if (rest.startsWith('/questions')) return questionRoutes(c, role, method, rest, body);
@@ -3273,14 +3400,31 @@ export function createFakeSync(
       if (!lead) return forbidden;
       if (!body.rules || typeof body.rules !== 'object') return json(400, { error: 'bad_request' });
       // the server reads only the rules it knows (server/src/rules-body); anything else is refused
-      const known = new Set(Object.keys(effectiveHouse({})));
+      const known = new Set([...Object.keys(effectiveHouse({})), 'mapReach']);
       const stray = Object.keys(body.rules as object).filter((k) => !known.has(k));
       if (stray.length) return json(400, { error: 'invalid', problem: `not house rules (${stray[0]}: unknown)` });
-      // as the server (setHouseRules): rules that change nothing and no new notes leave what is stored as it is
-      const next = { ...effectiveHouse(body.rules), showRarity: false };
+      const odd = ['mapReach', 'districtBenefits'].find((k) => {
+        const v = (body.rules as Record<string, unknown>)[k];
+        return v !== undefined && typeof v !== 'boolean';
+      });
+      if (odd) return json(400, { error: 'invalid', problem: `not house rules (${odd}: not a switch)` });
+      // as the server (setHouseRules): rules that change nothing and no new notes leave what is stored as it is;
+      // the map's two switches stay as they are where the rules sent do not name them
       const was = c.houseRules ?? {};
-      if (houseDifferences(was, next).length || (effectiveHouse(was).notes ?? '') !== next.notes)
-        c.houseRules = next as unknown as Record<string, unknown>;
+      const sent = body.rules as { districtBenefits?: boolean; mapReach?: boolean };
+      const rules = {
+        ...effectiveHouse({ ...sent, districtBenefits: sent.districtBenefits ?? benefitsOf(was) }),
+        showRarity: false,
+        mapReach: sent.mapReach ?? mapReach(was),
+      };
+      const reach = rules.mapReach !== mapReach(was);
+      if (reach || houseDifferences(was, rules).length || (effectiveHouse(was).notes ?? '') !== rules.notes) {
+        const note = (key: FakeMapSwitch, on: boolean) =>
+          (c.switches ??= []).push({ id: madeId(next()), key, on, round: c.round, by: me.displayName, at: at() });
+        if (reach) note('mapReach', rules.mapReach);
+        if (rules.districtBenefits !== benefitsOf(was)) note('districtBenefits', rules.districtBenefits);
+        c.houseRules = rules as unknown as Record<string, unknown>;
+      }
       return json(200, view(c));
     }
     let x: RegExpMatchArray | null;

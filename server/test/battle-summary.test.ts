@@ -48,7 +48,9 @@ async function world(warbands: number) {
   };
   const leader = as(anna);
   const id = (
-    (await leader('POST', '/campaigns', { name: 'The Hel Fenn Campaign' })).json() as { campaign: { id: string } }
+    (await leader('POST', '/campaigns', { name: 'The Hel Fenn Campaign', mapReach: false })).json() as {
+      campaign: { id: string };
+    }
   ).campaign.id;
   const players: { call: ReturnType<typeof as>; warbandId: string }[] = [];
   for (let i = 0; i < warbands; i++) {

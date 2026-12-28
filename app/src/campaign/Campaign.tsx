@@ -153,6 +153,27 @@ function WarbandRows({ id, view, me }: { id: string; view: CampaignView; me: str
   );
 }
 
+/** A switch of the map a leader moved since the campaign last moved on: the latest of each, for every member (server/src/map.ts). */
+function SwitchNews({ view }: { view: CampaignView }) {
+  const latest = new Map(
+    (view.map?.history ?? [])
+      .flatMap((e) => (e.kind === 'switch' && e.round === view.campaign.round ? [e] : []))
+      .map((e) => [e.key, e]),
+  );
+  if (!latest.size) return null;
+  return (
+    <section className={`${ui.section} ${styles.wide}`} aria-labelledby="c-map-rules">
+      <h2 id="c-map-rules">Changes to the map’s rules</h2>
+      {[...latest.values()].map((e) => (
+        <p key={e.id} className={ui.message}>
+          {e.key === 'mapReach' ? 'Reach rule' : 'District benefits'} {e.on ? 'switched on again' : 'switched off'}
+          {e.by ? ` · ${e.by}` : ''} · {new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+        </p>
+      ))}
+    </section>
+  );
+}
+
 function Overview({
   id,
   view,
@@ -177,6 +198,7 @@ function Overview({
           <OpenList items={open} />
         </section>
       )}
+      <SwitchNews view={view} />
       <div className={ui.page}>
         <section className={ui.section} aria-labelledby="c-warbands">
           <h2 id="c-warbands">Warbands</h2>
@@ -651,7 +673,7 @@ export function Campaign() {
   ) : battles ? (
     <BattlesTab id={id} view={view} me={user.id} lead={lead} />
   ) : map ? (
-    <MapTab id={id} view={view} me={user.id} lead={lead} />
+    <MapTab id={id} view={view} me={user.id} lead={lead} onView={setView} />
   ) : notes ? (
     <NotesTab id={id} view={view} user={user} lead={lead} />
   ) : world ? (

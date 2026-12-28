@@ -22,6 +22,8 @@ export interface AnyChange {
 
 export interface ChangeLine {
   key: string;
+  /** Whom it concerns, in a group that is not one warrior's. */
+  who?: string;
   what: string;
   /** What the word `what` means, for those where it needs saying. */
   tip?: string;
@@ -41,26 +43,12 @@ export interface ChangeGroup {
   lines: ChangeLine[];
 }
 
-const FREE = new Set([
-  'renamed',
-  'gear_added',
-  'gear_removed',
-  'rare_removed',
-  'hired',
-  'released',
-  'gold',
-  'rating',
-  'worth',
-]);
 const str = (v: unknown) => (v == null ? '' : String(v));
 const num = (v: unknown) => Number(v) || 0;
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 const DISTRICT_WORDS: Record<string, string> = { none: 'nothing', foothold: 'foothold', control: 'control' };
 
-/** An item in English: the catalogue's name, else what the screens call a row of a list ("Dolch (1. gratis)": "Dagger"). */
-function itemName(data: GameData | null, de: string): string {
-  return data ? (data.CATALOG.find((x) => x.de === de)?.en ?? core.enItem(data, de)) : de;
-}
+const itemName = (data: GameData | null, de: string) => (data ? core.itemNameEn(data, de) : de);
 /** The English name a change brought along, unless it is only the key again. */
 const brought = (data: GameData | null, p: Record<string, unknown>) =>
   p.itemEn && p.itemEn !== p.item ? str(p.itemEn) : itemName(data, str(p.item));
@@ -87,7 +75,37 @@ export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeL
       return { what: p.added ? 'New spell' : 'Spell gone', from: null, to: str(p.spell) };
     case 'injury':
       return { what: p.added ? 'Injury' : 'Injury taken back', from: null, to: str(p.injury) };
+    case 'misses':
+      return num(p.before)
+        ? { what: 'Games to miss', from: str(p.before), to: str(p.after) }
+        : { what: 'Misses', from: null, to: num(p.after) > 1 ? `the next ${num(p.after)} games` : 'the next game' };
+    case 'captive': {
+      const held = (by: unknown) => (by ? `held by ${str(by)}` : 'held');
+      return p.fate === 'held'
+        ? { what: 'Captured', from: null, to: held(p.by) }
+        : p.heldBy == null
+          ? { what: 'Captured', from: null, to: core.captiveFate(p) }
+          : { what: 'Captive', from: held(p.heldBy), to: core.captiveFate(p) };
+    }
+    case 'leader':
+      return { what: 'Leader', from: str(p.before) || null, to: str(p.after) || 'nobody' };
+    case 'stash_added':
+    case 'stash_removed': {
+      const n = num(p.after) - num(p.before);
+      return {
+        what: 'Stash',
+        from: null,
+        to: `${n > 0 ? '+' : '−'} ${str(p.itemEn)}${Math.abs(n) > 1 ? ` ×${Math.abs(n)}` : ''}`,
+      };
+    }
+    case 'perk':
+      return {
+        what: p.state === 'won' ? 'Advantage' : p.state === 'used' ? 'Advantage used' : 'Advantage gone',
+        from: null,
+        to: str(p.perk),
+      };
     case 'effect':
+      if (p.before != null) return { what: str(p.effect), from: str(p.before), to: str(p.after) };
       return { what: p.added ? 'Lasting effect' : 'Effect gone', from: null, to: str(p.effect) };
     case 'gear_added':
       return {
@@ -140,19 +158,22 @@ export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeL
   }
 }
 
-/** The cause a change was matched with, from the save it was found in. */
-function causeOf(s: WarbandState | null, data: GameData | null, ref: string | null): string | null {
+/** The cause a change was matched with: in its own words, or from the save it was found in. */
+function causeOf(s: WarbandState | null, data: GameData | null, c: AnyChange): string | null {
+  if (c.payload.cause) return str(c.payload.cause);
+  const ref = c.eventRef;
   if (!ref || !s) return null;
   const [type, id] = ref.split(':');
   if (type === 'evt') return (s.campaign?.log ?? []).find((e: LogEntry) => String(e.id) === id)?.text ?? null;
   if (type === 'cas') {
-    const c = (s.campaign?.casualties ?? []).find((x: Casualty) => String(x.id) === id);
-    return c && data ? core.casualtyText(core.ctxOf(data, s), c) : null;
+    const cas = (s.campaign?.casualties ?? []).find((x: Casualty) => String(x.id) === id);
+    return cas && data ? core.casualtyText(core.ctxOf(data, s), cas) : null;
   }
   return null;
 }
 
-/** The changes by warrior (in the order core found them), the warband itself last. */
+/** The changes by warrior (in the order core found them), the warband itself last; those made between the mark and the battle first, as one
+    group of their own. */
 export function groupChanges(
   changes: AnyChange[],
   s: WarbandState | null = null,
@@ -160,32 +181,38 @@ export function groupChanges(
 ): ChangeGroup[] {
   const groups = new Map<string, ChangeGroup>();
   const band: ChangeGroup = { key: 'wb', name: 'The warband', lines: [] };
+  const between: ChangeGroup = { key: 'between', name: 'Between the battles', lines: [] };
   const explain = s ? core.storyOf(s).explain : {};
   for (const c of changes) {
     const who = c.hireUid ?? (c.uid == null ? null : String(c.uid));
-    const g =
-      who == null ? band : (groups.get(who) ?? groups.set(who, { key: who, name: c.name, lines: [] }).get(who)!);
+    const g = c.payload.between
+      ? between
+      : who == null
+        ? band
+        : (groups.get(who) ?? groups.set(who, { key: who, name: c.name, lines: [] }).get(who)!);
     const said = (explain[c.changeKey] ?? '').trim();
     g.lines.push({
       key: c.changeKey,
+      ...(g === between && who != null ? { who: c.name } : {}),
       ...lineOf(c, data),
-      why: causeOf(s, data, c.eventRef),
+      why: causeOf(s, data, c),
       unexplained: c.unexplained && !said,
-      free: FREE.has(c.kind),
+      free: core.FREE_KINDS.has(c.kind as never),
       story: core.STORY_KINDS.has(c.kind as never),
       said: said || null,
     });
   }
-  return [...groups.values(), ...(band.lines.length ? [band] : [])];
+  return [...(between.lines.length ? [between] : []), ...groups.values(), ...(band.lines.length ? [band] : [])];
 }
 
-/** What changed between two states, explained as the server will freeze it when the battle is marked. */
+/** What changed since the mark, explained as the server will freeze it when the battle is marked. `fought`: the version that went into the
+    battle, if it is a later one than the mark. */
 export function previewChanges(
   data: GameData,
   before: WarbandState,
   after: WarbandState,
-  battleId: string,
   round: number,
+  fought: WarbandState | null = null,
 ): AnyChange[] {
-  return core.reconcile(core.diffWarbands(data, before, after, round), core.battleEvidence(after, battleId, round));
+  return core.changesSinceMark(data, { before, fought, after }, round);
 }

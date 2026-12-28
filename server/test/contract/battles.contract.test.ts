@@ -11,6 +11,7 @@ const W = (n: number) =>
   `${n}${n}${n}${n}${n}${n}${n}${n}-${n}${n}${n}${n}-4${n}${n}${n}-8${n}${n}${n}-${String(n).repeat(12)}`;
 const BATTLE = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const BATTLE2 = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const BATTLE3 = 'bcbcbcbc-bcbc-4bcb-8bcb-bcbcbcbcbcbc';
 const E1 = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const E2 = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 const P1 = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
@@ -60,6 +61,16 @@ export const BATTLE_STEPS: Step[] = [
     name: 'set up one in a district there is not',
     url: '/campaigns/{c}/battles',
     body: { id: BATTLE2, title: 'Far', warbandIds: [W(1)], district: 'nowhere' },
+  },
+  {
+    name: 'set up one out of reach',
+    url: '/campaigns/{c}/battles',
+    body: { id: BATTLE3, title: 'Far', warbandIds: [W(1)], district: 'gaol' },
+  },
+  {
+    name: 'set it up there as the leaders’ call',
+    url: '/campaigns/{c}/battles',
+    body: { id: BATTLE3, title: 'Far', warbandIds: [W(1)], district: 'gaol', outsideReach: true },
   },
   {
     name: 'set up one in the past',
@@ -292,6 +303,7 @@ describe('contract: battles and notes', () => {
         wbName: (wb) => (gameData().WARBANDS as Record<string, { name?: string }>)[wb]?.name ?? wb,
         districtOk: (id) => gameData().DISTRICTS.some((d) => d.id === id),
         districtName: (id) => gameData().DISTRICTS.find((d) => d.id === id)?.name ?? id,
+        mapData: gameData(),
       },
       { me: 'u1' },
     );

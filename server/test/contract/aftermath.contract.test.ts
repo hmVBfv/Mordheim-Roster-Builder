@@ -1,7 +1,7 @@
 /* Contract, area 11: after a battle – confirming the version that fights, closing, marking the warband with what changed, correcting the mark
    (server/src/aftermath.ts through routes-battles.ts). The fake takes the changes from core as the server does. The signed-in user leads the
    campaign; the warband's second version changes its name. Plan P5. */
-import { battleEvidence, diffWarbands, loadSave, reconcile } from '@mordheim/core';
+import { changesSinceMark, loadSave } from '@mordheim/core';
 import { describe, expect, it } from 'vitest';
 import { startAccounts } from '../accounts-helpers.ts';
 import { gameData, metricsOf, summaryOf, totalsOf, warriorsOf } from '../../src/rules.ts';
@@ -107,10 +107,7 @@ describe('contract: after a battle', () => {
           const sb = read(before),
             sa = read(after);
           if (!sb || !sa) return [];
-          return reconcile(
-            diffWarbands(gameData(), sb, sa, battle.round),
-            battleEvidence(sa, battle.id, battle.round),
-          ).map((ch) => ({
+          return changesSinceMark(gameData(), { before: sb, after: sa }, battle.round).map((ch) => ({
             kind: ch.kind,
             uid: ch.hireUid ?? ch.uid ?? null,
             name: ch.name ?? '',

@@ -1,0 +1,435 @@
+/* The map of Mordheim (docs/ui.md §2, campaign): the drawing, its frame, the district's sheet and the list. Sizes inside the drawing are
+   units of the sheet (city.ts), which is 930 of them wide. */
+@value desktop from '../../ui/widths.module.css';
+
+/* ---- the page ---- */
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media desktop {
+  .board {
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 26%, 440px);
+    grid-template-rows: auto 1fr;
+  }
+
+  /* the sheet stands beside the map and the list */
+  .board > :nth-child(2) {
+    grid-area: 1 / 2 / span 2;
+  }
+}
+
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.switches ul {
+  flex: 1 1 20rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.switches li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.switches li small {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+}
+
+.chip {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  font-size: var(--type-s);
+  white-space: nowrap;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+}
+
+.bar > * {
+  flex: 1 1 14rem;
+  align-content: start;
+}
+
+/* two names beside each other need twice the room of one */
+.bar > :has(> .pair) {
+  flex-grow: 2;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--type-s);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.legend svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+/* ---- the frame ---- */
+
+.city {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.border {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+/* as high as the whole map where it fits, never more of the screen than leaves room to scroll the page beside it */
+.frame {
+  aspect-ratio: 930 / 520;
+  width: 100%;
+  min-height: min(447px, 65svh);
+  max-height: 80svh;
+  overflow: auto;
+  overscroll-behavior: auto;
+  /* one finger slides the map, two are for its zoom (CityMap.tsx) */
+  touch-action: pan-x pan-y;
+}
+
+/* 800 px: the names are at least 12 px high, and a finger finds every district */
+.map {
+  display: block;
+  width: calc(max(100%, 800px) * var(--zoom, 1));
+  height: auto;
+}
+
+.size {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.sign {
+  font-size: var(--type-xl);
+}
+
+/* ---- the drawing ---- */
+
+.river {
+  fill: none;
+  stroke: color-mix(in srgb, var(--good) 14%, var(--surface-2));
+  stroke-width: 34;
+  stroke-linecap: round;
+}
+
+.wall {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 3;
+  stroke-dasharray: 9 5;
+  opacity: 0.5;
+}
+
+.road {
+  stroke: var(--border);
+  stroke-width: 2.4;
+}
+
+.hot {
+  stroke: var(--accent);
+  stroke-width: 3.6;
+}
+
+.camp {
+  fill: var(--text-muted);
+  font-size: var(--type-s);
+  font-style: italic;
+  text-anchor: middle;
+}
+
+.node {
+  cursor: pointer;
+}
+
+.node[aria-disabled] {
+  cursor: not-allowed;
+}
+
+.pale {
+  opacity: 0.38;
+}
+
+.tap {
+  fill: transparent;
+}
+
+/* the roads end at a district, also at a pale one */
+.under {
+  fill: var(--bg);
+}
+
+.disc {
+  fill: var(--surface);
+  stroke: var(--text-muted);
+  stroke-width: 1.6;
+}
+
+.node[aria-pressed='true'] .disc {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+@media (hover: hover) {
+  .node:not([aria-disabled]):hover .disc {
+    fill: var(--surface-2);
+  }
+}
+
+.control {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 4;
+}
+
+.control.mine {
+  stroke: var(--accent);
+}
+
+.reach {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+.crest {
+  image-rendering: pixelated;
+}
+
+.shield {
+  fill: var(--surface-2);
+  stroke: var(--text);
+  stroke-width: 1;
+}
+
+.letter {
+  fill: var(--text);
+  font-size: var(--type-xs);
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.byHand {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 2;
+}
+
+.comet {
+  fill: var(--gold);
+}
+
+.tail {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.6;
+}
+
+.cross {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.8;
+}
+
+/* a name keeps clear of the roads under it */
+.name {
+  fill: var(--text);
+  font-size: var(--type-s);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---- the small map of the overview ---- */
+
+.teaser {
+  display: block;
+  aspect-ratio: 740 / 492;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+@media (hover: hover) {
+  .teaser:hover {
+    border-color: var(--accent);
+  }
+}
+
+.small {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- the district's sheet ---- */
+
+.district {
+  font-size: var(--type-m);
+}
+
+.title {
+  scroll-margin-top: calc(var(--header-height) + var(--space-3));
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.part {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.part h3 {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--type-s);
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lines li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.lines li > span:not(.chip) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lines li:has(> img) {
+  align-items: center;
+}
+
+.battles {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.battles a {
+  display: grid;
+  align-content: center;
+  min-height: var(--tap);
+  text-decoration: none;
+}
+
+.battles a > span {
+  text-decoration: underline;
+}
+
+.battles small {
+  color: var(--text-muted);
+}
+
+/* ---- the list ---- */
+
+.list section {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.list h3 {
+  margin: 0;
+}
+
+.list ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li button {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.list li button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  box-shadow: var(--chosen);
+}
+
+.list small {
+  color: var(--text-muted);
+}

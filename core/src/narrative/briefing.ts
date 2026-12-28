@@ -16,8 +16,8 @@ import type { Casualty, LogEntry, Model, WarbandState } from '../state/types.ts'
 import { ctxOf } from '../rules/context.ts';
 import { roundLabel, wbName } from '../rules/casualties.ts';
 import { unitDef } from '../rules/lookup.ts';
-import { diffWarbands, type Change } from '../changes/diff.ts';
-import { missingExplanations, reconcile, type ReconciledChange } from '../changes/reconcile.ts';
+import { diffWarbands, itemNameEn, type Change } from '../changes/diff.ts';
+import { evidenceSince, missingExplanations, reconcile, type ReconciledChange } from '../changes/reconcile.ts';
 import { districtName } from '../campaign/territory.ts';
 
 export type NoteKind = 'general' | 'scene' | 'quote' | 'dice' | 'hook';
@@ -62,6 +62,10 @@ interface Profile {
 const since = <T extends { id: number }>(a: T[] | undefined, b: T[] | undefined) =>
   (b ?? []).filter((y) => !(a ?? []).some((x) => x.id === y.id));
 
+/** How a captivity ended: "ransomed for 30 gc", "exchanged", "free again". */
+export const captiveFate = (p: Record<string, unknown>): string =>
+  p.fate === 'ransomed' ? `ransomed for ${p.gold} gc` : p.fate === 'exchanged' ? 'exchanged' : 'free again';
+
 /** One change in words, e.g. "+1 WS", "learned Strike to Injure". */
 export function describeChange(data: GameData, c: Change): string {
   const p = c.payload;
@@ -90,12 +94,29 @@ export function describeChange(data: GameData, c: Change): string {
       return p.added ? `learned the spell ${p.spell}` : `lost the spell ${p.spell}`;
     case 'injury':
       return p.added ? `suffered ${p.injury}` : `recovered from ${p.injury}`;
+    case 'misses':
+      return Number(p.after) > Number(p.before)
+        ? `has to miss ${p.after === 1 ? 'the next game' : `the next ${p.after} games`}`
+        : `has ${p.after} games left to miss (before: ${p.before})`;
+    case 'captive':
+      return p.fate === 'held'
+        ? `was captured${p.by ? ` by ${p.by}` : ''}`
+        : `${p.heldBy == null ? 'was captured and' : 'came back from captivity,'} ${captiveFate(p)}`;
+    case 'leader':
+      return `is led by ${p.after || 'nobody'}${p.before ? `, no longer by ${p.before}` : ''}`;
+    case 'stash_added':
+      return `put ${p.itemEn} into the stash`;
+    case 'stash_removed':
+      return `took ${p.itemEn} out of the stash`;
+    case 'perk':
+      return `${p.state === 'won' ? 'won' : p.state === 'used' ? 'used' : 'no longer has'} the advantage ${p.perk}`;
     case 'effect':
+      if (p.before != null) return `carries ${p.effect}, now ${p.after} (before: ${p.before})`;
       return p.added ? `is marked by ${p.effect}` : `is rid of ${p.effect}`;
     case 'gear_added':
-      return `took up ${data.EQEN[p.item as string] || p.item}`;
+      return `took up ${itemNameEn(data, String(p.item))}`;
     case 'gear_removed':
-      return `gave up ${data.EQEN[p.item as string] || p.item}`;
+      return `gave up ${itemNameEn(data, String(p.item))}`;
     case 'rare_added':
       return `acquired ${p.itemEn}`;
     case 'rare_removed':
@@ -116,11 +137,13 @@ export function describeChange(data: GameData, c: Change): string {
 }
 
 const ADVANCE_KINDS = new Set(['stat', 'skill', 'spell', 'promoted']);
-const AFTERMATH_KINDS = new Set(['died', 'injury']);
+const AFTERMATH_KINDS = new Set(['died', 'injury', 'misses', 'captive']);
 const OTHER_KINDS = new Set([
   'recruited',
   'released',
   'hired',
+  'leader',
+  'perk',
   'rare_added',
   'rare_removed',
   'district',
@@ -148,7 +171,11 @@ export function buildBriefing(data: GameData, input: BriefingInput): string {
     const c = ctxOf(data, w.after);
     const log = w.log ?? (since(w.before.campaign?.log, w.after.campaign?.log) as LogEntry[]);
     const cas = w.casualties ?? (since(w.before.campaign?.casualties, w.after.campaign?.casualties) as Casualty[]);
-    const changes = reconcile(diffWarbands(data, w.before, w.after, b.round), { log, casualties: cas });
+    const changes = reconcile(diffWarbands(data, w.before, w.after, b.round), {
+      ...evidenceSince(w.before, w.after),
+      log,
+      casualties: cas,
+    });
     const explain = (w.after as { story?: { explain?: Record<string, string> } }).story?.explain ?? {};
     const name = w.after.name || wbName(c, w.after.wb);
     return { w, c, log, cas, changes, explain, name };

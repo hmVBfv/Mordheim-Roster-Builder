@@ -9,6 +9,7 @@
    to the aftermath of their warband. */
 import { Crest } from '../art/Crest.tsx';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { onCampaign, pollWhileVisible } from '../live/live.ts';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError, errorText, type Me } from '../account/api.ts';
@@ -22,6 +23,7 @@ import { SheetDialog } from '../ui/SheetDialog.tsx';
 import { ArrowIcon } from '../ui/icons.tsx';
 import ui from '../ui/ui.module.css';
 import { useSheet } from '../ui/useSheet.ts';
+import { useKeepAwake, useWakeLock } from '../ui/useWakeLock.ts';
 import {
   battleTitle,
   cachedBattle,
@@ -365,6 +367,15 @@ function GameNight({
   const [formKey, setFormKey] = useState(0);
   const [editing, setEditing] = useState<Shown | null>(null);
   const [about, setAbout] = useState<Shown | null>(null);
+  /** Opens a sheet on a new form. The form is in the sheet before it opens: it takes the focus, and what is typed at once stays.
+      `set`: what the form starts from. */
+  const openForm = (open: () => void, set?: () => void) => {
+    flushSync(() => {
+      set?.();
+      setFormKey((k) => k + 1);
+    });
+    open();
+  };
   const loadWarband = useWarbandLoader(cid);
   const [wantPicks, setWantPicks] = useState(false);
   const fighters = useMemo(() => view.participants.map((p) => p.warbandId), [view.participants]);
@@ -382,12 +393,11 @@ function GameNight({
   const notes = useNoteActions(cid, user, notify, noteState.refresh);
   const noteSheet = useSheet();
   const [noteOf, setNoteOf] = useState<{ note: FullNote | null; kind: Kind }>({ note: null, kind: 'general' });
-  const openNote = (note: FullNote | null, kind: Kind) => {
-    setNoteOf({ note, kind });
-    setFormKey((k) => k + 1);
-    setWantPicks(true);
-    noteSheet.open();
-  };
+  const openNote = (note: FullNote | null, kind: Kind) =>
+    openForm(noteSheet.open, () => {
+      setNoteOf({ note, kind });
+      setWantPicks(true);
+    });
   // pictures of this battle (4a3, part 2): a screenshot from TTS, a photo of the table
   const pics = usePictures(cid, user, POLL_MS);
   const battlePics = useMemo(() => (pics.pictures ?? []).filter((p) => p.battleId === bid), [pics.pictures, bid]);
@@ -408,6 +418,8 @@ function GameNight({
   const conf = useConfirm(cid, bid, user, view.battle.round, setView, notify);
   const waiting = outbox.filter((i) => !i.refused).length;
   const closed = view.battle.status === 'closed';
+  // the phone lies beside the table while the battle is fought
+  useWakeLock(useKeepAwake() && !closed);
   // a battle of the history (4a5): played before the app – who fought and how it ended is all there is
   const past = !!view.battle.takenOver;
   const problems = lead && !closed ? outcomeProblems(view.participants) : [];
@@ -660,13 +672,12 @@ function GameNight({
                     lead={lead && !closed}
                     canPropose={canPropose && !closed}
                     onCorrect={() => {
-                      setEditing(t.entry!);
-                      setFormKey((k) => k + 1);
-                      if (t.entry!.kind === 'casualty') {
-                        setWantPicks(true);
-                        loadFoes();
-                        cas.open();
-                      } else ev.open();
+                      const casualty = t.entry!.kind === 'casualty';
+                      if (casualty) loadFoes();
+                      openForm(casualty ? cas.open : ev.open, () => {
+                        setEditing(t.entry!);
+                        if (casualty) setWantPicks(true);
+                      });
                     }}
                     onRemove={() => attempt(removeEntry(t.entry!), 'The entry was not taken out.')}
                     onMore={() => {
@@ -839,24 +850,16 @@ function GameNight({
                 type="button"
                 className={ui.button}
                 onClick={() => {
-                  setEditing(null);
-                  setFormKey((k) => k + 1);
-                  setWantPicks(true);
                   loadFoes();
-                  cas.open();
+                  openForm(cas.open, () => {
+                    setEditing(null);
+                    setWantPicks(true);
+                  });
                 }}
               >
                 + Casualty
               </button>
-              <button
-                type="button"
-                className={ui.button}
-                onClick={() => {
-                  setEditing(null);
-                  setFormKey((k) => k + 1);
-                  ev.open();
-                }}
-              >
+              <button type="button" className={ui.button} onClick={() => openForm(ev.open, () => setEditing(null))}>
                 + Event
               </button>
             </div>
@@ -868,14 +871,7 @@ function GameNight({
             <button type="button" className={ui.buttonQuiet} onClick={() => openNote(null, 'quote')}>
               + Quote
             </button>
-            <button
-              type="button"
-              className={ui.buttonQuiet}
-              onClick={() => {
-                setFormKey((k) => k + 1);
-                openPicture();
-              }}
-            >
+            <button type="button" className={ui.buttonQuiet} onClick={() => openForm(openPicture)}>
               + Picture
             </button>
             {lead && mine.length > 0 && (
@@ -894,15 +890,7 @@ function GameNight({
             )}
           </div>
           {!lead && (
-            <button
-              type="button"
-              className={ui.buttonQuiet}
-              onClick={() => {
-                setAbout(null);
-                setFormKey((k) => k + 1);
-                prop.open();
-              }}
-            >
+            <button type="button" className={ui.buttonQuiet} onClick={() => openForm(prop.open, () => setAbout(null))}>
               Suggest a correction
             </button>
           )}
@@ -944,13 +932,7 @@ function GameNight({
               <button
                 type="button"
                 className={ui.button}
-                onClick={() =>
-                  menu.close(() => {
-                    setAbout(menuFor);
-                    setFormKey((k) => k + 1);
-                    prop.open();
-                  })
-                }
+                onClick={() => menu.close(() => openForm(prop.open, () => setAbout(menuFor)))}
               >
                 Suggest a correction
               </button>
