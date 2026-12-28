@@ -706,7 +706,7 @@ Ein Hired Sword, der ausgeschaltet wurde, ist nach der allgemeinen Regel bei 1�
 Scout („leave on a 1-3“), Chaos Fury („destroyed on a D6 roll of 1-3“), Ungor Trapper („leave the warband on a 1-3“, mit der Skill
 Fearless wieder 1–2) und Goblin Lantern Bearer („1 – Lost, 2-6 – Survives“). Die Daten nennen das als `lostOn` und `lostOnUnless`; core
 rechnet damit (`hireLostOn`), die alte App rechnet immer mit 1–2. In der Ausfalltabelle des Nachspiels steht bei Hired Swords „D6“ statt
-der Henchman-Spanne. Test: `core/test/hired-rolls.test.ts`.
+der Henchman-Spanne. Der Ninja trägt in den Daten jetzt `noXP` („cannot gain Experience“). Test: `core/test/hired-rolls.test.ts`.
 
 ## Tod eines Henchman nur einmal (28.12.2026)
 

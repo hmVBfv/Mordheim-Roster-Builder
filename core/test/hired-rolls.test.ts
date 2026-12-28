@@ -1,5 +1,5 @@
 /* S3c: a few Hired Swords have their own D6 after a battle (mordheimer.net, their entries): the Human Scout, the Chaos Fury and the Ungor
-   Trapper are lost on 1–3 (the Trapper on 1–2 once he has Fearless), the Goblin Lantern Bearer only on 1. */
+   Trapper are lost on 1–3 (the Trapper on 1–2 once he has Fearless), the Goblin Lantern Bearer only on 1. The Ninja gains no experience. */
 import { describe, expect, it } from 'vitest';
 import * as core from '../src/index.ts';
 import type { WarbandState } from '../src/index.ts';
@@ -27,5 +27,12 @@ describe('the D6 of a Hired Sword out of action', () => {
 
   it('an Ungor Trapper with Fearless is lost on 1–2 like anyone else', () => {
     expect(lostOn(withHire('ungortrapper', ['Fearless']))).toEqual([1, 2]);
+  });
+});
+
+describe('experience', () => {
+  it('the Ninja’s entry says he gains none', () => {
+    expect(data.HIREDSWORDS.ninja!.noXP).toBe(true);
+    expect(core.hireEarnsXp(ctx(withHire('ninja')), withHire('ninja').hired![0]!)).toBe(false);
   });
 });
