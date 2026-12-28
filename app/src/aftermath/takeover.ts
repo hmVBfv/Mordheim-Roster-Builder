@@ -54,11 +54,11 @@ export function draftOf(data: GameData, s: WarbandState, view: BattleView, warba
     wb: p.wbType,
     outcome: p.outcome ? OUTCOME_NAMES[p.outcome] : '',
   }));
-  const sideIdx = (x: Side) =>
-    Math.max(
-      0,
-      view.participants.findIndex((p) => p.warbandId === x.warbandId),
-    );
+  // an enemy model of no warband is on no side: it goes by its name alone
+  const sideIdx = (x: Side) => {
+    const i = x.warbandId ? view.participants.findIndex((p) => p.warbandId === x.warbandId) : -1;
+    return i < 0 ? '' : i;
+  };
   const cas: DraftCasualty[] = [];
   for (const e of view.entries) {
     if (e.kind !== 'casualty') continue;
