@@ -95,7 +95,9 @@ function Tables({ r, data }: { r: core.RoundSummary; data: GameData }) {
             f.text,
             f.source.startsWith('location:')
               ? `place: ${placeName(data, f.source.slice('location:'.length))}`
-              : f.source,
+              : /^effect-(roll|end):/.test(f.source)
+                ? 'lasting effect'
+                : f.source,
           ])}
         />
       )}

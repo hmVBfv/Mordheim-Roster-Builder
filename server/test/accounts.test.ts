@@ -456,6 +456,51 @@ describe("one's own account", () => {
     expect((await s.call({ url: '/api/v1/auth/me', token: there })).json()).toMatchObject({ user: null });
   });
 
+  it('the shown name can be set, changed and cleared; cleared, it is the username', async () => {
+    const s = await startAccounts();
+    const p = await s.user('player');
+    const other = await s.user('other');
+    s.db.prepare("UPDATE users SET display_name = 'Anna of Ulm' WHERE id = ?").run(other.id);
+    const show = (displayName: string, token: string | undefined = p.session()) =>
+      s.call({ url: '/api/v1/account/display-name', body: { displayName }, ...(token && { token }) });
+    const seen = async () =>
+      ((await s.call({ url: '/api/v1/people', token: other.session() })).json() as { people: unknown[] }).people;
+
+    expect((await show(' Mia  of Ulm ')).json()).toMatchObject({
+      user: { id: p.id, username: 'player', displayName: 'Mia  of Ulm' },
+    });
+    expect(await seen()).toEqual([{ id: p.id, displayName: 'Mia  of Ulm' }]);
+    // the own name, written another way, is not taken
+    expect((await show('Mia of Ulm')).statusCode).toBe(200);
+    expect((await show('anna OF ulm')).json()).toEqual({ error: 'invalid', problem: 'that shown name is taken' });
+    expect((await show('x'.repeat(65))).statusCode).toBe(400);
+    expect((await show('')).json()).toMatchObject({ user: { displayName: 'player' } });
+    // somebody else took the username as their shown name meanwhile: it is not shown twice
+    expect((await show('Mia')).statusCode).toBe(200);
+    s.db.prepare("UPDATE users SET display_name = 'Player' WHERE id = ?").run(other.id);
+    expect((await show('')).json()).toEqual({
+      error: 'invalid',
+      problem: 'somebody else shows that name already: choose a name shown to the others',
+    });
+    // signing in stays with the username, and the admin's log says who was called what
+    expect(p.row().username).toBe('player');
+    const log = s.db
+      .prepare("SELECT actor_id, target_id, payload FROM audit_log WHERE action = 'user.display_name' ORDER BY seq")
+      .all() as { actor_id: string; target_id: string; payload: string }[];
+    expect(log.map((l) => [l.actor_id, l.target_id, JSON.parse(l.payload)])).toEqual([
+      [p.id, p.id, { from: 'player', to: 'Mia  of Ulm' }],
+      [p.id, p.id, { from: 'Mia  of Ulm', to: 'Mia of Ulm' }],
+      [p.id, p.id, { from: 'Mia of Ulm', to: 'player' }],
+      [p.id, p.id, { from: 'player', to: 'Mia' }],
+    ]);
+    // the same name again changes nothing and leaves no entry
+    expect((await show('Mia')).statusCode).toBe(200);
+    expect(s.db.prepare("SELECT count(*) FROM audit_log WHERE action = 'user.display_name'").pluck().get()).toBe(4);
+    expect((await s.call({ url: '/api/v1/account/display-name', body: { displayName: 'Nobody' } })).statusCode).toBe(
+      401,
+    );
+  });
+
   it("lists the devices and signs out one of them, or all the others – never someone else's", async () => {
     const s = await startAccounts();
     const p = await s.user('player');

@@ -69,6 +69,8 @@ export const ACTIONS = {
   'invites.read': { who: 'public' },
   'invites.accept': { who: 'public' },
   'account.password': { who: 'user' },
+  /** The name the others see: set, changed or cleared (then it is the username) – one's own only. */
+  'account.displayName': { who: 'user' },
   'account.totp': { who: 'user' },
   'admin.users.read': { who: 'admin' },
   'admin.users.write': { who: 'admin' },
@@ -195,6 +197,7 @@ const SELF_CARE: ReadonlySet<Action> = new Set([
   'auth.sessions.read',
   'auth.sessions.revoke',
   'account.password',
+  'account.displayName',
   'account.totp',
 ]);
 

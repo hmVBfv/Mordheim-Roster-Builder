@@ -79,4 +79,15 @@ describe('the balance of the round', () => {
     render(<BalanceStep ctx={ctxOf(s)} round={1} />);
     expect(row('Exploration').textContent).toContain('5 dice = 11 → 2 shards, place: Well (double 1)');
   });
+
+  it('says that a lasting effect is over', () => {
+    const save = sampleSave();
+    const input: core.EffectInput = { key: 'custom', name: 'Ill omen', lasts: 1 };
+    let s = core.addEffect(ctxOf(save), { kind: 'warband' }, input);
+    s = core.countBattle(ctxOf(takeOverBattle(data, s, battle(), ME, '2026-10-05')), null);
+    render(<BalanceStep ctx={ctxOf(s)} round={1} />);
+    const line = screen.getByText('The Silver Caravan: Ill omen is over.').closest('tr')!;
+    expect(line.textContent).toContain('lasting effect');
+    expect(line.textContent).not.toContain('effect-end');
+  });
 });

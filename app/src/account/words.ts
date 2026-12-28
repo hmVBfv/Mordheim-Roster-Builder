@@ -24,6 +24,7 @@ export interface Attempt {
 const ACTIONS: Record<string, string> = {
   'user.register': 'joined with an invite',
   'user.password_change': 'changed the password',
+  'user.display_name': 'changed the name shown to the others',
   'user.password_reset': 'set a new password with a reset link',
   'user.disable': 'disabled the account of',
   'user.enable': 'enabled the account of',

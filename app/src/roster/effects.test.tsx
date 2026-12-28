@@ -11,6 +11,7 @@ import { useSheet } from '../ui/useSheet.ts';
 import { AddEffectSheet, EffectRollSheet } from './EffectSheets.tsx';
 import { Detail, type UnitActs } from './Detail.tsx';
 import { rosterView, unitRow } from './view.ts';
+import { WarbandMarks } from './WarbandEffects.tsx';
 
 const ctx = (s: core.WarbandState) => core.ctxOf(data, s);
 polyfillDialog();
@@ -249,5 +250,96 @@ describe('adding an effect', () => {
         'Curse of the Well',
       ),
     );
+  });
+
+  it('asks how long a player’s own lasts and which special rules it brings', async () => {
+    const { s, uid } = captain();
+    const onAdd = vi.fn();
+    render(<Host s={s} uid={uid} onAdd={onAdd} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Own effect/ }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Giggle Juice');
+    const lasts = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Lasts' });
+    expect([...lasts.options].map((o) => o.text)).toEqual([
+      'Until it is removed',
+      'Next battle only',
+      'A number of battles',
+    ]);
+    expect(screen.queryByRole('group', { name: 'Battles' })).toBeNull();
+    await userEvent.selectOptions(lasts, 'A number of battles');
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'One battle less' }).disabled).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'One battle more' }));
+    const rules = within(screen.getByRole('group', { name: 'Special rules' }));
+    expect(rules.getAllByRole('checkbox')).toHaveLength(4);
+    for (const t of ['Stupidity', 'Hatred', 'Hatred']) await userEvent.click(rules.getByRole('checkbox', { name: t }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add it' }));
+    await waitFor(() =>
+      expect(onAdd).toHaveBeenCalledWith(
+        { kind: 'model', uid },
+        expect.objectContaining({ name: 'Giggle Juice', lasts: 3, traits: ['Stupidity'] }),
+        'Giggle Juice',
+      ),
+    );
+  });
+});
+
+describe('an effect with a time and special rules', () => {
+  const drugged = (lasts: number, round = 1) => {
+    const { s, uid } = captain();
+    const on = core.setCampaignOn(ctx(atRound(s, round)), true);
+    const input: core.EffectInput = { key: 'custom', name: 'Drugged', mod: { T: -1 }, lasts, traits: ['Stupidity'] };
+    return { s: core.addEffect(ctx(on), { kind: 'model', uid }, input), uid };
+  };
+  const status = (s: core.WarbandState, uid: number, free = false) =>
+    rosterView(data, s, free).heroes.find((h) => h.uid === uid)!.effects[0]!.status;
+
+  it('shows the special rule on the row and explains it behind the name', async () => {
+    const { s, uid } = drugged(1);
+    expect(unitRow(view(s, uid)).chips).toContainEqual({ label: 'Drugged (T −1, Stupidity)', tone: 'danger' });
+    card(s, uid);
+    await userEvent.click(within(section()).getByRole('button', { name: 'Drugged' }));
+    expect(screen.getByRole('tooltip').textContent).toContain('Leadership test at the start of the turn');
+  });
+
+  it('says how long it still lasts', () => {
+    const { s, uid } = drugged(2);
+    expect(status(s, uid)).toBe('Ends after 2 more battles');
+    const fight = (x: core.WarbandState, round: number) =>
+      core.addBattle(ctx(atRound(x, round)), { round, outcome: 'Defeat' });
+    const one = fight(s, 2);
+    expect(status(one, uid)).toBe('Ends after the next battle');
+    expect(status(fight(one, 3), uid)).toBe('Ends when the experience for this battle is granted');
+  });
+
+  it('is ended by the player outside a campaign, where no battle is counted', () => {
+    const { s, uid } = drugged(1);
+    expect([status(s, uid, true), status(drugged(3).s, uid, true)]).toEqual([
+      'For the next battle only',
+      'For 3 battles',
+    ]);
+    const free = rosterView(data, s, true).heroes.find((h) => h.uid === uid)!;
+    const removeEffect = vi.fn();
+    render(
+      <MemoryRouter>
+        <Detail u={free} tab="skills" acts={{ removeEffect, chaos: [] } as unknown as UnitActs} />
+      </MemoryRouter>,
+    );
+    screen.getByRole('button', { name: `Ended: Drugged of ${free.name}` }).click();
+    expect(removeEffect).toHaveBeenCalledWith(free.effects[0]!.id);
+    expect(screen.queryByRole('button', { name: /^Remove Drugged/ })).toBeNull();
+  });
+
+  it('on the whole warband too', () => {
+    const { s } = drugged(1);
+    const cursed = core.addEffect(ctx(s), { kind: 'warband' }, { key: 'custom', name: 'Ill omen', lasts: 1 });
+    const marks = (free?: boolean) =>
+      render(<WarbandMarks ctx={ctx(cursed)} onAdd={vi.fn()} onRemove={vi.fn()} free={free} />);
+    marks();
+    expect(screen.getByText('Ends after the next battle')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove Ill omen', hidden: true }).textContent).toBe('Remove');
+    cleanup();
+    marks(true);
+    expect(screen.getByText('For the next battle only')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ended: Ill omen', hidden: true }).textContent).toBe('Ended');
   });
 });

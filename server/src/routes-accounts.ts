@@ -34,6 +34,7 @@ import {
   userByName,
   usernameProblem,
   shownNameProblem,
+  setDisplayName,
   type UserRow,
 } from './accounts.ts';
 import type { DB } from './db.ts';
@@ -619,6 +620,36 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountDeps): 
       })();
       if (n === null) return reply.code(401).send({ error: 'sign_in' });
       return { ok: true, signedOut: n };
+    },
+  );
+
+  app.post(
+    '/api/v1/account/display-name',
+    { config: { action: 'account.displayName' }, schema: body({ displayName: str(64) }, ['displayName']) },
+    async (req, reply) => {
+      const a = req.actor!;
+      const name = (req.body as { displayName: string }).displayName.trim();
+      const u = userById(db(), a.id)!;
+      const problem = shownNameProblem(db(), name, u.username, u.id);
+      if (problem) return reply.code(400).send({ error: 'invalid', problem });
+      const to = name || u.username;
+      if (to !== u.display_name)
+        db().transaction(() => {
+          setDisplayName(db(), u.id, to);
+          // both names, so that the admin can tell later who was called what
+          audit(
+            db(),
+            {
+              actorId: a.id,
+              action: 'user.display_name',
+              targetType: 'user',
+              targetId: a.id,
+              payload: { from: u.display_name, to },
+            },
+            now(),
+          );
+        })();
+      return { user: meOfRow(userById(db(), u.id)!) };
     },
   );
 

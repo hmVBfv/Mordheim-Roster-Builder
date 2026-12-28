@@ -526,6 +526,9 @@ export interface BeastDef {
 }
 
 /** The data files, in the order legacy data/index.js loads them – and last the ones only the new app reads (bestiary, settings). */
+/** A special rule a lasting effect can bring. */
+export type EffectTrait = 'Frenzy' | 'Stupidity' | 'Fear' | 'Hatred';
+
 /** A lasting effect of the catalogue (data/effects.json). */
 export interface LastingEffectDef {
   key: string;
@@ -536,6 +539,10 @@ export interface LastingEffectDef {
   source: string;
   /** The change to the profile it brings when it is added; added again, it adds up. */
   mod?: Partial<Record<StatKey, number>>;
+  /** The number of battles it lasts, counted from the next one; absent: until it is removed. */
+  lasts?: number;
+  /** The special rules it brings. */
+  traits?: EffectTrait[];
   /** A die to roll again and again: before each battle, or after one. */
   test?: {
     when: 'before' | 'after';
