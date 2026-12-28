@@ -416,7 +416,7 @@ sonst 404). Als Code: 8 Zeichen ohne verwechselbare (`0/O`, `1/I/L`), nur
 der Hash gespeichert, 7 Tage, mehrfach einlösbar, zurücknehmbar; einlösen
 nur angemeldet, und falsche Codes bremsen nach 10 Versuchen in 15 Minuten
 je Nutzer (429). Kann niemand mehr eine Kopie nehmen (beantwortet, zurückgenommen, abgelaufen), leert der Server die gespeicherte Warband. `GET /people` zeigt angemeldeten Nutzern nur die
-Anzeigenamen aktiver Konten; Anmeldenamen anderer sieht nur die Admin-Ansicht (Rob, 28.12.2026).
+Anzeigenamen aktiver Konten (ohne eigenen ist das der Anmeldename); das Feld `username` anderer bekommt nur die Admin-Ansicht (Rob, 28.12.2026).
 
 **Sicherheitsprüfung (Rob, 05.10.2026; durchgeführt 09./10.10.2026):** ob
 sich weder von außen noch angemeldet etwas ausnutzen lässt – Endpunkte,
