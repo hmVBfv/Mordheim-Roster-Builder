@@ -23,6 +23,33 @@
   margin: 0;
 }
 
+/* the captives between two warbands: each with its sentence and its buttons */
+.captives {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.captives > li {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.captives > li + li {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+
+.captives :is(h3, p) {
+  margin: 0;
+}
+
+.captives h3 {
+  font-size: var(--type-m);
+}
+
 .plain {
   margin: 0;
   padding-left: var(--space-4);

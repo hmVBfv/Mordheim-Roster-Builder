@@ -159,7 +159,7 @@ describe('a ransom', () => {
     });
     expect(await w.captives()).toEqual([]);
     const r = await w.ben('POST', `${w.url}/captives/${did}/accept`);
-    expect([r.statusCode, (r.json() as { error: string }).error]).toEqual([409, 'not_held']);
+    expect([r.statusCode, (r.json() as { error: string }).error]).toEqual([409, 'gone']);
   });
 });
 

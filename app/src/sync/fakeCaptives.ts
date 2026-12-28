@@ -144,7 +144,7 @@ export function captivesOf(x: FakeCaptivesInput): FakeCaptive[] {
 }
 
 export type FakeDealt = { status: number; error?: string; problem?: string };
-const GONE = { status: 409, error: 'not_held', problem: 'he is no captive of this warband any more' };
+const GONE = { status: 409, error: 'gone', problem: 'he is no captive of this warband any more' };
 const invalid = (problem: string) => ({ status: 400, error: 'invalid', problem });
 
 function replaceOffers(x: FakeCaptivesInput, battleId: string, warbandId: string, uid: number): void {
@@ -179,7 +179,7 @@ export function dealCaptive(
     warbandId = String(body.warbandId);
   const all = captivesOf(x);
   const he = all.find((c) => c.battleId === b.id && c.warbandId === warbandId && c.uid === uid && c.captorId === by);
-  if (he?.deal?.status === 'accepted') return { status: 409, error: 'decided' };
+  if (he?.deal?.status === 'accepted') return { status: 409, error: 'gone' };
   if (!he?.held) return GONE;
   const offer = CAPTIVE_OFFERS.includes(kind);
   const captors = rulesOf(x, by);
@@ -223,7 +223,7 @@ export function dealCaptive(
 
 /** The answer of the captive's player (decideCaptive of the server). */
 export function decideCaptive(x: FakeCaptivesInput, d: FakeDeal, accept: boolean): FakeDealt {
-  if (d.status !== 'open') return { status: 409, error: 'decided' };
+  if (d.status !== 'open') return { status: 409, error: 'gone' };
   if (accept) {
     const all = captivesOf(x);
     const held = (battleId: string, warbandId: string, uid: number) =>

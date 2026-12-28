@@ -12,7 +12,7 @@
       again, the newer mark corrects the earlier.
    Every change is an action of core through the editor, with Undo. */
 import * as core from '@mordheim/core';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { errorText } from '../account/api.ts';
 import { useSession } from '../account/session.ts';
@@ -48,6 +48,10 @@ import { aftermathView, type CasualtyView } from './view.ts';
 import { useWarbandRecord } from '../sync/local.ts';
 import { BackLink } from '../ui/BackLink.tsx';
 import { inBackground } from '../ui/attempt.tsx';
+import { useCaptives } from './useCaptives.ts';
+
+/** Few battles have a captive: the card comes when one does. */
+const CaptivesCard = lazy(() => import('./CaptivesCard.tsx').then((m) => ({ default: m.CaptivesCard })));
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -165,6 +169,7 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
   // where the campaign's history ends, if this warband fought in it (4a5)
   const camp = useCampaignRules(cid);
   const historyRound = camp?.history.warbandIds.includes(rec.id) ? camp.history.round : 0;
+  const captives = useCaptives(cid);
   const fought = view?.participants.some((p) => p.warbandId === rec.id);
   const roll = (c: CasualtyView) => {
     const m = ctx.s.models.find((x) => x.uid === c.uid);
@@ -232,29 +237,36 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
         />
       )}
       {view && fought && view.battle.status === 'closed' && !view.battle.takenOver && a && (
-        <div className={styles.columns}>
-          <Steps
-            a={a}
-            data={data}
-            wid={rec.id}
-            acts={{ ctx, underdog: underdogOf(data, view, rec.id), edit: ed.edit, roll }}
-            opened={opened}
-            onOpen={setOpened}
-          />
-          <MarkSection
-            data={data}
-            rec={rec}
-            state={ed.state}
-            view={view}
-            cid={cid!}
-            round={a.round}
-            steps={a.steps}
-            onOpen={lookInto}
-            onMarked={b.reload}
-            notify={notify}
-            onExplain={explain}
-          />
-        </div>
+        <>
+          {captives.some((c) => c.battleId === bid && (c.warbandId === rec.id || c.captorId === rec.id)) && (
+            <Suspense fallback={null}>
+              <CaptivesCard cid={cid!} wid={rec.id} ctx={ctx} edit={ed.edit} captives={captives} battleId={bid} />
+            </Suspense>
+          )}
+          <div className={styles.columns}>
+            <Steps
+              a={a}
+              data={data}
+              wid={rec.id}
+              acts={{ ctx, underdog: underdogOf(data, view, rec.id), edit: ed.edit, roll }}
+              opened={opened}
+              onOpen={setOpened}
+            />
+            <MarkSection
+              data={data}
+              rec={rec}
+              state={ed.state}
+              view={view}
+              cid={cid!}
+              round={a.round}
+              steps={a.steps}
+              onOpen={lookInto}
+              onMarked={b.reload}
+              notify={notify}
+              onExplain={explain}
+            />
+          </div>
+        </>
       )}
       {view && (
         <div className={ui.row}>

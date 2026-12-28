@@ -219,8 +219,8 @@ export type Dealt =
   { ok: true; row: DealRow; made: boolean } | { ok: false; status: 400 | 409; error: string; problem?: string };
 
 const invalid = (problem: string): Dealt => ({ ok: false, status: 400, error: 'invalid', problem });
-const GONE = { status: 409, error: 'not_held', problem: 'he is no captive of this warband any more' } as const;
-const DECIDED = { status: 409, error: 'decided' } as const;
+const GONE = { status: 409, error: 'gone', problem: 'he is no captive of this warband any more' } as const;
+const DECIDED = { status: 409, error: 'gone' } as const;
 
 /** Offers made with or for this man that can no longer be taken up. */
 function replaceOffers(db: DB, battleId: string, warbandId: string, uid: number): void {
