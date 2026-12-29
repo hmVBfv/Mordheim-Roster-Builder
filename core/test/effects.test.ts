@@ -119,10 +119,10 @@ describe('in the profile', () => {
   it('is written out in the exports and survives a save', () => {
     let s = warband();
     s = core.addEffect(ctx(s), { kind: 'model', uid: captain(s) }, { key: 'mandrake-root' });
-    s = core.addEffect(ctx(s), { kind: 'warband' }, { key: 'faerie-curse' });
+    s = core.addEffect(ctx(s), { kind: 'warband' }, { key: 'gingerbread-curse' });
     const text = core.buildText(ctx(s));
     expect(text).toContain('Lasting effects: Mandrake Root side effect (T −1)');
-    expect(text).toContain('Curse of the faeries');
+    expect(text).toContain('Curse of the hag');
     expect(core.ttsText(ctx(s), s.models[0]!)).toContain('Mandrake Root side effect (T −1)');
     const again = core.readSaveText(data, text);
     expect(again.ok && again.notes).toEqual([]);

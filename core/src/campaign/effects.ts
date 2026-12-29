@@ -126,7 +126,11 @@ function belowZero(ctx: Ctx, t: EffectTarget, changes: Mods | undefined, least: 
   });
 }
 
+const NOT_MAN_SIZED = 'Only a man-sized creature can get it.';
 const IMMUNE: Record<CreatureKind, string> = {
+  large: NOT_MAN_SIZED,
+  small: NOT_MAN_SIZED,
+  mutant: 'A mutant cannot get it.',
   undead: 'The Undead are immune.',
   daemon: 'Daemons are immune.',
   possessed: 'The Possessed are immune.',
@@ -403,6 +407,8 @@ export function effectTestsDue(ctx: Ctx, round: number, free = false): EffectLin
   if (round > 0)
     for (const d of ctx.data.DRUG_TESTS)
       for (const target of carriers(ctx, d, round)) {
+        // a drug does nothing to some (the Undead, the Possessed): no side effect to roll for
+        if (d.results.every((r) => immuneAs(ctx, target, effectDef(ctx.data, r.give)!))) continue;
         const id = `drug:${d.id}:${targetKey(target)}`;
         if (done.has(id)) continue;
         const who = targetName(ctx, target);
