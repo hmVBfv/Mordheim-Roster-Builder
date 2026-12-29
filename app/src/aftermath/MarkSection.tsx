@@ -46,7 +46,9 @@ export function ChangeList({
                 <strong>{l.to}</strong>
                 {l.unexplained && <span className={styles.flag}>⚠ no cause found</span>}
               </div>
-              {l.why && <small>✓ {l.why}</small>}
+              {l.why?.split('\n').map((w) => (
+                <small key={w}>✓ {w}</small>
+              ))}
               {l.unexplained && (
                 <small>
                   Nothing in the chronicle explains it. Everyone in the campaign sees this mark; it blocks nothing.
