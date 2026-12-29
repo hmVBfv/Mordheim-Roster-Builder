@@ -50,6 +50,7 @@ import { BackLink } from '../ui/BackLink.tsx';
 import { SequenceLink } from '../rules/SequenceLink.tsx';
 import { inBackground } from '../ui/attempt.tsx';
 import { useCaptives } from './useCaptives.ts';
+import { captiveLines, captiveMatters } from '../battle/captives.ts';
 
 /** Few battles have a captive: the card comes when one does. */
 const CaptivesCard = lazy(() => import('./CaptivesCard.tsx').then((m) => ({ default: m.CaptivesCard })));
@@ -264,6 +265,7 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
               cid={cid!}
               round={a.round}
               steps={a.steps}
+              captives={captiveMatters(captiveLines(captives, rec.id, ed.state).filter((l) => l.c.battleId === bid))}
               onOpen={lookInto}
               onMarked={b.reload}
               notify={notify}

@@ -171,6 +171,8 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   `source: 'wyrdstone'`, hält `wyrd: { …, band?, adjust? }` und einen Fund mit Herkunft `wyrdstone` fest; `undoWyrdstoneSale` macht alles
   rückgängig. Ohne Optionen verkauft es wie die alte App.
 
+  **Torgeld (29.12.2026):** die App nennt es (`gateFeeHint`) und bucht es nur auf Wunsch: `payGateFee(ctx, round)` nimmt das Gold (Buchung
+  mit `source: 'gatefee'`) und hält einen Fund mit Herkunft `gatefee` fest, `undoGateFee` nimmt beides zurück.
   **Sold (N10):** `upkeepDue(ctx, round)` listet je Hired Sword und Dramatis Persona den Sold (`hsUpkeepFor`, `DRAMATIS[key].upkeep`,
   dazu `upkeepNote`, wenn er nicht in Gold bezahlt wird). `payUpkeep(ctx, round, uids, { free? })` nimmt das Gold (mit Kassenbuch eine
   Buchung mit `source: 'upkeep'`) und hält `upkeep.paid: [{ uid, gc }]` und je einen Fund mit Herkunft `upkeep` fest (`amount` negativ);

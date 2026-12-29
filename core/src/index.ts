@@ -49,6 +49,7 @@ export * from './campaign/locations.ts';
 export * from './campaign/locationApply.ts';
 export * from './campaign/selling.ts';
 export * from './campaign/upkeep.ts';
+export * from './campaign/gateFee.ts';
 export * from './campaign/summary.ts';
 export * from './campaign/duties.ts';
 export * from './campaign/rollDuties.ts';

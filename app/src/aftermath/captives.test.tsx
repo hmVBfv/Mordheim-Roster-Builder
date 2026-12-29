@@ -145,6 +145,38 @@ describe('the captors, in the aftermath', () => {
     expect((await card()).textContent).toContain('The Iron Ravens paid 30 gc for him.');
   });
 
+  it('have it on their roster too, and among what is still open before the mark', async () => {
+    const w = await world('undead', { theirs: true });
+    const user = userEvent.setup();
+    const page = at(w.aftermath);
+    const open = await screen.findByRole('list', { name: 'Still open' }, { timeout: 5000 });
+    // the captives arrive with the campaign, a moment after the steps
+    await waitFor(() => expect(open.textContent).toContain('Captive: Greta – decide his fate'), { timeout: 5000 });
+    expect(within(open).getByRole('button', { name: 'Go to Captive: Greta – decide his fate' })).toBeTruthy();
+    page.unmount();
+    at(`/warbands/${w.mine}`);
+    const greta = within(await card()).getByRole('listitem', { name: 'Greta' });
+    await user.click(within(greta).getByRole('button', { name: 'Decide his fate…' }));
+    expect(screen.getByRole('dialog', { name: 'What becomes of Greta?' })).toBeTruthy();
+  });
+
+  it('book the ransom from their roster', async () => {
+    const w = await world('undead', { theirs: true });
+    const before = await w.goldNow();
+    const user = userEvent.setup();
+    w.srv.handle('PUT', `/campaigns/${w.c.id}/battles/${w.b.id}/captives/${newId()}`, new URLSearchParams(), {
+      by: w.mine,
+      warbandId: w.c.enrolments[0]!.warbandId,
+      uid: w.they.uid,
+      kind: 'ransom',
+      gold: 40,
+    });
+    w.srv.state.captiveDeals[0]!.status = 'accepted';
+    at(`/warbands/${w.mine}`);
+    await user.click(await screen.findByRole('button', { name: 'Book the gold' }, { timeout: 5000 }));
+    await waitFor(async () => expect(await w.goldNow()).toBe(before + 40));
+  });
+
   it('a rejected offer changes nothing, and they may ask again', async () => {
     const w = await world('undead', { theirs: true });
     const before = await w.goldNow();

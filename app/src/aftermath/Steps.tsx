@@ -315,7 +315,6 @@ export function Steps({
   opened: string | null;
   onOpen: (key: string | null) => void;
 }) {
-  const lastDone = a.steps.filter((s) => s.done).at(-1)?.key;
   const current = (a.steps.find((s) => s.key === opened) ?? a.steps.find((s) => s.active))?.key;
   const list = useRef<HTMLOListElement>(null);
   // after "next step" the one that opens is brought into view: the long one above it has just folded away
@@ -325,9 +324,9 @@ export function Steps({
     const key = list.current?.querySelector('[aria-current="step"]')?.id.replace('am-step-', '');
     if (key) goToStep(key, 'auto')?.querySelector('h3')?.focus({ preventScroll: true });
   }, [moved]);
-  const tick = (key: string, on: boolean) =>
+  const tick = (key: string) =>
     acts.edit((c) =>
-      key === 'duties' ? core.setDutiesDone(c, a.round, on) : core.setPostBattleStep(c, key, on, a.round),
+      key === 'duties' ? core.setDutiesDone(c, a.round, true) : core.setPostBattleStep(c, key, true, a.round),
     );
   return (
     <section aria-labelledby="am-steps" className={ui.page}>
@@ -363,16 +362,16 @@ export function Steps({
                   {s.summary}
                 </p>
               )}
-              {(again || (s.done && s.open)) && (
-                <div className={styles.allowance}>
+              {(again || s.done) && (
+                <div className={s.open || again ? styles.allowance : ui.row}>
                   {s.open ? (
                     <p className={styles.warn}>
                       <strong>{s.open.begun ? 'Not finished' : s.done ? 'Skipped' : 'Not reached yet'}:</strong>{' '}
                       {s.open.text}.
                     </p>
-                  ) : (
+                  ) : again ? (
                     <p className={ui.muted}>Nothing left to enter.</p>
-                  )}
+                  ) : null}
                   <button
                     type="button"
                     className={ui.buttonQuiet}
@@ -400,18 +399,11 @@ export function Steps({
                     className={ui.buttonQuiet}
                     onClick={() => {
                       onOpen(null);
-                      tick(s.key, true);
+                      tick(s.key);
                       setMoved((n) => n + 1);
                     }}
                   >
                     {s.open ? 'Skip – next step' : 'Done – next step'}
-                  </button>
-                </div>
-              )}
-              {s.done && s.key === lastDone && (
-                <div className={ui.row}>
-                  <button type="button" className={ui.buttonQuiet} onClick={() => tick(s.key, false)}>
-                    Back to this step
                   </button>
                 </div>
               )}

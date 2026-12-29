@@ -5,6 +5,7 @@ const WORDS: Record<string, string> = {
   explore: 'Exploration',
   wyrdstone: 'Wyrdstone sale',
   upkeep: 'Upkeep',
+  gatefee: 'Gate fee',
   scenario: 'Scenario',
   captive: 'Captive',
   duty: 'Warband duty',

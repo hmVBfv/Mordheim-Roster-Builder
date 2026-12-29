@@ -1080,10 +1080,7 @@ for (const theme of THEMES) {
     const ulrich = await unit(page, 'Ulrich the Grey');
     await ulrich.getByRole('button', { name: 'Injury for Ulrich the Grey' }).click();
     await d66(sheet, 'D66 as rolled', '21');
-    await sheet
-      .getByRole('group', { name: 'D6: how many more' })
-      .getByRole('button', { name: '2', exact: true })
-      .click();
+    await dice(sheet, 'D6: how many more', [2]);
     await d66(sheet, 'Further result 1, D66', '22');
     await expect(sheet.getByRole('button', { name: 'Apply' })).toBeDisabled();
     await d66(sheet, 'Further result 2, D66', '65');

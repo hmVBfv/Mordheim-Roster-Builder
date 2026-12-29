@@ -1,5 +1,5 @@
 /* What the campaign map brings after the battle (K7), beside the exploration: the 1D3 shards of a battle won in a rich district, rolled and
-   recorded here, and two hints – the gate fee and the toll of the Middle Bridge – which the app names but never books. */
+   recorded here; the gate fee, booked on request, and the toll of the Middle Bridge, which the app only names. */
 import * as core from '@mordheim/core';
 import { DiceField, diceValues } from '../ui/DiceField.tsx';
 import ui from '../ui/ui.module.css';
@@ -91,6 +91,7 @@ export function DistrictGifts({
 }) {
   const shards = core.winShardsDue(acts.ctx, round);
   const fee = core.gateFeeHint(acts.ctx, round);
+  const paid = core.gateFeePaid(acts.ctx, round);
   const toll = core.tollHint(acts.ctx);
   return (
     <>
@@ -104,12 +105,39 @@ export function DistrictGifts({
           draftKey={draftKey && `${draftKey}:shards:${line.battle}`}
         />
       ))}
-      {fee && (
-        <p className={ui.muted}>
-          <strong>Gate fee:</strong> {fee.places.join(' and ')} {fee.places.length === 1 ? 'lies' : 'lie'} beyond the
-          gates, and the warband has no foothold at a gate. {fee.gc} gc were due before the battle. The app does not
-          book them.
-        </p>
+      {fee && paid == null && (
+        <div className={ui.stack}>
+          <p className={ui.muted}>
+            <strong>Gate fee:</strong> {fee.places.join(' and ')} {fee.places.length === 1 ? 'lies' : 'lie'} beyond the
+            gates, and the warband has no foothold at a gate. {fee.gc} gc were due before the battle. Book them here, or
+            leave it if you paid at the table and wrote it down yourself.
+          </p>
+          <div className={ui.row}>
+            <button
+              type="button"
+              className={ui.buttonQuiet}
+              onClick={() => acts.edit((c) => core.payGateFee(c, round), `Gate fee booked.`, { gold: 'keep' })}
+            >
+              Book {fee.gc} gc
+            </button>
+          </div>
+        </div>
+      )}
+      {paid != null && (
+        <div className={styles.recorded}>
+          <p>
+            <strong>✓ Gate fee:</strong> {paid} gc booked.
+          </p>
+          <div className={ui.row}>
+            <button
+              type="button"
+              className={ui.buttonQuiet}
+              onClick={() => acts.edit((c) => core.undoGateFee(c, round), 'Gate fee taken back.', { gold: 'keep' })}
+            >
+              Take the gate fee back
+            </button>
+          </div>
+        </div>
       )}
       {toll && (
         <p className={ui.muted}>

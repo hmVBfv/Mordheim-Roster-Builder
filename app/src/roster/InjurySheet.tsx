@@ -180,22 +180,26 @@ function RollFields({
             {goesOn && code === '65' && env.districts.amphitheatre && (
               <p>Your foothold in the Amphitheatre: he wins the fight. +50 gc, +2 experience.</p>
             )}
-            {goesOn && q && (
+            {goesOn && q && code === '16-21' && (
+              // a D6 like any other: one row, not six buttons under each other (#289); a tap on the chosen one keeps what was entered
+              <DieInput
+                label={q.label}
+                value={d.pick ?? ''}
+                onChange={(k) =>
+                  set({
+                    ...d,
+                    pick: k,
+                    more: k ? Array.from({ length: Number(k) }, (_, i) => d.more?.[i] ?? emptyDraft()) : d.more,
+                  })
+                }
+              />
+            )}
+            {goesOn && q && code !== '16-21' && (
               <Pick
                 label={q.label}
                 options={q.options}
                 value={d.pick}
-                onPick={(k) =>
-                  set({
-                    ...d,
-                    pick: k,
-                    hates: undefined,
-                    more:
-                      code === '16-21'
-                        ? Array.from({ length: Number(k) }, (_, i) => d.more?.[i] ?? emptyDraft())
-                        : d.more,
-                  })
-                }
+                onPick={(k) => set({ ...d, pick: k, hates: undefined })}
               />
             )}
             {goesOn && code === '56' && d.pick && (

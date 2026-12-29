@@ -120,6 +120,7 @@ describe('where a find came from, in words', () => {
     ['explore', 'Exploration'],
     ['wyrdstone', 'Wyrdstone sale'],
     ['upkeep', 'Upkeep'],
+    ['gatefee', 'Gate fee'],
     ['scenario', 'Scenario'],
     ['captive', 'Captive'],
     ['district:marketsquare', 'Market Square'],
