@@ -390,7 +390,20 @@ describe('the row of a warrior in the list', () => {
         .join(' · '),
     );
     expect(unitRow({ ...hero, advanceDue: true }).ready).toBe(true);
-    expect(unitRow(v.hires[0]!).carries).toBe(v.hires[0]!.rules.map((f) => f.label).join(' · '));
+    expect(unitRow(hero).equipment).toBe(hero.equipment.map((f) => f.label).join(' · '));
+    expect(unitRow(hero).special).not.toContain(hero.equipment[0]!.label);
+  });
+
+  it('a hired warrior carries his equipment, his special rules said apart from it', () => {
+    const v = band();
+    const hired = v.hires[0]!;
+    const rules = hired.rules.map((f) => f.label).join(' · ');
+    expect(hired.equipment).not.toBe('');
+    expect(unitRow(hired)).toMatchObject({
+      equipment: hired.equipment,
+      special: rules,
+      carries: [hired.equipment, rules].filter(Boolean).join(' · '),
+    });
   });
 
   it('says that he leads once: with a chip in the list, with his rule on the opened card', () => {

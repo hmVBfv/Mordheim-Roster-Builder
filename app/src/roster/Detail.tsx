@@ -587,6 +587,11 @@ function Overview({ u, acts, alone }: { u: WarriorView | HireView; acts?: UnitAc
           </ul>
         </Section>
       )}
+      {!w && !isWarrior(u) && u.equipment && (
+        <Section title="Equipment">
+          <p>{u.equipment}</p>
+        </Section>
+      )}
       {u.rules.length > 0 && (
         <Section title="Special rules">
           <Facts items={u.rules} chips />

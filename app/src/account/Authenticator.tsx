@@ -131,7 +131,7 @@ export function AuthenticatorRow({ user, onNotice }: { user: Me; onNotice: (t: s
       <button type="button" className={user.totp ? ui.buttonQuiet : ui.button} onClick={show}>
         {user.totp ? 'Manage' : 'Set up'}
       </button>
-      <SheetDialog dialogRef={ref} labelledBy="auth-title">
+      <SheetDialog dialogRef={ref} labelledBy="auth-title" step={step.at}>
         <div className={ui.page}>
           <h2 id="auth-title">Authenticator</h2>
           {step.at === 'intro' && user.totp && (

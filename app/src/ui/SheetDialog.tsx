@@ -3,7 +3,7 @@
    edge; both come from ui.module.css. The cross does what Escape does: the sheet closes, `useSheet` takes its step in the history away.
    Above them a sheet one only reads has a handle for the finger; it shows only there (SheetHandle.module.css), and not at all where
    "Swipe gestures" is off. */
-import { useEffect, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, type ReactNode, type RefObject } from 'react';
 import { IconClose } from './icons.tsx';
 import handleCss from './SheetHandle.module.css';
 import { useGestures } from './swipe/gestures.ts';
@@ -44,21 +44,28 @@ function useAnswerInView(ref: RefObject<HTMLDialogElement | null>) {
   }, [ref]);
 }
 
-/** `wide`: a form with many parts takes more of a desktop's screen. `labelledBy`: the id of its title. */
+/** `wide`: a form with many parts takes more of a desktop's screen. `labelledBy`: the id of its title. `step`: names the step of a sheet
+    with several, so each one starts at its top and not where the one before was scrolled to. */
 export function SheetDialog({
   dialogRef,
   wide = false,
   labelledBy,
+  step,
   children,
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   wide?: boolean;
   labelledBy: string;
+  step?: string;
   children: ReactNode;
 }) {
   const gestures = useGestures();
   useAnswerInView(dialogRef);
   useSheetPull(dialogRef, gestures);
+  // a layout effect: whatever the new step focuses afterwards is still scrolled into view
+  useLayoutEffect(() => {
+    if (dialogRef.current) dialogRef.current.scrollTop = 0;
+  }, [dialogRef, step]);
   return (
     <dialog ref={dialogRef} className={wide ? `${ui.sheet} ${ui.sheetWide}` : ui.sheet} aria-labelledby={labelledBy}>
       {gestures && <div className={handleCss.handle} data-sheet-handle="" aria-hidden="true" />}
