@@ -527,7 +527,7 @@ aus dem Text gelesenen Würfe, getragene Rüstung einer Einheit zählt daneben. 
 ## 9. Regeldaten: dauerhafte Effekte (`data/effects.json`)
 
 `LASTING_EFFECTS` ist der Katalog der dauerhaften Effekte, `DRUG_TESTS` die Drogen, deren Gebrauch vor einer Schlacht einen Wurf nach
-sich zieht, `CREATURES` die Listen der Untoten, Dämonen und Besessenen. Kein Teil eines Spielstands: ein Effekt im Stand nennt nur den
+sich zieht, `CREATURES` die Listen der Untoten, Dämonen, Besessenen, großen und nicht mannsgroßen Kreaturen. Kein Teil eines Spielstands: ein Effekt im Stand nennt nur den
 Schlüssel des Eintrags (§2). Jeder Eintrag hat `key`, `name`, `scope` (`warrior` · `warband`), `text` (in eigenen Worten) und `source`, dazu
 optional:
 
@@ -535,15 +535,17 @@ optional:
 | --- | --- |
 | `mod`, `least` | Änderung der Werte beim Hinzufügen (mehrfach addiert sie sich); `mod` senkt nicht unter `least` |
 | `pick` | ein Wert ändert sich um `by`, der Spieler sagt welchen (`of`) |
-| `for` | wen die Regel treffen kann: `hero`, `units` (Einheit als `warband/key`, `*/key` in jeder Warband); fehlt = jeden |
-| `immune` | `undead`, `daemon`, `possessed`: wen `CREATURES` so führt, der kann ihn nicht bekommen, auch nicht weitergereicht |
+| `for` | wen die Regel treffen kann: `hero`, `units` (Einheit als `warband/key`, `*/key` in jeder Warband), `warbands` (bei Flüchen auf der Warband: `undead`, `chaos`); fehlt = jeden |
+| `immune` | `undead`, `daemon`, `possessed`, `large`, `small` (nicht mannsgroß), `mutant`: wen `CREATURES` oder seine Daten so führen, der kann ihn nicht bekommen, auch nicht weitergereicht; Drogen, deren Nebenwirkungen ihn alle nicht treffen können, verlangen auch keinen Wurf |
 | `optional` | die optionale Regel, aus der er stammt; die Auswahl zeigt diese zuletzt und eingeklappt |
 | `lasts` | Zahl der Schlachten, die er gilt, gezählt ab der nächsten; fehlt = bis er entfernt wird |
 | `traits` | Sonderregeln, die er bringt (`Frenzy`, `Stupidity`, `Fear`, `Hatred`) |
 | `test` | ein Würfelwurf, der sich wiederholt: `when` (`before` · `after` der Schlacht), `kind` (`toughness` mit `step` oder `fails`, `passes`: eine 6 reicht ihn weiter; `table` mit `leaves` und `ends`), `ask` (erst fragen, nur dann würfeln) |
 
 Die Untoten, Dämonen und Besessenen sind einzeln aufgezählt und nicht aus dem Warband-Merkmal abgeleitet: sonst wären auch Dregs und der
-Necromancer immun.
+Necromancer immun. Groß sind außerdem alle Einheiten mit `large` und alle Fahrzeuge (in `large` stehen nur Hired Swords und der Plague
+Cart), Mutant ist, wer eine Mutation oder einen Segen Nurgles hat oder haben muss. In `small` stehen Tiere und winzige Kreaturen;
+Zwerge, Halblinge, Goblins und Skaven gelten als mannsgroß.
 
 ## 10. Regeldaten: Würfe der Hired Swords (`data/hiredswords.json`)
 

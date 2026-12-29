@@ -74,7 +74,7 @@ describe('whom an effect can strike', () => {
     const hired = core.hireHS(ctx(band('restless', 'liche')), 'bonegoliath', 'h1');
     const goliath: core.EffectTarget = { kind: 'hire', uid: hired.hired![0]!.uid };
     expect(core.addEffectProblem(ctx(hired), goliath, { key: 'nurgles-rot' })).toBe('The Undead are immune.');
-    expect(core.addEffectProblem(ctx(hired), goliath, { key: 'mandrake-root' })).toBeNull();
+    expect(core.addEffectProblem(ctx(hired), goliath, { key: 'mandrake-root' })).toBe('The Undead are immune.');
   });
 
   it('passes the Rot on to the living only, and to nobody where all others are immune', () => {
@@ -247,5 +247,121 @@ describe('the curses of The Empire in Flames', () => {
 describe('an effect that ends by itself', () => {
   it('none of the catalogue also asks for a roll after the battle, which it might not live to see', () => {
     expect(data.LASTING_EFFECTS.filter((d) => d.lasts && d.test?.when === 'after')).toEqual([]);
+  });
+});
+
+/* Who the rules let an effect strike (Rob, 29.12.2026): the Balewolf's curse takes only man-sized creatures that are not mutants
+   (mordheimer.net, The Empire in Flames, Hired Swords), the amulet and the Temple of Skulls only Heroes, a drug does nothing to the Undead
+   or the Possessed (mordheimer.net, Poisons and Drugs) and only an Undead or Chaotic warband can anger the faeries. */
+describe('the conditions a rule sets on who can get it', () => {
+  const NOT_MAN_SIZED = 'Only a man-sized creature can get it.';
+  const MUTANT = 'A mutant cannot get it.';
+  /** One of this unit, put on the roster without the warband's limits getting in the way. */
+  const one = (wb: string, unit: string): core.WarbandState => ({
+    ...core.newWarband(data, wb),
+    models: [{ uid: 1, uid_def: unit, qty: 1 }],
+  });
+  const everyUnit = Object.entries(data.WARBANDS).flatMap(([wb, w]) => w.units.map((u) => ({ wb, u })));
+
+  it('keeps Lycanthropy from every large creature, vehicle and animal', () => {
+    const animal = /\bAnimals?\b\s*(:|\(|-)|\b(is|are) (an )?animals?\b/i;
+    const tiny = ['carnival/nurgling', 'nightgoblins/snotmob', 'undead/wolf'];
+    const small = everyUnit.filter(
+      ({ wb, u }) =>
+        u.large || u.vehicle || animal.test(u.sp ?? '') || tiny.includes(`${wb}/${u.id}`) || /^snotling/.test(u.id),
+    );
+    expect(small.length).toBeGreaterThanOrEqual(50);
+    for (const { wb, u } of small)
+      expect(problem(one(wb, u.id), u.id, 'lycanthropy'), `${wb}/${u.id}`).toBe(NOT_MAN_SIZED);
+  });
+
+  it('keeps Lycanthropy from every large Hired Sword and Dramatis Persona', () => {
+    const hires = Object.entries({ ...data.HIREDSWORDS, ...data.DRAMATIS }).filter(([, e]) =>
+      /Large Target|<b>Large[:.]/.test(e.sp ?? ''),
+    );
+    expect(hires.length).toBeGreaterThanOrEqual(4);
+    for (const [key] of hires) {
+      const list = key in data.HIREDSWORDS ? 'hired' : 'dp';
+      const s: core.WarbandState = { ...core.newWarband(data, 'merc'), [list]: [{ key, uid: 'h1' }] };
+      expect(core.addEffectProblem(ctx(s), { kind: 'hire', uid: 'h1' }, { key: 'lycanthropy' }), key).toBe(
+        NOT_MAN_SIZED,
+      );
+    }
+  });
+
+  it('keeps Lycanthropy from mutants, and leaves it to everybody else who is man-sized', () => {
+    const mutants = everyUnit.filter(({ u }) => u.mutReq && !u.large);
+    expect(mutants.map(({ wb, u }) => `${wb}/${u.id}`).sort()).toEqual(['carnival/tainted', 'possessed/mut']);
+    for (const { wb, u } of mutants) expect(problem(one(wb, u.id), u.id, 'lycanthropy'), u.id).toBe(MUTANT);
+    const cult = band('possessed', 'mag', 'poss');
+    expect(problem(cult, 'poss', 'lycanthropy')).toBeNull();
+    const horned = core.toggleMutation(ctx(cult), cult.models[1]!.uid, 'Große Klaue', true);
+    expect(horned.models[1]!.mut).toHaveLength(1);
+    expect(problem(horned, 'poss', 'lycanthropy')).toBe(MUTANT);
+    for (const [wb, unit] of [
+      ['merc', 'capt'],
+      ['merc', 'warr'],
+      ['dwarftreasure', 'noble'],
+      ['mootlanders', 'halflingwarrior'],
+      ['orcmob', 'goblin'],
+      ['skaven', 'adept'],
+      ['undead', 'vamp'],
+    ] as const)
+      expect(problem(one(wb, unit), unit, 'lycanthropy'), `${wb}/${unit}`).toBeNull();
+  });
+
+  it('gives the amulet and the Temple of Skulls to Heroes only', () => {
+    const s = band('merc', 'capt', 'warr');
+    for (const key of ['chaos-icon', 'temple-of-skulls']) {
+      expect(problem(s, 'warr', key), key).toBe(FITS);
+      expect(problem(s, 'capt', key), key).toBeNull();
+    }
+  });
+
+  const SIDE_EFFECTS = ['mandrake-root', 'mad-cap', 'crimson-addiction', 'crimson-initiative'];
+
+  it('leaves no side effect of a drug on the Undead or the Possessed', () => {
+    const dead = band('undead', 'vamp', 'dreg', 'zombie');
+    const cult = band('possessed', 'poss', 'mag');
+    for (const key of SIDE_EFFECTS) {
+      for (const unit of ['vamp', 'zombie']) expect(problem(dead, unit, key), key).toBe('The Undead are immune.');
+      expect(problem(dead, 'dreg', key), key).toBeNull();
+      expect(problem(cult, 'poss', key), key).toBe('The Possessed are immune.');
+      expect(problem(cult, 'mag', key), key).toBeNull();
+    }
+  });
+
+  it('asks no drug roll of a warrior the drug does nothing to', () => {
+    const base = band('undead', 'vamp', 'dreg');
+    const s = {
+      ...base,
+      models: base.models.map((m) => ({ ...m, rare: { Alraunenwurzel: { q: 1 }, Purpurschatten: { q: 1 } } })),
+    };
+    const who = due(s)
+      .filter((l) => l.kind === 'drug')
+      .map((l) => l.target);
+    expect(who).toEqual([at(s, 'dreg'), at(s, 'dreg')]);
+  });
+
+  it('lets only an Undead or Chaotic warband have the curse of the faeries', () => {
+    const can = [
+      ...['undead', 'restless', 'necrarchs', 'tombguardians', 'strigos', 'mastersofhorror'],
+      ...[
+        'possessed',
+        'carnival',
+        'beastmen',
+        'maraudersofchaos',
+        'sonsofhashut',
+        'blackdwarfs',
+        'cppleasures',
+        'cavalcade',
+      ],
+    ];
+    for (const wb of Object.keys(data.WARBANDS)) {
+      const s = core.newWarband(data, wb);
+      const why = core.addEffectProblem(ctx(s), { kind: 'warband' }, { key: 'faerie-curse' });
+      expect(why, wb).toBe(can.includes(wb) ? null : FITS);
+      expect(core.addEffectProblem(ctx(s), { kind: 'warband' }, { key: 'gingerbread-curse' }), wb).toBeNull();
+    }
   });
 });

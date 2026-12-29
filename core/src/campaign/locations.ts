@@ -5,6 +5,7 @@
 import type { Ctx } from '../rules/context.ts';
 import type { CreatureKind, GameData, LastingEffectDef } from '../data/types.ts';
 import { isHeroModel } from '../rules/costs.ts';
+import { unitDef } from '../rules/lookup.ts';
 import { leaderUid } from '../rules/profile.ts';
 import { hireList, type EffectTarget } from './effectTargets.ts';
 import type { Find } from './postbattle.ts';
@@ -88,9 +89,17 @@ function fitsWarrior(ctx: Ctx, t: EffectTarget, list: readonly string[]): boolea
 }
 
 /** What a single warrior is, where `warbandTags` speaks for the whole warband: a Vampire is Undead and his Dreg is not, the Possessed are
-    possessed and their Brethren are not. Ghouls are not Undead (FAQ). */
+    possessed and their Brethren are not. Ghouls are not Undead (FAQ). A warrior with a mutation or a Blessing of Nurgle, or who must have
+    one, is a mutant. */
 export function creatureKinds(ctx: Ctx, t: EffectTarget): CreatureKind[] {
-  return (Object.keys(ctx.data.CREATURES) as CreatureKind[]).filter((k) => fitsWarrior(ctx, t, ctx.data.CREATURES[k]));
+  const listed = Object.keys(ctx.data.CREATURES) as (keyof GameData['CREATURES'])[];
+  const kinds: CreatureKind[] = listed.filter((k) => fitsWarrior(ctx, t, ctx.data.CREATURES[k]));
+  const m = t.kind === 'model' ? ctx.s.models.find((x) => x.uid === t.uid) : undefined;
+  if (!m) return kinds;
+  const def = unitDef(ctx, m.uid_def);
+  if ((def?.large || def?.vehicle) && !kinds.includes('large')) kinds.push('large');
+  if (def?.mutReq || m.mut?.length) kinds.push('mutant');
+  return kinds;
 }
 
 /** Whether an effect of the catalogue is meant for him at all. */
@@ -99,6 +108,11 @@ export function effectIsFor(ctx: Ctx, t: EffectTarget, def: LastingEffectDef): b
   if (def.for?.hero) {
     const m = t.kind === 'model' ? ctx.s.models.find((x) => x.uid === t.uid) : undefined;
     if (!m || !isHeroModel(ctx, m)) return false;
+  }
+  if (def.for?.warbands) {
+    const hire = ctx.data.WBHIRE[ctx.s.wb as string];
+    const is = { chaos: !!hire?.chaos, undead: !!hire?.tags?.includes('undead') };
+    if (!def.for.warbands.some((k) => is[k])) return false;
   }
   return !def.for?.units || fitsWarrior(ctx, t, def.for.units);
 }
