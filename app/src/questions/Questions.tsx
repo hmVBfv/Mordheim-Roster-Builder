@@ -467,6 +467,12 @@ export function QuestionsTab({
             </button>
           </div>
         )}
+        {lead && people.length === 0 && (
+          <p className={ui.muted}>
+            No player to ask yet – <Link to={`/campaign/${id}/manage`}>add members under Manage</Link>.
+          </p>
+        )}
+        {lead && people.length > 0 && !online && <p className={ui.muted}>Asking needs a connection.</p>}
         {data && questions.length === 0 && (
           <Empty scene="scribe" title={lead ? 'No questions yet.' : 'Nothing asked of you.'} />
         )}

@@ -133,6 +133,18 @@ describe('asking', () => {
     await waitFor(() => expect(srv.state.questions.get(id)!.status).toBe('open'));
   });
 
+  // bug 293: the button could not be pressed and nothing said why
+  it('with no player to ask, says so and leads to Manage', async () => {
+    const srv = server();
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign' });
+    at(`/campaign/${c.id}/questions`);
+    expect(await screen.findByText(/No player to ask yet/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ask a question' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('link', { name: 'add members under Manage' }).getAttribute('href')).toBe(
+      `/campaign/${c.id}/manage`,
+    );
+  });
+
   it('a leader without the authenticator can ask like any leader (ADR 0030)', async () => {
     const srv = server({ totp: false });
     const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });

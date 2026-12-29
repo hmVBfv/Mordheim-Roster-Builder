@@ -66,7 +66,8 @@ describe('the x axis (#263)', () => {
     expect(axisTick('Start')).toBe('Pre-game');
     expect(axisTick('Start, round 3')).toBe('Pre-game');
     expect(axisTick('After battle 2')).toBe('Battle 2');
-    expect(axisTick('Round 4, sat out')).toBe('4');
+    // bug 293: a bare "1" between "Pre-game" and "Battle 2" said nothing
+    expect(axisTick('Round 4, sat out')).toBe('Round 4');
     expect(axisTick('Something else')).toBe('');
   });
 

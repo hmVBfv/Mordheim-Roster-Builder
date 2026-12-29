@@ -104,13 +104,14 @@
   box-shadow: var(--chosen);
 }
 
-/* a button that cannot be pressed looks it: grey, not a faded colour */
+/* a button that cannot be pressed looks it: grey, not a faded colour, with a broken edge – a grey one alone reads as a quiet button */
 .button:disabled,
 .buttonQuiet:disabled,
 .button[aria-disabled='true'],
 .buttonQuiet[aria-disabled='true'] {
-  background: var(--surface);
+  background: transparent;
   border-color: var(--border);
+  border-style: dashed;
   color: var(--text-muted);
   cursor: not-allowed;
 }
@@ -819,7 +820,7 @@ details > .fold ~ p {
 
   :where(:root[data-theme='ashes']) .button:disabled,
   :where(:root[data-theme='ashes']) .buttonQuiet:disabled {
-    box-shadow: inset 0 -3px var(--border);
+    box-shadow: none;
   }
 
   :where(:root[data-theme='ashes']) .card,
