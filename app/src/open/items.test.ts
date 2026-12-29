@@ -136,7 +136,7 @@ describe('a member without a warband, a finished round, an advance', () => {
   it('asks a member who has entered none to enter a warband', () => {
     const v = { ...view(), enrolments: [] };
     expect(openItems(v, ME, [], [])).toMatchObject([
-      { title: 'Enter a warband · Hel Fenn', to: '/campaign/c1', chip: 'to enter' },
+      { title: 'Enter a warband · Hel Fenn', to: '/campaign/c1#enter-warband', chip: 'to enter' },
     ]);
     expect(openItems({ ...v, role: 'viewer' }, ME, [], [])).toEqual([]);
     expect(keys(view())).toEqual([]);
@@ -152,6 +152,16 @@ describe('a member without a warband, a finished round, an advance', () => {
     expect(at({ status: 'open', marked: [] })).toEqual([]);
     expect(at({}, 'player')).toEqual([]);
     expect(at({}, 'leader', 2)).toEqual([]); // moved on already
+  });
+
+  // the list stands on the overview and on Home: an entry that links to the page it stands on does nothing when tapped
+  it('never links an entry to the bare page it stands on', () => {
+    const all = [
+      ...openItems(view({ role: 'leader', battles: marked({}) }), ME, [], []),
+      ...openItems({ ...view({ role: 'leader' }), enrolments: [] }, ME, [], []),
+    ];
+    expect(all.map((i) => i.to)).toEqual(['/campaign/c1/manage#next-round', '/campaign/c1#enter-warband']);
+    for (const i of all) expect(['/campaign/c1', '/home']).not.toContain(i.to);
   });
 
   it('names a warband of one’s own that has an advance to roll', () => {

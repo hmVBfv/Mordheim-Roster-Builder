@@ -67,6 +67,7 @@ import { requestSync } from '../sync/runner.ts';
 import { WorldTab } from '../world/World.tsx';
 import { AsPlayerTab } from '../notes/AsPlayer.tsx';
 import { inBackground } from '../ui/attempt.tsx';
+import { useArrive } from '../ui/useArrive.ts';
 
 /** The campaign as last seen on this device, then as the server has it now. */
 function useCampaign(id: string) {
@@ -192,6 +193,7 @@ function Overview({
   const questions = useQuestions(id, view.role !== 'viewer');
   const local = useWarbands();
   const open = openItems(view, me, questions.data?.questions ?? [], local ?? []);
+  const enter = useArrive('enter-warband');
   return (
     <div className={styles.columns}>
       {open.length > 0 && (
@@ -205,7 +207,7 @@ function Overview({
         <section className={ui.section} aria-labelledby="c-warbands">
           <h2 id="c-warbands">Warbands</h2>
           <WarbandRows id={id} view={view} me={me} />
-          <div className={ui.row}>
+          <div ref={enter} id="enter-warband" tabIndex={-1} className={`${ui.row} ${styles.arrive}`}>
             {view.role !== 'viewer' && (
               <EnterSheet
                 id={id}
@@ -296,6 +298,7 @@ function Manage({
     (e) => e.status === 'active' && !ofNext.some((b) => (b.warbandIds ?? []).includes(e.warbandId)),
   );
   const outside = (people ?? []).filter((p) => !view.members.some((m) => m.userId === p.id));
+  const round = useArrive('next-round');
   return (
     <div className={styles.columns}>
       <div className={ui.page}>
@@ -366,7 +369,13 @@ function Manage({
         </section>
         <StyleSection id={id} />
         <CanonSection id={id} view={view} />
-        <section className={ui.section} aria-labelledby="m-round">
+        <section
+          ref={round}
+          id="next-round"
+          tabIndex={-1}
+          className={`${ui.section} ${styles.arrive}`}
+          aria-labelledby="m-round"
+        >
           <h2 id="m-round">The next round</h2>
           <p className={ui.muted}>
             Now: {roundName(view.campaign.round)}.{' '}
