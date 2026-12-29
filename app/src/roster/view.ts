@@ -90,6 +90,8 @@ export interface WarriorView {
   /** A Prospect while a Hero has fallen whose place he may take (wish): the card says so and offers it. */
   takePlace: boolean;
   missGames: number;
+  /** What the games are missed for, "" when nothing says. */
+  missWhy: string;
   /** Kept out of battles until switched back (marked by hand). */
   sitsOut: boolean;
   /** The unit(s) he depends on, by name ("Beastmaster", "Liche or Necromancer"), or '' where he depends on nobody. */
@@ -497,6 +499,7 @@ function warrior(ctx: core.Ctx, m: Model, free: boolean): WarriorView {
     upgrade: upgradeOf(ctx, m),
     takePlace: !hero && core.replaceableHeroes(ctx, m.uid).length > 0,
     missGames: Number(m.miss) || 0,
+    missWhy: Number(m.miss) > 0 ? (m.missWhy ?? '') : '',
     sitsOut: !!m.sitsOut,
     follows: (def?.needs ?? []).map((id) => core.unitDef(ctx, id)?.name ?? id).join(' or '),
     away: ((pt) => (pt.takesPart ? null : { text: pt.text, own: pt.own }))(core.participation(ctx, m)),
@@ -721,7 +724,7 @@ export function editableState(data: GameData, s: WarbandState): WarbandState {
   return core.normalizeState(core.ctxOf(data, s));
 }
 
-/** `free`: the warband is in no campaign, so the returning tests of its lasting effects may be rolled any time (core effectTestsDue). */
+/** `free`: the warband is in no campaign, so the player says when the next battle comes (core effectTestsDue, nextFreeBattle). */
 export function rosterView(data: GameData, s: WarbandState, free = false): RosterView {
   const ctx = core.ctxOf(data, editableState(data, s));
   const wb = core.warbandDef(ctx);

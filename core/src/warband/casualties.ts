@@ -549,8 +549,19 @@ export function removeInjury(ctx: Ctx, uid: number, index: number): WarbandState
 }
 
 /** Games to miss, up or down (never below 0). */
-/** Marks him as missing the next `miss` battles (0: takes part) and/or staying out until switched back. Whatever is not given stays as it is. */
-export function setParticipation(ctx: Ctx, uid: number, v: { miss?: number; sitsOut?: boolean }): WarbandState {
+/** A reason the player typed himself, as `missWhy` keeps it: in quotes, which tell a cleaned save what to take out (format/sanitize.ts). */
+export function ownReason(words: string): string {
+  const own = words.replace(/[“”]/g, '').trim().slice(0, 60).trim();
+  return own ? `“${own}”` : '';
+}
+
+/** Marks him as missing the next `miss` battles (0: takes part) and/or staying out until switched back. Whatever is not given stays as it is.
+    `why` is what the player says the games are missed for; empty takes an old reason away. */
+export function setParticipation(
+  ctx: Ctx,
+  uid: number,
+  v: { miss?: number; sitsOut?: boolean; why?: string },
+): WarbandState {
   if (!findModel(ctx.s, uid)) return ctx.s;
   return update(ctx, (d) => {
     const m = findModel(d, uid) as Model;
@@ -559,6 +570,10 @@ export function setParticipation(ctx: Ctx, uid: number, v: { miss?: number; sits
       if (!m.miss) {
         delete m.missWhy;
         delete m.missFrom;
+      } else if (v.why !== undefined) {
+        const why = v.why.trim();
+        if (why) m.missWhy = why;
+        else delete m.missWhy;
       }
     }
     if (v.sitsOut !== undefined) {

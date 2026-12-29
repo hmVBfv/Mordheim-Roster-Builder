@@ -1,5 +1,5 @@
-/* A returning test outside a campaign (Rob, 28.12.2026): no round moves on there, so it may be rolled as often as the player likes; the card counts
-   the rolls instead of naming the battle, and in a campaign everything stays as it is. */
+/* A returning test outside a campaign (Rob, 28.12.2026; #296): no round moves on there, so the player says when the next battle comes; until then it
+   is rolled for this one. The card counts the rolls instead of naming the battle, and in a campaign everything stays as it is. */
 import * as core from '@mordheim/core';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -25,25 +25,30 @@ const effect = (s: core.WarbandState, free?: boolean, i = 0) => rosterView(data,
 const settle = (s: core.WarbandState, input: core.EffectRollInput) =>
   core.resolveEffectRoll(ctx(s), core.pbRound(ctx(s)), effect(s, true).due!, input, true);
 const d6 = (n: number): core.EffectRollInput => ({ roll: { value: [n], by: 'entered' } });
+const next = (s: core.WarbandState) => core.nextFreeBattle(ctx(s), core.pbRound(ctx(s)));
 
 describe('a returning test on the card of a warband in no campaign', () => {
-  it('is due again after every roll, and the history counts the rolls', () => {
+  it('is rolled once, is due again after "Next battle", and the history counts the rolls', () => {
     const s = give(save(), 'nurgles-rot');
     expect(effect(s, true)).toMatchObject({ again: false, status: 'Test due before the next battle', history: [] });
     const once = settle(s, d6(5));
     expect(effect(once, true)).toMatchObject({
-      again: true,
+      due: null,
       change: 'T −1',
-      status: 'Rolled once · roll again before the next battle',
+      status: '✓ Rolled for this battle',
       history: ['Roll 1: Test failed (rolled 5): T −1.'],
     });
-    const twice = settle(once, d6(1));
-    expect(effect(twice, true)).toMatchObject({
+    expect(effect(next(once), true)).toMatchObject({
       again: true,
-      status: 'Rolled 2 times · roll again before the next battle',
+      status: 'Rolled once · due before the next battle',
+    });
+    const twice = settle(next(once), d6(1));
+    expect(effect(twice, true)).toMatchObject({
+      due: null,
+      status: '✓ Rolled for this battle',
       history: ['Roll 1: Test failed (rolled 5): T −1.', 'Roll 2: Test passed (rolled 1).'],
     });
-    expect(effect(twice, true).due).not.toBeNull();
+    expect(effect(next(twice), true).status).toBe('Rolled 2 times · due before the next battle');
   });
 
   it('is rolled once a round in a campaign, as before', () => {
@@ -59,10 +64,9 @@ describe('a returning test on the card of a warband in no campaign', () => {
   it('does not count an answer without a die as a roll', () => {
     const wolf = give(save(), 'lycanthropy');
     const no = settle(wolf, { no: true });
-    expect(effect(no, true)).toMatchObject({ again: false, status: 'Test due after the battle', history: [] });
-    expect(effect(settle(no, d6(4)), true)).toMatchObject({
-      again: true,
-      status: 'Rolled once · roll again after the next battle',
+    expect(effect(no, true)).toMatchObject({ due: null, status: '✓ No roll for this battle', history: [] });
+    expect(effect(settle(next(no), d6(4)), true)).toMatchObject({
+      status: '✓ Rolled for this battle',
       history: ['Roll 1: Rolled 4: nothing happens.'],
     });
   });
@@ -72,10 +76,10 @@ describe('a returning test on the card of a warband in no campaign', () => {
     const other = uidOf(s, 1);
     const passed = settle(s, { ...d6(6), passTo: `m:${other}` });
     const his = effect(passed, true, 1);
-    expect(his).toMatchObject({ again: false, status: 'Caught · first roll after the next battle' });
-    expect(his.due).not.toBeNull();
+    expect(his).toMatchObject({ again: false, due: null, status: 'Caught · first roll after the next battle' });
     expect(his.history).toEqual([expect.stringMatching(/^Before the first battle: Caught from /)]);
-    const rolled = core.resolveEffectRoll(ctx(passed), 0, his.due!, d6(1), true);
+    const later = next(passed);
+    const rolled = core.resolveEffectRoll(ctx(later), 0, effect(later, true, 1).due!, d6(1), true);
     expect(effect(rolled, true, 1).history[1]).toBe('Roll 1: Test passed (rolled 1).');
   });
 });
@@ -89,6 +93,9 @@ describe('the roll sheet of a warband in no campaign', () => {
       <>
         <button type="button" onClick={open}>
           Open
+        </button>
+        <button type="button" onClick={() => setS(next(s))}>
+          Next battle
         </button>
         <ul aria-label="History">
           {e.history.map((h) => (
@@ -107,7 +114,7 @@ describe('the roll sheet of a warband in no campaign', () => {
     );
   }
 
-  it('settles the same test twice in a row, and says each time what it will do', async () => {
+  it('settles the same test for one battle and the next, and says each time what it will do', async () => {
     render(<Host start={give(save(), 'nurgles-rot')} />);
     for (const [n, roll] of [5, 1].entries()) {
       await userEvent.click(screen.getByRole('button', { name: 'Open' }));
@@ -115,6 +122,7 @@ describe('the roll sheet of a warband in no campaign', () => {
       expect(screen.getByText(roll === 5 ? /^Toughness test failed/ : /^Toughness test passed/)).toBeTruthy();
       await userEvent.click(screen.getByRole('button', { name: 'Settle it' }));
       expect(await screen.findByText(new RegExp(`^Roll ${n + 1}: `))).toBeTruthy();
+      await userEvent.click(screen.getByRole('button', { name: 'Next battle' }));
     }
     expect(screen.getAllByRole('listitem').map((l) => l.textContent)).toEqual([
       'Roll 1: Test failed (rolled 5): T −1.',

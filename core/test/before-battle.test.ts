@@ -98,12 +98,25 @@ describe('Old Battle Wound', () => {
     expect(ids(s, 2)).toEqual([id]);
   });
 
-  it('lets him fight on 2 to 6, and may be rolled again without a campaign', () => {
+  it('lets him fight on 2 to 6, and is rolled again without a campaign once the next battle comes', () => {
     const { s: s0, capt } = band();
     let s = count(fight(wounded(s0, capt), 1));
     s = settle(s, 1, `wound:m:${capt}`, { roll: d6(4) });
     expect([model(s, capt).miss ?? 0, ids(s, 1)]).toEqual([0, []]);
-    expect(due(s, 1, 'before', true).map((l) => l.id)).toEqual([`wound:m:${capt}#2`]);
+    expect(due(s, 1, 'before', true)).toEqual([]);
+    const next = core.nextFreeBattle(ctx(s), 1);
+    expect(due(next, 1, 'before', true).map((l) => l.id)).toEqual([`wound:m:${capt}#2`]);
+  });
+
+  it('takes back the game it cost when the player moves on to the next battle, but not one set by hand', () => {
+    const { s: s0, capt } = band();
+    const s = settle(count(fight(wounded(s0, capt), 1)), 1, `wound:m:${capt}`, { roll: d6(1) });
+    expect(model(s, capt).miss).toBe(1);
+    const next = core.nextFreeBattle(ctx(s), 1);
+    expect([model(next, capt).miss ?? 0, model(next, capt).missWhy]).toEqual([0, undefined]);
+    expect(due(next, 1, 'before', true).map((l) => l.id)).toEqual([`wound:m:${capt}#2`]);
+    const hand = core.setParticipation(ctx(s), capt, { miss: 2, why: 'by choice' });
+    expect(model(core.nextFreeBattle(ctx(hand), 1), capt).miss).toBe(2);
   });
 });
 
@@ -209,6 +222,7 @@ describe('runes', () => {
     expect(core.runesmiths(ctx(two), 1)[0]!.left).toBe(1);
     const again = core.inscribeRune(ctx(two), 1, speed(smith, smith, 'Axt', [6, 6]));
     expect(core.effectRolls(ctx(again), 1).map((r) => r.id)).toEqual([`rune:${smith}#1`, `rune:${smith}#2`]);
-    expect(core.runesmiths(ctx(again), 1, true)[0]!.left).toBe(Infinity);
+    expect(core.runesmiths(ctx(again), 1)[0]!.left).toBe(0);
+    expect(core.runesmiths(ctx(core.nextFreeBattle(ctx(again), 1)), 1)[0]!.left).toBe(2);
   });
 });

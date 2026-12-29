@@ -26,11 +26,14 @@ export const SANITIZED = {
   detail: 'Detail.',
   /** the name of a lasting effect he wrote himself */
   effect: 'Effect',
+  /** why a warrior misses a battle, in his own words: the quotes mark them (core ownReason) */
+  why: '“Reason.”',
 } as const;
 
 type Rec = Record<string, unknown>;
 const isRec = (x: unknown): x is Rec => !!x && typeof x === 'object' && !Array.isArray(x);
 const filled = (x: unknown) => typeof x === 'string' && x !== '';
+const unquoted = (x: string) => x.replace(/“[^”]*”/g, SANITIZED.why);
 
 /** A copy of the save with everything players wrote themselves taken out. */
 export function sanitizeSave(data: GameData, raw: unknown): unknown {
@@ -75,6 +78,10 @@ export function sanitizeSave(data: GameData, raw: unknown): unknown {
     // a casualty: the detail is either an injury result or typed in the form
     if (isRec(out.victim) && 'result' in out && filled(out.detail) && !generated.has(out.detail as string))
       out.detail = SANITIZED.detail;
+    // the player's own reason for a missed battle: on the warrior, on the roll that gave him a game and in the chronicle
+    if (filled(out.missWhy)) out.missWhy = unquoted(out.missWhy as string);
+    if (isRec(out.miss) && filled(out.miss.why)) out.miss = { ...out.miss, why: unquoted(out.miss.why as string) };
+    if (out.type === 'missed' && filled(out.text)) out.text = unquoted(out.text as string);
     // a lasting effect the player wrote himself: its name and words are his
     if (out.key === 'custom' && typeof out.id === 'number') {
       if (filled(out.name)) out.name = SANITIZED.effect;

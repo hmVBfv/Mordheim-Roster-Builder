@@ -234,6 +234,7 @@ function NextBattles({ w, acts }: { w: WarriorView; acts?: UnitActs }) {
       <p className={detailCss.plain} aria-live="polite">
         {w.away?.text ?? 'Takes part in the next battle'}
       </p>
+      {w.missWhy && !w.sitsOut && <p className={detailCss.empty}>Reason: {w.missWhy}</p>}
       {w.follows && (
         <p className={detailCss.empty}>He follows the {w.follows}: he takes part only with him on the roster.</p>
       )}
