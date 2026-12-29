@@ -75,6 +75,7 @@ function Harness({ district = '', outcome = 'victory', holds = {}, benefits = tr
         draftKey={draftKey}
       />
       <output data-testid="stash">{s.stash?.wyrd ?? 0}</output>
+      <output data-testid="gold">{core.goldCurrent(ctx)}</output>
       <button type="button" onClick={() => setS({ ...s, campaign: { ...s.campaign!, districts: {} } })}>
         lose the districts
       </button>
@@ -82,6 +83,7 @@ function Harness({ district = '', outcome = 'victory', holds = {}, benefits = tr
   );
 }
 const stash = () => Number(screen.getByTestId('stash').textContent);
+const gold = () => Number(screen.getByTestId('gold').textContent);
 const dice = () => screen.getAllByRole('textbox', { name: /^Die \d+$/ });
 const rich = () => screen.getByRole('group', { name: 'Abundance of Wyrdstone: Market Square' });
 const intro = () => screen.getByText((_, el) => el?.tagName === 'P' && /^Roll \d+ d/.test(el.textContent ?? ''));
@@ -165,7 +167,20 @@ describe('the extra die of a controlled district', () => {
   });
 });
 
-describe('gate fee and toll are only named', () => {
+describe('gate fee and toll', () => {
+  it('the gate fee is booked on request, into the gold and the round, and can be taken back', async () => {
+    const user = userEvent.setup();
+    render(<Harness district="cityhall" outcome="defeat" />);
+    const before = gold();
+    await user.click(screen.getByRole('button', { name: 'Book 5 gc' }));
+    expect(gold()).toBe(before - 5);
+    expect(screen.getByText('✓ Gate fee:').parentElement!.textContent).toBe('✓ Gate fee: 5 gc booked.');
+    expect(screen.queryByRole('button', { name: 'Book 5 gc' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Take the gate fee back' }));
+    expect(gold()).toBe(before);
+    expect(screen.getByRole('button', { name: 'Book 5 gc' })).toBeTruthy();
+  });
+
   it('for a battle beyond the gates and for the keeper of the bridge', () => {
     render(<Harness district="cityhall" outcome="defeat" holds={{ middlebridge: 'control' }} />);
     expect(screen.getByText('Gate fee:').parentElement!.textContent).toMatch(/City Hall lies beyond .* 5 gc were due/);

@@ -138,7 +138,10 @@ describe('with a finger', () => {
     coarsePointer();
     const user = userEvent.setup();
     const { d } = open({ ...hero, dice: '16' });
-    await user.click(group(d, 'D6: how many more').getByRole('button', { name: '2', hidden: true }));
+    // one die of six keys in a row, like every D6 (#289); a second tap on the chosen one keeps what was entered
+    const more = within(d.getByRole('radiogroup', { name: 'D6: how many more', hidden: true }));
+    expect(more.getAllByRole('radio', { hidden: true })).toHaveLength(6);
+    await user.click(more.getByRole('radio', { name: '2', hidden: true }));
     const first = group(d, 'Further result 1, D66');
     await user.click(key(first, 'Tens', 2));
     await user.click(key(first, 'Units', 2));

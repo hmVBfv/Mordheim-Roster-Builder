@@ -20,6 +20,8 @@ function WithData({ r }: { r: core.RoundSummary }) {
 }
 
 function Tables({ r, data }: { r: core.RoundSummary; data: GameData }) {
+  // a gate fee booked in the aftermath is gold spent like the upkeep
+  const gateFee = 0 - r.finds.reduce((n, f) => n + (f.source === 'gatefee' ? (f.amount ?? 0) : 0), 0);
   const rows: string[][] = [
     [
       'Injuries',
@@ -46,7 +48,7 @@ function Tables({ r, data }: { r: core.RoundSummary; data: GameData }) {
     ],
     [
       'Spending',
-      `${gc(r.spending.total)}: upkeep ${r.spending.upkeep}, bought ${r.spending.buys}, searches ${r.spending.searches}, recruits ${r.spending.recruits}`,
+      `${gc(r.spending.total + gateFee)}: upkeep ${r.spending.upkeep}, bought ${r.spending.buys}, searches ${r.spending.searches}, recruits ${r.spending.recruits}${gateFee ? `, gate fee ${gateFee}` : ''}`,
     ],
     ['Found items', r.lootValue ? `worth ${gc(r.lootValue)}` : 'none'],
   ];

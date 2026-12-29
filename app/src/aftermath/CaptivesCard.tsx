@@ -24,7 +24,7 @@ export interface CaptivesProps {
   ctx: core.Ctx;
   edit: Edit;
   captives: readonly CaptiveView[];
-  /** In the aftermath: the captives of this battle, settled ones too. On the roster: every open matter of one's own men. */
+  /** In the aftermath: the captives of this battle, settled ones too. On the roster: every open matter, of one's own men and of those held. */
   battleId?: string;
   /** "Settled at the table": how it ended, entered by hand. */
   byHand?: (uid: number) => void;
@@ -112,7 +112,7 @@ export function CaptivesCard({ cid, wid, ctx, edit, captives, battleId, byHand }
   const title = useId();
   const sheetTitle = useId();
   const lines = captiveLines(captives, wid, ctx.s).filter((l) =>
-    battleId ? l.c.battleId === battleId : l.ours && l.step !== 'done',
+    battleId ? l.c.battleId === battleId : l.step !== 'done',
   );
   const purse = core.goldCurrent(ctx);
 

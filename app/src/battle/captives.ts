@@ -53,3 +53,17 @@ export function captiveLines(list: readonly CaptiveView[], wid: string, s: Warba
     return [{ key, c, ours: false, step }];
   });
 }
+
+/** What of these lines waits for this warband, in a few words each: for the aftermath's "Still open". */
+export function captiveMatters(lines: readonly CaptiveLine[]): { key: string; text: string }[] {
+  return lines.flatMap(({ key, c, ours, step }) => {
+    const { deal, name } = c;
+    let text = '';
+    if (step === 'decide') text = `Captive: ${name} – decide his fate`;
+    else if (step === 'answer') text = `Captive: ${name} – answer what is asked for him`;
+    else if (step === 'book' && !ours && deal?.kind === 'ransom')
+      text = `Ransom of ${deal.gold} gc for ${name} to book`;
+    else if (step === 'book') text = `Captive: ${name} – book what was agreed`;
+    return text ? [{ key, text }] : [];
+  });
+}

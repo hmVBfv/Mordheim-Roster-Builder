@@ -72,6 +72,13 @@ export function ChangeList({
   );
 }
 
+/** Brings the captives card into view. */
+function goToCaptives() {
+  const card = document.getElementById('captives');
+  card?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  card?.focus({ preventScroll: true });
+}
+
 /** What changed since the last mark, and marking. */
 export function MarkSection({
   data,
@@ -81,6 +88,7 @@ export function MarkSection({
   cid,
   round,
   steps,
+  captives = [],
   onOpen,
   onMarked,
   notify,
@@ -93,6 +101,8 @@ export function MarkSection({
   cid: string;
   round: number;
   steps: StepView[];
+  /** What the captives of this battle still ask of this warband. */
+  captives?: readonly { key: string; text: string }[];
   onOpen: (key: string) => void;
   onMarked: () => void;
   notify: (t: string) => void;
@@ -231,7 +241,7 @@ export function MarkSection({
             newer mark corrects this one.
           </p>
         )}
-        {!mark && open.length > 0 && (
+        {!mark && (open.length > 0 || captives.length > 0) && (
           <>
             <p className={styles.warn} id="am-open">
               <strong>Still open</strong>
@@ -249,6 +259,19 @@ export function MarkSection({
                     onClick={() => onOpen(s.key)}
                   >
                     Go to step
+                  </button>
+                </li>
+              ))}
+              {captives.map((c) => (
+                <li key={c.key} className={styles.allowance}>
+                  <span>{c.text}</span>
+                  <button
+                    type="button"
+                    className={ui.buttonQuiet}
+                    aria-label={`Go to ${c.text}`}
+                    onClick={() => goToCaptives()}
+                  >
+                    Go to captives
                   </button>
                 </li>
               ))}

@@ -100,10 +100,7 @@ for (const theme of ['ashes', 'codex'] as const) {
     // a Hero's D66: tens and units; Multiple Injuries asks for more of them
     await (await unit(page, 'Magda')).getByRole('button', { name: 'Injury for Magda' }).click();
     await d66(sheet, 'D66 as rolled', '16');
-    await sheet
-      .getByRole('group', { name: 'D6: how many more' })
-      .getByRole('button', { name: '1', exact: true })
-      .click();
+    await dice(sheet, 'D6: how many more', [1]);
     await d66(sheet, 'Further result 1, D66', '22');
     for (const roll of ['D66 as rolled', 'Further result 1, D66'])
       for (const die of ['Tens', 'Units']) await sixKeys(radios(sheet.getByRole('group', { name: roll }), die));

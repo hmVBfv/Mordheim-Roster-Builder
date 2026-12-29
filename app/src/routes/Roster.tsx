@@ -167,9 +167,14 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
     openCaptiveSheet();
   };
   // in a campaign his captors say on the server what they want for him; the card above the warriors has it
-  const captives = useCaptives(FLAVOUR === 'campaign' ? rec.campaignId : null).filter((c) => c.warbandId === rec.id);
+  // his own men in others' hands, and those this warband holds: both have a matter to settle here
+  const captives = useCaptives(FLAVOUR === 'campaign' ? rec.campaignId : null).filter(
+    (c) => c.warbandId === rec.id || c.captorId === rec.id,
+  );
   const openCaptive = (w: WarriorView) => {
-    const card = captives.some((c) => c.uid === w.uid && core.captiveSince(ctx.s, w.uid) === c.battleId)
+    const card = captives.some(
+      (c) => c.warbandId === rec.id && c.uid === w.uid && core.captiveSince(ctx.s, w.uid) === c.battleId,
+    )
       ? document.getElementById('captives')
       : null;
     if (!card) {
