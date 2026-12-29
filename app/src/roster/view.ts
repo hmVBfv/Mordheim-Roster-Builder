@@ -149,6 +149,8 @@ export interface HireView {
   max: MaxLine | null;
   /** The armour save the roster sheet and the Tabletop Simulator card print. */
   save: string;
+  /** What he comes with, as the Hire page words it (and what the house rule let him buy). */
+  equipment: string;
   rules: Fact[];
   skills: Fact[];
   spells: Fact[];
@@ -544,6 +546,9 @@ function hire(ctx: core.Ctx, rec: HireRecord, kind: HireView['kind'], free: bool
     stats: statCells(core.hsEffProfile(rec, e), e.profile),
     save: core.svLabel(core.svOfEntry(ctx, e, rec)) + core.svMark(e),
     max: ((mx) => maxRow(ctx, e.race ? raceName(ctx, e.race) : null, mx))(core.hsRaceMax(ctx, e)),
+    equipment: [core.hsChosenEq(ctx, rec, e), ...(core.hsEquipOn(ctx) ? core.hsEqParts(ctx, rec) : [])]
+      .filter(Boolean)
+      .join(', '),
     ...facts,
     effects: effectViews(ctx, rec, undefined, free),
   };
@@ -625,8 +630,11 @@ export interface UnitRow {
   /** Leader, injuries, captivity … at most `CHIPS_IN_ROW`; the rest is counted. */
   chips: Chip[];
   chipsMore: number;
-  /** Equipment and special rules in one line ("" when he carries nothing). */
+  /** What sets him apart, his equipment and special rules in one line ("" when there is none). */
   carries: string;
+  /** The same, said apart for a screen reader: what he carries, and his rules (mutations and Mark included). */
+  equipment: string;
+  special: string;
   /** Not in the next battle: the row is greyed out. */
   away: boolean;
 }
@@ -661,12 +669,15 @@ export function unitChips(u: WarriorView | HireView): Chip[] {
 export const cardChips = (u: WarriorView | HireView): Chip[] =>
   u.rules.some((f) => f.label === LEADER) ? unitChips(u).filter((c) => c.label !== LEADER) : unitChips(u);
 
+const words = (facts: Fact[]): string => facts.map((f) => f.label).join(' · ');
+
 /** `open`: the row over his opened card. That he leads stands there once, among the special rules, where a tap says what it means;
     a closed row says it with its chip, never again among what he carries. */
 export function unitRow(u: WarriorView | HireView, open = false): UnitRow {
   const chips = open ? cardChips(u) : unitChips(u);
   if (isWarrior(u)) {
     const group = !u.hero;
+    const rules = u.leader ? u.rules.filter((f) => f.label !== LEADER) : u.rules;
     return {
       key: u.key,
       kind: group ? 'hench' : 'hero',
@@ -681,14 +692,9 @@ export function unitRow(u: WarriorView | HireView, open = false): UnitRow {
       chips: chips.slice(0, CHIPS_IN_ROW),
       chipsMore: Math.max(0, chips.length - CHIPS_IN_ROW),
       // what sets him apart comes first: the line is cut after two
-      carries: [
-        ...u.mutations,
-        ...u.mark,
-        ...u.equipment,
-        ...(u.leader ? u.rules.filter((f) => f.label !== LEADER) : u.rules),
-      ]
-        .map((f) => f.label)
-        .join(' · '),
+      carries: words([...u.mutations, ...u.mark, ...u.equipment, ...rules]),
+      equipment: words(u.equipment),
+      special: words([...u.mutations, ...u.mark, ...rules]),
       away: !!u.away,
     };
   }
@@ -706,7 +712,9 @@ export function unitRow(u: WarriorView | HireView, open = false): UnitRow {
     // a hired warrior has no chips but those of his lasting effects
     chips: chips.slice(0, CHIPS_IN_ROW),
     chipsMore: Math.max(0, chips.length - CHIPS_IN_ROW),
-    carries: u.rules.map((f) => f.label).join(' · '),
+    carries: [u.equipment, words(u.rules)].filter(Boolean).join(' · '),
+    equipment: u.equipment,
+    special: words(u.rules),
     away: false,
   };
 }

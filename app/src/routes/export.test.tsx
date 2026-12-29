@@ -57,6 +57,18 @@ afterEach(() => {
 });
 
 describe('the cards', () => {
+  it('the address of a group opens the card of each of its men', async () => {
+    const s = band();
+    await seed(s);
+    at(`/warbands/w1/export#tts-${s.models[1]!.uid}`);
+    await screen.findByRole('heading', { name: 'Tabletop Simulator' });
+    expect(cards().map((c) => [c.id, c.open])).toEqual([
+      [`tts-${s.models[0]!.uid}`, false],
+      [`tts-${s.models[1]!.uid}-0`, true],
+      [`tts-${s.models[1]!.uid}-1`, true],
+    ]);
+  });
+
   it('open with a click on the name and close with another', async () => {
     await seed(band());
     const user = userEvent.setup();

@@ -17,7 +17,13 @@ import { ctxOf } from '../rules/context.ts';
 import { roundLabel, wbName } from '../rules/casualties.ts';
 import { unitDef } from '../rules/lookup.ts';
 import { diffWarbands, itemNameEn, type Change } from '../changes/diff.ts';
-import { evidenceSince, missingExplanations, reconcile, type ReconciledChange } from '../changes/reconcile.ts';
+import {
+  evidenceSince,
+  explanationOf,
+  missingExplanations,
+  reconcile,
+  type ReconciledChange,
+} from '../changes/reconcile.ts';
 import { districtName } from '../campaign/territory.ts';
 
 export type NoteKind = 'general' | 'scene' | 'quote' | 'dice' | 'hook';
@@ -62,9 +68,15 @@ interface Profile {
 const since = <T extends { id: number }>(a: T[] | undefined, b: T[] | undefined) =>
   (b ?? []).filter((y) => !(a ?? []).some((x) => x.id === y.id));
 
-/** How a captivity ended: "ransomed for 30 gc", "exchanged", "free again". */
+/** How a captivity ended: "ransomed for 30 gc", "exchanged", "never returned", "free again". */
 export const captiveFate = (p: Record<string, unknown>): string =>
-  p.fate === 'ransomed' ? `ransomed for ${p.gold} gc` : p.fate === 'exchanged' ? 'exchanged' : 'free again';
+  p.fate === 'ransomed'
+    ? `ransomed for ${p.gold} gc`
+    : p.fate === 'exchanged'
+      ? 'exchanged'
+      : p.fate === 'lost'
+        ? 'never returned'
+        : 'free again';
 
 /** One change in words, e.g. "+1 WS", "learned Strike to Injure". */
 export function describeChange(data: GameData, c: Change): string {
@@ -73,7 +85,10 @@ export function describeChange(data: GameData, c: Change): string {
     case 'recruited':
       return `joined the warband (${p.unit}${Number(p.qty) > 1 ? ` ×${p.qty}` : ''})`;
     case 'died':
-      return p.hero ? 'was slain' : `${p.memberName ? `${p.memberName} ` : 'one man '}was slain`;
+      if (p.hero || p.hire || p.memberName === c.name) return 'was slain';
+      return `${p.memberName ? `${p.memberName} ` : 'one man '}was slain`;
+    case 'recovered':
+      return 'was put out of action and fought on';
     case 'released':
       return 'left the warband';
     case 'promoted':
@@ -95,13 +110,17 @@ export function describeChange(data: GameData, c: Change): string {
     case 'injury':
       return p.added ? `suffered ${p.injury}` : `recovered from ${p.injury}`;
     case 'misses':
-      return Number(p.after) > Number(p.before)
-        ? `has to miss ${p.after === 1 ? 'the next game' : `the next ${p.after} games`}`
-        : `has ${p.after} games left to miss (before: ${p.before})`;
+      if (Number(p.after) > Number(p.before))
+        return `has to miss ${p.after === 1 ? 'the next game' : `the next ${p.after} games`}`;
+      return Number(p.after) ? `sat out a game, ${p.after} still to miss` : 'sat out a game and is fit again';
     case 'captive':
       return p.fate === 'held'
         ? `was captured${p.by ? ` by ${p.by}` : ''}`
-        : `${p.heldBy == null ? 'was captured and' : 'came back from captivity,'} ${captiveFate(p)}`;
+        : p.heldBy == null
+          ? `was captured and ${captiveFate(p)}`
+          : p.fate === 'lost'
+            ? 'never came back from captivity'
+            : `came back from captivity, ${captiveFate(p)}`;
     case 'leader':
       return `is led by ${p.after || 'nobody'}${p.before ? `, no longer by ${p.before}` : ''}`;
     case 'stash_added':
@@ -124,9 +143,15 @@ export function describeChange(data: GameData, c: Change): string {
     case 'hired':
       return `was hired${p.dramatis ? ' (Dramatis Personae)' : ''}`;
     case 'district':
-      return `${p.before === 'none' ? 'gained' : p.after === 'none' ? 'lost' : 'changed'} a hold on this district (${p.after})`;
+      // the change is named after the district: said of the warband
+      if (p.before === 'none')
+        return p.after === 'control' ? `gained control of ${c.name}` : `gained a foothold in ${c.name}`;
+      if (p.after === 'none') return `lost the ${p.before === 'control' ? 'control of' : 'foothold in'} ${c.name}`;
+      return `went from ${p.before} to ${p.after} in ${c.name}`;
     case 'house_rules':
       return `house rule “${p.label}” changed`;
+    case 'wyrd':
+      return `wyrdstone ${p.before} → ${p.after}`;
     case 'gold':
     case 'rating':
     case 'worth':
@@ -136,9 +161,17 @@ export function describeChange(data: GameData, c: Change): string {
   }
 }
 
-const ADVANCE_KINDS = new Set(['stat', 'skill', 'spell', 'promoted']);
-const AFTERMATH_KINDS = new Set(['died', 'injury', 'misses', 'captive']);
-const OTHER_KINDS = new Set([
+/* Which part of a telling a change belongs to – the briefing and the AI pack sort by the same. */
+export const ADVANCE_KINDS: ReadonlySet<string> = new Set(['stat', 'skill', 'spell', 'promoted', 'experience']);
+export const AFTERMATH_KINDS: ReadonlySet<string> = new Set([
+  'died',
+  'injury',
+  'misses',
+  'captive',
+  'recovered',
+  'effect',
+]);
+export const OTHER_KINDS: ReadonlySet<string> = new Set([
   'recruited',
   'released',
   'hired',
@@ -146,10 +179,15 @@ const OTHER_KINDS = new Set([
   'perk',
   'rare_added',
   'rare_removed',
+  'stash_added',
+  'stash_removed',
   'district',
   'renamed',
   'group_size',
 ]);
+/** The name a line about a change starts with: the warrior's, or the warband's where the change is named after something else. */
+export const changeSubject = (c: { kind: string; name: string }, warband: string): string =>
+  c.kind === 'district' || c.kind === 'house_rules' ? warband : c.name;
 
 /** The Markdown briefing for one battle. */
 export function buildBriefing(data: GameData, input: BriefingInput): string {
@@ -229,12 +267,12 @@ export function buildBriefing(data: GameData, input: BriefingInput): string {
     return parts.length ? ` In this battle: ${parts.join('; ')}.` : ' In this battle: nothing recorded.';
   };
   const line = (x: (typeof wbs)[number], ch: ReconciledChange, withDeeds: boolean) => {
-    const why = (x.explain[ch.changeKey] || '').trim();
-    return `- **${ch.name}** ${describeChange(data, ch)}.${withDeeds ? deeds(x, ch.uid) : ''}${why ? ` Explanation: ${why}` : ''}${ch.unexplained ? ' *(no recorded cause)*' : ''}`;
+    const why = explanationOf(x.explain, ch).text;
+    return `- **${changeSubject(ch, x.name)}** ${describeChange(data, ch)}.${withDeeds ? deeds(x, ch.uid) : ''}${why ? ` Explanation: ${why}` : ''}${ch.unexplained ? ' *(no recorded cause)*' : ''}`;
   };
 
   /* ---- aftermath, advances, other changes: per warband ---- */
-  const section = (title: string, kinds: Set<string>, withDeeds: boolean) => {
+  const section = (title: string, kinds: ReadonlySet<string>, withDeeds: boolean) => {
     const rows = wbs.map((x) => ({ x, cs: x.changes.filter((c) => kinds.has(c.kind)) })).filter((r) => r.cs.length);
     if (!rows.length) return;
     L.push('', `## ${title}`);
@@ -302,6 +340,8 @@ export function buildBriefing(data: GameData, input: BriefingInput): string {
   L.push('', '## Missing explanations', '');
   if (!missing.length) L.push('None — every change has its explanation.');
   for (const { x, open } of missing)
-    L.push(`- ${x.name}: ${open.length} (${open.map((c) => `${c.name} ${describeChange(data, c)}`).join('; ')})`);
+    L.push(
+      `- ${x.name}: ${open.length} (${open.map((c) => `${changeSubject(c, x.name)} ${describeChange(data, c)}`).join('; ')})`,
+    );
   return L.join('\n') + '\n';
 }

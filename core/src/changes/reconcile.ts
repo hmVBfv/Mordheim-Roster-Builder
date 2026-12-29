@@ -13,9 +13,21 @@
    and selling gear, hiring, dismissing), names, and the totals that follow
    from everything else. */
 import type { GameData } from '../data/types.ts';
-import type { EffectEvent, Casualty, LastingEffect, LogEntry, WarbandState } from '../state/types.ts';
+import type {
+  Casualty,
+  EffectEvent,
+  FallenRecord,
+  LastingEffect,
+  LedgerEntry,
+  LogEntry,
+  Model,
+  WarbandState,
+  XpEntry,
+} from '../state/types.ts';
 import type { EffectRoll, Find, PostBattleState } from '../campaign/postbattle.ts';
 import type { HeroRoll } from '../warband/injury.ts';
+import { casualtyText } from '../rules/casualties.ts';
+import { ctxOf } from '../rules/context.ts';
 import { casualtiesSince, diffWarbands, injuryResults, type Change, type ChangeKind } from './diff.ts';
 
 /** `payload.cause`: the cause in words, where no entry of the save says it (`eventRef` then names a roll or an effect). */
@@ -37,6 +49,7 @@ export const FREE_KINDS: ReadonlySet<ChangeKind> = new Set([
   'stash_added',
   'stash_removed',
   'perk',
+  'wyrd',
   'gold',
   'rating',
   'worth',
@@ -50,6 +63,21 @@ export interface Evidence {
   duties?: { id: string; round: number; uid?: number; outcome: string; text: string }[];
   /** Why a lasting effect came, changed or went, by its number. */
   effects?: ReadonlyMap<number, string>;
+  /** What the gold ledger booked: things bought and rare items found by a search. */
+  buys?: LedgerEntry[];
+  /** Pieces of an item that left who held them, and may so have turned up on another. */
+  moves?: ReadonlyMap<string, Move>;
+  /** Experience written onto the roster since, with what each point was for. */
+  xp?: XpEntry[];
+  /** Hired men sent away at the upkeep of a round, and whether that upkeep had been paid. */
+  dismissed?: { uid: string; round: number; paid: boolean }[];
+}
+
+/** Pieces of one item that were given on: out of the stash, or by warriors (their names). */
+export interface Move {
+  stash: number;
+  from: string[];
+  pieces: number;
 }
 
 /** The entries of a list the save's schema does not check: anything but records is left out. */
@@ -98,6 +126,47 @@ function effectCauses(before: WarbandState, after: WarbandState): Map<number, st
   return out;
 }
 
+/** What became free to hand on between the two states: pieces that left the stash or a warrior who lives, less what was sold. */
+function movesBetween(before: WarbandState, after: WarbandState): Map<string, Move> {
+  const out = new Map<string, Move>();
+  const of = (item: string) => out.get(item) ?? out.set(item, { stash: 0, from: [], pieces: 0 }).get(item)!;
+  const inStash = (s: WarbandState, item: string) =>
+    list(s.stash?.items)
+      .filter((x) => x.key === item)
+      .reduce((n, x) => n + (Number(x.qty) || 0), 0);
+  const pieces = (m: Model | undefined, item: string) => (Number(m?.rare?.[item]?.q) || 0) * (Number(m?.qty) || 1);
+  for (const item of new Set(list(before.stash?.items).map((x) => x.key))) {
+    if (!item) continue;
+    const n = inStash(before, item) - inStash(after, item);
+    if (n > 0) {
+      of(item).stash += n;
+      of(item).pieces += n;
+    }
+  }
+  // what the dead carried is lost with them
+  const dead = new Set(
+    (after.fallen ?? []).slice((before.fallen ?? []).length).map((f: FallenRecord) => Number(f.m.uid)),
+  );
+  for (const m of before.models) {
+    const now = after.models.find((x) => x.uid === m.uid);
+    if (!now && dead.has(m.uid)) continue;
+    for (const item of Object.keys(m.rare ?? {})) {
+      const n = pieces(m, item) - pieces(now, item);
+      if (n <= 0) continue;
+      of(item).from.push(m.name || 'another warrior');
+      of(item).pieces += n;
+    }
+  }
+  for (const e of newBookings(before, after))
+    if (e.kind === 'sell' && e.item && out.has(e.item)) out.get(e.item)!.pieces -= Number(e.qty) || 1;
+  return out;
+}
+
+const newBookings = (before: WarbandState, after: WarbandState): LedgerEntry[] => {
+  const old = new Set(list(before.ledger).map((e) => e.id));
+  return list(after.ledger).filter((e) => !old.has(e.id));
+};
+
 /** Everything `after` recorded that `before` had not: what can have caused the changes between the two. */
 export function evidenceSince(before: WarbandState, after: WarbandState): Evidence {
   const old = new Set((before.campaign?.log ?? []).map((e) => e.id));
@@ -107,6 +176,16 @@ export function evidenceSince(before: WarbandState, after: WarbandState): Eviden
     finds: roundNews(before, after, (p) => p.finds),
     duties: roundNews(before, after, (p) => p.duties?.rolled),
     effects: effectCauses(before, after),
+    buys: newBookings(before, after).filter((e) => e.kind === 'buy' || (e.kind === 'search' && e.found === true)),
+    moves: movesBetween(before, after),
+    dismissed: rounds(after).flatMap(([round, r]) =>
+      (Array.isArray(r.upkeep?.dismissed) ? r.upkeep.dismissed : [])
+        .filter((uid) => !rounds(before).some(([x, b]) => x === round && b.upkeep?.dismissed?.includes(uid)))
+        .map((uid) => ({ uid, round, paid: !!r.upkeep?.paid?.some((x) => x.uid === uid) })),
+    ),
+    xp: list(after.campaign?.xp as XpEntry[] | undefined).filter(
+      (x) => x.applied && !list(before.campaign?.xp as XpEntry[] | undefined).some((y) => y.id === x.id && y.applied),
+    ),
   };
 }
 
@@ -190,12 +269,72 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
     return placeOf(f.round);
   };
 
+  /* A purchase or a search explains as many pieces as it brought, once for the stash and once for who was handed them out of it. */
+  const bought = new Map<string, number>();
+  const purchase = (item: unknown, uid: number | null, qty: number, to: string) => {
+    const open = (evidence.buys ?? []).filter(
+      (e) => e.item === item && (bought.get(`${to}:${e.id}`) ?? 0) < (Number(e.qty) || 1),
+    );
+    const e = open.find((x) => x.uid === uid) ?? open[0];
+    if (!e) return null;
+    bought.set(`${to}:${e.id}`, (bought.get(`${to}:${e.id}`) ?? 0) + qty);
+    const paid = `${Math.abs(e.amount)} gc`;
+    return {
+      ref: `ledger:${e.id}:${uid ?? 'stash'}`,
+      cause: `${e.text} (${e.kind === 'search' ? `search, ${paid}` : paid})`,
+    };
+  };
+  /* What left the stash or another warrior was handed on, as far as the pieces go. */
+  const handed = new Map<string, number>();
+  const move = (item: unknown, uid: number | null, qty: number) => {
+    const m = evidence.moves?.get(String(item));
+    if (!m || (handed.get(String(item)) ?? 0) + qty > m.pieces) return null;
+    handed.set(String(item), (handed.get(String(item)) ?? 0) + qty);
+    return {
+      ref: `move:${String(item)}:${uid}`,
+      cause: m.stash > 0 ? 'Given from the stash' : `Passed on by ${m.from.join(', ')}`,
+    };
+  };
+
+  /** Where experience came from, one line each, when it was more than the battle or more than one booking: what the battle gave (with what
+      for), each place that gave some, each injury that taught him. Null: the chronicle's one entry says it all. */
+  const experienceCauses = (uid: number | string | null, events: LogEntry[], gained: number): string[] | null => {
+    const points = (evidence.xp ?? []).filter((x) =>
+      typeof uid === 'string' ? x.hireUid === uid : x.hireUid === undefined && x.uid === uid,
+    );
+    const places = (evidence.finds ?? []).filter((f) => f.kind === 'exp' && f.uid === uid);
+    const fromPlace = (x: XpEntry) => places.find((f) => f.xpId === x.id);
+    if (events.length < 2 && !points.some(fromPlace)) return null;
+    const battle = points.filter((x) => !fromPlace(x));
+    const injuries = events.filter((e) => e.type === 'injury');
+    const sum = points.reduce((n, x) => n + x.amount, 0) + injuries.reduce((n, e) => n + earned(e), 0);
+    if (sum !== gained) return events.map((e) => e.text);
+    return [
+      ...(battle.length
+        ? [
+            `Battle: +${battle.reduce((n, x) => n + x.amount, 0)} (${[...new Set(battle.map((x) => x.reason))].join(', ')})`,
+          ]
+        : []),
+      ...points.filter(fromPlace).map((x) => {
+        const f = fromPlace(x)!;
+        const found = log.findLast(
+          (e) => e.type === 'explore' && d(e).round === f.round && /^Found a place: /.test(e.text),
+        );
+        const place = found ? found.text.replace(/^Found a place: |\.$/g, '') : 'Exploration';
+        return `+${x.amount} ${place}: ${x.reason}`;
+      }),
+      ...injuries.map((e) => e.text),
+    ];
+  };
+
   const out: ReconciledChange[] = changes.map((c) => ({ ...c, eventRef: null, unexplained: false }));
   for (const c of out) {
     const p = c.payload;
     let ref: string | null = null;
+    /** A Hired Sword is known by his record's number, any other by his own. */
+    const who = c.hireUid ?? c.uid;
     /** His own, or that of the group he was promoted out of: what it earned before counts for both. */
-    const his = (e: LogEntry) => d(e).uid === c.uid;
+    const his = (e: LogEntry) => d(e).uid === who;
     const ofGroup = (e: LogEntry) => p.fromUid != null && d(e).uid === p.fromUid;
     switch (c.kind) {
       case 'recruited':
@@ -205,10 +344,22 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
         ref = findEvent((e) => e.type === 'promote' && d(e).uid === c.uid);
         break;
       case 'died':
-        ref =
-          findCas((x) => x.victim.uid === c.uid && x.result === 'dead') ??
-          findEvent((e) => e.type === 'death' && d(e).uid === c.uid);
+        ref = c.hireUid
+          ? findCas((x) => x.victim.hireUid === c.hireUid && x.result === 'dead')
+          : (findCas((x) => x.victim.uid === c.uid && x.result === 'dead') ??
+            findEvent((e) => e.type === 'death' && d(e).uid === c.uid));
         break;
+      case 'recovered':
+        ref = cas.some((x) => x.id === p.casualty) ? `cas:${p.casualty}` : null;
+        break;
+      case 'released': {
+        const gone = c.hireUid ? (evidence.dismissed ?? []).find((x) => x.uid === c.hireUid) : undefined;
+        if (!gone) break;
+        ref = `upkeep:${gone.round}:${gone.uid}`;
+        const owed = !gone.paid && Number(p.upkeep) > 0 ? `, upkeep of ${p.upkeep} gc not paid` : '';
+        c.payload = { ...p, cause: `Dismissed after battle ${gone.round}${owed}` };
+        break;
+      }
       case 'injury':
         if (p.added === false) break;
         ref =
@@ -217,6 +368,11 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
           findEvent((e) => e.type === 'injury' && (d(e).uid === c.uid || (d(e).uid == null && d(e).uid_def != null)));
         break;
       case 'stat': {
+        // a Hired Sword's advances are not written into the chronicle: his experience says whether one was due
+        if (p.earned) {
+          ref = `advance:${c.changeKey}`;
+          break;
+        }
         // one advance per point gained; a fall has no advance behind it.
         // Once no advance is left, none will be: the search stops there, so a
         // crafted gain of 1e15 costs no more than the log is long (INPUT-1).
@@ -236,23 +392,55 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
       }
       case 'skill':
         if (p.added !== false)
-          ref = findEvent((e) => e.type === 'advance' && d(e).uid === c.uid && d(e).skill === p.skill);
+          ref = p.earned
+            ? `advance:${c.changeKey}`
+            : findEvent((e) => e.type === 'advance' && d(e).uid === who && d(e).skill === p.skill);
         break;
       case 'spell':
         if (p.added !== false)
-          ref = findEvent((e) => e.type === 'advance' && d(e).uid === c.uid && d(e).spell === p.spell);
+          ref = p.earned
+            ? `advance:${c.changeKey}`
+            : findEvent((e) => e.type === 'advance' && d(e).uid === who && d(e).spell === p.spell);
         break;
-      case 'rare_added':
+      case 'rare_added': {
+        const n = Number(p.after) - Number(p.before);
         ref =
           findEvent((e) => e.type === 'item' && d(e).uid === c.uid && d(e).item === p.item) ??
-          foundItem([p.itemEn, p.item], Number(p.after) - Number(p.before), 'warrior');
+          foundItem([p.itemEn, p.item], n, 'warrior');
+        const how = ref ? null : (purchase(p.item, c.uid, n, 'warrior') ?? move(p.item, c.uid, n));
+        if (how) {
+          ref = how.ref;
+          c.payload = { ...p, cause: how.cause };
+        }
         break;
-      case 'stash_added':
-        ref = foundItem([p.itemEn, p.item], Number(p.after) - Number(p.before), 'stash');
+      }
+      case 'stash_added': {
+        const n = Number(p.after) - Number(p.before);
+        ref = foundItem([p.itemEn, p.item], n, 'stash');
+        const how = ref ? null : purchase(p.item, null, n, 'stash');
+        if (how) {
+          ref = how.ref;
+          c.payload = { ...p, cause: how.cause };
+        }
         break;
+      }
       case 'perk':
         if (p.state === 'won') ref = placeOf(p.round);
         break;
+      case 'wyrd': {
+        // the shards found and those sold, each as its round wrote it down
+        const news = (evidence.finds ?? []).filter((f) => f.kind === 'wyrd' || f.source === 'wyrdstone');
+        if (!news.length) break;
+        ref = `find:${news[0]!.round}:${news[0]!.id}`;
+        c.payload = {
+          ...p,
+          cause: news
+            .map((f) => f.text)
+            .join('\n')
+            .slice(0, 500),
+        };
+        break;
+      }
       case 'gear_removed':
       case 'rare_removed': {
         const e = log.find(
@@ -313,6 +501,8 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
         if (xs.length && sum >= gained) {
           for (const e of xs) if (his(e)) used.add(`evt:${e.id}`);
           ref = `evt:${(xs.find(his) ?? (xs[0] as LogEntry)).id}`;
+          const lines = p.fromUid == null ? experienceCauses(who, xs, gained) : null;
+          if (lines) c.payload = { ...p, cause: lines.join('\n').slice(0, 500) };
         }
         break;
       }
@@ -383,7 +573,44 @@ export const STORY_KINDS: ReadonlySet<ChangeKind> = new Set([
   'district',
 ]);
 
+/** What the player wrote about a change, and the key it lies under (the change's own where nothing is written: that is where to write).
+    A capture and its end were keyed apart once (`held`, `settled`), so the words of a capture that was over before the next mark are read
+    from either. */
+export function explanationOf(
+  explain: Record<string, string> | undefined,
+  c: { kind: string; changeKey: string; payload: Record<string, unknown> },
+): { key: string; text: string } {
+  const keys = [c.changeKey];
+  if (c.kind === 'captive' && c.payload.heldBy == null)
+    keys.push(
+      c.changeKey.replace(/:captive:(held|settled)/, (_, k) => `:captive:${k === 'held' ? 'settled' : 'held'}`),
+    );
+  for (const key of keys) {
+    const text = String(explain?.[key] ?? '').trim();
+    if (text) return { key, text };
+  }
+  return { key: c.changeKey, text: '' };
+}
+
+/** The cause a change was matched with, in words: its own, or from the save it was found in; null without one. */
+export function causeOf(
+  data: GameData | null,
+  s: WarbandState | null,
+  c: { eventRef: string | null; payload: Record<string, unknown> },
+): string | null {
+  if (c.payload.cause) return String(c.payload.cause);
+  const ref = c.eventRef;
+  if (!ref || !s) return null;
+  const [type, id] = ref.split(':');
+  if (type === 'evt') return (s.campaign?.log ?? []).find((e) => String(e.id) === id)?.text ?? null;
+  if (type === 'cas') {
+    const cas = (s.campaign?.casualties ?? []).find((x) => String(x.id) === id);
+    return cas && data ? casualtyText(ctxOf(data, s), cas) : null;
+  }
+  return null;
+}
+
 /** Story changes still without an explanation (`story.explain[changeKey]`). */
 export function missingExplanations(changes: Change[], explain: Record<string, string> | undefined): Change[] {
-  return changes.filter((c) => STORY_KINDS.has(c.kind) && !(explain && (explain[c.changeKey] || '').trim()));
+  return changes.filter((c) => STORY_KINDS.has(c.kind) && !explanationOf(explain, c).text);
 }

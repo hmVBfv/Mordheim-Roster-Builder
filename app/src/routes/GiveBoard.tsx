@@ -266,7 +266,13 @@ export function BuyBoard({
                 >
                   {!r.ok ? 'Cannot take it' : r.cost > gold ? 'Not enough gold' : 'Buy here'}
                   <small className={r.ok && r.cost <= gold ? undefined : styles.no}>
-                    {r.ok ? `${gc(r.cost)} · ${r.note}` : r.note}
+                    {!r.ok
+                      ? r.note
+                      : r.to === 'stash'
+                        ? `${gc(r.cost)} · ${r.note}`
+                        : r.cost > item.price
+                          ? `${gc(item.price)} each · ${r.note}`
+                          : r.note}
                   </small>
                 </button>
               )

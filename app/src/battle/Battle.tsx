@@ -15,7 +15,9 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError, errorText, type Me } from '../account/api.ts';
 import { useSession } from '../account/session.ts';
 import { useOnline } from '../app/SyncState.tsx';
-import { cachedCampaign, dayName, getCampaign, type CampaignRole } from '../campaign/api.ts';
+import { cachedCampaign, dayName, getCampaign, type CampaignRole, type CampaignView } from '../campaign/api.ts';
+import { dayOf } from '../campaign/battles/numbers.ts';
+import { MAP_READY } from '../campaign/map/ready.ts';
 import { db, type OutboxItem } from '../db/db.ts';
 import { newId } from '../db/ids.ts';
 import { useNotice } from '../ui/Notice.tsx';
@@ -34,6 +36,7 @@ import {
   getBattle,
   OUTCOME_NAMES,
   patchBattle,
+  type BattleSummary,
   type BattleView,
   type CasualtyPayload,
   type Entry,
@@ -183,19 +186,30 @@ function outcomeProblems(participants: BattleView['participants']): string[] {
   return out;
 }
 
-/** The user's role in the campaign: undefined until known (from this device, or the server). */
-function useRole(cid: string): CampaignRole | null | undefined {
+/** What the campaign says about this battle: the user's role there (undefined until known, from this device or the server) and the
+    battle's line in the campaign's list, which names its district. */
+function useInCampaign(cid: string, bid: string): { role: CampaignRole | null | undefined; listed?: BattleSummary } {
   const [role, setRole] = useState<CampaignRole | null | undefined>(undefined);
+  const [listed, setListed] = useState<BattleSummary>();
   useEffect(() => {
     let live = true;
+    const list = (v: CampaignView) => setListed(v.battles?.find((x) => x.id === bid));
+    let fresh = false;
     inBackground(
       cachedCampaign(cid).then((v) => {
-        if (live && v) setRole((r) => r ?? v.role);
+        if (live && v && !fresh) {
+          setRole((r) => r ?? v.role);
+          list(v);
+        }
       }),
     );
     getCampaign(cid)
       .then((v) => {
-        if (live) setRole(v.role);
+        fresh = true;
+        if (live) {
+          setRole(v.role);
+          list(v);
+        }
       })
       .catch(() => {
         if (live) setRole((r) => r ?? null);
@@ -203,8 +217,8 @@ function useRole(cid: string): CampaignRole | null | undefined {
     return () => {
       live = false;
     };
-  }, [cid]);
-  return role;
+  }, [cid, bid]);
+  return { role, listed };
 }
 
 /** What an entry says, on its card and in its menu. */
@@ -286,7 +300,7 @@ export function Battle() {
   const session = useSession();
   const user = session.status === 'in' ? session.user : session.status === 'unreachable' ? session.user : null;
   const b = useBattle(cid, bid, user?.id);
-  const role = useRole(cid);
+  const { role, listed } = useInCampaign(cid, bid);
   if (!user)
     return (
       <section className={ui.page}>
@@ -317,6 +331,7 @@ export function Battle() {
       bid={bid}
       user={user}
       role={role}
+      listed={listed}
       view={b.view}
       setView={b.setView}
       error={b.error}
@@ -330,6 +345,7 @@ function GameNight({
   bid,
   user,
   role,
+  listed,
   view,
   setView,
   error,
@@ -339,6 +355,7 @@ function GameNight({
   bid: string;
   user: Me;
   role: CampaignRole | null;
+  listed?: BattleSummary;
   view: BattleView;
   setView: (v: BattleView) => void;
   error: string | null;
@@ -424,6 +441,10 @@ function GameNight({
   useWakeLock(useKeepAwake() && !closed);
   // a battle of the history (4a5): played before the app – who fought and how it ended is all there is
   const past = !!view.battle.takenOver;
+  const allMarked = view.participants.every((p) => view.marks?.[p.warbandId]);
+  // where and when it is fought, and what; a battle of the history says its day with the rest, below
+  const district = listed?.district;
+  const said = [past ? '' : dayOf(view.battle.playedAt), ...scenarios.map((s) => s.title)].filter(Boolean).join(' · ');
   // where the table is in the sequence of play: the game night is on from the start, so "before the battle" is
   // as long as nothing has happened yet
   const part = closed ? 'c' : merged.entries.length === 0 && shownTurn <= 1 ? 'a' : 'b';
@@ -579,6 +600,18 @@ function GameNight({
           </span>
         )}
       </header>
+      {(district || said) && (
+        <p className={styles.facts}>
+          {district &&
+            (MAP_READY ? (
+              <Link to={`/campaign/${cid}/map?district=${district.id}`}>{district.name}</Link>
+            ) : (
+              <span>{district.name}</span>
+            ))}
+          {district && said && <span aria-hidden="true">·</span>}
+          {said && <span>{said}</span>}
+        </p>
+      )}
       {!online && (
         <p className={styles.banner} role="status">
           ⚡ No connection. Everything you enter stays on this phone and is sent when the campaign server is reachable
@@ -592,21 +625,26 @@ function GameNight({
       )}
       {closed && !past && (
         <p className={ui.message}>
-          This battle is closed: its protocol is fixed. Each player does the aftermath of their warband and marks it.
+          This battle is closed: its protocol is fixed.{' '}
+          {allMarked ? 'All warbands are marked.' : 'Each player does the aftermath of their warband and marks it.'}
         </p>
       )}
       {closed && !past && ownFighters.length > 0 && (
         <div className={ui.row}>
-          {ownFighters.map((p) => (
-            <Link
-              key={p.warbandId}
-              to={`/warbands/${p.warbandId}/aftermath/${bid}`}
-              className={view.marks?.[p.warbandId] ? ui.buttonQuiet : ui.button}
-            >
-              {ownFighters.length > 1 ? `Your aftermath: ${p.name}` : 'Your aftermath'}
-              <ArrowIcon />
-            </Link>
-          ))}
+          {ownFighters.map((p) => {
+            const marked = !!view.marks?.[p.warbandId];
+            const label = marked ? 'Open the aftermath again' : 'Your aftermath';
+            return (
+              <Link
+                key={p.warbandId}
+                to={`/warbands/${p.warbandId}/aftermath/${bid}`}
+                className={marked ? ui.buttonQuiet : ui.button}
+              >
+                {ownFighters.length > 1 ? `${label}: ${p.name}` : label}
+                <ArrowIcon />
+              </Link>
+            );
+          })}
         </div>
       )}
       {past && (
@@ -665,7 +703,9 @@ function GameNight({
               <p className={ui.muted}>
                 {past
                   ? 'Nothing about it yet.'
-                  : `Nothing yet.${lead ? ' Who goes out of action, you enter below.' : ' A leader writes the protocol; notes and quotes everybody.'}`}
+                  : closed
+                    ? 'Nothing was entered.'
+                    : `Nothing yet.${lead ? ' Who goes out of action, you enter below.' : ' A leader writes the protocol; notes and quotes everybody.'}`}
               </p>
             )}
             <ul className={styles.protocol} aria-label="Protocol">

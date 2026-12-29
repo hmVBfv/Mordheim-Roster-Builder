@@ -14,8 +14,9 @@ import { ctxOf, type Ctx } from '../rules/context.ts';
 import { goldCurrent, isHeroModel, totalRating } from '../rules/costs.ts';
 import { eqListFor, unitDef } from '../rules/lookup.ts';
 import { effectChange, effectName } from '../rules/effects.ts';
+import { hsUpkeepFor } from '../rules/hire.ts';
+import { hsAdvanceStatus, leaderUid, spellStartCount } from '../rules/profile.ts';
 import { wbName } from '../rules/casualties.ts';
-import { leaderUid } from '../rules/profile.ts';
 import { warbandWorth } from '../rules/worth.ts';
 import { enItem } from '../export/rulesText.ts';
 import type { HeroRoll } from '../warband/injury.ts';
@@ -34,6 +35,7 @@ export type ChangeKind =
   | 'injury'
   | 'misses'
   | 'captive'
+  | 'recovered'
   | 'effect'
   | 'gear_added'
   | 'gear_removed'
@@ -44,6 +46,7 @@ export type ChangeKind =
   | 'stash_added'
   | 'stash_removed'
   | 'perk'
+  | 'wyrd'
   | 'district'
   | 'house_rules'
   | 'gold'
@@ -182,9 +185,23 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
   };
   const settledCaptures = casualtiesSince(before, after).flatMap((c) =>
     injuryResults(c)
-      .filter((r) => r.code === '61' && (r.captured?.fate === 'exchanged' || r.captured?.fate === 'ransomed'))
+      .filter((r) => r.code === '61' && ['exchanged', 'ransomed', 'lost'].includes(String(r.captured?.fate)))
       .map((r) => ({ id: c.id, uid: c.victim?.uid, captured: r.captured! })),
   );
+  /* How a captivity ended. Taken and settled within the interval it is the capture's own change and keeps its key (`held`), so that what was
+     written on it stays; `settled` is the end of a captivity an earlier mark already holds. */
+  const pushSettled = (uid: number, name: string, was: Model | undefined, heldAgain: boolean) => {
+    const base = was?.captive || heldAgain ? 'settled' : 'held';
+    settledCaptures
+      .filter((x) => x.uid === uid)
+      .forEach((x, i) =>
+        push('captive', uid, name, i ? `${base}#${i + 1}` : base, {
+          ...x.captured,
+          ...(was?.captive ? { heldBy: was.captive.by || '' } : {}),
+          casualty: x.id,
+        }),
+      );
+  };
   const beforeById = new Map(before.models.map((m) => [m.uid, m]));
   const afterById = new Map(after.models.map((m) => [m.uid, m]));
 
@@ -254,7 +271,11 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
       (m.inj ?? []).map((j) => (j.code || j.name) as string),
       (x) => {
         const j = (m.inj ?? []).concat(p.inj ?? []).find((y) => (y.code || y.name) === x);
-        return { code: j?.code ?? null, injury: data.INJEN[x] || j?.name || x };
+        // what the roster says beyond the chart's name stays: whom he hates
+        const chart = data.INJEN[x];
+        const own = [...(m.inj ?? [])].reverse().find((y) => (y.code || y.name) === x)?.name;
+        const injury = chart && own?.startsWith(chart) ? own : chart || j?.name || x;
+        return { code: j?.code ?? null, injury };
       },
     );
     const mb = Math.max(0, Number(p.miss) || 0),
@@ -267,15 +288,8 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
         by: m.captive.by || '',
         casualty: m.captive.casualtyId ?? null,
       });
-    const settled = settledCaptures.filter((x) => x.uid === m.uid);
-    settled.forEach((x, i) =>
-      push('captive', m.uid, name, i ? `settled#${i + 1}` : 'settled', {
-        ...x.captured,
-        ...(p.captive ? { heldBy: p.captive.by || '' } : {}),
-        casualty: x.id,
-      }),
-    );
-    if (p.captive && !m.captive && !settled.length)
+    pushSettled(m.uid, name, p, !!m.captive);
+    if (p.captive && !m.captive && !settledCaptures.some((x) => x.uid === m.uid))
       push('captive', m.uid, name, 'settled', { fate: 'free', heldBy: p.captive.by || '', casualty: null });
     diffEffects(m.uid, name, p.effects, m.effects, undefined, (Number(m.qty) || 1) < (Number(p.qty) || 1));
     diffQty(push, 'gear', m.uid, name, p.eq ?? {}, m.eq ?? {}, (de) => ({
@@ -306,6 +320,12 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
       lostValue: Number(f.lostValue) || 0,
     });
   });
+  // a captive who never came back is told as the end of his capture too
+  for (const uid of deaths.keys()) {
+    if (afterById.has(uid)) continue;
+    const f = (after.fallen ?? []).slice(nb).find((x) => x.m.uid === uid)!;
+    pushSettled(uid, (f.memberName as string) || nameOf(ca, f.m), beforeById.get(uid), false);
+  }
 
   /* ---- warriors gone without dying ---- */
   for (const p of before.models) {
@@ -328,17 +348,72 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
     ha = hires(after);
   const hireName = (c: Ctx, h: HireRecord, dp: boolean) =>
     h.name || (dp ? c.data.DRAMATIS[h.key]?.name : c.data.HIREDSWORDS[h.key]?.name) || h.key;
-  for (const { h, dp } of ha)
-    if (!hb.some((x) => x.h.uid === h.uid))
-      push('hired', null, hireName(ca, h, dp), h.key, { key: h.key, dramatis: dp }, h.uid);
-  for (const { h, dp } of hb)
-    if (!ha.some((x) => x.h.uid === h.uid))
-      push('released', null, hireName(cb, h, dp), h.key, { key: h.key, dramatis: dp, hire: true }, h.uid);
+  // a number is given again after a man was sent away: who he is, is number and kind
+  const same = (x: HireRecord, y: HireRecord) => x.uid === y.uid && x.key === y.key;
+  const fights = casualtiesSince(before, after).filter((c) => typeof c.victim?.hireUid === 'string');
+  const slain = new Set(fights.filter((c) => c.result === 'dead').map((c) => c.victim.hireUid as string));
+  /* A hired man's own record from one mark to the next: what changed about him, as for any warrior. */
+  const diffHire = (p: HireRecord, h: HireRecord, dp: boolean, name: string) => {
+    const mine = (kind: ChangeKind, _: number | null, who: string, detail: string, payload: Record<string, unknown>) =>
+      push(kind, null, who, detail, payload, h.uid);
+    if ((p.name || '') !== (h.name || ''))
+      mine('renamed', null, name, 'name', { before: p.name || '', after: h.name || '' });
+    const xb = Number(p.exp) || 0,
+      xa = Number(h.exp) || 0;
+    if (xb !== xa) mine('experience', null, name, 'exp', { before: xb, after: xa, gained: xa - xb });
+    // an advance is his own to take once he has the experience for it
+    const e = data.HIREDSWORDS[h.key];
+    const status = !dp && e ? hsAdvanceStatus(ca, h, e) : null;
+    const earned = status && status.applied <= status.earned ? { earned: true } : {};
+    for (const st of STATS) {
+      const b = Number((p.adv ?? {})[st]) || 0,
+        a = Number((h.adv ?? {})[st]) || 0;
+      if (b !== a) mine('stat', null, name, st, { stat: st, before: b, after: a, ...(a > b ? earned : {}) });
+    }
+    diffList(mine, 'skill', null, name, p.skills ?? [], h.skills ?? [], (x) => ({ skill: x, ...earned }));
+    diffList(
+      mine,
+      'spell',
+      null,
+      name,
+      (p.spells ?? []).map((x) => x.name),
+      (h.spells ?? []).map((x) => x.name),
+      (x) => ({ spell: x, ...earned }),
+    );
+  };
+  /** He went down and fought on: nothing of the record shows it, the protocol does. */
+  const diffOut = (uid: string, name: string) => {
+    for (const c of fights.filter((x) => x.victim.hireUid === uid && x.result === 'recovered'))
+      push('recovered', null, name, String(c.id), { casualty: c.id }, uid);
+  };
+  const died = (uid: string, name: string, key: string | null, exp: number) => {
+    const unit = (key && data.HIREDSWORDS[key]?.name) || name;
+    push('died', null, name, '1', { hire: true, uid_def: key, unit, exp }, uid);
+  };
   for (const { h, dp } of ha) {
-    const p = hb.find((x) => x.h.uid === h.uid)?.h;
-    if (!p) continue;
-    diffEffects(null, hireName(ca, h, dp), p.effects, h.effects, h.uid);
+    const p = hb.find((x) => same(x.h, h))?.h;
+    const name = hireName(ca, h, dp);
+    if (!p) push('hired', null, name, h.key, { key: h.key, dramatis: dp }, h.uid);
+    // one hired since the mark started with no experience and the spells his entry gives him
+    const e = data.HIREDSWORDS[h.key] ?? data.DRAMATIS[h.key];
+    const known = (h.spells ?? []).slice(0, e ? spellStartCount(ca, e) : 0);
+    diffHire(p ?? { key: h.key, uid: h.uid, name: h.name, spells: known, skills: [] }, h, dp, name);
+    diffOut(h.uid, name);
+    if (p) diffEffects(null, name, p.effects, h.effects, h.uid);
   }
+  for (const { h, dp } of hb) {
+    if (ha.some((x) => same(x.h, h))) continue;
+    const name = hireName(cb, h, dp);
+    if (slain.has(h.uid)) died(h.uid, name, h.key, Number(h.exp) || 0);
+    else {
+      const gc = dp ? Number(data.DRAMATIS[h.key]?.upkeep) || 0 : hsUpkeepFor(cb, h.key);
+      push('released', null, name, h.key, { key: h.key, dramatis: dp, hire: true, upkeep: gc }, h.uid);
+    }
+  }
+  // hired and slain between the two states: he is in neither list
+  for (const uid of slain)
+    if (![...ha, ...hb].some((x) => x.h.uid === uid))
+      died(uid, fights.find((c) => c.victim.hireUid === uid)!.victim.name || 'A Hired Sword', null, 0);
 
   /* ---- the warband ---- */
   const band = after.name || wbName(ca, after.wb);
@@ -422,6 +497,9 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
   }
   if ((before.name || '') !== (after.name || ''))
     push('renamed', null, after.name || '', 'name', { before: before.name || '', after: after.name || '' });
+  const shards = (s: WarbandState) => Number(s.stash?.wyrd) || 0;
+  if (shards(before) !== shards(after))
+    push('wyrd', null, band, 'wyrd', { before: shards(before), after: shards(after) });
   const totals: [ChangeKind, (c: Ctx) => number][] = [
     ['gold', goldCurrent],
     ['rating', totalRating],

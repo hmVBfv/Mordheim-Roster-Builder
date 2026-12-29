@@ -278,3 +278,20 @@
   flex: 1;
   min-width: 12rem;
 }
+
+/* where and when it is fought, under the title */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.35em;
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.facts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--text);
+}

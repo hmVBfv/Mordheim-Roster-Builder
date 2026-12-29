@@ -179,6 +179,17 @@ describe('Sell and Buy on a wide screen (#54)', () => {
     { to: 3, name: 'Warriors', ok: true, note: '3 men: 60 gc', cost: it.price * 3 },
   ];
 
+  it('Buy says each price once: one man’s, a group’s per man and in all, the stash’s with what it is for', async () => {
+    const user = userEvent.setup();
+    render(<BuyBoard cards={cards} shop={[lamp]} recipientsFor={buyers} gold={500} onBuy={vi.fn()} />);
+    await user.click(within(screen.getByRole('group', { name: 'For sale' })).getByRole('button', { name: /Lantern/ }));
+    const said = (name: string) =>
+      screen.getByRole('button', { name: `Buy for ${name}` }).querySelector('small')!.textContent;
+    expect(said('Ulrich the Grey')).toBe('20 gc');
+    expect(said('Warriors')).toBe('20 gc each · 3 men: 60 gc');
+    expect(said('Stash')).toBe('20 gc · keep it for later');
+  });
+
   it('Buy lists what is on sale; a picked item says on each card what it costs, and one click buys it', async () => {
     const onBuy = vi.fn();
     const user = userEvent.setup();

@@ -87,7 +87,10 @@ function TipButton({ label, tips }: { label: string; tips: readonly TipEntry[] }
       if (!word.current?.contains(e.target as Node) && !bubble.current?.contains(e.target as Node)) setOpen(null);
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(null);
+      if (e.key !== 'Escape') return;
+      // the key is used up: the sheet under the bubble stays open
+      e.preventDefault();
+      setOpen(null);
     };
     document.addEventListener('pointerdown', away, true);
     document.addEventListener('keydown', key);

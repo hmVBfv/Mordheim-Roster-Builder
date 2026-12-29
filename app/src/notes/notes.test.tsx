@@ -2,7 +2,7 @@
    game night, who may read each chosen when writing – everyone, sealed
    until the battle is closed, leaders only – and what others' sealed notes
    look like until then. Against the stand-in server (sync/fakeSync.ts). */
-import { ctxOf, stageTotals, writeSave } from '@mordheim/core';
+import { ctxOf, killHero, stageTotals, writeSave } from '@mordheim/core';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -147,6 +147,43 @@ describe('the Notes tab', () => {
     await user.click(within(list).getByRole('button', { name: 'Take out' }));
     await waitFor(() => expect([...srv.state.notes.values()][0]!.deleted).toBe(true));
     expect(await screen.findByText(/No notes yet/)).toBeTruthy();
+  });
+
+  /* Bug 293: a note about a warrior's death could not name him, a Hired Sword not at all, and of a group only one man could be chosen. */
+  it('can name anybody of the rosters: the Fallen, Hired Swords, and each man of a group', async () => {
+    const srv = server();
+    const s = sampleSave();
+    s.name = 'The Grey Penitents';
+    const hero = s.models.find((m) => (Number(m.qty) || 1) === 1)!;
+    hero.name = 'Otto';
+    const group = s.models.find(
+      (m) => data.WARBANDS[s.wb as string]!.units.find((u) => u.id === m.uid_def)?.t !== 'hero',
+    )!;
+    group.qty = 2;
+    group.names = ['Hans', 'Fritz'];
+    s.hired = [{ key: 'ogre', uid: 'hs1', name: 'Grok' }];
+    const after = killHero(ctxOf(data, s), hero.uid);
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: 'player',
+      others: [{ player: 'Anna', role: 'leader', data: writeSave(ctxOf(data, after)) }],
+    });
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/notes`);
+    await user.click(await screen.findByRole('button', { name: 'New note' }));
+    const sheet = screen.getByRole('dialog', { name: 'A note' });
+    const who = (await within(sheet).findByLabelText('Who is in it? (optional)')) as HTMLSelectElement;
+    const label = (name: string) => [...who.options].map((o) => o.textContent!).find((t) => t.startsWith(`${name} (`))!;
+    expect(label('Otto')).toBe('Otto (The Grey Penitents, fallen)');
+    for (const name of ['Grok', 'Fritz', 'Otto', 'Hans'])
+      await user.selectOptions(who, within(who).getByRole('option', { name: label(name) }));
+    await user.type(within(sheet).getByLabelText('What happened'), 'They carried him home.');
+    await user.click(within(sheet).getByRole('button', { name: 'Save the note' }));
+    await waitFor(() =>
+      expect(
+        ([...srv.state.notes.values()][0]?.mentions as { name: string }[] | undefined)?.map((m) => m.name),
+      ).toEqual(['Grok', 'Fritz', 'Otto', 'Hans']),
+    );
   });
 
   it('a leader writes for leaders only and reads the other leaders’ notes; a viewer only reads', async () => {

@@ -30,12 +30,12 @@ export function sparkGeometry(values: number[]): { x: number; y: number }[] {
   }));
 }
 
-/** The words under a point of the x axis: the start is Pre-game, a point after a battle is named by that battle (a round sat out by its number). */
+/** The words under a point of the x axis: the start is Pre-game, a point after a battle is named by that battle, a round sat out by its round. */
 export function axisTick(label: string): string {
   if (/^Start/.test(label)) return 'Pre-game';
   const battle = /^After battle (\d+)$/.exec(label);
   if (battle) return `Battle ${battle[1]}`;
-  return /^Round (\d+)/.exec(label)?.[1] ?? '';
+  return /^Round \d+/.exec(label)?.[0] ?? '';
 }
 
 /** Which points get their words: all of up to seven, else every few, always the first and the last and never two side by side. */

@@ -920,7 +920,8 @@ export function campaignWarriorStats(db: DB, campaignId: string): WarbandWarrior
 }
 
 /** The battles of a campaign by warband (plan P14, stage 3): how each ended for it, and the casualties the protocol records – dealt and taken – with
-    who dealt the most. Mechanics only, open to every member (ADR 0002): outcomes and the protocol's casualty entries, never notes or sealed text. */
+    who dealt the most, and how many of its warriors the marks after the battles hold as dead (`fallen`: out of action is not dead). Mechanics
+    only, open to every member (ADR 0002): outcomes, the protocol's casualty entries and the marks' changes, never notes or sealed text. */
 export interface BattleStats {
   warbandId: string;
   name: string;
@@ -932,6 +933,7 @@ export interface BattleStats {
   routed: number;
   inflicted: number;
   suffered: number;
+  fallen: number;
 }
 export interface Killer {
   warbandId: string;
@@ -972,9 +974,20 @@ export function campaignBattleStats(db: DB, campaignId: string): { warbands: Bat
         routed: r.routed,
         inflicted: 0,
         suffered: 0,
+        fallen: 0,
       },
     ]),
   );
+  const dead = db
+    .prepare(
+      `SELECT c.warband_id AS id, count(*) AS n FROM changes c JOIN tags t ON t.id = c.tag_id
+    WHERE t.campaign_id = ? AND t.kind = 'after_battle' AND t.superseded_by IS NULL AND c.kind = 'died' GROUP BY c.warband_id`,
+    )
+    .all(campaignId) as { id: string; n: number }[];
+  for (const d of dead) {
+    const w = out.get(d.id);
+    if (w) w.fallen = d.n;
+  }
   const entries = db
     .prepare(
       `SELECT e.payload FROM protocol_entries e JOIN battles b ON b.id = e.battle_id

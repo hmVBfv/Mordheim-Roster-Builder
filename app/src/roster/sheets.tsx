@@ -210,7 +210,7 @@ export function RecruitSheet({
   }, [dialogRef]);
   if (picked?.gift)
     return (
-      <SheetDialog dialogRef={dialogRef} labelledBy={id}>
+      <SheetDialog dialogRef={dialogRef} labelledBy={id} step={picked.id}>
         <GiftForm
           u={picked}
           gifts={picked.gift}
@@ -221,7 +221,7 @@ export function RecruitSheet({
       </SheetDialog>
     );
   return (
-    <SheetDialog dialogRef={dialogRef} labelledBy={id}>
+    <SheetDialog dialogRef={dialogRef} labelledBy={id} step="list">
       <div className={ui.page}>
         <div>
           <h2 id={id}>Recruit</h2>

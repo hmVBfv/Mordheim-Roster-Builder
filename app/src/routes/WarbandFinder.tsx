@@ -36,6 +36,9 @@ const GRADE_LABELS: Record<string, string> = {
 
 const num = (v: string): number | '' => (v.trim() === '' ? '' : Number(v));
 
+/** The data calls the Pit Fighters' race "All", which in a filter reads as "no race chosen". */
+const raceWords = (race: string): string => (race === 'All' ? 'Mixed' : race);
+
 /** The filter's state and what it leaves of the list, sorted. */
 export function useWarbandFinder(facts: WarbandFact[]) {
   // the range over all warbands: what the gold and model fields show before a player narrows them
@@ -101,10 +104,10 @@ export function WarbandFinder({
         <label className={ui.field}>
           <span>Race</span>
           <select className={ui.select} value={filter.race ?? ''} onChange={(e) => set({ race: e.target.value })}>
-            <option value="">Any</option>
+            <option value="">Any race</option>
             {races.map((r) => (
               <option key={r} value={r}>
-                {r}
+                {raceWords(r)}
               </option>
             ))}
           </select>
@@ -286,7 +289,7 @@ export function WarbandTable({
           <span className={styles.name}>{w.name}</span>
         </label>
       </td>
-      <td data-label="Race">{w.race}</td>
+      <td data-label="Race">{raceWords(w.race)}</td>
       {!byGrade && <td data-label="Grade">{GRADE_NAMES[w.grade] ?? w.grade}</td>}
       <td data-label="Gold">{w.gold === w.goldMax ? w.gold : `${w.gold}–${w.goldMax}`} gc</td>
       <td data-label="Max. models">{w.max}</td>

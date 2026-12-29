@@ -381,3 +381,8 @@
   display: grid;
   min-width: 0;
 }
+
+/* what a link to a part of the page lands on: below the header, not under it */
+.arrive {
+  scroll-margin-top: calc(var(--header-height) + var(--space-3));
+}

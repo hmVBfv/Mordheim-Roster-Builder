@@ -9,9 +9,14 @@ import { fmt, niceScale, type MetricDef, type Series } from './metrics.ts';
 const W = 480,
   H = 300,
   L = 40,
-  R = 92,
   T = 14,
   B = 30;
+/* The room right of the lines, for their names: as wide as the longest needs, within these (in the drawing's units). */
+const MIN_R = 92,
+  MAX_R = 176,
+  LETTER = 7.5,
+  NAME_MAX = Math.floor((MAX_R - 16) / LETTER);
+const short = (name: string) => (name.length > NAME_MAX ? `${name.slice(0, NAME_MAX - 1)}…` : name);
 export const MAX_COLOURS = 8;
 
 export function LineChart({
@@ -35,6 +40,8 @@ export function LineChart({
     () => [...new Set(series.flatMap((s) => s.points.map((p) => p.round)))].sort((a, b) => a - b),
     [series],
   );
+  // by every warband the chart could name, so switching a line off does not move the others
+  const R = Math.min(MAX_R, Math.max(MIN_R, ...series.map((s) => Math.ceil(short(s.name).length * LETTER) + 16)));
   const scale = useMemo(() => niceScale(shown.flatMap((s) => s.points.map((p) => p.value))), [shown]);
   const x = (round: number) =>
     rounds.length <= 1 ? (L + W - R) / 2 : L + (rounds.indexOf(round) * (W - L - R)) / (rounds.length - 1);
@@ -156,7 +163,7 @@ export function LineChart({
             })}
             {ends.map(({ s, y: ly }) => (
               <text key={s.warbandId} x={W - R + 8} y={ly + 4} className={styles.direct}>
-                {s.name.length > 12 ? `${s.name.slice(0, 11)}…` : s.name}
+                {short(s.name)}
               </text>
             ))}
             {roundAt != null && <line x1={x(roundAt)} x2={x(roundAt)} y1={T} y2={H - B} className={styles.cross} />}

@@ -4,7 +4,7 @@
    as "what · from → to" with its cause, or the mark that it has none. The
    same for the preview before marking and for the changes frozen with a
    mark. */
-import type { Casualty, GameData, LogEntry, WarbandState } from '@mordheim/core';
+import type { GameData, WarbandState } from '@mordheim/core';
 import * as core from '@mordheim/core';
 import { WORTH_TIP } from '../roster/worth.ts';
 
@@ -123,7 +123,10 @@ export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeL
       return { what: 'Rare item', from: null, to: `+ ${brought(data, p)}` };
     case 'rare_removed':
       return { what: 'Rare item', from: null, to: `− ${brought(data, p)}` };
+    case 'recovered':
+      return { what: 'Out of action', from: null, to: 'fought on' };
     case 'died':
+      if (p.hire) return { what: 'Died', from: null, to: 'slain' };
       return p.memberName
         ? { what: str(p.memberName), from: null, to: 'died, now among the Fallen' }
         : { what: 'Died', from: null, to: 'now among the Fallen' };
@@ -147,6 +150,8 @@ export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeL
       };
     case 'house_rules':
       return { what: str(p.label) || c.name, from: JSON.stringify(p.before), to: JSON.stringify(p.after) };
+    case 'wyrd':
+      return { what: 'Wyrdstone', from: str(p.before), to: str(p.after) };
     case 'gold':
       return { what: 'Gold', from: `${num(p.before)} gc`, to: `${num(p.after)} gc` };
     case 'rating':
@@ -156,20 +161,6 @@ export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeL
     default:
       return { what: c.kind, from: null, to: '' };
   }
-}
-
-/** The cause a change was matched with: in its own words, or from the save it was found in. */
-function causeOf(s: WarbandState | null, data: GameData | null, c: AnyChange): string | null {
-  if (c.payload.cause) return str(c.payload.cause);
-  const ref = c.eventRef;
-  if (!ref || !s) return null;
-  const [type, id] = ref.split(':');
-  if (type === 'evt') return (s.campaign?.log ?? []).find((e: LogEntry) => String(e.id) === id)?.text ?? null;
-  if (type === 'cas') {
-    const cas = (s.campaign?.casualties ?? []).find((x: Casualty) => String(x.id) === id);
-    return cas && data ? core.casualtyText(core.ctxOf(data, s), cas) : null;
-  }
-  return null;
 }
 
 /** The changes by warrior (in the order core found them), the warband itself last; those made between the mark and the battle first, as one
@@ -190,12 +181,12 @@ export function groupChanges(
       : who == null
         ? band
         : (groups.get(who) ?? groups.set(who, { key: who, name: c.name, lines: [] }).get(who)!);
-    const said = (explain[c.changeKey] ?? '').trim();
+    const { key, text: said } = core.explanationOf(explain, c);
     g.lines.push({
-      key: c.changeKey,
+      key,
       ...(g === between && who != null ? { who: c.name } : {}),
       ...lineOf(c, data),
-      why: causeOf(s, data, c),
+      why: core.causeOf(data, s, c),
       unexplained: c.unexplained && !said,
       free: core.FREE_KINDS.has(c.kind as never),
       story: core.STORY_KINDS.has(c.kind as never),

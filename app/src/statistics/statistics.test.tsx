@@ -120,6 +120,17 @@ describe('the chart', () => {
     );
   });
 
+  // bug 293: the names at the ends of the lines were cut after eleven letters, with room to spare
+  it('names the ends of the lines in full, and cuts only a very long name', () => {
+    const series = seriesOf(STATS, 'rating');
+    series[1] = { ...series[1]!, name: 'The Most Honourable Company of the Black Hand' };
+    render(<LineChart metric={metricOf('rating')} series={series} hidden={new Set()} onToggle={() => undefined} />);
+    const ends = [...screen.getByRole('img').querySelectorAll('text')].map((t) => t.textContent);
+    expect(ends).toContain('The Grey Penitents');
+    expect(ends).toContain('The Left Band');
+    expect(ends).toContain('The Most Honourable …');
+  });
+
   it('switching a line off removes it without repainting the others', async () => {
     const user = userEvent.setup();
     render(<Harness />);

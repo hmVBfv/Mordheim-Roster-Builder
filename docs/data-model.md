@@ -201,7 +201,8 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
 
   **Schlachten und Personen (P14, Stufe 3):** `GET /campaigns/:id/statistics/battles` (`campaign.read`) liefert je Warband, wie die
   abgeschlossenen Schlachten für sie endeten (`victory`, `defeat`, `draw`, `routed`) und die im Protokoll festgehaltenen Ausfälle (`inflicted`
-  zugefügt, `suffered` erlitten; Umgebung zählt nicht als Angreifer), dazu `killers`: die zehn Krieger mit den meisten Ausschaltungen. Nur
+  zugefügt, `suffered` erlitten; Umgebung zählt nicht als Angreifer) sowie `fallen`: wie viele ihrer Krieger die Markierungen nach den
+  Schlachten als gefallen führen (`died` der jeweils neuesten Marke; „out of action" allein ist kein Verlust), dazu `killers`: die zehn Krieger mit den meisten Ausschaltungen. Nur
   Ergebnisse und die Ausfall-Einträge des Protokolls, nie Notizen oder versiegelter Text; offen für alle Mitglieder (ADR 0002).
 
   **Pflichten der Warband (Rob, 14.11.2026):** Regeln, die nach jeder Schlacht eine Wahl verlangen, sind eine Phase für sich (in der App eine Phase mit dem Sold der Hired Swords, nach
@@ -328,7 +329,7 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
 
 | Tabelle | Spalten | Hinweise |
 | --- | --- | --- |
-| `notes` | `id`, `campaign_id`, `battle_id`, `turn`, `author_id`, `kind` (`general` · `scene` · `quote` · `dice` · `hook`), `text`, `lang`, `visibility` (`public` · `sealed` · `leader`), `sealed_until_battle`, `mentions` (JSON: `[{ warbandId, uid, name }]`), `protocol_entry_id`, `created_at`, `updated_at`, `deleted_at`, `seq` | seit Migration 7. `id` vom Gerät (doppelt gesendet: eine Notiz; dieselbe ID ändert sie). Höchstens 20 KB Text. `sealed`: nur mit `sealed_until_battle` = eine offene Schlacht der Kampagne; bis sie geschlossen ist, bekommen alle außer dem Autor – auch Leiter und Admin – nur einen Platzhalter (`id`, `battleId`, Autor, `sealedUntil`, `createdAt`; kein Text, keine Art, keine Erwähnungen); danach liest sie jeder (`opened`) und sie bleibt offen. `leader`: nur Leiter mit Authenticator schreiben und lesen sie, Spieler und Zuschauer bekommen sie gar nicht. Bei einem Zitat ist die erste Erwähnung der Sprecher. `lang`: `de` · `en` · leer (wird gewählt). Ein Leiter darf den Text einer fremden Notiz korrigieren (`note.edit_other`), nie eine noch versiegelte und nie, wer sie lesen darf. `seq`: mit `?since=` fragt ein Gerät nur nach Neuem |
+| `notes` | `id`, `campaign_id`, `battle_id`, `turn`, `author_id`, `kind` (`general` · `scene` · `quote` · `dice` · `hook`), `text`, `lang`, `visibility` (`public` · `sealed` · `leader`), `sealed_until_battle`, `mentions` (JSON: `[{ warbandId, uid, name }]`), `protocol_entry_id`, `created_at`, `updated_at`, `deleted_at`, `seq` | seit Migration 7. `id` vom Gerät (doppelt gesendet: eine Notiz; dieselbe ID ändert sie). Höchstens 20 KB Text. `sealed`: nur mit `sealed_until_battle` = eine offene Schlacht der Kampagne; bis sie geschlossen ist, bekommen alle außer dem Autor – auch Leiter und Admin – nur einen Platzhalter (`id`, `battleId`, Autor, `sealedUntil`, `createdAt`; kein Text, keine Art, keine Erwähnungen); danach liest sie jeder (`opened`) und sie bleibt offen. `leader`: nur Leiter mit Authenticator schreiben und lesen sie, Spieler und Zuschauer bekommen sie gar nicht. Bei einem Zitat ist die erste Erwähnung der Sprecher. `uid` ist die der Figur im Stand (bei einem Trupp die des Trupps, auch für Gefallene); Söldner und Dramatis Personae haben keine Zahl und stehen mit `uid` 0 und ihrem Namen. `lang`: `de` · `en` · leer (wird gewählt). Ein Leiter darf den Text einer fremden Notiz korrigieren (`note.edit_other`), nie eine noch versiegelte und nie, wer sie lesen darf. `seq`: mit `?since=` fragt ein Gerät nur nach Neuem |
 | `note_revisions` | `note_id`, `text`, `edited_by`, `edited_at` | seit Migration 7: die frühere Fassung bei jeder Textänderung |
 | `timeline_positions` | `campaign_id`, `item_type` (`note` · `picture` · `entry` · `chapter`), `item_id`, `segment`, `pos`, `turn`, `moved_by`, `moved_at`, `seq` | seit Migration 10; nur verschobene Bausteine haben eine Zeile (siehe Abschnitt 5). Verschieben: der Autor seine, ein Leiter alle; das Protokoll nur ein Leiter; eine versiegelte Notiz bis zum Öffnen nur ihr Autor; geloggt (`timeline.move`). Eine Position bekommt nur, wer ihren Baustein sehen darf |
 | `attachments` | `id`, `campaign_id`, `battle_id`, `turn`, `uploader_id`, `mime` (`image/png` · `image/jpeg` · `image/webp`), `bytes`, `width`, `height`, `sha256`, `caption`, `visibility` (`public` · `leader`), `created_at`, `updated_at`, `stored_at`, `deleted_at`, `seq` | seit Migration 9: Bilder (Screenshot aus TTS, Foto vom Tisch) an einer Schlacht (mit Zug) oder an der Kampagne allgemein. `id` vom Gerät; erst angekündigt (`PUT …/attachments/:aid`, wartend), dann die Bytes (`PUT …/:aid/file`, roh, höchstens 5 MB, Typ nach den ersten Bytes geprüft, Größe wie angekündigt). Im Client verkleinert und neu kodiert (keine EXIF-Daten). Auf der Platte unter `<UPLOAD_DIR>/<campaign_id>/<id>.<png·jpg·webp>` – der Pfad entsteht nur aus IDs. `leader`: nur Leiter mit Authenticator (und wer es hochlud) bekommen Zeile und Bytes. Höchstens 1 GB je Kampagne, gezählt wird Gespeichertes (`stored_at` gesetzt), beim Eintreffen der Bytes noch einmal; je Mitglied warten höchstens 20 angekündigte (409 `too_many_waiting`). Herausgenommen: `deleted_at`, die Datei wird gelöscht. `seq`: mit `?since=` nur Neues |
@@ -395,7 +396,11 @@ Ständen:
   `rating`, `worth`, `district`, `house_rules`, `effect`; seit 28.12.2026
   auch `misses` (Spiele, die er aussetzt), `captive` (gefangen,
   ausgetauscht, freigekauft), `leader`, `stash_added`, `stash_removed` und
-  `perk` (Vorteil aus einem Ort). Ein Effekt, der sich ändert, ist ein
+  `perk` (Vorteil aus einem Ort); seit 29.12.2026 `recovered` (ein Hired
+  Sword war out of action und kämpft weiter). Hired Swords und Dramatis
+  Personae stehen wie Krieger in der Liste (Erfahrung, Werte, Fertigkeiten,
+  Zauber, Tod); ebenso `wyrd` (Splitter im Stash, mit den Funden und dem
+  Verkauf der Runde in `payload.cause`, `event_ref` `find:<round>:<id>`). Ein Effekt, der sich ändert, ist ein
   Eintrag mit `before` und `after`; wer aus einer Gruppe zum Helden wird,
   zählt ab dem Stand seiner Gruppe (`fromUid`).
 - **`payload.between`:** Ist für die Schlacht eine spätere Version bestätigt
@@ -410,10 +415,23 @@ Ständen:
   das Ding oder die Verletzung; Wiederholungen tragen `#2`, `#3`, Wegfälle ein
   vorangestelltes `-`; der n-te Tod eines Kriegers bzw. einer Gruppe ist `n`.
   Bei Hired Swords steht statt der Krieger-`uid` die `uid` des Eintrags.
+  Bei Gefangenen: `held` ist die Gefangennahme, auch wenn sie bis zur
+  Markierung schon vorbei ist (freigekauft, getauscht, nie zurück), so bleibt
+  eine Erklärung daran hängen; `settled` ist das Ende einer Gefangenschaft,
+  die eine frühere Markierung schon hält. Erklärungen, die unter dem jeweils
+  anderen Schlüssel liegen, liest `explanationOf` mit. Kehrt ein Gefangener
+  nicht zurück, stehen beide da: die Gefangennahme (`fate: "lost"`) und der
+  Tod.
 - **`event_ref`:** zugehöriges Ereignis (`evt:<id>`) oder Protokolleintrag
   (`cas:<id>`), ein Wurf der Pflichten (`duty:<round>:<id>`) oder ein
   Effekt (`effect:<id>`); bei den letzten beiden steht der Grund in Worten
-  in `payload.cause`. Als Beleg zählt, was seit der vorigen Markierung
+  in `payload.cause`. Ebenso bei einem Kauf oder einer Suche aus dem
+  Goldbuch (`ledger:<id>:<uid|stash>`), bei etwas, das nur weitergegeben wurde – aus dem
+  Stash oder von einem anderen Krieger – (`move:<item>:<uid>`), bei einem Aufstieg eines Hired Sword, für den seine
+  Erfahrung reicht (`advance:<change_key>`), bei einem, der beim Unterhalt
+  entlassen wurde (`upkeep:<round>:<uid>`), und bei Erfahrung
+  aus mehreren Quellen: dann steht je Quelle eine Zeile in `payload.cause`
+  (Schlacht mit den Anlässen, Ort, Verletzung). Als Beleg zählt, was seit der vorigen Markierung
   verbucht wurde, gleich in welcher Runde. Ein Ergebnis, ein Aufstieg oder
   ein Punkt erklärt höchstens eine Änderung, ein Wert +2 braucht zwei
   Aufstiege; was mehreres auf einmal bewirkt (Multiple Injuries, Robbed, ein

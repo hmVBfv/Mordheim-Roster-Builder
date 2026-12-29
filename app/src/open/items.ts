@@ -142,7 +142,7 @@ function toEnter(view: CampaignView, me: string): Line[] {
   return [
     {
       key: `enter:${view.campaign.id}`,
-      to: `/campaign/${view.campaign.id}`,
+      to: `/campaign/${view.campaign.id}#enter-warband`,
       title: `Enter a warband · ${view.campaign.name}`,
       detail: 'none of yours takes part yet',
       chip: 'to enter',
@@ -160,7 +160,7 @@ function toMoveOn(view: CampaignView): Line[] {
   return [
     {
       key: `move:${view.campaign.id}:${next}`,
-      to: `/campaign/${view.campaign.id}`,
+      to: `/campaign/${view.campaign.id}/manage#next-round`,
       title: `All marked · Move on to ${roundName(next)}`,
       detail: `every warband of round ${next} is marked`,
       chip: 'to move on',

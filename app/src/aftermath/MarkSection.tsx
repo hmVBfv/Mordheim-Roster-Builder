@@ -46,7 +46,9 @@ export function ChangeList({
                 <strong>{l.to}</strong>
                 {l.unexplained && <span className={styles.flag}>⚠ no cause found</span>}
               </div>
-              {l.why && <small>✓ {l.why}</small>}
+              {l.why?.split('\n').map((w) => (
+                <small key={w}>✓ {w}</small>
+              ))}
               {l.unexplained && (
                 <small>
                   Nothing in the chronicle explains it. Everyone in the campaign sees this mark; it blocks nothing.
@@ -155,7 +157,7 @@ export function MarkSection({
   );
   const groups = useMemo(() => groupChanges(changes, state, data), [changes, state, data]);
   const unexplained = changes.filter(
-    (c) => c.unexplained && !(core.storyOf(state).explain[c.changeKey] ?? '').trim(),
+    (c) => c.unexplained && !core.explanationOf(core.storyOf(state).explain, c).text,
   ).length;
   const unsaid = core.missingExplanations(changes as never, core.storyOf(state).explain).length;
   const mark = view.marks?.[rec.id];
