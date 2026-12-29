@@ -18,12 +18,29 @@ export function gamesFromEarlier(ctx: Ctx): Ctx {
   return withState(ctx, s);
 }
 
+/* Intended difference (docs/behaviour-changes.md, "Grund fürs Aussetzen wird nicht geraten"). A warrior who has games to miss and no reason:
+   legacy takes an Old Battle Wound among his injuries for it, else it names none; core writes "not taking part". Only the lines of this serving
+   for such a warrior are put back the way legacy words them. */
+function asLegacyWords(before: WarbandState, after: WarbandState): WarbandState {
+  const silent = before.models.filter((m) => (Number(m.miss) || 0) > 0 && !m.missWhy);
+  if (!silent.length) return after;
+  const s = structuredClone(after);
+  const had = new Set((before.campaign?.log ?? []).map((e) => e.id));
+  for (const e of s.campaign?.log ?? []) {
+    const m = e.type === 'missed' && !had.has(e.id) ? silent.find((x) => x.uid === e.data?.uid) : undefined;
+    if (!m || !e.text.includes(' sat out the battle (not taking part).') || e.data?.remaining === undefined) continue;
+    const why = (m.inj ?? []).map((j) => (j.name || j.code) as string).find((x) => /old battle wound/i.test(x));
+    e.text = e.text.replace(' (not taking part)', why ? ` (${why})` : '');
+  }
+  return s;
+}
+
 /** A stage closed as legacy does it: the games to miss served, then the stage. */
-export const serveAndAdvance = (ctx: Ctx, today: string): WarbandState =>
-  core.advanceRound(
-    withState(ctx, core.serveSitOuts(gamesFromEarlier(ctx), Number(ctx.s.campaign?.round) || 0)),
-    today,
-  );
+export const serveAndAdvance = (ctx: Ctx, today: string): WarbandState => {
+  const before = gamesFromEarlier(ctx);
+  const served = core.serveSitOuts(before, Number(ctx.s.campaign?.round) || 0);
+  return core.advanceRound(withState(ctx, asLegacyWords(before.s, served)), today);
+};
 
 /** The warband with nobody missing a game, for the exploration dice. */
 export function noGamesToMiss(ctx: Ctx): Ctx {

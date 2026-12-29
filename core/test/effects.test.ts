@@ -277,16 +277,21 @@ describe('a returning test outside a campaign, where no round moves on', () => {
   const settle = (s: core.WarbandState, input: core.EffectRollInput, at = 0) =>
     core.resolveEffectRoll(ctx(s), 0, due(s, true)[at]!.id, input, true);
 
-  it('is due again as soon as it is settled, and every roll counts', () => {
+  /** "Next battle – roll again": everything settled is past. */
+  const next = (s: core.WarbandState) => core.nextFreeBattle(ctx(s), 0);
+
+  it('is rolled once for a battle, and again after the player says the next one comes (#296)', () => {
     const s = rot(warband(), me, 0);
     const base = T(s, ME);
     const first = settle(s, { roll: d6(5) });
-    expect(due(first, true).map((l) => l.toughness)).toEqual([base - 1]);
-    const second = settle(first, { roll: d6(1) });
-    const third = settle(second, { roll: d6(5) });
+    expect(due(first, true)).toEqual([]);
+    expect(due(next(first), true).map((l) => l.toughness)).toEqual([base - 1]);
+    const second = settle(next(first), { roll: d6(1) });
+    const third = settle(next(second), { roll: d6(5) });
     expect(T(third, ME)).toBe(base - 2);
     const rolls = core.effectRolls(ctx(third), 0);
     expect(rolls.map((r) => r.roll?.value)).toEqual([[5], [1], [5]]);
+    expect(rolls.map((r) => !!r.past)).toEqual([true, true, false]);
     expect(new Set(rolls.map((r) => r.id)).size).toBe(3);
     const history = model(third, ME).effects![0]!.history!;
     expect(history.filter(core.isTestEvent).map((h) => h.text)).toEqual([
@@ -296,14 +301,20 @@ describe('a returning test outside a campaign, where no round moves on', () => {
     ]);
   });
 
+  it('has nothing to move on where nothing was rolled or caught', () => {
+    const s = rot(warband(), me, 0);
+    expect(next(s)).toBe(s);
+  });
+
   it('stays at one roll a round in a campaign, also after free rolls', () => {
     const s = rot(warband(), me, 0);
     const first = core.resolveEffectRoll(ctx(s), 0, due(s)[0]!.id, { roll: d6(1) });
     expect(due(first)).toEqual([]);
-    const id = due(first, true)[0]!.id;
+    expect(due(first, true)).toEqual([]);
+    const id = core.effectRolls(ctx(first), 0)[0]!.id;
     expect(core.effectRollProblem(ctx(first), 0, id, { roll: d6(1) })).toBe('There is nothing to roll.');
     expect(core.resolveEffectRoll(ctx(first), 0, id, { roll: d6(1) })).toBe(first);
-    const second = settle(first, { roll: d6(1) });
+    const second = settle(next(first), { roll: d6(1) });
     expect(due(second)).toEqual([]);
     expect(core.effectTestsDue(ctx(second), 1)).toHaveLength(1);
   });
@@ -311,20 +322,23 @@ describe('a returning test outside a campaign, where no round moves on', () => {
   it('takes back the last roll first, one at a time', () => {
     const s = rot(warband(), me, 0);
     const first = settle(s, { roll: d6(5) });
-    const second = settle(first, { roll: d6(5) });
+    const second = settle(next(first), { roll: d6(5) });
     const [one, two] = core.effectRolls(ctx(second), 0).map((r) => r.id) as [string, string];
     expect(core.undoEffectRoll(ctx(second), 0, one)).toBe(second);
     const back = core.undoEffectRoll(ctx(second), 0, two);
     expect(core.allEffects(back)).toEqual(core.allEffects(first));
-    expect(core.effectRolls(ctx(back), 0)).toEqual(core.effectRolls(ctx(first), 0));
+    expect(core.effectRolls(ctx(back), 0)).toEqual(core.effectRolls(ctx(next(first)), 0));
     expect(core.postbattleState(ctx(back), 0).finds).toEqual(core.postbattleState(ctx(first), 0).finds);
     expect(due(back, true)[0]!.id).toBe(two);
     expect(core.allEffects(core.undoEffectRoll(ctx(back), 0, one))).toEqual(core.allEffects(s));
   });
 
-  it('lets him who caught it roll too, and then keeps the roll that gave it to him', () => {
+  it('asks him who caught it only before the battle after, and then keeps the roll that gave it to him', () => {
     const s = rot(warband(), me, 0);
-    const passed = settle(s, { roll: d6(6), passTo: `m:${group(s)}:1` });
+    const caughtNow = settle(s, { roll: d6(6), passTo: `m:${group(s)}:1` });
+    // neither the one who rolled nor the one who has just caught it
+    expect(due(caughtNow, true)).toEqual([]);
+    const passed = next(caughtNow);
     expect(due(passed, true).map((l) => l.who)).toEqual([core.targetName(ctx(passed), me), 'Bert']);
     const caught = core.allEffects(passed).find((x) => x.effect.id !== core.allEffects(s)[0]!.effect.id)!.effect;
     expect(caught.history!.filter(core.isTestEvent)).toEqual([]);
@@ -338,7 +352,7 @@ describe('a returning test outside a campaign, where no round moves on', () => {
   it('never gives the number of a removed effect to a new one', () => {
     let s = core.addEffect(ctx(warband()), me, { key: 'lycanthropy' }, 0);
     // answered with no: only the ids of the rolls name the effect
-    s = settle(settle(s, { no: true }), { no: true });
+    s = settle(next(settle(s, { no: true })), { no: true });
     const old = core.allEffects(s)[0]!.effect.id;
     const again = core.addEffect(ctx(core.removeEffect(ctx(s), old)), me, { key: 'lycanthropy' }, 0);
     expect(core.allEffects(again)[0]!.effect.id).not.toBe(old);

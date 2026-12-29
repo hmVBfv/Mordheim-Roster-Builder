@@ -21,6 +21,7 @@ import type { UnitActs } from '../roster/Detail.tsx';
 import { AdvanceSheet, TakenSheet, type AdvanceChoice, type Correction } from '../roster/AdvanceSheet.tsx';
 import { advanceAction, advanceView, takenOf } from '../roster/advance.ts';
 import { EquipmentSheet } from '../roster/EquipmentSheet.tsx';
+import { AwaySheet, awayReasons, type AwayAsk } from '../roster/AwaySheet.tsx';
 import { AddEffectSheet, EffectRollSheet, type EffectFor } from '../roster/EffectSheets.tsx';
 import { injuryEnv } from '../roster/injury.ts';
 import { CaptiveSheet, InjuriesSheet, InjurySheet, type InjuryFor } from '../roster/InjurySheet.tsx';
@@ -209,6 +210,8 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
   const { ref: expRef, open: openExpSheet, close: closeExp } = useSheet('experience');
   const [expSet, setExpSet] = useState<ExpSetting | null>(null);
   const { ref: recruitRef, open: openRecruit, close: closeRecruit } = useSheet('recruit');
+  const { ref: awayRef, open: openAwaySheet, close: closeAway } = useSheet('away');
+  const [away, setAway] = useState<AwayAsk | null>(null);
   // the warrior just recruited, for the board to open and show
   const [recruit, setRecruit] = useState<{ key: string; n: number } | null>(null);
 
@@ -228,6 +231,18 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
       save,
     }));
     openExpSheet();
+  };
+
+  // switched to "Misses next battle" by hand: why is asked, never guessed
+  const askAway = (who: string, codes: string[], save: (why: string) => void) => {
+    setAway((prev) => ({
+      key: (prev?.key ?? 0) + 1,
+      who,
+      reasons: awayReasons(data, codes),
+      shared: !!ed.state.campaign?.on,
+      save,
+    }));
+    openAwaySheet();
   };
 
   const dismissMan = (w: WarriorView, i: number) =>
@@ -372,15 +387,25 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
       participation:
         w.captive != null
           ? undefined
-          : (v) =>
-              ed.edit(
-                (c) => core.setParticipation(c, w.uid, v),
-                v.sitsOut
-                  ? `${w.name} stays out of battles until switched back.`
-                  : v.miss > 0
-                    ? `${w.name} misses the next ${v.miss === 1 ? 'battle' : `${v.miss} battles`}.`
-                    : `${w.name} takes part again.`,
-              ),
+          : (v) => {
+              const set = (why?: string) =>
+                ed.edit(
+                  (c) => core.setParticipation(c, w.uid, { ...v, ...(why === undefined ? {} : { why }) }),
+                  v.sitsOut
+                    ? `${w.name} stays out of battles until switched back.`
+                    : v.miss > 0
+                      ? `${w.name} misses the next ${v.miss === 1 ? 'battle' : `${v.miss} battles`}.`
+                      : `${w.name} takes part again.`,
+                );
+              const inj = ed.state.models.find((m) => m.uid === w.uid)?.inj ?? [];
+              if (v.miss > 0 && !v.sitsOut && !w.missGames)
+                askAway(
+                  w.name,
+                  inj.map((j) => j.code ?? ''),
+                  set,
+                );
+              else set();
+            },
       correctInjuries:
         w.injuries.length || w.missGames
           ? () => {
@@ -784,6 +809,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
 
       <NameSheet dialogRef={nameRef} close={closeName} naming={naming} />
       <ExpSheet dialogRef={expRef} close={closeExp} setting={expSet} />
+      <AwaySheet dialogRef={awayRef} close={closeAway} ask={away} />
       <AdvanceSheet
         dialogRef={advRef}
         close={closeAdv}

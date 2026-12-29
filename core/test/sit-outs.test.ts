@@ -288,3 +288,40 @@ function wellFor(s: WarbandState, uid: number): Record<string, number | number[]
   }
   throw new Error('no end');
 }
+
+describe('why a warrior sits out, set by hand (#296)', () => {
+  /** A warband after its first battle, its Captain carrying an Old Battle Wound. */
+  const wounded = () =>
+    core.update(ctx(grant(fight(band().s, 1))), (d) => {
+      d.models[0]!.inj = [{ code: '32', name: 'Old Battle Wound' }];
+    });
+  /** The next battle is played and its experience granted. */
+  const serve = (s: core.WarbandState) => grant(fight(s, 2));
+  const line = (s: core.WarbandState) => (s.campaign!.log ?? []).filter((e) => e.type === 'missed').map((e) => e.text);
+  const set = (s: core.WarbandState, why?: string) =>
+    core.setParticipation(ctx(s), s.models[0]!.uid, { miss: 1, ...(why !== undefined ? { why } : {}) });
+
+  it('is never guessed from an Old Battle Wound he carries', () => {
+    expect(line(serve(set(wounded())))[0]).toMatch(/sat out the battle \(not taking part\)\.$/);
+  });
+
+  it('is what the player says it was', () => {
+    expect(line(serve(set(wounded(), 'Old Battle Wound')))[0]).toMatch(/\(Old Battle Wound\)\.$/);
+    expect(line(serve(set(wounded(), core.ownReason(' at the tavern '))))[0]).toMatch(/\(“at the tavern”\)\.$/);
+  });
+
+  it('is forgotten with the games', () => {
+    const s = set(wounded(), 'Old Battle Wound');
+    const back = core.setParticipation(ctx(s), s.models[0]!.uid, { miss: 0 });
+    expect(back.models[0]!.missWhy).toBeUndefined();
+  });
+
+  it('in the player’s own words leaves a cleaned save without them', () => {
+    const s = serve(set(wounded(), core.ownReason('Secret reason')));
+    const waiting = set(wounded(), core.ownReason('Another secret'));
+    for (const state of [s, waiting]) {
+      const clean = JSON.stringify(core.sanitizeSave(data, state));
+      expect(clean).not.toMatch(/secret/i);
+    }
+  });
+});

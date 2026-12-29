@@ -268,10 +268,9 @@ export function serveSitOutsOn(d: WarbandDraft, c: Ctx, round: number): void {
         });
       continue;
     }
-    const why =
-      m.missWhy || (m.inj || []).map((j) => (j.name || j.code) as string).filter((x) => /old battle wound/i.test(x))[0];
     const n = Number(m.miss) - 1;
-    logEventAt(d, round, 'missed', `${who} sat out the battle${why ? ` (${why})` : ''}.`, {
+    // the reason he was put out for, never a guess from the injuries he carries (#296)
+    logEventAt(d, round, 'missed', `${who} sat out the battle (${m.missWhy || 'not taking part'}).`, {
       uid: m.uid,
       name: who,
       uid_def: m.uid_def,

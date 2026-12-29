@@ -22,7 +22,7 @@ export interface EffectView {
   history: string[];
   /** The roll that is due, by its id; null when none. */
   due: string | null;
-  /** Its test was rolled before and may be rolled again at once: only outside a campaign. */
+  /** Its test was rolled before and is due again: only outside a campaign. */
   again: boolean;
   /** How long it lasts and where its returning test stands; "" for an effect that has neither. */
   status: string;
@@ -55,12 +55,17 @@ function testStatus(ctx: core.Ctx, e: LastingEffect, when: 'before' | 'after', d
   return rec && !rec.roll ? `No roll ${now} · next one ${next}` : `Rolled ${now} · next roll ${next}`;
 }
 
-/** Outside a campaign no battle is counted: the test is always open, and the line says how often it was rolled. */
-function freeStatus(e: LastingEffect, when: 'before' | 'after', rolls: number): string {
-  const next = `${when} the next battle`;
-  if (rolls > 0) return `Rolled ${rolls === 1 ? 'once' : `${rolls} times`} · roll again ${next}`;
-  if (e.history?.some((h) => h.passedIn)) return 'Caught · first roll after the next battle';
-  return when === 'before' ? 'Test due before the next battle' : 'Test due after the battle';
+/** Outside a campaign no battle is counted: a test is due until it is rolled, and again once the player says the next battle comes (#296). */
+function freeStatus(ctx: core.Ctx, e: LastingEffect, when: 'before' | 'after', due: boolean, rolls: number): string {
+  if (due) {
+    const test = when === 'before' ? 'due before the next battle' : 'due after the battle';
+    return rolls > 0 ? `Rolled ${rolls === 1 ? 'once' : `${rolls} times`} · ${test}` : `Test ${test}`;
+  }
+  if (e.history?.some((h) => h.passedIn && !h.past)) return 'Caught · first roll after the next battle';
+  // an answer without a die names the effect only in its id
+  const own = new RegExp(`^effect:${e.id}(:\\d+)?$`);
+  const rec = core.effectRolls(ctx, core.pbRound(ctx)).find((r) => !r.past && own.test(r.id));
+  return rec && !rec.roll ? '✓ No roll for this battle' : '✓ Rolled for this battle';
 }
 
 /** How long it still lasts; "" for one that stays until it is removed. Outside a campaign nothing is counted, so it only says for how long. */
@@ -97,7 +102,7 @@ function historyLines(e: LastingEffect, counted: boolean): string[] {
     });
 }
 
-/** `free`: the warband is in no campaign, so a returning test may be rolled any time (core effectTestsDue). */
+/** `free`: the warband is in no campaign, so the player says when the next battle comes (core effectTestsDue, nextFreeBattle). */
 export function effectViews(
   ctx: core.Ctx,
   holder: { effects?: LastingEffect[] } | undefined,
@@ -115,7 +120,7 @@ export function effectViews(
     const test = !def?.test
       ? ''
       : free
-        ? freeStatus(e, def.test.when, rolls)
+        ? freeStatus(ctx, e, def.test.when, due.has(e.id), rolls)
         : testStatus(ctx, e, def.test.when, due.has(e.id), round);
     return {
       id: e.id,

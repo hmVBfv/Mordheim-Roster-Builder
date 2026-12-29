@@ -56,19 +56,19 @@ const records = (ctx: Ctx, round: number): EffectRoll[] =>
 const smithPrefix = (uid: number) => `rune:${uid}#`;
 
 /** The Runesmiths who take part in the next battle. */
-export function runesmiths(ctx: Ctx, round: number, free = false): Runesmith[] {
+export function runesmiths(ctx: Ctx, round: number): Runesmith[] {
   if (ctx.s.wb !== 'dwarfrangers') return [];
   const apprentice = ctx.s.models.some((m) => m.uid_def === 'apprentice');
   return ctx.s.models
     .filter((m) => m.uid_def === 'runesmith' && !missesNext(ctx, m, round))
     .map((m) => {
       const noted = runes(ctx).filter((r) => (m.spells ?? []).some((s) => s.name === r.full || s.name === r.name));
-      const tried = records(ctx, round).filter((r) => r.id.startsWith(smithPrefix(m.uid))).length;
+      const tried = records(ctx, round).filter((r) => r.id.startsWith(smithPrefix(m.uid)) && !r.past).length;
       return {
         uid: m.uid,
         name: modelLabel(ctx, m),
         known: noted.length ? noted : runes(ctx),
-        left: free ? Infinity : Math.max(0, (apprentice ? 2 : 1) - tried),
+        left: Math.max(0, (apprentice ? 2 : 1) - tried),
       };
     });
 }
@@ -96,8 +96,8 @@ export function runeBearers(ctx: Ctx, round: number): RuneBearer[] {
     .filter((b) => b.items.length);
 }
 
-export function runeProblem(ctx: Ctx, round: number, input: RuneInput, free = false): string | null {
-  const smith = runesmiths(ctx, round, free).find((s) => s.uid === input.smith);
+export function runeProblem(ctx: Ctx, round: number, input: RuneInput): string | null {
+  const smith = runesmiths(ctx, round).find((s) => s.uid === input.smith);
   if (!smith) return 'There is no Runesmith for this battle.';
   if (!smith.left) return 'He has made his attempts before this battle.';
   if (!smith.known.some((r) => r.full === input.rune)) return 'Choose a rune.';
@@ -141,9 +141,9 @@ export function undoBroken(d: WarbandDraft, r: EffectRoll): void {
 }
 
 /** Makes an attempt and applies what it brings. A refused input leaves the state as it was. */
-export function inscribeRune(ctx: Ctx, round: number, input: RuneInput, free = false) {
-  if (runeProblem(ctx, round, input, free)) return ctx.s;
-  const smith = runesmiths(ctx, round, free).find((s) => s.uid === input.smith)!;
+export function inscribeRune(ctx: Ctx, round: number, input: RuneInput) {
+  if (runeProblem(ctx, round, input)) return ctx.s;
+  const smith = runesmiths(ctx, round).find((s) => s.uid === input.smith)!;
   const rune = smith.known.find((r) => r.full === input.rune)!;
   const bearer = runeBearers(ctx, round).find((b) => b.uid === input.uid)!;
   const item = bearer.items.find((i) => i.key === input.item)!;

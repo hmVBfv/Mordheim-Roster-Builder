@@ -103,6 +103,8 @@ export interface EffectRoll {
   gone?: boolean;
   /** Rolled before the next battle, or after this one (absent in older records: read from the id and the effect). */
   when?: 'before' | 'after';
+  /** Outside a campaign: the roll was for a battle that is over, so it is open again (nextFreeBattle). */
+  past?: boolean;
   /** The game to miss the roll gave him, and why he was missing games before. */
   miss?: { uid: number; why?: string };
   /** What came of the Tarot cards: only a passed test helps in the exploration after that battle. */

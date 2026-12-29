@@ -638,6 +638,16 @@ member from the Henchman group survived, the group gets +1 experience for surviv
 alten App genau die Tode verdeckt, die schon vom Roster genommen sind (`core/test/support/survivingGroups.ts`). Test:
 `core/test/battle-xp.test.ts`.
 
+## Grund fürs Aussetzen wird nicht geraten (Meldung #296)
+
+Die alte App schreibt beim Weiterschalten der Stufe für jeden, der ein Spiel verpasst, „sat out the battle“ in die Chronik. Ohne
+Grund nimmt sie eine Old Battle Wound unter seinen Verletzungen dafür, auch wenn er von Hand ausgesetzt wurde.
+
+In `core/` steht dort nur, was in `missWhy` steht, sonst „(not taking part)“. Wer von Hand auf „Misses next battle“ geschaltet wird,
+wird nach dem Grund gefragt (`setParticipation` mit `why`): Old Battle Wound mit einer 1 oder Deep Wound, wenn er die Verletzung hat,
+freiwillig, ein eigener Text oder nichts. **Paritätsausnahme** (`core/test/support/sitOuts.ts`): Die Chronikzeile eines Kriegers ohne
+Grund wird für den Vergleich so formuliert wie in der alten App. Test: `core/test/sit-outs.test.ts`.
+
 ## Aussetzer zählen zur richtigen Schlacht (Rob, 28.12.2026)
 
 „Verpasst das nächste Spiel“ heißt: die nächste Schlacht der eigenen Warband. Die alte App kennt nur die Zahl der verpassten Spiele

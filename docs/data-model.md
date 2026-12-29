@@ -227,9 +227,10 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   `satOutLaidUp?: [uid]` die, die währenddessen gar nichts tun dürfen (Deep Wound).
 
   **Würfe der dauerhaften Effekte und Drogen (Rob, 27.12.2026):** `postbattle[round].effects?: [{ id, text, roll?, before?, target?,
-  effectId?, passed?, gone?, useDose?, dose? }]` hält, was gewürfelt wurde (`id`: `effect:<id>` oder `drug:<droge>:<ziel>`; außerhalb einer
-  Kampagne, wo keine Runde vorrückt, darf ein wiederkehrender Test beliebig oft gewürfelt werden, sein zweiter Wurf derselben Runde heißt
-  `effect:<id>:2` und so weiter), damit die Seite es zeigt und zurücknehmen kann (`effectTestsDue`, `resolveEffectRoll`, `undoEffectRoll`;
+  effectId?, passed?, gone?, useDose?, dose?, past? }]` hält, was gewürfelt wurde (`id`: `effect:<id>` oder `drug:<droge>:<ziel>`; außerhalb
+  einer Kampagne rückt keine Runde vor: Dort sagt der Spieler „nächste Schlacht“ (`nextFreeBattle`, Meldung #296), was alle Würfe der Runde
+  und die Ansteckungen in der Chronik eines Effekts (`history[].passedIn`) mit `past: true` abhakt; danach ist ein wiederkehrender Test wieder
+  fällig, sein zweiter Wurf derselben Runde heißt `effect:<id>:2` und so weiter), damit die Seite es zeigt und zurücknehmen kann (`effectTestsDue`, `resolveEffectRoll`, `undoEffectRoll`;
   `gone`: der Krieger ist daran gestorben, das nimmt nur das Undo der Oberfläche zurück). Was ein Effekt für die Profile bedeutet, steht am
   Effekt selbst, nicht hier. Eine Droge lässt sich einmal nehmen: `useDose` sagt, dass der Wurf eine Dosis verbraucht, und
   `dose: { item, rare? }` hält die Dosis, die er aus der Ausrüstung genommen hat (`rare`: der Eintrag aus `models[].rare` davor, mit dem bezahlten Preis), damit Zurücknehmen sie wiedergibt. Bei
@@ -242,8 +243,11 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   `wound:m:<uid>~2` (Old Battle Wound, je Verletzung ein W6), `tarot:m:<uid>` (Ld-Test) und `rune:<uid des
   Runesmith>#<n>` (Rune der Dwarf Rangers). Alle Felder sind optional: `miss?: { uid, why? }` ist das verpasste Spiel, das
   der Wurf gegeben hat (`why`: der frühere Grund in `missWhy`), damit Zurücknehmen es abzieht (nur solange die Schlacht
-  nicht gezählt ist); `tarot?: 'none' | 'passed' | 'failed'` (nur `passed` erlaubt nach der Schlacht den Tarot-Würfel in
+  nicht gezählt ist; außerhalb einer Kampagne nimmt „nächste Schlacht“ das Spiel wieder); `tarot?: 'none' | 'passed' | 'failed'` (nur `passed` erlaubt nach der Schlacht den Tarot-Würfel in
   der Erkundung); `broken?: { uid, item, rare? }` ist der Gegenstand, den ein Patzer beim Einritzen der Rune zerstört hat.
+  **Grund fürs Aussetzen (Meldung #296):** `models[].missWhy` sagt, wofür die Spiele verpasst werden: von der Verletzung, einem Wurf oder,
+  beim Umschalten von Hand, aus der Nachfrage. Eigene Worte stehen in Anführungszeichen (“…”, `ownReason`, höchstens 60 Zeichen), daran
+  ersetzt sie `sanitize-save`. Fehlt er, sagt die Chronik „not taking part“.
   Runen und ihre Zahl der Versuche werden aus den Einträgen und den `spells` des Runesmith gelesen; ein gehaltener
   Runenbonus steht nur als Notiz in `finds`.
   **Ende eines Effekts (28.12.2026):** Ist seine letzte Schlacht gezählt (`countBattle`, `serveSitOuts`), nimmt `endEffectsOn` ihn vom Krieger
