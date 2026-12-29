@@ -198,6 +198,7 @@
 }
 
 .eqName small {
+  display: block;
   color: var(--text-muted);
 }
 
@@ -210,7 +211,7 @@
 
 .eqTables {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
   gap: var(--space-4);
   align-items: start;
 }
@@ -243,8 +244,24 @@
   font-size: var(--type-s);
 }
 
+/* a table cell, not the grid of the lists' rows: a cell that is not one loses its column's width */
 .eqTable th.eqName {
+  display: table-cell;
   width: 42%;
+}
+
+/* the price has the width of a short line, the buttons their own, the name all the rest */
+.eqTable.eqListTable th.eqName {
+  width: auto;
+}
+
+.eqListTable td:nth-child(2) {
+  width: 7em;
+}
+
+.eqListTable td:nth-child(3) {
+  width: 1%;
+  padding-right: 0;
 }
 
 .eqCarried thead th {

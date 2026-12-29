@@ -41,7 +41,8 @@ const rowWords = (r: UnitRow): string =>
       .concat(r.save != null ? [`Sv ${r.save}`] : [])
       .join(', '),
     [...r.chips.map((c) => c.label), ...(r.chipsMore ? [`${r.chipsMore} more`] : [])].join(', '),
-    r.carries && `Carries ${r.carries}`,
+    r.equipment && `Carries ${r.equipment}`,
+    r.special && `Special rules: ${r.special.replaceAll(' · ', ', ')}`,
   ]
     .filter(Boolean)
     .join('. ');

@@ -180,8 +180,10 @@ function AddPage({
   const nameRef = useRef<HTMLInputElement>(null);
   const ownRef = useRef<HTMLButtonElement>(null);
   const wasOwn = useRef(false);
-  // the focus follows the step: to the name, and back to where the player came from
+  // the focus follows the step: to the name, and back to where the player came from; each step starts at its top
   useEffect(() => {
+    const sheet = (nameRef.current ?? ownRef.current)?.closest('dialog');
+    if (sheet && (own || wasOwn.current)) sheet.scrollTop = 0;
     if (own) nameRef.current?.focus();
     else if (wasOwn.current) ownRef.current?.focus();
     wasOwn.current = own;
