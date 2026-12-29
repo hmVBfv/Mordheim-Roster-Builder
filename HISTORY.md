@@ -5195,3 +5195,22 @@ Rob set out three orders in one run: ribbons and lasting effects, campaign, map 
 ## December 29, 2026 — who an effect can strike
 
 - **Conditions of lasting effects (Rob).** The catalogue offered every warrior everything, so a mutant or an Ogre could be given Lycanthropy, which the Balewolf's rule limits to man-sized creatures that are not mutants. Checking the other entries found three more gaps: the amulet and the Temple of Skulls fall on Heroes only, drug side effects do nothing to the Undead or the Possessed, and only an Undead or Chaotic warband can destroy a faerie ring. The source does not say what "man-sized" covers; animals and tiny creatures are counted out, Dwarfs, Halflings, Goblins and Skaven count in. Effects already on a roster stay.
+
+## December 29, 2026 — the sixteen reports of the test run
+
+- **Hired warriors in the readable export (#281, PR 586).** The text left every hired one out and only the embedded save line had them, so the section sums did not match the head line. They have two sections of their own now.
+- **"Open for you" leads somewhere (#282, PR 585).** "Move on" and "Enter a warband" linked to the campaign overview, the page the list itself sits on. Both name their section now.
+- **What the app booked has a cause (#283, PR 590).** "What changed" knew only the chronicle and the places for rare items; a search, the stash and a hand-over were missing, so the whole campaign saw a warning. The causes come from the ledger and the state now, without new chronicle entries, which would part core from the old app.
+- **Hired ones in "What changed" (#284 and part of #288, PR 592).** For a hired one the comparison saw only lasting effects, and the balance counted only casualties with a warrior's `uid`. A recovery line ("fought on") exists for hired ones only.
+- **A capture keeps its story (#285, PR 584).** The key of a change told "held" from "settled", so after a ransom the player's words pointed nowhere.
+- **The aftermath shows what the save holds (#286, PR 587).** A more specific table rule beat the highlight, the rare list worked out the chance differently from the search, and tables showed stored keys and table rows. The D66 rolled was not stored before.
+- **One promotion per advance (#287, PR 591).** The rest of a group may re-roll, but not take 10–12 again (rulebook, Experience). The group remembers that the open advance is that re-roll (`rerollAt`); a group promoted before the update does not carry it.
+- **The upkeep step stays (#288, PR 593).** It was built from what was still due, so the last dismissal removed it, renumbered the steps and left no way back.
+- **The aftermath is quicker to handle (#289, PR 598).** Every finished step opens directly, captives also stand on the captor's roster, Multiple Injuries uses the usual dice row, and a district's gate fee can be booked.
+- **Wyrdstone where the gold is (#290, PR 595).** The stash was visible in the aftermath only; now also in the roster head, the Trading Post and "What changed".
+- **The battle page at the table (#291, PR 589).** The fallen could be picked as casualties, so could those sitting out, district and day were missing, and the aftermath notice stayed after the last mark.
+- **The AI pack knows the change list (#292, PR 597).** Briefing and pack kept two lists of change kinds, and the pack's knew only deaths and injuries.
+- **The campaign tabs (#293, PR 596).** "Models lost" counted out of action, now beside "Fallen"; notes can name the fallen and hired ones. Left open: unnamed henchmen do not keep their number (that needs a new save key), and a note naming a Hired Sword does not reach his life story.
+- **Five things on the roster (#294, PR 594).** Sheet steps start at the top, the equipment name had a narrow grid cell, Escape closes the hint first, a Hired Sword names his gear apart from his rules, and the race filter says "Any race".
+- **One TTS card for each man (#295, PR 588).** Every card of a group carried the same text, one man's effect included, and an extra group card made one model too many.
+- **Once a battle, and why he misses it (#296, PR 599).** Without a campaign a returning test was due again at once, since no battle is counted; the player now says when the next one comes. Setting "misses next battle" by hand asks for the reason instead of guessing an Old Battle Wound.
