@@ -113,6 +113,8 @@ export interface Model {
       until his own first battle (Rob, 02.10.2026). */
   joined?: number;
   promoCats?: string[];
+  /** A henchman group after a promotion: the advances it had taken then; the advance that follows re-rolls 10–12 (core promoteByTalent). */
+  rerollAt?: number;
   /** Experience surcharge actually paid when veterans joined this group. */
   xpPaid?: number;
   /** Kislev: the heirloom item bought at half price. */

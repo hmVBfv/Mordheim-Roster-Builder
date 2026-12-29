@@ -244,6 +244,8 @@ function warriorView(ctx: core.Ctx, m: Model): AdvanceView | null {
       why: `a ${def.name} becomes a Hero only by taking the place of a fallen Hero, never by this result: roll the 2D6 again`,
     };
   else if (def.noPromote || NO_PROMOTION.test(def.sp ?? '')) talent = { why: `a ${def.name} can never become a Hero` };
+  else if (core.talentRerolled(ctx, m))
+    talent = { why: 'this is the re-roll after a promotion: 10–12 is rolled again' };
   else if (core.totalHeroes(ctx) >= (Number(core.houseRules(ctx.s).heroes) || 6))
     talent = { why: 'the warband has all the Heroes it may have: roll again' };
   else {
@@ -362,7 +364,7 @@ export function advanceAction(id: number | string, c: AdvanceChoice): (x: core.C
         1,
       );
     // The lad's got talent: the man becomes a Hero of his own, with his two lists
-    let s1 = c.kind === 'place' ? core.promoteProspect(x, id, c.place, c.man) : core.promoteHench(x, id, c.man);
+    let s1 = c.kind === 'place' ? core.promoteProspect(x, id, c.place, c.man) : core.promoteByTalent(x, id, c.man);
     const hero = s1.models.find((m) => m.promoted && !x.s.models.some((o) => o.uid === m.uid))?.uid ?? id;
     for (const l of c.lists) s1 = core.togglePromoCat(core.ctxOf(x.data, s1), hero, l);
     return s1;
