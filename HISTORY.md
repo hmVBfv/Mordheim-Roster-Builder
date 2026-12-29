@@ -5191,3 +5191,7 @@ Rob set out three orders in one run: ribbons and lasting effects, campaign, map 
 ## December 29, 2026 — the sequence of play in the rules
 
 - **A third rules page (A1, PR 580).** The rules explained the turn and the post-battle steps, but not what comes before a battle, and nothing put it all in one row. "Sequence of play" does, in 27 numbered steps with whom each applies to, closed until tapped. The text was drafted before the order of lasting effects, the captives and two new house rules were merged, so twenty of its lines were brought up to date against the code; one of them turns on whether an addict who misses a battle still needs a dose, where the app says no. On a 360 x 740 phone the seven battle steps only fit after the page lost its header picture and the source line moved to the end.
+
+## December 29, 2026 — who an effect can strike
+
+- **Conditions of lasting effects (Rob).** The catalogue offered every warrior everything, so a mutant or an Ogre could be given Lycanthropy, which the Balewolf's rule limits to man-sized creatures that are not mutants. Checking the other entries found three more gaps: the amulet and the Temple of Skulls fall on Heroes only, drug side effects do nothing to the Undead or the Possessed, and only an Undead or Chaotic warband can destroy a faerie ring. The source does not say what "man-sized" covers; animals and tiny creatures are counted out, Dwarfs, Halflings, Goblins and Skaven count in. Effects already on a roster stay.

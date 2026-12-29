@@ -447,8 +447,9 @@ export interface GameData {
   /** Lasting effects that are neither gear, advances nor injuries, and the drugs that can leave one (data/effects.json; the new app only). */
   EFFECTS_SOURCE: string;
   LASTING_EFFECTS: LastingEffectDef[];
-  /** Who is Undead, a Daemon or one of the Possessed, by `fitsWarrior`'s keys: what a disease of the living cannot touch. */
-  CREATURES: Record<CreatureKind, string[]>;
+  /** Who is Undead, a Daemon, one of the Possessed, larger or smaller than a man-sized creature, by `fitsWarrior`'s keys. Large units and
+      vehicles carry a flag of their own and are listed only where they do not (hired ones, the Plague Cart); mutants are read off the warrior. */
+  CREATURES: Record<Exclude<CreatureKind, 'mutant'>, string[]>;
   DRUG_TESTS: DrugTestDef[];
   SHEET: Record<string, unknown>;
   DISTRICTS: District[];
@@ -547,7 +548,7 @@ export interface BeastDef {
 export type EffectTrait = 'Frenzy' | 'Stupidity' | 'Fear' | 'Hatred';
 
 /** What a warrior can be that an effect asks for. */
-export type CreatureKind = 'undead' | 'daemon' | 'possessed';
+export type CreatureKind = 'undead' | 'daemon' | 'possessed' | 'large' | 'small' | 'mutant';
 
 /** A lasting effect of the catalogue (data/effects.json). */
 export interface LastingEffectDef {
@@ -563,8 +564,9 @@ export interface LastingEffectDef {
   least?: Partial<Record<StatKey, number>>;
   /** It changes one value by this much, and the player says which: the rule rolls for it. */
   pick?: { by: number; of: StatKey[] };
-  /** Whom the rule can strike; absent: anybody. `units`: a unit or a hired one as "warband/key", in any warband "*" + "/key". */
-  for?: { hero?: true; units?: string[] };
+  /** Whom the rule can strike; absent: anybody. `units`: a unit or a hired one as "warband/key", in any warband "*" + "/key".
+      `warbands`: for a curse on the whole warband, the kinds of warband that can have it. */
+  for?: { hero?: true; units?: string[]; warbands?: ('undead' | 'chaos')[] };
   /** The optional rule it comes from: the list keeps these apart, as most groups play without them. */
   optional?: string;
   /** Who cannot get it. */
