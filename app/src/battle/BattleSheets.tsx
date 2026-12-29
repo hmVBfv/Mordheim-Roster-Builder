@@ -25,6 +25,7 @@ function SidePicker({
   value,
   onChange,
   attacker,
+  kept,
 }: {
   label: string;
   participants: Participant[];
@@ -32,12 +33,17 @@ function SidePicker({
   /** The leaders' groups of opponents, offered under "Someone else". */
   foes: Group[];
   attacker?: boolean;
+  /** Whom the entry being corrected already names: still offered, whatever became of him since. */
+  kept?: { warband: string; pick: string };
   value: { warband: string; pick: string; name: string };
   onChange: (v: { warband: string; pick: string; name: string }) => void;
 }) {
   const ids = { wb: useId(), who: useId(), foe: useId(), name: useId() };
-  // who sits the battle out is the least likely to fall: last in the list
-  const list = [...(picks[value.warband] ?? [])].sort((a, b) => Number(!!a.sitsOut) - Number(!!b.sitsOut));
+  const isKept = (p: Pick) => kept?.warband === value.warband && kept.pick === p.key;
+  // the Fallen fight no more; who cannot be in the battle stands last, greyed out
+  const list = (picks[value.warband] ?? [])
+    .filter((p) => !p.dead || isKept(p))
+    .sort((a, b) => Number(!!a.away) - Number(!!b.away));
   const profiles = foes.filter((g) => g.profiles.length > 0);
   const foe = profiles
     .flatMap((g) => g.profiles.map((p) => ({ key: `${g.id}:${p.id}`, name: foeName(g, p) })))
@@ -77,9 +83,9 @@ function SidePicker({
           >
             <option value="">{attacker ? 'Someone of theirs' : 'Choose…'}</option>
             {list.map((p) => (
-              <option key={p.key} value={p.key}>
+              <option key={p.key} value={p.key} disabled={!!p.away && !isKept(p)}>
                 {p.label}
-                {p.sitsOut ? ' (sits out)' : ''}
+                {p.away ? ` (${p.away})` : ''}
               </option>
             ))}
           </select>
@@ -222,6 +228,7 @@ function CasualtyForm({
         foes={foes}
         value={victim}
         onChange={setVictim}
+        kept={entry ? valueFrom(entry.payload.victim) : undefined}
       />
       <SidePicker
         label="Taken out by"
@@ -230,6 +237,7 @@ function CasualtyForm({
         foes={foes}
         value={attacker}
         onChange={setAttacker}
+        kept={entry ? valueFrom(entry.payload.attacker) : undefined}
         attacker
       />
       <label className={ui.field}>
