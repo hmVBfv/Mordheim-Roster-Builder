@@ -1915,6 +1915,14 @@ test('after the battle: the leader closes it, the player starts the aftermath, g
   // the roll was taken back: the button says that the step is skipped
   await page.getByRole('button', { name: 'Skip – next step' }).click();
   // wyrdstone
+  // the warband's own column of the price table: its header is marked like the cells under it, not left pale under the dark ink (#286)
+  const prices = page.getByRole('table', { name: /^Wyrdstone prices/ }).first();
+  const paint = (cell: string) =>
+    prices
+      .locator(cell)
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await paint('thead th[aria-current="true"]')).toBe(await paint('tbody td[aria-current="true"]'));
   await page.getByRole('button', { name: /^Sell for \d+ gc$/ }).click();
   await expect(page.getByText(/✓ Sold 2 shards for \d+ gc/)).toBeVisible();
   await expect(page.getByRole('list', { name: 'Changes' })).toContainText('Ulrich the Grey');

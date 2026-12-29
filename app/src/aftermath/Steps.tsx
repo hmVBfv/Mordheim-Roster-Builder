@@ -68,7 +68,10 @@ function CasualtyTable({
               <td>{c.roll || '–'}</td>
               <td>
                 {c.noRoll && c.result === 'pending' ? 'Own rules' : (RESULT_NAME[c.result] ?? c.result)}
-                {c.meaning && c.result !== 'pending' ? <small> {c.meaning}</small> : null}
+                {/* a dead man's meaning is "Dead" too: said once */}
+                {c.meaning && c.result !== 'pending' && c.meaning !== RESULT_NAME[c.result] ? (
+                  <small> {c.meaning}</small>
+                ) : null}
               </td>
               <td>
                 {onRoll && c.open ? (

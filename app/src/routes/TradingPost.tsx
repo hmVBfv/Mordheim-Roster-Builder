@@ -19,6 +19,7 @@ import {
   KINDS,
   ledgerLines,
   rareItems,
+  type RareItem,
   searchers,
   shopItems,
   stashPaid,
@@ -275,7 +276,9 @@ function Locked({ ed, ctx }: { ed: ReturnType<typeof useEditor>; ctx: core.Ctx }
   const [from, setFrom] = useState('');
   const [grade, setGrade] = useState('');
   const pool = rare.filter((it) => (kind === 'all' || it.kind === kind) && (!usable || it.usable));
-  const findable = sortRare(filterRare(pool, { q, stat, maxRarity: max, from, grade }), sort);
+  // the chance with what the whole warband adds to the roll (a district, a warband's own rule)
+  const target = (it: RareItem) => core.searchOdds(ctx, null, it.de)?.target ?? it.rarity;
+  const findable = sortRare(filterRare(pool, { q, stat, maxRarity: max, from, grade }), sort, target);
 
   const { ref: buyRef, open: openBuy, close: closeBuy } = useSheet('buy');
   const [buying, setBuying] = useState<{ key: number; item: ShopItem } | null>(null);
@@ -434,7 +437,7 @@ function Locked({ ed, ctx }: { ed: ReturnType<typeof useEditor>; ctx: core.Ctx }
           <ul className={styles.rows} aria-label="What can be found">
             {findable.slice(0, all ? undefined : SHORT).map((it) => (
               <li key={it.de}>
-                <RareRow it={it}>
+                <RareRow it={it} target={target(it)}>
                   {(line) => (
                     <button
                       type="button"
@@ -657,7 +660,9 @@ function Browse({ ctx }: { ctx: core.Ctx }) {
   const [from, setFrom] = useState('');
   const [grade, setGrade] = useState('');
   const pool = rare.filter((it) => (kind === 'all' || it.kind === kind) && (!usable || it.usable));
-  const findable = sortRare(filterRare(pool, { q, stat, maxRarity: max, from, grade }), sort);
+  // the chance with what the whole warband adds to the roll (a district, a warband's own rule)
+  const target = (it: RareItem) => core.searchOdds(ctx, null, it.de)?.target ?? it.rarity;
+  const findable = sortRare(filterRare(pool, { q, stat, maxRarity: max, from, grade }), sort, target);
   const common = shop.filter((it) => kind === 'all' || it.kind === kind);
   return (
     <section className={ui.group} aria-label="Look at the Trading Post">
@@ -712,7 +717,7 @@ function Browse({ ctx }: { ctx: core.Ctx }) {
           <ul className={styles.rows} aria-label="Rare items">
             {findable.slice(0, all ? undefined : SHORT).map((it) => (
               <li key={it.de}>
-                <RareRow it={it}>
+                <RareRow it={it} target={target(it)}>
                   {(line) => (
                     <div className={`${styles.item} ${styles.rareRow}`} title={it.text || undefined}>
                       {line}

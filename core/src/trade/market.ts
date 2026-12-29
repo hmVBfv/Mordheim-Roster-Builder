@@ -547,10 +547,10 @@ const VARIANT_MODIFIERS: {
   },
 ];
 
-/** The modifiers to a Hero's roll for an item. */
-export function searchModifiers(ctx: Ctx, uid: number, de: string): SearchModifier[] {
+/** The modifiers to a Hero's roll for an item; without a Hero (a list before he is chosen) those of the whole warband. */
+export function searchModifiers(ctx: Ctx, uid: number | null, de: string): SearchModifier[] {
   const out: SearchModifier[] = [];
-  const m = findModel(ctx.s, uid);
+  const m = uid == null ? undefined : findModel(ctx.s, uid);
   if (m && (m.skills ?? []).includes('Streetwise'))
     out.push({
       label: 'Streetwise',
@@ -583,8 +583,9 @@ export interface SearchOdds {
 }
 
 /** What a Hero needs on 2D6 to find an item: its rarity less his modifiers
-    (and any `extra` entered by hand). Null for an item that needs no search. */
-export function searchOdds(ctx: Ctx, uid: number, de: string, extra = 0): SearchOdds | null {
+    (and any `extra` entered by hand). With no Hero, what anyone of the warband
+    needs. Null for an item that needs no search. */
+export function searchOdds(ctx: Ctx, uid: number | null, de: string, extra = 0): SearchOdds | null {
   const rarity = rarityOf(ctx, de);
   if (rarity == null) return null;
   const modifiers = searchModifiers(ctx, uid, de);

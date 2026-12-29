@@ -8,7 +8,7 @@ import { readSave } from '../sync/engine.ts';
 import { useWarbandRecord } from '../sync/local.ts';
 import { inBackground } from '../ui/attempt.tsx';
 import { localBattle } from './takeover.ts';
-import type { CasualtyView } from './view.ts';
+import { rolledValue, type CasualtyView } from './view.ts';
 
 type Rolled = Pick<CasualtyView, 'result' | 'roll' | 'meaning'>;
 
@@ -28,7 +28,7 @@ function rolledOf(s: WarbandState, battleId: string, c: CasualtyPayload): Rolled
   const theirs = (s.campaign?.casualties ?? []).filter((x) => x.battleId === local.id && x.victim.uid === c.victim.uid);
   const hit = theirs.length > 1 ? theirs.find((x) => x.victim.name === c.victim.name) : theirs[0];
   if (!hit || hit.result === 'pending') return null;
-  return { result: hit.result, roll: hit.code ?? '', meaning: hit.detail || '' };
+  return { result: hit.result, roll: rolledValue(hit), meaning: hit.detail || '' };
 }
 
 /** The rows of the others, with what their players have rolled since. */

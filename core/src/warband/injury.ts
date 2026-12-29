@@ -77,6 +77,8 @@ export const AFTER_PIT: readonly HeroCode[] = HERO_CODES.filter((c) => Number(c.
 /** One result of the chart with what the follow-ups decided. */
 export interface HeroRoll {
   code: HeroCode;
+  /** The D66 as rolled (16, not the chart's row 16-21), for the table of casualties. */
+  dice?: number;
   /** Turned into Full Recovery, or ignored: the Temple of Morr (11–15, D6
       5+), the Temple of Sigmar (22–35, D6 5+), a Peg Leg (22, 25). The Gaol
       (61) and the Amphitheatre (65) need no roll; core applies them. */
@@ -509,7 +511,13 @@ export function releaseCaptive(ctx: Ctx, uid: number, fate: CaptiveFate): Warban
     const nm = m.name || unitDef(c, m.uid_def)?.name || 'He';
     const casId = m.captive?.casualtyId;
     const cas = casId == null ? null : ((campState(d).casualties as Casualty[]).find((x) => x.id === casId) ?? null);
-    const roll: HeroRoll = { code: '61', captured: JSON.parse(JSON.stringify(fate)) as CaptiveFate };
+    const was = cas?.injury as InjuryRoll | undefined;
+    const dice = was && 'hero' in was ? was.hero.dice : undefined;
+    const roll: HeroRoll = {
+      code: '61',
+      captured: JSON.parse(JSON.stringify(fate)) as CaptiveFate,
+      ...(dice == null ? {} : { dice }),
+    };
     if (fate.fate === 'lost') {
       const before = (campState(d).casualties as Casualty[]).length;
       killHeroOn(d, c, uid, `${nm} was Captured and never returned. He and his equipment are lost.`, cas);

@@ -137,7 +137,7 @@ describe('step 9: reallocate the equipment', () => {
     } as WarbandState;
     wrap(<EquipmentStep ctx={ctxOf(s)} rosterLink="/r" tradeLink="/t" />);
     const row = within(screen.getByRole('table', { name: 'In the stash' })).getAllByRole('row')[1]!;
-    expect(row.textContent).toMatch(/Dagger.*2.*place 3 3/);
+    expect(row.textContent).toMatch(/Dagger.*2.*Place: Corpse \(double 3\)/);
     expect(screen.getByRole('link', { name: 'Give from the stash' }).getAttribute('href')).toBe('/t#give');
   });
   it('says so when the stash is empty', () => {

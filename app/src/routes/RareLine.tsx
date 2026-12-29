@@ -7,7 +7,8 @@ import { effectLine, releasedWith } from '../roster/rareFilter.ts';
 import type { RareItem } from '../roster/equipment.ts';
 import styles from '../roster/Trade.module.css';
 
-export function RareLine({ it, text }: { it: RareItem; text?: string }) {
+/** `target`: what is needed on 2D6 with the warband's modifiers; the printed rarity where none is given. */
+export function RareLine({ it, text, target = it.rarity }: { it: RareItem; text?: string; target?: number }) {
   return (
     <>
       <span className={styles.rn}>
@@ -26,7 +27,7 @@ export function RareLine({ it, text }: { it: RareItem; text?: string }) {
         )}
       </span>
       <span className={styles.rr}>Rare {it.rarity}</span>
-      <span className={styles.rc}>{Math.round(core.chance2d6(it.rarity) * 100)} %</span>
+      <span className={styles.rc}>{Math.round(core.chance2d6(target) * 100)} %</span>
       <span className={styles.rp}>
         <span className={styles.pv}>{it.price}</span>
         {it.range && (

@@ -42,6 +42,10 @@
   color: var(--accent-ink, inherit);
   font-weight: 600;
 }
+/* a marked header cell: the heading's own background is the more specific rule and would win under the dark ink of `.mine` */
+.table thead th.mine {
+  background: var(--accent, #8884);
+}
 .source {
   display: inline-flex;
   align-items: center;
