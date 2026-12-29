@@ -171,6 +171,11 @@ export function aftermathView(data: GameData, s: WarbandState, battleId: string)
   // what the warband owes after the battle, and what it chooses about it – only for a warband that has either
   const duties = [...core.dutiesDue(ctx, round), ...core.rollDutiesDue(ctx, round)];
   const upkeep = core.upkeepDue(ctx, round);
+  // the step keeps its place for as long as the sequence runs: who was dismissed or died since the battle is still told there
+  const gone = core.upkeepGone(ctx, round);
+  const dutiesGone = core.dutiesGone(ctx, round);
+  const hires = upkeep.length > 0 || gone.length > 0;
+  const owes = duties.length > 0 || dutiesGone.length > 0 || !!pb.duties?.rolled?.length;
   // the drugs and curses that ask right after the battle stand with the injuries (what is rolled before the next one is on the roster)
   const after = effectRollList(data, s, round, 'after');
   if (after.length)
@@ -180,16 +185,17 @@ export function aftermathView(data: GameData, s: WarbandState, battleId: string)
     title,
     link,
   }));
-  if (duties.length || upkeep.length)
+  if (hires || owes || pb.duties?.done)
     order.splice(order.findIndex((x) => x.key === 'wyrdstone') + 1, 0, {
       key: 'duties',
-      title: upkeep.length ? (duties.length ? 'Upkeep and duties' : 'Upkeep') : 'Warband duties',
+      title: hires ? (owes ? 'Upkeep and duties' : 'Upkeep') : 'Warband duties',
       link: core.PB_LINK.wyrdstone,
     });
   summaries.duties =
     [
       duties.length ? `${duties.filter((d) => d.resolved).length} of ${duties.length} duties settled` : null,
       upkeep.length ? `upkeep ${upkeep.filter((u) => u.paid).length} of ${upkeep.length} paid` : null,
+      gone.some((g) => g.dismissed) ? `${gone.filter((g) => g.dismissed).length} dismissed` : null,
     ]
       .filter(Boolean)
       .join(' · ') || null;

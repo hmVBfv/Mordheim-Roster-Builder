@@ -32,6 +32,9 @@ const rec = (s: WarbandState) =>
     }
   ).postbattle?.['1'];
 
+const join = (s: WarbandState, rec: Record<string, unknown>) =>
+  ({ ...s, hired: [...(s.hired ?? []), rec] }) as WarbandState;
+
 describe('what is due', () => {
   it('one line for each Hired Sword and Dramatis Persona, with his upkeep', () => {
     const s = band(['elfranger', 'beggar'], ['marianna']);
@@ -71,8 +74,6 @@ describe('who joined after the battle', () => {
     return { ...s, campaign: { ...s.campaign, battles: [{ id: 1, round: 1 }] } } as WarbandState;
   };
   const uids = (s: WarbandState) => core.upkeepDue(ctx(s), 1).map((x) => x.uid);
-  const join = (s: WarbandState, rec: Record<string, unknown>) =>
-    ({ ...s, hired: [...(s.hired ?? []), rec] }) as WarbandState;
 
   it('owes nothing for it: the upkeep is for a battle he fought', () => {
     expect(uids(fought(['elfranger']))).toEqual(['hs0']);
@@ -171,6 +172,30 @@ describe('dismissing', () => {
     const s = band(['elfranger', 'beggar']);
     const t = core.dismissUpkeep(ctx(s), 1, 'hs0');
     expect(t.hired!.map((h) => h.key)).toEqual(['beggar']);
-    expect(rec(t)!.upkeep).toEqual({ paid: [], dismissed: ['hs0'] });
+    expect(rec(t)!.upkeep).toEqual({
+      paid: [],
+      dismissed: ['hs0'],
+      dismissedRecords: [{ kind: 'hs', record: s.hired![0] }],
+    });
+  });
+
+  it('and can be taken back as he was, without gold moving', () => {
+    const s = band(['elfranger', 'beggar']);
+    const t = core.dismissUpkeep(ctx(s), 1, 'hs0');
+    const back = core.undoDismissUpkeep(ctx(t), 1, 'hs0');
+    expect(back.hired!.find((h) => h.uid === 'hs0')).toEqual(s.hired![0]);
+    expect(core.goldCurrent(ctx(back))).toBe(core.goldCurrent(ctx(s)));
+    expect(rec(back)!.upkeep).toEqual({ paid: [], dismissed: [], dismissedRecords: [] });
+    // nothing to take back twice
+    expect(core.undoDismissUpkeep(ctx(back), 1, 'hs0')).toBe(back);
+  });
+
+  it('gets a free uid where another was hired under his, and is refused once he was hired anew', () => {
+    const t = core.dismissUpkeep(ctx(band(['elfranger'])), 1, 'hs0');
+    const other = core.undoDismissUpkeep(ctx(join(t, { key: 'beggar', uid: 'hs0' })), 1, 'hs0');
+    expect(other.hired!.map((h) => `${h.uid}:${h.key}`)).toEqual(['hs0:beggar', 'hs1:elfranger']);
+    const anew = join(t, { key: 'elfranger', uid: 'hs0' });
+    expect(core.undoDismissUpkeep(ctx(anew), 1, 'hs0')).toBe(anew);
+    expect(core.upkeepGone(ctx(anew), 1)).toMatchObject([{ uid: 'hs0', back: false }]);
   });
 });

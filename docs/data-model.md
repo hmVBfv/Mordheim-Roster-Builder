@@ -125,7 +125,7 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   number[], by: 'entered' | 'app' }`), die gewählten (höchstens sechs), ihre
   Summe, die gefundenen Splitter und der Ort als Schlüssel von `PB_LOCATIONS`
   (`'5 5'`) oder `null`; `xp`: `{ underdog?, scenario?: [{ uid, amount,
-  reason }] }`; `upkeep`: `{ paid: [{ uid, gc }], dismissed: [uid] }`;
+  reason }] }`; `upkeep`: `{ paid: [{ uid, gc }], dismissed: [uid], dismissedRecords?: [{ kind: 'hs'|'dp', record }] }` (`record`: der Eintrag aus `hired`/`dp`, wie er war, seit 29.12.2026, damit die Entlassung zurückgenommen werden kann);
   `finds`: `[{ id, kind: 'gold'|'wyrd'|'item'|'exp'|'note', source, amount?,
   item?, qty?, worth?, uid?, text }]` – was ein Schritt gebracht oder gekostet
   hat, mit Herkunft (`source`: `explore`, `location:<Ort>`, `district:<Bezirk>`,
@@ -174,7 +174,7 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   **Sold (N10):** `upkeepDue(ctx, round)` listet je Hired Sword und Dramatis Persona den Sold (`hsUpkeepFor`, `DRAMATIS[key].upkeep`,
   dazu `upkeepNote`, wenn er nicht in Gold bezahlt wird). `payUpkeep(ctx, round, uids, { free? })` nimmt das Gold (mit Kassenbuch eine
   Buchung mit `source: 'upkeep'`) und hält `upkeep.paid: [{ uid, gc }]` und je einen Fund mit Herkunft `upkeep` fest (`amount` negativ);
-  `undoUpkeep` gibt es zurück; `dismissUpkeep` schickt einen Söldner weg (`dismissHire`) und hält `upkeep.dismissed` fest. Ein zu
+  `undoUpkeep` gibt es zurück; `dismissUpkeep` schickt einen Söldner weg (`dismissHire`) und hält `upkeep.dismissed` und seinen Eintrag fest, `undoDismissUpkeep` holt ihn zurück (ohne Gold; nicht, wenn derselbe neu angeworben wurde; ist seine `uid` vergeben, bekommt er eine neue). `upkeepGone` nennt, wer seit der Schlacht fehlt. Ein zu
   kleiner Schatz ist keine Sperre: `upkeepProblem` warnt. In der App steht der Sold in derselben Phase wie die Pflichten der Warband (Rob, 14.11.2026): „Upkeep and duties“ nach dem Verkauf von Wyrdstone.
 
   **Bilanz der Runde (N13):** `postBattleSummary(ctx, round)` rechnet aus dem Spielstand allein: Verletzungen (eigene Ausfälle der Runde),
@@ -203,7 +203,7 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   Ergebnisse und die Ausfall-Einträge des Protokolls, nie Notizen oder versiegelter Text; offen für alle Mitglieder (ADR 0002).
 
   **Pflichten der Warband (Rob, 14.11.2026):** Regeln, die nach jeder Schlacht eine Wahl verlangen, sind eine Phase für sich (in der App eine Phase mit dem Sold der Hired Swords, nach
-  dem Verkauf von Wyrdstone, nur für eine Warband, die Pflichten oder Söldner hat; `PB_STEPS` bleibt unverändert, die Phase ist `postbattle[round].duties`
+  dem Verkauf von Wyrdstone, nur für eine Warband, die zur Schlacht Pflichten oder Söldner hatte (sie bleibt stehen, auch wenn der Letzte entlassen wird oder stirbt: die Nummern der Schritte ändern sich während einer Nachbereitung nicht); `PB_STEPS` bleibt unverändert, die Phase ist `postbattle[round].duties`
   `{ resolved: [{ id, option, gc }], done? }`). `PB_DUTIES` (`data/postbattle.json`): der **Troll** der Black Orcs (20 gc, oder zählt als zwei
   Mitglieder für 5 gc, oder geht), des Orc Mob und der Night Goblins (15 gc, oder zwei Goblins/Cave Squigs geopfert, oder er geht).
   `dutiesDue` zeigt je Weg Preis, Verfügbarkeit und Grund; **am Maximum** ist „zählt als zwei“ nicht wählbar (der Troll würde es überschreiten):

@@ -15,7 +15,8 @@ export interface UpkeepActs {
 export function UpkeepSection({ a, acts }: { a: AftermathView; acts: UpkeepActs }) {
   const [free, setFree] = useState<string[]>([]);
   const due = core.upkeepDue(acts.ctx, a.round);
-  if (due.length === 0) return null;
+  const gone = core.upkeepGone(acts.ctx, a.round);
+  if (due.length === 0 && gone.length === 0) return null;
   const open = due.filter((l) => !l.paid);
   const favour = (acts.ctx.s.campaign?.perks ?? []).some((p) => p.id === 'favour' && !p.used);
   const total = open.reduce((n, l) => n + (free.includes(l.uid) ? 0 : l.gc), 0);
@@ -41,12 +42,33 @@ export function UpkeepSection({ a, acts }: { a: AftermathView; acts: UpkeepActs 
         After each battle he fights, the first included, his upkeep is paid if he is to stay. One you no longer need
         costs nothing.
       </p>
-      <RulesTable
-        caption="Upkeep due"
-        head={['Name', 'Upkeep', 'Now']}
-        rowHeads={false}
-        rows={due.map((l) => [l.name, `${l.gc} gc${l.note ? ` – ${l.note}` : ''}`, l.paid ? '✓ paid' : 'due'])}
-      />
+      {due.length > 0 && (
+        <RulesTable
+          caption="Upkeep due"
+          head={['Name', 'Upkeep', 'Now']}
+          rowHeads={false}
+          rows={due.map((l) => [l.name, `${l.gc} gc${l.note ? ` – ${l.note}` : ''}`, l.paid ? '✓ paid' : 'due'])}
+        />
+      )}
+      {gone.map((g) => (
+        <div key={g.uid} className={styles.allowance}>
+          <span>
+            {g.name} – {g.dismissed ? 'dismissed, no upkeep paid' : 'no longer in the warband, no upkeep owed'}
+          </span>
+          {g.back && (
+            <button
+              type="button"
+              className={ui.buttonQuiet}
+              aria-label={`Take ${g.name} back`}
+              onClick={() =>
+                acts.edit((c) => core.undoDismissUpkeep(c, a.round, g.uid), `${g.name} is back.`, { gold: 'keep' })
+              }
+            >
+              Take it back
+            </button>
+          )}
+        </div>
+      ))}
       {open.map((l) => (
         <div key={l.uid} className={styles.allowance}>
           <span>

@@ -2,7 +2,7 @@
    pbExploreDice, WYRD_PRICE … wyrdPrice, pbSetStepDone, pbSellWyrd,
    pbClearWyrd). A guided checklist, not a dice roller: the steps unlock in
    the rulebook's order; the wyrdstone sale only reads a price from a table. */
-import type { CampaignState, Model, RareHolding, WarbandState, LastingEffect } from '../state/types.ts';
+import type { CampaignState, Model, RareHolding, WarbandState, LastingEffect, HireRecord } from '../state/types.ts';
 import type { Ctx } from '../rules/context.ts';
 import type { GameData } from '../data/types.ts';
 import { goldTreasury, isHeroModel } from '../rules/costs.ts';
@@ -116,7 +116,12 @@ export interface PostBattleState {
   wyrd: WyrdSale | null;
   explore?: { rolled: Rolled; kept: number[]; total: number; shards: number; location: string | null; used?: string[] };
   xp?: { underdog?: number; scenario?: { uid: number | string; amount: number; reason: string }[] };
-  upkeep?: { paid: { uid: string; gc: number }[]; dismissed: string[] };
+  upkeep?: {
+    paid: { uid: string; gc: number }[];
+    dismissed: string[];
+    /** Whom the upkeep step sent away, as he was, so that he can be taken back. */
+    dismissedRecords?: { kind: 'hs' | 'dp'; record: HireRecord }[];
+  };
   finds?: Find[];
   /** The duties of the warband settled this round (Always Hungry …) and whether the phase is done. */
   duties?: {
@@ -173,13 +178,20 @@ export function pbActiveStep(ctx: Ctx, round?: number | null): number {
   return i;
 }
 
+/** The warband as it went into the round's battle; undefined in doubt – that stage was never closed, or the round has more than one
+    battle. */
+export function stageBeforeBattle(ctx: Ctx, round: number): Partial<WarbandState> | undefined {
+  const c = camp(ctx);
+  if ((c.battles ?? []).filter((b) => Number(b.round) === round).length > 1) return undefined;
+  return (c.snapshots?.[String(round - 1)] as { state?: Partial<WarbandState> } | undefined)?.state;
+}
+
 /** Who joined only after the round's battle and so owes nothing for it (mordheimer.net: the upkeep is paid after each battle he fights): not on
     the roster of the stage closed when the battle was taken over. In doubt – that stage was never closed, or the round has more than one
     battle – nobody did. `key`: a hireling's, as his uid may be given again after he was sent away. */
 export function joinedAfterBattle(ctx: Ctx, round: number): (uid: number | string, key?: string) => boolean {
-  const c = camp(ctx);
-  const before = (c.snapshots?.[String(round - 1)] as { state?: Partial<WarbandState> } | undefined)?.state;
-  if (!before || (c.battles ?? []).filter((b) => Number(b.round) === round).length > 1) return () => false;
+  const before = stageBeforeBattle(ctx, round);
+  if (!before) return () => false;
   const models = new Set((before.models ?? []).map((m) => m.uid));
   const hires = new Set([...(before.hired ?? []), ...(before.dp ?? [])].map((h) => `${h.uid}:${h.key}`));
   const dismissed = new Set(postbattleState(ctx, round).upkeep?.dismissed ?? []);
