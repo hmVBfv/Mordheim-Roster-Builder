@@ -550,6 +550,14 @@ von Anfang an trägt (die Helden der Reavers), zählt aus ihrem `gear`, und verk
 liest die alte App an genau diesen zwei Stellen mit derselben Regel** (`legacyNamedArmour` in `core/vitest.config.ts`, verankert). Test:
 `core/test/named-armour.test.ts`.
 
+## Lesbarer Text nennt Hired Swords und Dramatis Personae (29.12.2026)
+
+Die alte App lässt im lesbaren Teil des Textexports alle angeheuerten Krieger weg; nur die Zeile `MORDHEIM-DATA` trägt sie. Die
+Abschnitte summierten sich dann nicht zur Kopfzeile. `core` schreibt nach Henchmen und Vehicles je einen Abschnitt „Hired Swords“ und
+„Dramatis Personae“ mit Gebühr (samt Zukäufen nach der Hausregel), Rating, Upkeep, Erfahrung, Fertigkeiten und Ausrüstung.
+**Paritätsausnahme:** `withoutHireSections` (`core/test/parity/exportReport.ts`) nimmt genau diese beiden Abschnitte aus dem Vergleich.
+Test: `core/test/export-hired.test.ts`.
+
 ## Bedingte Rüstungswürfe (Rob, 25.12.2026)
 
 Die alte App nimmt den besten Wurf, den ein Text nennt, auch wenn er nur unter einer Bedingung gilt. In `core/` zeigen Karte, PDF, TTS und

@@ -24,6 +24,20 @@ export function splitText(t: string, canon: (s: unknown) => unknown): { lines: s
   return { lines, save: { goldNow, state: canon(save) } };
 }
 
+/** Legacy's readable text leaves out the Hired Swords and Dramatis Personae;
+    core lists them in two sections of their own (docs/behaviour-changes.md). */
+export function withoutHireSections(text: string): string {
+  let hire = false;
+  return text
+    .split('\n')
+    .filter((l) => {
+      if (/^## (Hired Swords|Dramatis Personae) \[/.test(l)) hire = true;
+      else if (l === '' || l.startsWith('## ')) hire = false;
+      return !hire;
+    })
+    .join('\n');
+}
+
 const undated = (name: string) => name.replace(/\d{4}-\d{2}-\d{2}$/, 'DATE');
 
 export function coreExportReport(ctx: Ctx, canon: (s: unknown) => unknown): unknown {
@@ -39,7 +53,7 @@ function coreReport(ctx: Ctx, canon: (s: unknown) => unknown): unknown {
       return e ? core.ttsTextHS(ctx, e, r.name, r) : null;
     });
   return {
-    text: splitText(core.buildText(ctx), canon),
+    text: splitText(withoutHireSections(core.buildText(ctx)), canon),
     tts: models.map((m) => [core.ttsName(ctx, m), legacyTtsText(ctx, m)]),
     hs: rec(s.hired, 'HIREDSWORDS'),
     dp: rec(s.dp, 'DRAMATIS'),

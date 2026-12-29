@@ -24,7 +24,7 @@ import { deathsUnlinked, withoutMark } from '../support/henchDeaths.ts';
 import { gamesFromEarlier, noGamesToMiss, serveAndAdvance } from '../support/sitOuts.ts';
 import { priceWithHires, sellWithHires, sizeWithHires } from '../support/hiredSize.ts';
 import type { Legacy } from '../legacy/loadLegacy.ts';
-import { splitText } from '../parity/exportReport.ts';
+import { splitText, withoutHireSections } from '../parity/exportReport.ts';
 import {
   coreAbilities,
   coreScreens,
@@ -367,7 +367,7 @@ export const TABLE: Record<string, Spec> = {
     },
   }),
   // the embedded save in its canonical form
-  'app.buildText': q((c) => core.buildText(ctx(c.w), c.io.dom.savename || null), {
+  'app.buildText': q((c) => withoutHireSections(core.buildText(ctx(c.w), c.io.dom.savename || null)), {
     dom: () => ['savename'],
     norm: (v) => splitText(String(v), canonOf),
   }),

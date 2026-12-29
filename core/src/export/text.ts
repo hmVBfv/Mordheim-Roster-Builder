@@ -4,7 +4,7 @@
 
    The readable text export carries its own save: the last line is
    `MORDHEIM-DATA: {…}`, so pasting the text back restores the warband. */
-import type { Model, WarbandState } from '../state/types.ts';
+import type { HireRecord, Model, WarbandState } from '../state/types.ts';
 import type { Ctx } from '../rules/context.ts';
 import { casualtyText, roundLabel, wbName } from '../rules/casualties.ts';
 import {
@@ -17,7 +17,19 @@ import {
   totalSpent,
 } from '../rules/costs.ts';
 import { activeDistrictEffects } from '../rules/districts.ts';
+import {
+  dpList,
+  hsChosenEq,
+  hsEqCost,
+  hsEqParts,
+  hsEquipOn,
+  hsExp,
+  hsList,
+  hsPersona,
+  hsUpkeepFor,
+} from '../rules/hire.ts';
 import { unitDef } from '../rules/lookup.ts';
+import { dpHireCost, hsHireCost } from '../rules/pricing.ts';
 import { casterLore, spellEffDiff } from '../rules/profile.ts';
 import { spellLabel } from '../rules/lookup.ts';
 import { characterRoster } from '../campaign/analysis.ts';
@@ -63,6 +75,47 @@ export function stampedName(ctx: Ctx, today: string, given?: string | null): str
   if (c) parts.push(Number(c.round) > 0 ? 'battle' + Number(c.round) : 'setup');
   parts.push(today);
   return parts.join('_');
+}
+
+/** A section of the readable text for the Hired Swords or the Dramatis
+    Personae: fee (and what they bought), rating and upkeep of each, so that the
+    sections add up to the header. */
+function hireSection(ctx: Ctx, kind: 'hs' | 'dp'): string[] {
+  const table = kind === 'hs' ? ctx.data.HIREDSWORDS : ctx.data.DRAMATIS;
+  const rows = (kind === 'hs' ? hsList(ctx) : dpList(ctx)).flatMap((rec) => {
+    const e = table[rec.key];
+    if (!e) return [];
+    const gc =
+      (kind === 'hs' ? hsHireCost(ctx, rec.key) : dpHireCost(ctx, rec.key)) + (hsEquipOn(ctx) ? hsEqCost(ctx, rec) : 0);
+    const rating = (e.rating || 0) + (kind === 'hs' ? hsExp(rec) : 0);
+    const upkeep = kind === 'hs' ? hsUpkeepFor(ctx, rec.key) : e.upkeep || 0;
+    const name = rec.name && rec.name !== e.name ? `${e.name} „${rec.name}“` : e.name;
+    return [{ gc, rating, line: `${name} [${gc} gc, ${rating} Warband Rating]: ${hireDetails(ctx, rec, upkeep)}` }];
+  });
+  if (!rows.length) return [];
+  const r = rows.reduce((t, x) => t + x.rating, 0);
+  const gc = rows.reduce((t, x) => t + x.gc, 0);
+  const title = kind === 'hs' ? 'Hired Swords' : 'Dramatis Personae';
+  return [`## ${title} [${r} Warband Rating, ${gc} gc]`, ...rows.map((x) => x.line)];
+}
+
+function hireDetails(ctx: Ctx, rec: HireRecord, upkeep: number): string {
+  const e = ctx.data.HIREDSWORDS[rec.key] ?? ctx.data.DRAMATIS[rec.key]!;
+  const d: string[] = upkeep ? [`Upkeep: ${upkeep} gc`] : [];
+  if (rec.exp) d.push(`${rec.exp}× Experience`);
+  const adv = Object.entries(rec.adv ?? {}).map(([k, v]) => `+${v} ${k}`);
+  if (adv.length) d.push('Advances: ' + adv.join(', '));
+  if (rec.skills?.length) d.push('Skills: ' + rec.skills.join(', '));
+  if (rec.spells?.length) d.push('Spells: ' + rec.spells.map((x) => spellLabel(x.name)).join(', '));
+  if (rec.inj?.length) d.push('Injuries: ' + rec.inj.map((j) => ctx.data.INJEN[j.code as string] || j.name).join(', '));
+  const fx = effectRulesFor(ctx, rec);
+  if (fx.length) d.push('Lasting effects: ' + fx.map((x) => x[0]).join(', '));
+  const persona = e.personas ? hsPersona(ctx, rec, e) : null;
+  if (persona) d.push(`Persona: ${persona.name}`);
+  // his fixed equipment with the weapons chosen at hiring, then what he bought under the house rule
+  const eq = [hsChosenEq(ctx, rec, e), ...(hsEquipOn(ctx) ? hsEqParts(ctx, rec) : [])].filter(Boolean);
+  d.push('Equipment: ' + (eq.join(', ').replace(/<[^>]+>/g, '') || 'none'));
+  return d.join(', ');
 }
 
 /** The readable roster (BattleScribe style), ending in the embedded save. */
@@ -139,6 +192,7 @@ export function buildText(ctx: Ctx, rosterNameGiven?: string | null): string {
     L.push(`## Vehicles [${vS.gc} gc]`);
     for (const m of vehicles) L.push(`${named(m, def(m)?.name as string)} [${modelTotalCost(ctx, m)} gc]${det(m)}`);
   }
+  L.push(...hireSection(ctx, 'hs'), ...hireSection(ctx, 'dp'));
   const st = s.stash || { wyrd: 0, gold: 0, items: [] };
   if (st.wyrd || 0 || st.gold || 0 || (st.items && st.items.length)) {
     L.push('## Stash / Store');
