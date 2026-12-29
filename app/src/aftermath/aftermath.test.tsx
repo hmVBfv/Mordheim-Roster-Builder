@@ -407,6 +407,22 @@ describe('the aftermath of one’s warband', () => {
     expect(await screen.findByRole('dialog', { name: 'Champion: WS +1' })).toBeTruthy();
   });
 
+  it('links the sequence of play after the battle, and leads back from it to the aftermath', async () => {
+    const { b, mine } = await world();
+    b.status = 'closed';
+    const user = userEvent.setup();
+    at(`/warbands/${mine}/aftermath/${b.id}`);
+    await screen.findByRole('heading', { level: 1, name: 'After battle 1' });
+    const link = screen.getByRole('link', { name: 'Sequence of play' });
+    expect(link.getAttribute('href')).toBe('/rules/sequence?p=c');
+    await user.click(link);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sequence of play' })).toBeTruthy();
+    const back = screen.getByRole('link', { name: 'Back to the aftermath' });
+    expect(back.getAttribute('href')).toBe(`/warbands/${mine}/aftermath/${b.id}`);
+    await user.click(back);
+    expect(await screen.findByRole('heading', { level: 1, name: 'After battle 1' })).toBeTruthy();
+  });
+
   it('waits while the battle is still being fought', async () => {
     const { b, mine } = await world();
     at(`/warbands/${mine}/aftermath/${b.id}`);

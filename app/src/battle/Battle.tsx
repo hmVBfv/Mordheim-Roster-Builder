@@ -54,9 +54,11 @@ import { usePictureActions, usePictures } from '../pictures/usePictures.ts';
 import { usePicks, useWarbandLoader } from './picks.ts';
 import styles from './Battle.module.css';
 import { enqueue, flushOutbox, useOutbox } from './outbox.ts';
+import { keepTurn, keptTurn, turnSent } from './turn.ts';
 import { OwnPlan } from '../plans/Plans.tsx';
 const BattleOpponents = lazy(() => import('../opponents/Opponents.tsx').then((m) => ({ default: m.BattleOpponents })));
 import { BeforeAfter, VersionLine, useConfirm } from './Versions.tsx';
+import { SequenceLink } from '../rules/SequenceLink.tsx';
 import { attempt, inBackground } from '../ui/attempt.tsx';
 
 export const POLL_MS = 5000;
@@ -347,7 +349,7 @@ function GameNight({
   const [notice, notify] = useNotice();
   const lead = role === 'leader';
   const canPropose = role === 'leader' || role === 'player';
-  const [turn, setTurn] = useState<number | null>(null);
+  const [turn, setTurn] = useState<number | null>(() => (view.battle.status === 'closed' ? null : keptTurn(bid)));
   const shownTurn = turn ?? view.battle.turn;
 
   const cas = useSheet();
@@ -422,6 +424,9 @@ function GameNight({
   useWakeLock(useKeepAwake() && !closed);
   // a battle of the history (4a5): played before the app – who fought and how it ended is all there is
   const past = !!view.battle.takenOver;
+  // where the table is in the sequence of play: the game night is on from the start, so "before the battle" is
+  // as long as nothing has happened yet
+  const part = closed ? 'c' : merged.entries.length === 0 && shownTurn <= 1 ? 'a' : 'b';
   const problems = lead && !closed ? outcomeProblems(view.participants) : [];
   // the warbands of one's own that fought: after the close, their aftermath is what comes next
   const ownFighters = view.participants.filter((p) => p.playerId === user.id);
@@ -468,9 +473,13 @@ function GameNight({
   const step = (d: number) => {
     const t = Math.min(99, Math.max(1, shownTurn + d));
     setTurn(t);
-    // the turn is a convenience: offline it stays here until the next step
+    // the turn is a convenience: offline it stays on this phone until the next step
+    keepTurn(bid, t);
     patchBattle(cid, bid, { turn: t })
-      .then(setView)
+      .then((v) => {
+        turnSent(bid, t);
+        setView(v);
+      })
       .catch(() => undefined);
   };
   const outcome = (warbandId: string, o: Outcome) => {
@@ -632,6 +641,11 @@ function GameNight({
               ) : (
                 <span />
               )}
+            </div>
+          )}
+          {!past && (
+            <div className={ui.row}>
+              <SequenceLink part={part} from={{ to: `/campaign/${cid}/battles/${bid}`, label: 'Back to the battle' }} />
             </div>
           )}
           {scenarios.map((s) => (

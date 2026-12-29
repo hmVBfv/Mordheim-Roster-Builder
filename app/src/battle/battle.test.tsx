@@ -585,6 +585,68 @@ describe('the outcomes of a battle', () => {
   });
 });
 
+describe('the way from a battle to the sequence of play', () => {
+  const link = () => screen.getByRole('link', { name: 'Sequence of play' });
+  const to = () => link().getAttribute('href');
+
+  it('leads to before the battle while nothing has happened, to the battle once something has, and after it once closed', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    const b = srv.addBattle(c.id);
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    await screen.findByRole('heading', { level: 1, name: 'Battle 1' });
+    expect(to()).toBe('/rules/sequence?p=a');
+
+    await user.click(screen.getByRole('button', { name: '+ Event' }));
+    const ev = screen.getByRole('dialog', { name: 'Event · turn 1' });
+    await user.type(within(ev).getByLabelText('What happened'), 'A building collapses.');
+    await user.click(within(ev).getByRole('button', { name: 'Add to the protocol' }));
+    await waitFor(() => expect(to()).toBe('/rules/sequence?p=b'));
+    await user.click(screen.getByRole('button', { name: 'Undo last' }));
+    await waitFor(() => expect(to()).toBe('/rules/sequence?p=a'));
+
+    // a turn gone by without anybody going down
+    await user.click(screen.getByRole('button', { name: 'Next turn' }));
+    expect(to()).toBe('/rules/sequence?p=b');
+
+    await user.click(screen.getByRole('button', { name: 'Close the battle…' }));
+    const sheet = screen.getByRole('dialog', { name: 'Close Battle 1?' });
+    await user.click(within(sheet).getByRole('button', { name: /^Close (the battle|it anyway)$/ }));
+    await screen.findByText(/This battle is closed/);
+    expect(to()).toBe('/rules/sequence?p=c');
+  });
+
+  it('comes back to the game night, the turn still as set without a connection', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    const b = srv.addBattle(c.id);
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    await screen.findByRole('heading', { level: 1, name: 'Battle 1' });
+    srv.state.down = true;
+    await user.click(screen.getByRole('button', { name: 'Next turn' }));
+    await user.click(link());
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sequence of play' })).toBeTruthy();
+    // the page's own tabs keep the way back
+    await user.click(screen.getByRole('link', { name: 'All' }));
+    await user.click(screen.getByRole('link', { name: 'Back to the battle' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Battle 1' })).toBeTruthy();
+    expect(screen.getByText('Turn 2')).toBeTruthy();
+    expect(to()).toBe('/rules/sequence?p=b');
+  });
+
+  it('is not there on a battle played before the app', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    const past = srv.pastBattle(c.id, { round: 1, outcomes: {} });
+    if (typeof past === 'string') throw new Error(past);
+    at(`/campaign/${c.id}/battles/${past.id}`);
+    await screen.findByRole('heading', { level: 2, name: 'Notes and pictures' });
+    expect(screen.queryByRole('link', { name: 'Sequence of play' })).toBeNull();
+  });
+});
+
 describe('who is ticked in a new battle', () => {
   const ticked = (sheet: HTMLElement) =>
     within(sheet)
