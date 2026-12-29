@@ -832,3 +832,11 @@ Tests: `core/test/captives.test.ts`, `server/test/captives.test.ts`, `app/src/af
 Wessen Regeln mindestens eine Mutation oder einen Blessing of Nurgle verlangen (`mutReq`: Mutant, Tainted One, Rat Ogre des Clan Moulder),
 der wird im neuen Builder nur mit ihr angeworben: Die Liste fragt danach, der Preis steht auf dem Knopf. Die alte App warb ihn ohne an und
 warnte danach; die Warnung bleibt für ältere Speicherstände. `core` ist unverändert. Test: `app/src/roster/recruitGift.test.tsx`.
+
+## Feste Nummern für Henchmen (29.12.2026)
+
+Die alte App führt einen unbenannten Mann einer Gruppe nach seinem Platz: Aus „Warrior 3“ wird „Warrior 2“, sobald ein Kamerad vor ihm
+fällt, geht oder befördert wird. `core` hält die Nummer fest (`models[].nums`): Er behält sie, ein Rekrut bekommt eine neue, und wer zurückkommt,
+kommt unter seiner. Die alte App ließ außerdem beim Zurücknehmen eines Todes die Namen stehen, wenn der Zurückkehrende keinen hatte – der Name
+eines Kameraden rutschte auf seinen Platz. `core` rückt die Namen mit. Für die Parität werden die Nummern aus dem Zustand von `core` genommen und
+der Altseite der leere Platz mitgegeben (`core/test/support/memberNumbers.ts`, `canon.ts`). Test: `core/test/member-numbers.test.ts`.

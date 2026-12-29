@@ -34,7 +34,6 @@ export function moreMenView(ctx: core.Ctx, uid: number): MoreMenView | null {
   const def = m ? core.unitDef(ctx, m.uid_def) : null;
   if (!m || !def || def.t !== 'hen' || core.isHeroModel(ctx, m)) return null;
   const max = core.moreMenMax(ctx, m);
-  const q = core.memberCount(m);
   const v = core.needsVeterans(ctx, m) ? core.veteransOf(ctx) : undefined;
   const surcharge = core.henchRecruitSurcharge(ctx, m);
   const base = core.modelUnitCost(ctx, m);
@@ -48,8 +47,10 @@ export function moreMenView(ctx: core.Ctx, uid: number): MoreMenView | null {
     perExp: core.HENCH_XP_GC,
     surcharge,
     each: base + surcharge,
-    // numbered as in the grown group (a lone man has no number yet)
-    fallbacks: Array.from({ length: max }, (_, i) => core.memberDefaultName(ctx, { ...m, qty: q + max }, q + i)),
+    // the numbers the new men will get
+    fallbacks: core
+      .newMemberNumbers(ctx.s, m, max)
+      .map((n) => core.memberDefaultName(ctx, { ...m, qty: 2, nums: [n] }, 0)),
     veterans: v === undefined ? null : { roll: v?.roll ?? null, spent: v?.spent ?? 0 },
     gold: core.goldCurrent(ctx),
     goldBinds: core.tradeLocked(ctx),

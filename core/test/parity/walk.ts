@@ -16,6 +16,7 @@ import { awardSurvivingGroups } from '../support/survivingGroups.ts';
 import { awardWithoutHires } from '../support/hiredXp.ts';
 import { priceWithHires, sellWithHires, sizeWithHires } from '../support/hiredSize.ts';
 import { deathsUnlinked, withoutMark } from '../support/henchDeaths.ts';
+import { undoKeepingPlace, withoutNumbers } from '../support/memberNumbers.ts';
 import { gamesFromEarlier, noGamesToMiss, serveAndAdvance } from '../support/sitOuts.ts';
 import type { Ctx, GameData, Model, WarbandState } from '../../src/index.ts';
 import { canonOf, data } from '../support/canon.ts';
@@ -758,7 +759,10 @@ function injuryStep(r: Rng, d: GameData, s: WarbandState, m: Model | undefined):
       return [
         'undoFallen',
         () => {
-          a.undoFallen();
+          undoKeepingPlace(
+            () => L.state.S as WarbandState,
+            () => a.undoFallen(),
+          );
           unlinkPastEnd(L.state.S as WarbandState);
         },
         (c) => core.undoFallen(c),
@@ -1166,6 +1170,8 @@ export function runSequence(label: string, start: WalkStart, seed: number, withL
       const name = what.split(' ')[0] as string;
       effective.set(name, (effective.get(name) ?? 0) + 1);
     }
+    // legacy has no numbers for the men of a group (support/memberNumbers.ts)
+    s = withoutNumbers(s);
     if (!withLegacy) continue;
     const got = coreCanon(core.ctxOf(data, s)),
       want = legacyCanon();

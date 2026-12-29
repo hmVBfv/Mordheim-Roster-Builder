@@ -13,6 +13,7 @@ import type { Casualty, WarbandState } from '../../src/index.ts';
 import { loadLegacy, type Legacy } from '../legacy/loadLegacy.ts';
 import { withoutMark } from '../support/henchDeaths.ts';
 import { coreCanon, data, legacyCanon, useLegacy, withDialogs, withDom } from './walk.ts';
+import { undoKeepingPlace, withoutNumbers } from '../support/memberNumbers.ts';
 
 let L: Legacy;
 beforeAll(async () => {
@@ -33,8 +34,10 @@ function run(label: string, start: WarbandState, ops: Op[]): void {
   const done: string[] = [];
   for (const [what, legacyCall, coreCall] of ops) {
     done.push(what);
-    legacyCall();
-    s = coreCall(s);
+    // legacy has no numbers for the men of a group (support/memberNumbers.ts)
+    if (what === 'undoFallen') undoKeepingPlace(() => L.state.S as WarbandState, legacyCall);
+    else legacyCall();
+    s = withoutNumbers(coreCall(s));
     expect(coreCanon(ctx(s)), `${label}: ${done.join(' → ')}`).toEqual(legacyCanon());
   }
 }
