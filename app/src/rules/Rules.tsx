@@ -3,7 +3,7 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { FLAVOUR } from '../flavour.ts';
-import { POST_BATTLE_RULES, RULES } from '../app/paths.ts';
+import { POST_BATTLE_RULES, RULES, SEQUENCE_RULES } from '../app/paths.ts';
 import ui from '../ui/ui.module.css';
 import { BlockView } from './BlockView.tsx';
 import { loadRules, type Chapter } from './data.ts';
@@ -56,6 +56,9 @@ export function Rules() {
             : 'The rulebook, word for word. Charts and diagrams are pictures on the original pages.'}
         </p>
         <div className={ui.row}>
+          <Link to={SEQUENCE_RULES} className={ui.buttonQuiet}>
+            Sequence of play: every step before, during and after a battle
+          </Link>
           <Link to={POST_BATTLE_RULES} className={ui.buttonQuiet}>
             After the battle: the ten steps and their tables
           </Link>

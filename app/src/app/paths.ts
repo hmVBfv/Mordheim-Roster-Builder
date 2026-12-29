@@ -9,3 +9,5 @@ export const WHATS_NEW = `${ACCOUNT}/whats-new`;
 /** The rulebook: a place of its own in the navigation, read without an account too (review of 25.12.2026, finding B9). */
 export const RULES = '/rules';
 export const POST_BATTLE_RULES = `${RULES}/post-battle`;
+/** Every step before, during and after a battle; a step's anchor is `seq-<number>`. */
+export const SEQUENCE_RULES = `${RULES}/sequence`;

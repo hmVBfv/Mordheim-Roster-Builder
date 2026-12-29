@@ -19,7 +19,7 @@ import { SyncState } from './SyncState.tsx';
 import { NotSaved } from './NotSaved.tsx';
 import { UpdateBanner } from './UpdateBanner.tsx';
 import { usePageTitle } from './title.ts';
-import { ACCOUNT, HOME } from './paths.ts';
+import { ACCOUNT, HOME, SEQUENCE_RULES } from './paths.ts';
 
 /* Which groups of the side navigation the player opened or closed, on this device. */
 const OPEN_KEY = 'mordheim-nav-open';
@@ -197,7 +197,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <main className={styles.main} ref={main}>
         <NotSaved />
         <UpdateBanner />
-        {!bare && <Banner scene={sceneFor(pathname)} low={roster} />}
+        {!bare && pathname !== SEQUENCE_RULES && <Banner scene={sceneFor(pathname)} low={roster} />}
         {children}
         <FailureNotice />
       </main>

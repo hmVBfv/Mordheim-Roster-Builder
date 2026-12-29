@@ -6,7 +6,7 @@ import { LoadingLate } from '../ui/Loading.tsx';
 import { ErrorBoundary } from '../ui/ErrorBoundary.tsx';
 import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { FLAVOUR } from '../flavour.ts';
-import { ACCOUNT, HOME, MY_REPORTS, POST_BATTLE_RULES, RULES, WHATS_NEW } from './paths.ts';
+import { ACCOUNT, HOME, MY_REPORTS, POST_BATTLE_RULES, RULES, SEQUENCE_RULES, WHATS_NEW } from './paths.ts';
 import { Home } from '../routes/Home.tsx';
 import { More } from '../routes/More.tsx';
 import { Placeholder } from '../routes/Placeholder.tsx';
@@ -25,6 +25,7 @@ const Hire = lazy(() => import('../routes/Hire.tsx').then((m) => ({ default: m.H
 const HouseRules = lazy(() => import('../routes/HouseRules.tsx').then((m) => ({ default: m.HouseRules })));
 const Districts = lazy(() => import('../routes/Districts.tsx').then((m) => ({ default: m.Districts })));
 const Rules = lazy(() => import('../rules/Rules.tsx').then((m) => ({ default: m.Rules })));
+const Sequence = lazy(() => import('../rules/Sequence.tsx').then((m) => ({ default: m.Sequence })));
 const Story = lazy(() => import('../story/Story.tsx').then((m) => ({ default: m.Story })));
 // accounts: only the campaign app has a server (phase 3g)
 const SignIn = lazy(() => import('../account/SignIn.tsx').then((m) => ({ default: m.SignIn })));
@@ -82,6 +83,7 @@ export function AppRoutes() {
             {FLAVOUR === 'campaign' && <Route path="/import" element={<ImportLink />} />}
             <Route path={RULES} element={<Rules />} />
             <Route path={POST_BATTLE_RULES} element={<PostBattleRules />} />
+            <Route path={SEQUENCE_RULES} element={<Sequence />} />
             {/* the rulebook was a tab of the Library for a while: those addresses lead to its own place */}
             <Route path="/library/rules" element={<RulesMoved to={RULES} />} />
             <Route path="/library/rules/post-battle" element={<RulesMoved to={POST_BATTLE_RULES} />} />
