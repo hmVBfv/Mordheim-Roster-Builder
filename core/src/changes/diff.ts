@@ -271,7 +271,11 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
       (m.inj ?? []).map((j) => (j.code || j.name) as string),
       (x) => {
         const j = (m.inj ?? []).concat(p.inj ?? []).find((y) => (y.code || y.name) === x);
-        return { code: j?.code ?? null, injury: data.INJEN[x] || j?.name || x };
+        // what the roster says beyond the chart's name stays: whom he hates
+        const chart = data.INJEN[x];
+        const own = [...(m.inj ?? [])].reverse().find((y) => (y.code || y.name) === x)?.name;
+        const injury = chart && own?.startsWith(chart) ? own : chart || j?.name || x;
+        return { code: j?.code ?? null, injury };
       },
     );
     const mb = Math.max(0, Number(p.miss) || 0),

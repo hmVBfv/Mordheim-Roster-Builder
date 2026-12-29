@@ -12,17 +12,20 @@
 import type { GameData } from '../data/types.ts';
 import type { Change } from '../changes/diff.ts';
 import { explanationOf } from '../changes/reconcile.ts';
-import { describeChange } from './briefing.ts';
+import type { PostBattleState } from '../campaign/postbattle.ts';
+import type { WarbandState } from '../state/types.ts';
+import { ADVANCE_KINDS, AFTERMATH_KINDS, changeSubject, describeChange, OTHER_KINDS } from './briefing.ts';
 
 /** The version of the pack's layout; it rises whenever a heading or a rule changes. */
-export const PACK_FORMAT = 2;
+export const PACK_FORMAT = 3;
 
 export type PackLang = 'de' | 'en' | 'both';
 /** What a leader may leave out; the battle itself is always in. */
 export const PACK_PARTS = ['aftermath', 'canon', 'world', 'notes', 'plan', 'background', 'story', 'style'] as const;
 export type PackPart = (typeof PACK_PARTS)[number];
 
-export type PackChange = Change & { unexplained: boolean };
+/** `cause`: why it changed, as the change list says it (`causeOf`). */
+export type PackChange = Change & { unexplained: boolean; cause?: string };
 
 export interface PackWarband {
   warbandId: string;
@@ -37,6 +40,8 @@ export interface PackWarband {
   explain: Record<string, string>;
   /** The interlude the player wrote after this battle's round. */
   interlude: string;
+  /** What the round after this battle brought and cost (`roundBrought`). */
+  brought?: string[];
 }
 
 /** One side of a protocol entry. */
@@ -166,19 +171,35 @@ const SEGMENT_TITLE: Record<PackStoryItem['segment'], string> = {
   aftermath: 'Aftermath',
 };
 
-const ADVANCE_KINDS = new Set(['stat', 'skill', 'spell', 'promoted']);
-const AFTERMATH_KINDS = new Set(['died', 'injury']);
-const GEAR_KINDS = new Set(['gear_added', 'gear_removed', 'wyrd', 'gold']);
-const OTHER_KINDS = new Set([
-  'recruited',
-  'released',
-  'hired',
-  'rare_added',
-  'rare_removed',
-  'district',
-  'renamed',
-  'group_size',
-]);
+const GEAR_KINDS: ReadonlySet<string> = new Set(['gear_added', 'gear_removed', 'wyrd', 'gold']);
+/** A cause that only says the change again is left out. */
+const SELF_TOLD: ReadonlySet<string> = new Set(['stat', 'skill', 'spell', 'promoted', 'recruited', 'hired']);
+
+/** What the round after a battle brought and cost, as the warband's own record says it: the exploration, what else was found, who sat out or
+    was taken, and every gold piece with its reason. */
+export function roundBrought(s: WarbandState, round: number): string[] {
+  const rec = (s.campaign as { postbattle?: Record<string, PostBattleState> } | undefined)?.postbattle?.[round];
+  const told = (s.campaign?.log ?? []).filter(
+    (e) =>
+      Number(e.round) === round &&
+      (e.type === 'explore' ||
+        e.type === 'missed' ||
+        e.type === 'captive' ||
+        (e.type === 'injury' && /returns with all/.test(e.text))),
+  );
+  // gold is told by the ledger, shards found by the exploration's own entries
+  const finds = (rec?.finds ?? []).filter(
+    (f) => f.kind === 'exp' || f.kind === 'item' || f.kind === 'note' || (f.source === 'upkeep' && f.amount === 0),
+  );
+  const booked = (s.ledger ?? []).filter(
+    (e) => (Number(e.round) || 0) === round && e.kind !== 'open' && e.amount !== 0,
+  );
+  return [
+    ...told.map((e) => e.text),
+    ...finds.map((f) => f.text),
+    ...booked.map((e) => `${e.text} (${e.amount > 0 ? '+' : '−'}${Math.abs(e.amount)} gc)`),
+  ];
+}
 
 /** What one warrior did in this battle, from the protocol. */
 function deeds(cas: PackCasualty[], warbandId: string, uid: number | string | null): string {
@@ -242,26 +263,36 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
 
   /* ---- aftermath and advances ---- */
   if (on('aftermath')) {
-    const section = (title: string, kinds: Set<string>, withDeeds: boolean) => {
+    const line = (w: PackWarband, c: PackChange, withDeeds: boolean) => {
+      const why = explanationOf(w.explain, c).text;
+      const cause = SELF_TOLD.has(c.kind) ? '' : (c.cause ?? '').replace(/\.?\n/g, '; ').replace(/\.$/, '');
+      return `- **${changeSubject(c, w.name)}** ${describeChange(data, c)}.${withDeeds ? deeds(input.casualties, w.warbandId, c.uid) : ''}${cause ? ` Cause: ${cause}.` : ''}${why ? ` Explanation: ${why}` : ''}${c.unexplained ? ' *(no recorded cause)*' : ''}`;
+    };
+    /* `between`: the changes made between the battles, told apart from what this one did. */
+    const section = (title: string, kinds: ReadonlySet<string> | null, withDeeds: boolean) => {
       const rows = input.warbands
-        .map((w) => ({ w, cs: w.changes.filter((c) => kinds.has(c.kind)) }))
+        .map((w) => ({
+          w,
+          cs: w.changes.filter((c) => (kinds ? !c.payload.between && kinds.has(c.kind) : !!c.payload.between)),
+        }))
         .filter((r) => r.cs.length);
       if (!rows.length) return;
       L.push('', `## ${title}`);
       for (const { w, cs } of rows) {
         L.push('', `### ${w.name}`, '');
-        for (const c of cs) {
-          const why = explanationOf(w.explain, c).text;
-          L.push(
-            `- **${c.name}** ${describeChange(data, c)}.${withDeeds ? deeds(input.casualties, w.warbandId, c.uid) : ''}${why ? ` Explanation: ${why}` : ''}${c.unexplained ? ' *(no recorded cause)*' : ''}`,
-          );
-        }
+        for (const c of cs) L.push(line(w, c, withDeeds));
       }
     };
+    section('Between the battles', null, false);
     section('Aftermath', AFTERMATH_KINDS, false);
     section('Advances', ADVANCE_KINDS, true);
     section('Equipment and gold', GEAR_KINDS, false);
     section('Other changes', OTHER_KINDS, false);
+    const brought = input.warbands.filter((w) => w.brought?.length);
+    if (brought.length) {
+      L.push('', '## What the round brought');
+      for (const w of brought) L.push('', `### ${w.name}`, '', ...w.brought!.map((x) => `- ${x}`));
+    }
     const inter = input.warbands.filter((w) => w.interlude.trim());
     if (inter.length) {
       L.push('', '## Interludes');
@@ -273,7 +304,9 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
     L.push('', '## Missing explanations', '');
     if (!missing.length) L.push('None — every change has its explanation or its cause.');
     for (const { w, open } of missing)
-      L.push(`- ${w.name}: ${open.length} (${open.map((c) => `${c.name} ${describeChange(data, c)}`).join('; ')})`);
+      L.push(
+        `- ${w.name}: ${open.length} (${open.map((c) => `${changeSubject(c, w.name)} ${describeChange(data, c)}`).join('; ')})`,
+      );
   }
 
   /* ---- canon ---- */

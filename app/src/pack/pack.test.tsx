@@ -342,7 +342,7 @@ describe('the AI pack', () => {
     at(`/campaign/${c.id}/timeline`);
     const { sheet, prompt } = await openPack(user);
     const t = prompt.value;
-    expect(t.split('\n')[0]).toBe('<!-- mordheim-ai-pack format=2 -->');
+    expect(t.split('\n')[0]).toBe('<!-- mordheim-ai-pack format=3 -->');
     expect(t).toContain('# The Hel Fenn Campaign — Battle 1: Hel Fenn ferry');
     // who fought, the scenario
     expect(t).toMatch(/\*\*The Grey Penitents\*\*.*played by Anna.*Victory/);

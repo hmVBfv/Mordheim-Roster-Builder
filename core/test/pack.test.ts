@@ -172,7 +172,7 @@ describe('buildPack', () => {
 
   it('says which layout it is, names the battle and tells the writer the rules of the job', () => {
     expect(md.split('\n')[0]).toBe(`<!-- mordheim-ai-pack format=${core.PACK_FORMAT} -->`);
-    expect(core.PACK_FORMAT).toBe(2);
+    expect(core.PACK_FORMAT).toBe(3);
     expect(md).toContain('# The Hel Fenn Campaign — Battle 5: The Old Mill');
     expect(md).toContain('Never state what the background marks as hidden, and hint only where it allows.');
     expect(md).toContain('Quotes are verbatim');
