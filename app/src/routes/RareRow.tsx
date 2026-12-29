@@ -6,10 +6,18 @@ import { effectLine, oneLine } from '../roster/rareFilter.ts';
 import { CutText } from '../ui/CutText.tsx';
 import { RareLine } from './RareLine.tsx';
 
-export function RareRow({ it, children }: { it: RareItem; children: (line: ReactNode) => ReactNode }) {
+export function RareRow({
+  it,
+  target,
+  children,
+}: {
+  it: RareItem;
+  target?: number;
+  children: (line: ReactNode) => ReactNode;
+}) {
   return (
     <CutText full={oneLine(it.text)} short={effectLine(it.text)} name={it.name}>
-      {(text) => children(<RareLine it={it} text={text} />)}
+      {(text) => children(<RareLine it={it} text={text} target={target} />)}
     </CutText>
   );
 }

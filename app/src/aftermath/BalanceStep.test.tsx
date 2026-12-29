@@ -87,7 +87,7 @@ describe('the balance of the round', () => {
     s = core.countBattle(ctxOf(takeOverBattle(data, s, battle(), ME, '2026-10-05')), null);
     render(<BalanceStep ctx={ctxOf(s)} round={1} />);
     const line = screen.getByText('The Silver Caravan: Ill omen is over.').closest('tr')!;
-    expect(line.textContent).toContain('lasting effect');
+    expect(line.textContent).toContain('Lasting effect');
     expect(line.textContent).not.toContain('effect-end');
   });
 });

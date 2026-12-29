@@ -245,7 +245,9 @@ export function SearchForm({
   const paid = price !== '' ? Number(price) : (it?.fixed ?? average ?? NaN);
   const priceOk = Number.isFinite(paid) && paid >= 0 && (it?.fixed != null || average != null || price !== '');
   const dest: Recipient[] = de ? searchDestinations(ctx, de, true) : [];
-  const matching = sortRare(filterRare(items, { q, stat, maxRarity: max, from, grade }), sort);
+  // every line of the list counts what the chosen item's line counts: the district, the Hero's skill, what was entered by hand
+  const target = (x: RareItem) => core.searchOdds(ctx, uid, x.de, Number(extra) || 0)?.target ?? x.rarity;
+  const matching = sortRare(filterRare(items, { q, stat, maxRarity: max, from, grade }), sort, target);
   const shown = [...items.filter((x) => x.de === de && !matching.includes(x)), ...matching].slice(0, 60);
   return (
     <div className={ui.page}>
@@ -300,7 +302,7 @@ export function SearchForm({
             aria-pressed={x.de === de}
             onClick={() => setDe(x.de)}
           >
-            <RareLine it={x} />
+            <RareLine it={x} target={target(x)} />
           </button>
         ))}
       </div>

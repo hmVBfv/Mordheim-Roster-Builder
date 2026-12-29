@@ -197,7 +197,7 @@ describe('the aftermath of one’s warband', () => {
     await user.type(within(roll).getByRole('textbox', { name: 'Tens' }), '45');
     await user.click(within(roll).getByRole('button', { name: 'Apply' }));
     expect(await screen.findByText('Nothing left to roll.')).toBeTruthy();
-    expect(casualties.textContent).toMatch(/Champion.*41-55.*Recovered/);
+    expect(casualties.textContent).toMatch(/Champion.*45.*Recovered/);
     // where we are, and the tables of the step at hand without leaving the page (N2)
     expect(screen.getByText('Step 1 of 11: Injuries')).toBeTruthy();
     expect(within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('button')).toHaveLength(11);

@@ -291,7 +291,8 @@ function HeroBody({
       className={ui.page}
       onSubmit={(e) => {
         e.preventDefault();
-        if (roll) close(() => onApply({ hero: roll }, `${w.name}: ${CHART[roll.code].label}.`));
+        const kept = roll && { ...roll, dice: Number(d.dice) };
+        if (kept) close(() => onApply({ hero: kept }, `${w.name}: ${CHART[kept.code].label}.`));
       }}
     >
       <div>

@@ -9,6 +9,7 @@ import { useSheet } from '../ui/useSheet.ts';
 import { RulesTable } from '../ui/RulesTable.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
+import { sourceLabel } from './sources.ts';
 import type { AftermathView } from './view.ts';
 
 const gold = (n: number) => `${n > 0 ? '+' : ''}${n} gc`;
@@ -244,7 +245,7 @@ export function EquipmentStep({
           rows={items.map((it) => [
             core.enItem(ctx.data, it.name),
             String(it.qty),
-            it.source ? it.source.replace('location:', 'place ') : '–',
+            it.source ? sourceLabel(ctx.data, it.source) : '–',
           ])}
         />
       ) : (

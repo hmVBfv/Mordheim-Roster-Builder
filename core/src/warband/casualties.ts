@@ -599,8 +599,9 @@ export function resolveCasualty(ctx: Ctx, id: number, result: string, detail?: s
 /** Resolves a casualty with a roll on the table that applies (Heroes: D66
     Serious Injuries; Henchmen: D6), and applies it to the roster as the unit
     card would: Dead moves him to the Fallen, a lasting injury is written
-    onto him. An empty code sets the record back to pending. */
-export function resolveCasualtyRoll(ctx: Ctx, id: number, code: string | null | undefined): WarbandState {
+    onto him. An empty code sets the record back to pending. `d6` is the die
+    itself where the caller knows it (the code of a D6 is only its range). */
+export function resolveCasualtyRoll(ctx: Ctx, id: number, code: string | null | undefined, d6?: number): WarbandState {
   if (!ctx.s.campaign?.casualties?.some((x) => x.id === Number(id))) return ctx.s;
   return update(ctx, (d, c) => {
     const r = casualtyList(d).find((x) => x.id === Number(id)) as Casualty;
@@ -609,10 +610,12 @@ export function resolveCasualtyRoll(ctx: Ctx, id: number, code: string | null | 
       r.detail = '';
       delete r.code;
       delete r.applied;
+      delete r.injury;
       retypeCasualty(d, c, r);
       return;
     }
     r.code = code;
+    if (d6 != null) r.injury = { d6 };
     const m = casualtyModel(c, r);
     const hero = casualtyIsHero(c, r);
     const INJEN = c.data.INJEN;

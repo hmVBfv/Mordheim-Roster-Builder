@@ -75,6 +75,8 @@ export function ExplorationStep({
   const setRerolls = (v: (n: number) => number) => patch('rerolls', v);
   const setAdjusts = (v: (n: number) => number) => patch('adjusts', v);
   const rec = a.exploreRecord;
+  // the place's own card is on the screen with its whole text until "Take it"; after that the record says it
+  const placeTaken = !!a.locationRecord;
   const usedList = allowances.filter((x) => used.includes(x.id));
   // a kept draft may name what the warband has lost since: a Hired Sword, control of a district
   const usedIds = usedList.map((x) => x.id);
@@ -178,7 +180,7 @@ export function ExplorationStep({
             {rec.rolled.by === 'app' ? ' (rolled in the app)' : ''}.
             {rec.location && places[rec.location] ? ` An unusual place: ${places[rec.location]![1]}.` : ''}
           </p>
-          {rec.location && places[rec.location] && (
+          {placeTaken && rec.location && places[rec.location] && (
             <p className={`${ui.muted} ${ui.lineList}`}>{listLines(places[rec.location]![2])}</p>
           )}
         </div>
@@ -345,7 +347,9 @@ export function ExplorationStep({
           </p>
           {place ? (
             <p className={ui.lineList}>
-              <strong>An unusual place: {place[1]}.</strong> {listLines(place[2])}
+              <strong>An unusual place: {place[1]}.</strong>
+              {/* the place recorded already is told above */}
+              {rec?.location !== result.location && ` ${listLines(place[2])}`}
             </p>
           ) : (
             <p className={ui.muted}>No double, no unusual place.</p>
@@ -356,9 +360,11 @@ export function ExplorationStep({
       )}
       <div className={ui.row}>
         <button type="button" className={ui.button} disabled={!result || !!problem || tooMany} onClick={record}>
-          {result
-            ? `Record: ${result.shards} shard${result.shards === 1 ? '' : 's'} into the stash`
-            : 'Record the exploration'}
+          {rec
+            ? 'Replace the record'
+            : result
+              ? `Record: ${result.shards} shard${result.shards === 1 ? '' : 's'} into the stash`
+              : 'Record the exploration'}
         </button>
       </div>
 
@@ -370,14 +376,6 @@ export function ExplorationStep({
         rowHeads={false}
         link={sh.link}
       />
-      {result?.location && (
-        <RulesTable
-          caption="The place found"
-          head={['Dice', 'Place', 'What you find']}
-          rowHeads={false}
-          rows={[place ? [place[0].split(' ').join(' · '), place[1], listLines(place[2])] : []]}
-        />
-      )}
       <details className={styles.tables}>
         <summary className={ui.fold}>All places of the chart</summary>
         {locationGroups(data).map((g) => (
