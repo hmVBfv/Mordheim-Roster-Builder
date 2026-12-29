@@ -4,7 +4,7 @@
    as "what · from → to" with its cause, or the mark that it has none. The
    same for the preview before marking and for the changes frozen with a
    mark. */
-import type { Casualty, GameData, LogEntry, WarbandState } from '@mordheim/core';
+import type { GameData, WarbandState } from '@mordheim/core';
 import * as core from '@mordheim/core';
 import { WORTH_TIP } from '../roster/worth.ts';
 
@@ -163,20 +163,6 @@ export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeL
   }
 }
 
-/** The cause a change was matched with: in its own words, or from the save it was found in. */
-function causeOf(s: WarbandState | null, data: GameData | null, c: AnyChange): string | null {
-  if (c.payload.cause) return str(c.payload.cause);
-  const ref = c.eventRef;
-  if (!ref || !s) return null;
-  const [type, id] = ref.split(':');
-  if (type === 'evt') return (s.campaign?.log ?? []).find((e: LogEntry) => String(e.id) === id)?.text ?? null;
-  if (type === 'cas') {
-    const cas = (s.campaign?.casualties ?? []).find((x: Casualty) => String(x.id) === id);
-    return cas && data ? core.casualtyText(core.ctxOf(data, s), cas) : null;
-  }
-  return null;
-}
-
 /** The changes by warrior (in the order core found them), the warband itself last; those made between the mark and the battle first, as one
     group of their own. */
 export function groupChanges(
@@ -200,7 +186,7 @@ export function groupChanges(
       key,
       ...(g === between && who != null ? { who: c.name } : {}),
       ...lineOf(c, data),
-      why: causeOf(s, data, c),
+      why: core.causeOf(data, s, c),
       unexplained: c.unexplained && !said,
       free: core.FREE_KINDS.has(c.kind as never),
       story: core.STORY_KINDS.has(c.kind as never),

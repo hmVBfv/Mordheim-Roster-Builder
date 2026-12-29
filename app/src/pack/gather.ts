@@ -10,7 +10,7 @@
    with a rule), so do GM notes and scenario plans there; an entry that has
    not started is not in it; a truth that is public only from a later battle
    goes in as hidden. */
-import { ruleAtRound } from '@mordheim/core';
+import { causeOf, roundBrought, ruleAtRound } from '@mordheim/core';
 import type {
   GameData,
   PackBackground,
@@ -20,6 +20,7 @@ import type {
   PackInput,
   PackLang,
   PackStoryItem,
+  WarbandState,
 } from '@mordheim/core';
 import { getBackground, type Entry } from '../background/api.ts';
 import { before as backstoryBefore, getBackstory } from '../backstory/api.ts';
@@ -125,6 +126,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
       payload: c.payload,
       changeKey: c.changeKey,
       unexplained: c.unexplained,
+      cause: (r && causeOf(data, r.head.data as WarbandState, c)) ?? undefined,
     }));
     involved.set(
       p.warbandId,
@@ -144,6 +146,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
       changes,
       explain: save.story?.explain ?? {},
       interlude: (save.story?.interludes ?? {})[String(battle.round)] ?? '',
+      brought: r && !battle.takenOver ? roundBrought(r.head.data as WarbandState, battle.round) : [],
       save,
     };
   });
@@ -327,6 +330,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
       changes: w.changes,
       explain: w.explain,
       interlude: w.interlude,
+      brought: w.brought,
     })),
     casualties,
     story,

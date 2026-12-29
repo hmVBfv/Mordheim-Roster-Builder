@@ -26,6 +26,8 @@ import type {
 } from '../state/types.ts';
 import type { EffectRoll, Find, PostBattleState } from '../campaign/postbattle.ts';
 import type { HeroRoll } from '../warband/injury.ts';
+import { casualtyText } from '../rules/casualties.ts';
+import { ctxOf } from '../rules/context.ts';
 import { casualtiesSince, diffWarbands, injuryResults, type Change, type ChangeKind } from './diff.ts';
 
 /** `payload.cause`: the cause in words, where no entry of the save says it (`eventRef` then names a roll or an effect). */
@@ -588,6 +590,24 @@ export function explanationOf(
     if (text) return { key, text };
   }
   return { key: c.changeKey, text: '' };
+}
+
+/** The cause a change was matched with, in words: its own, or from the save it was found in; null without one. */
+export function causeOf(
+  data: GameData | null,
+  s: WarbandState | null,
+  c: { eventRef: string | null; payload: Record<string, unknown> },
+): string | null {
+  if (c.payload.cause) return String(c.payload.cause);
+  const ref = c.eventRef;
+  if (!ref || !s) return null;
+  const [type, id] = ref.split(':');
+  if (type === 'evt') return (s.campaign?.log ?? []).find((e) => String(e.id) === id)?.text ?? null;
+  if (type === 'cas') {
+    const cas = (s.campaign?.casualties ?? []).find((x) => String(x.id) === id);
+    return cas && data ? casualtyText(ctxOf(data, s), cas) : null;
+  }
+  return null;
 }
 
 /** Story changes still without an explanation (`story.explain[changeKey]`). */
