@@ -13,7 +13,17 @@
    and selling gear, hiring, dismissing), names, and the totals that follow
    from everything else. */
 import type { GameData } from '../data/types.ts';
-import type { EffectEvent, Casualty, LastingEffect, LogEntry, WarbandState } from '../state/types.ts';
+import type {
+  Casualty,
+  EffectEvent,
+  FallenRecord,
+  LastingEffect,
+  LedgerEntry,
+  LogEntry,
+  Model,
+  WarbandState,
+  XpEntry,
+} from '../state/types.ts';
 import type { EffectRoll, Find, PostBattleState } from '../campaign/postbattle.ts';
 import type { HeroRoll } from '../warband/injury.ts';
 import { casualtiesSince, diffWarbands, injuryResults, type Change, type ChangeKind } from './diff.ts';
@@ -50,6 +60,19 @@ export interface Evidence {
   duties?: { id: string; round: number; uid?: number; outcome: string; text: string }[];
   /** Why a lasting effect came, changed or went, by its number. */
   effects?: ReadonlyMap<number, string>;
+  /** What the gold ledger booked: things bought and rare items found by a search. */
+  buys?: LedgerEntry[];
+  /** Pieces of an item that left who held them, and may so have turned up on another. */
+  moves?: ReadonlyMap<string, Move>;
+  /** Experience written onto the roster since, with what each point was for. */
+  xp?: XpEntry[];
+}
+
+/** Pieces of one item that were given on: out of the stash, or by warriors (their names). */
+export interface Move {
+  stash: number;
+  from: string[];
+  pieces: number;
 }
 
 /** The entries of a list the save's schema does not check: anything but records is left out. */
@@ -98,6 +121,47 @@ function effectCauses(before: WarbandState, after: WarbandState): Map<number, st
   return out;
 }
 
+/** What became free to hand on between the two states: pieces that left the stash or a warrior who lives, less what was sold. */
+function movesBetween(before: WarbandState, after: WarbandState): Map<string, Move> {
+  const out = new Map<string, Move>();
+  const of = (item: string) => out.get(item) ?? out.set(item, { stash: 0, from: [], pieces: 0 }).get(item)!;
+  const inStash = (s: WarbandState, item: string) =>
+    list(s.stash?.items)
+      .filter((x) => x.key === item)
+      .reduce((n, x) => n + (Number(x.qty) || 0), 0);
+  const pieces = (m: Model | undefined, item: string) => (Number(m?.rare?.[item]?.q) || 0) * (Number(m?.qty) || 1);
+  for (const item of new Set(list(before.stash?.items).map((x) => x.key))) {
+    if (!item) continue;
+    const n = inStash(before, item) - inStash(after, item);
+    if (n > 0) {
+      of(item).stash += n;
+      of(item).pieces += n;
+    }
+  }
+  // what the dead carried is lost with them
+  const dead = new Set(
+    (after.fallen ?? []).slice((before.fallen ?? []).length).map((f: FallenRecord) => Number(f.m.uid)),
+  );
+  for (const m of before.models) {
+    const now = after.models.find((x) => x.uid === m.uid);
+    if (!now && dead.has(m.uid)) continue;
+    for (const item of Object.keys(m.rare ?? {})) {
+      const n = pieces(m, item) - pieces(now, item);
+      if (n <= 0) continue;
+      of(item).from.push(m.name || 'another warrior');
+      of(item).pieces += n;
+    }
+  }
+  for (const e of newBookings(before, after))
+    if (e.kind === 'sell' && e.item && out.has(e.item)) out.get(e.item)!.pieces -= Number(e.qty) || 1;
+  return out;
+}
+
+const newBookings = (before: WarbandState, after: WarbandState): LedgerEntry[] => {
+  const old = new Set(list(before.ledger).map((e) => e.id));
+  return list(after.ledger).filter((e) => !old.has(e.id));
+};
+
 /** Everything `after` recorded that `before` had not: what can have caused the changes between the two. */
 export function evidenceSince(before: WarbandState, after: WarbandState): Evidence {
   const old = new Set((before.campaign?.log ?? []).map((e) => e.id));
@@ -107,6 +171,11 @@ export function evidenceSince(before: WarbandState, after: WarbandState): Eviden
     finds: roundNews(before, after, (p) => p.finds),
     duties: roundNews(before, after, (p) => p.duties?.rolled),
     effects: effectCauses(before, after),
+    buys: newBookings(before, after).filter((e) => e.kind === 'buy' || (e.kind === 'search' && e.found === true)),
+    moves: movesBetween(before, after),
+    xp: list(after.campaign?.xp as XpEntry[] | undefined).filter(
+      (x) => x.applied && !list(before.campaign?.xp as XpEntry[] | undefined).some((y) => y.id === x.id && y.applied),
+    ),
   };
 }
 
@@ -190,6 +259,59 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
     return placeOf(f.round);
   };
 
+  /* A purchase or a search explains as many pieces as it brought, once for the stash and once for who was handed them out of it. */
+  const bought = new Map<string, number>();
+  const purchase = (item: unknown, uid: number | null, qty: number, to: string) => {
+    const open = (evidence.buys ?? []).filter(
+      (e) => e.item === item && (bought.get(`${to}:${e.id}`) ?? 0) < (Number(e.qty) || 1),
+    );
+    const e = open.find((x) => x.uid === uid) ?? open[0];
+    if (!e) return null;
+    bought.set(`${to}:${e.id}`, (bought.get(`${to}:${e.id}`) ?? 0) + qty);
+    const paid = `${Math.abs(e.amount)} gc`;
+    return { ref: `ledger:${e.id}`, cause: `${e.text} (${e.kind === 'search' ? `search, ${paid}` : paid})` };
+  };
+  /* What left the stash or another warrior was handed on, as far as the pieces go. */
+  const handed = new Map<string, number>();
+  const move = (item: unknown, qty: number) => {
+    const m = evidence.moves?.get(String(item));
+    if (!m || (handed.get(String(item)) ?? 0) + qty > m.pieces) return null;
+    handed.set(String(item), (handed.get(String(item)) ?? 0) + qty);
+    return {
+      ref: `move:${String(item)}`,
+      cause: m.stash > 0 ? 'Given from the stash' : `Passed on by ${m.from.join(', ')}`,
+    };
+  };
+
+  /** Where experience came from, one line each, when it was more than the battle or more than one booking: what the battle gave (with what
+      for), each place that gave some, each injury that taught him. Null: the chronicle's one entry says it all. */
+  const experienceCauses = (uid: number | null, events: LogEntry[], gained: number): string[] | null => {
+    const points = (evidence.xp ?? []).filter((x) => x.hireUid === undefined && x.uid === uid);
+    const places = (evidence.finds ?? []).filter((f) => f.kind === 'exp' && f.uid === uid);
+    const fromPlace = (x: XpEntry) => places.find((f) => f.xpId === x.id);
+    if (events.length < 2 && !points.some(fromPlace)) return null;
+    const battle = points.filter((x) => !fromPlace(x));
+    const injuries = events.filter((e) => e.type === 'injury');
+    const sum = points.reduce((n, x) => n + x.amount, 0) + injuries.reduce((n, e) => n + earned(e), 0);
+    if (sum !== gained) return events.map((e) => e.text);
+    return [
+      ...(battle.length
+        ? [
+            `Battle: +${battle.reduce((n, x) => n + x.amount, 0)} (${[...new Set(battle.map((x) => x.reason))].join(', ')})`,
+          ]
+        : []),
+      ...points.filter(fromPlace).map((x) => {
+        const f = fromPlace(x)!;
+        const found = log.findLast(
+          (e) => e.type === 'explore' && d(e).round === f.round && /^Found a place: /.test(e.text),
+        );
+        const place = found ? found.text.replace(/^Found a place: |\.$/g, '') : 'Exploration';
+        return `+${x.amount} ${place}: ${x.reason}`;
+      }),
+      ...injuries.map((e) => e.text),
+    ];
+  };
+
   const out: ReconciledChange[] = changes.map((c) => ({ ...c, eventRef: null, unexplained: false }));
   for (const c of out) {
     const p = c.payload;
@@ -242,14 +364,28 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
         if (p.added !== false)
           ref = findEvent((e) => e.type === 'advance' && d(e).uid === c.uid && d(e).spell === p.spell);
         break;
-      case 'rare_added':
+      case 'rare_added': {
+        const n = Number(p.after) - Number(p.before);
         ref =
           findEvent((e) => e.type === 'item' && d(e).uid === c.uid && d(e).item === p.item) ??
-          foundItem([p.itemEn, p.item], Number(p.after) - Number(p.before), 'warrior');
+          foundItem([p.itemEn, p.item], n, 'warrior');
+        const how = ref ? null : (purchase(p.item, c.uid, n, 'warrior') ?? move(p.item, n));
+        if (how) {
+          ref = how.ref;
+          c.payload = { ...p, cause: how.cause };
+        }
         break;
-      case 'stash_added':
-        ref = foundItem([p.itemEn, p.item], Number(p.after) - Number(p.before), 'stash');
+      }
+      case 'stash_added': {
+        const n = Number(p.after) - Number(p.before);
+        ref = foundItem([p.itemEn, p.item], n, 'stash');
+        const how = ref ? null : purchase(p.item, null, n, 'stash');
+        if (how) {
+          ref = how.ref;
+          c.payload = { ...p, cause: how.cause };
+        }
         break;
+      }
       case 'perk':
         if (p.state === 'won') ref = placeOf(p.round);
         break;
@@ -313,6 +449,8 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
         if (xs.length && sum >= gained) {
           for (const e of xs) if (his(e)) used.add(`evt:${e.id}`);
           ref = `evt:${(xs.find(his) ?? (xs[0] as LogEntry)).id}`;
+          const lines = p.fromUid == null ? experienceCauses(c.uid, xs, gained) : null;
+          if (lines) c.payload = { ...p, cause: lines.join('\n').slice(0, 500) };
         }
         break;
       }

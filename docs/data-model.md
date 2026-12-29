@@ -414,7 +414,11 @@ Ständen:
 - **`event_ref`:** zugehöriges Ereignis (`evt:<id>`) oder Protokolleintrag
   (`cas:<id>`), ein Wurf der Pflichten (`duty:<round>:<id>`) oder ein
   Effekt (`effect:<id>`); bei den letzten beiden steht der Grund in Worten
-  in `payload.cause`. Als Beleg zählt, was seit der vorigen Markierung
+  in `payload.cause`. Ebenso bei einem Kauf oder einer Suche aus dem
+  Goldbuch (`ledger:<id>`), bei etwas, das nur weitergegeben wurde – aus dem
+  Stash oder von einem anderen Krieger – (`move:<item>`), und bei Erfahrung
+  aus mehreren Quellen: dann steht je Quelle eine Zeile in `payload.cause`
+  (Schlacht mit den Anlässen, Ort, Verletzung). Als Beleg zählt, was seit der vorigen Markierung
   verbucht wurde, gleich in welcher Runde. Ein Ergebnis, ein Aufstieg oder
   ein Punkt erklärt höchstens eine Änderung, ein Wert +2 braucht zwei
   Aufstiege; was mehreres auf einmal bewirkt (Multiple Injuries, Robbed, ein
