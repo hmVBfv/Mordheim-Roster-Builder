@@ -150,6 +150,8 @@ export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeL
       };
     case 'house_rules':
       return { what: str(p.label) || c.name, from: JSON.stringify(p.before), to: JSON.stringify(p.after) };
+    case 'wyrd':
+      return { what: 'Wyrdstone', from: str(p.before), to: str(p.after) };
     case 'gold':
       return { what: 'Gold', from: `${num(p.before)} gc`, to: `${num(p.after)} gc` };
     case 'rating':

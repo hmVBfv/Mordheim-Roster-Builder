@@ -47,6 +47,7 @@ export const FREE_KINDS: ReadonlySet<ChangeKind> = new Set([
   'stash_added',
   'stash_removed',
   'perk',
+  'wyrd',
   'gold',
   'rating',
   'worth',
@@ -424,6 +425,20 @@ export function reconcile(changes: Change[], evidence: Evidence): ReconciledChan
       case 'perk':
         if (p.state === 'won') ref = placeOf(p.round);
         break;
+      case 'wyrd': {
+        // the shards found and those sold, each as its round wrote it down
+        const news = (evidence.finds ?? []).filter((f) => f.kind === 'wyrd' || f.source === 'wyrdstone');
+        if (!news.length) break;
+        ref = `find:${news[0]!.round}:${news[0]!.id}`;
+        c.payload = {
+          ...p,
+          cause: news
+            .map((f) => f.text)
+            .join('\n')
+            .slice(0, 500),
+        };
+        break;
+      }
       case 'gear_removed':
       case 'rare_removed': {
         const e = log.find(

@@ -145,6 +145,8 @@ export function describeChange(data: GameData, c: Change): string {
       return `${p.before === 'none' ? 'gained' : p.after === 'none' ? 'lost' : 'changed'} a hold on this district (${p.after})`;
     case 'house_rules':
       return `house rule “${p.label}” changed`;
+    case 'wyrd':
+      return `wyrdstone ${p.before} → ${p.after}`;
     case 'gold':
     case 'rating':
     case 'worth':

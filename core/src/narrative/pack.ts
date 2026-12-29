@@ -168,7 +168,7 @@ const SEGMENT_TITLE: Record<PackStoryItem['segment'], string> = {
 
 const ADVANCE_KINDS = new Set(['stat', 'skill', 'spell', 'promoted']);
 const AFTERMATH_KINDS = new Set(['died', 'injury']);
-const GEAR_KINDS = new Set(['gear_added', 'gear_removed', 'gold']);
+const GEAR_KINDS = new Set(['gear_added', 'gear_removed', 'wyrd', 'gold']);
 const OTHER_KINDS = new Set([
   'recruited',
   'released',

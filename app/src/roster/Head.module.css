@@ -80,6 +80,19 @@
   white-space: nowrap;
 }
 
+/* a fifth, for the wyrdstone in the stash: two rows where five would be too narrow */
+.tiles:has(> :nth-child(5)) {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.tiles:has(> :nth-child(5)) > * {
+  grid-column: span 2;
+}
+
+.tiles:has(> :nth-child(5)) > :nth-child(n + 4) {
+  grid-column: span 3;
+}
+
 /* the (+1) after the models: smaller, but level with the figures, not on their baseline a little low (report #163) */
 .tile dd small {
   vertical-align: 0.12em;
@@ -153,6 +166,23 @@
 
   .tiles {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* from a tablet on, five stand in one row */
+@container page (min-width: 760px) {
+  .tiles:has(> :nth-child(5)) {
+    grid-template-columns: repeat(5, minmax(0, 150px));
+  }
+
+  .tiles:has(> :nth-child(5)) > :nth-child(n) {
+    grid-column: auto;
+  }
+}
+
+@container page (min-width: 860px) {
+  .tiles:has(> :nth-child(5)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 

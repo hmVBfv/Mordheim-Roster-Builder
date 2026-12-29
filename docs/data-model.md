@@ -392,7 +392,8 @@ Ständen:
   `perk` (Vorteil aus einem Ort); seit 29.12.2026 `recovered` (ein Hired
   Sword war out of action und kämpft weiter). Hired Swords und Dramatis
   Personae stehen wie Krieger in der Liste (Erfahrung, Werte, Fertigkeiten,
-  Zauber, Tod). Ein Effekt, der sich ändert, ist ein
+  Zauber, Tod); ebenso `wyrd` (Splitter im Stash, mit den Funden und dem
+  Verkauf der Runde in `payload.cause`, `event_ref` `find:<round>:<id>`). Ein Effekt, der sich ändert, ist ein
   Eintrag mit `before` und `after`; wer aus einer Gruppe zum Helden wird,
   zählt ab dem Stand seiner Gruppe (`fromUid`).
 - **`payload.between`:** Ist für die Schlacht eine spätere Version bestätigt
