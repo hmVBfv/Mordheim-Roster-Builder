@@ -143,8 +143,13 @@
 
   .side {
     display: grid;
-    grid-template-columns: minmax(0, 40fr) minmax(0, 15fr) minmax(0, 27fr) minmax(0, 18fr);
+    grid-template-columns: minmax(0, 30fr) minmax(0, 18fr) minmax(0, 28fr) minmax(0, 24fr);
     column-gap: var(--space-2);
+  }
+
+  /* “Victory”, “2 own · 1 foe” and “76 → 83” are read as one: the name beside them gives way */
+  .side td {
+    white-space: nowrap;
   }
 
   .side:first-child {
@@ -222,7 +227,7 @@
   }
 
   .tally {
-    grid-template-columns: minmax(0, 3fr) repeat(7, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 3fr) repeat(8, minmax(0, 1fr));
     align-items: center;
     margin: 0;
     border-width: 0 0 1px;

@@ -3320,6 +3320,10 @@ export function createFakeSync(
             routed: 0,
             inflicted: 0,
             suffered: 0,
+            // the deaths the marks after the battles hold, the newest mark of each battle alone
+            fallen: [
+              ...new Map((e.tags ?? []).filter((t) => t.kind === 'after_battle').map((t) => [t.battleId, t])).values(),
+            ].reduce((n, t) => n + (t.changes ?? []).filter((x) => x.kind === 'died').length, 0),
           },
         ]),
       );

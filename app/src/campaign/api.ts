@@ -281,6 +281,8 @@ export interface BattleStats {
   routed: number;
   inflicted: number;
   suffered: number;
+  /** Its warriors who died, as the marks after the battles hold them; absent from an older server. */
+  fallen?: number;
 }
 export interface Killer {
   warbandId: string;

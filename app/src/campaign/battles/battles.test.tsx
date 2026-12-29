@@ -224,7 +224,7 @@ const sides = (entry: HTMLElement) =>
     .slice(1)
     .map((r) =>
       [...r.querySelectorAll('th, td')]
-        .map((cell) => cell.textContent!.replace(/^(rating|Outcome|Out of action|Rating) */i, '').trim())
+        .map((cell) => cell.textContent!.replace(/^(rating|out of action|Outcome|Rating) */i, '').trim())
         .join(' | '),
     );
 
@@ -253,14 +253,14 @@ describe('the Battles tab', () => {
     expect(within(last).getByText(data.DISTRICTS.find((d) => d.id === 'marketsquare')!.name)).toBeTruthy();
     // the winner comes first; its own losses, then what it took out; rating before and after
     expect(sides(last)).toEqual([
-      'The Festering Troupe | Victory | 1 lost · 2 taken | 109 → 115',
-      'Clan Rikkit’s Claw | Routed | 1 lost · 2 taken | 110 → 113',
-      'The Iron Ravens | Routed | 2 lost · 1 taken | 109 → 101',
-      'The Von Drak Retinue | Defeat | 2 lost · 1 taken | 111 → 120',
+      'The Festering Troupe | Victory | 1 own · 2 foe | 109 → 115',
+      'Clan Rikkit’s Claw | Routed | 1 own · 2 foe | 110 → 113',
+      'The Iron Ravens | Routed | 2 own · 1 foe | 109 → 101',
+      'The Von Drak Retinue | Defeat | 2 own · 1 foe | 111 → 120',
     ]);
     expect(sides(list[4]!)).toEqual([
-      'The Iron Ravens | Victory | 3 lost · 4 taken | 96 → 104',
-      'Clan Rikkit’s Claw | Routed | 4 lost · 3 taken | 119 → 126',
+      'The Iron Ravens | Victory | 3 own · 4 foe | 96 → 104',
+      'Clan Rikkit’s Claw | Routed | 4 own · 3 foe | 119 → 126',
     ]);
     // the header cells are there for a screen reader, whatever the eye sees
     expect(
@@ -293,7 +293,7 @@ describe('the Battles tab', () => {
     expect(sides(list[0]!)).toEqual(['Clan Rikkit’s Claw | – | – | –', 'The Iron Ravens | – | – | –']);
     expect(within(list[1]!).getByText(/scenario: The Comet’s Shard/)).toBeTruthy();
     expect(within(list[5]!).getByText('closed · 1/2 marked')).toBeTruthy();
-    expect(sides(list[5]!)[1]).toBe('Clan Rikkit’s Claw | Routed | 4 lost · 3 taken | 119 → –');
+    expect(sides(list[5]!)[1]).toBe('Clan Rikkit’s Claw | Routed | 4 own · 3 foe | 119 → –');
   });
 
   it('filters by warband, round and district', async () => {
@@ -318,6 +318,10 @@ describe('the Battles tab', () => {
 
   it('heads with the standing of each warband', async () => {
     const { c } = campaign();
+    const ravens = c.enrolments[0]!.tags!.find((t) => t.kind === 'after_battle')!;
+    ravens.changes = [
+      { kind: 'died', uid: 7, name: 'Otto', changeKey: '1:7:died:1', payload: {}, eventRef: null, unexplained: false },
+    ];
     at(`/campaign/${c.id}/battles`);
     const table = await screen.findByRole('table', { name: 'Standing' });
     await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(5));
@@ -325,14 +329,39 @@ describe('the Battles tab', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((h) => h.textContent),
-    ).toEqual(['Warband', 'Played', 'Won', 'Lost or routed', 'Drawn', 'Models lost', 'Foes taken out', 'Rating']);
+    ).toEqual([
+      'Warband',
+      'Played',
+      'Won',
+      'Lost or routed',
+      'Drawn',
+      'Out of action',
+      'Fallen',
+      'Foes taken out',
+      'Rating',
+    ]);
     const row = (name: string) =>
       within(table)
         .getByRole('rowheader', { name: new RegExp(name) })
         .closest('tr')!;
     const numbers = (name: string) => [...row(name).querySelectorAll('td')].map((td) => td.lastChild!.textContent);
-    expect(numbers('The Iron Ravens')).toEqual(['3', '2', '1', '0', '7', '8', '101']);
-    expect(numbers('The Festering Troupe')).toEqual(['3', '3', '0', '0', '8', '9', '115']);
+    // out of action is not dead: the fallen are those a mark holds
+    expect(numbers('The Iron Ravens')).toEqual(['3', '2', '1', '0', '7', '1', '8', '101']);
+    expect(numbers('The Festering Troupe')).toEqual(['3', '3', '0', '0', '8', '0', '9', '115']);
+  });
+
+  // bug 293: a leader on the tab looked for the button that only the overview had
+  it('has “New battle” for a leader, not for a player', async () => {
+    const lead = campaign('leader');
+    at(`/campaign/${lead.c.id}/battles`);
+    await screen.findByText('Battle 3 · The Comet’s Shard');
+    expect(screen.getByRole('button', { name: 'New battle' })).toBeTruthy();
+    cleanup();
+    await db.meta.clear();
+    const { c } = campaign('player');
+    at(`/campaign/${c.id}/battles`);
+    await screen.findByText('Battle 3 · The Comet’s Shard');
+    expect(screen.queryByRole('button', { name: 'New battle' })).toBeNull();
   });
 
   it('shows who met whom, the larger battle counted apart', async () => {

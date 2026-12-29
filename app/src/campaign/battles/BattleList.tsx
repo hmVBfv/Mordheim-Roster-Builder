@@ -67,7 +67,12 @@ function Entry({ id, view, battle: b }: { id: string; view: CampaignView; battle
                   {s.outcome ? OUTCOME_NAMES[s.outcome] : '–'}
                 </td>
                 <td role="cell">
-                  {s.casualties ? `${s.casualties.suffered} lost · ${s.casualties.inflicted} taken` : '–'}
+                  {s.casualties && (
+                    <span className={styles.label} aria-hidden="true">
+                      out of action{' '}
+                    </span>
+                  )}
+                  {s.casualties ? `${s.casualties.suffered} own · ${s.casualties.inflicted} foe` : '–'}
                 </td>
                 <td role="cell">
                   {rated && (

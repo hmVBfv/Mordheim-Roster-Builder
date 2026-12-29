@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Empty } from '../../art/Pixels.tsx';
 import ui from '../../ui/ui.module.css';
 import type { CampaignView } from '../api.ts';
+import { NewBattleSheet } from '../NewBattle.tsx';
 import { BattleList } from './BattleList.tsx';
 import styles from './Battles.module.css';
 import { Meetings } from './Meetings.tsx';
@@ -65,6 +66,11 @@ export function BattlesTab({ id, view, lead }: BattlesProps) {
       <Standing id={id} view={view} />
       <section className={ui.section} aria-labelledby="b-list">
         <h2 id="b-list">Battles</h2>
+        {lead && (
+          <div className={ui.row}>
+            <NewBattleSheet id={id} view={view} />
+          </div>
+        )}
         {battles.length === 0 ? (
           <Empty scene="battle" title="No battles yet." compact />
         ) : (

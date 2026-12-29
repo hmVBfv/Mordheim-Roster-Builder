@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ctxOf, loadSave, stageTotals } from '@mordheim/core';
+import { ctxOf, killHero, loadSave, stageTotals } from '@mordheim/core';
 import { loadGameData } from '@mordheim/core/node';
 import { describe, expect, it } from 'vitest';
 import { startAccounts } from './accounts-helpers.ts';
@@ -300,6 +300,31 @@ describe('the battles by warband for the statistics (plan P14, stage 3)', () => 
     ]);
     // every member reads the same, the outsider nothing
     expect((await ben('GET', `/campaigns/${id}/statistics/battles`)).json()).toEqual(r);
+  });
+
+  /* Bug 293: going out of action was shown as a model lost. Who really died comes from the marks. */
+  it('counts the fallen from the marks of the battles, apart from those out of action', async () => {
+    const { id, bid, url, caravan, anna, kai } = await world();
+    await anna('POST', `${url}/close`);
+    const fallen = async () =>
+      (
+        (await anna('GET', `/campaigns/${id}/statistics/battles`)).json() as {
+          warbands: { warbandId: string; suffered: number; fallen: number }[];
+        }
+      ).warbands.find((w) => w.warbandId === caravan)!;
+    expect(await fallen()).toMatchObject({ suffered: 0, fallen: 0 });
+    const loaded = loadSave(rules, afterBattle(bid));
+    if (!loaded.ok) throw new Error(loaded.msg);
+    const s = loaded.state;
+    const after = killHero(ctxOf(rules, s), s.models[0]!.uid);
+    const saved = (await kai('POST', `/warbands/${caravan}/versions`, { baseRev: 1, data: after })).json() as {
+      rev: number;
+    };
+    await kai('POST', `${url}/marks`, { warbandId: caravan, rev: saved.rev });
+    expect(await fallen()).toMatchObject({ suffered: 0, fallen: 1 });
+    // marked again, the newer mark counts alone
+    await kai('POST', `${url}/marks`, { warbandId: caravan, rev: saved.rev });
+    expect(await fallen()).toMatchObject({ fallen: 1 });
   });
 });
 

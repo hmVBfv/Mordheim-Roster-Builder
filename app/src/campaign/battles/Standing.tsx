@@ -1,5 +1,6 @@
-/* The head of the Battles tab: a line per warband – battles played, won, lost or routed, drawn, its own models taken out and those it took
-   out, and its rating now. The numbers of the battles are the server's (/campaigns/:id/statistics/battles), the rating that of the latest mark. */
+/* The head of the Battles tab: a line per warband – battles played, won, lost or routed, drawn, its own models taken out of action, those of
+   them that died, those it took out, and its rating now. The numbers of the battles are the server's (/campaigns/:id/statistics/battles), the
+   rating that of the latest mark. */
 import { useEffect, useState } from 'react';
 import { errorText } from '../../account/api.ts';
 import { Crest } from '../../art/Crest.tsx';
@@ -23,7 +24,7 @@ function useStats(id: string): { warbands: BattleStats[] | null; error: string }
   return got?.id === id ? got : { warbands: null, error: '' };
 }
 
-const COLUMNS = ['Played', 'Won', 'Lost or routed', 'Drawn', 'Models lost', 'Foes taken out', 'Rating'];
+const COLUMNS = ['Played', 'Won', 'Lost or routed', 'Drawn', 'Out of action', 'Fallen', 'Foes taken out', 'Rating'];
 
 export function Standing({ id, view }: { id: string; view: CampaignView }) {
   const { warbands, error } = useStats(id);
@@ -71,6 +72,7 @@ export function Standing({ id, view }: { id: string; view: CampaignView }) {
                 (s?.defeat ?? 0) + (s?.routed ?? 0),
                 s?.draw ?? 0,
                 s?.suffered ?? 0,
+                s ? (s.fallen ?? '–') : 0,
                 s?.inflicted ?? 0,
                 e?.tag?.totals.rating ?? '–',
               ];

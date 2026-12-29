@@ -159,7 +159,8 @@ export function NoteSheet({
   );
 }
 
-const pickKey = (m: Mention) => `${m.warbandId}|${m.uid}`;
+// the men of a group share its uid, and a Hired Sword has none: the name tells them apart
+const pickKey = (m: Mention) => `${m.warbandId}|${m.uid}|${m.name}`;
 
 function NoteForm({
   close,
@@ -181,16 +182,17 @@ function NoteForm({
   const [text, setText] = useState(note?.text ?? '');
   const [visibility, setVisibility] = useState<Visibility>(note?.visibility ?? 'public');
   const [mentions, setMentions] = useState<Mention[]>(note?.mentions ?? []);
-  const all: (Mention & { label: string })[] = warbands.flatMap((w) =>
-    (picks[w.warbandId] ?? [])
-      .filter((p) => p.side.fallenIdx == null && p.side.uid != null)
-      .map((p) => ({
-        warbandId: w.warbandId,
-        uid: p.side.uid!,
-        name: p.side.name,
-        label: `${p.side.name} (${w.name})`,
-      })),
+  // anybody who was ever on a roster can be written about: the Fallen too, and the hired (uid 0, known by name)
+  const roster = warbands.flatMap((w) =>
+    (picks[w.warbandId] ?? []).map((p) => ({
+      warbandId: w.warbandId,
+      uid: p.side.uid ?? 0,
+      name: p.side.name,
+      label: `${p.side.name} (${w.name}${p.side.fallenIdx != null ? ', fallen' : ''})`,
+    })),
   );
+  // two nameless men of one group who fell read the same: offered once
+  const all: (Mention & { label: string })[] = [...new Map(roster.map((m) => [pickKey(m), m])).values()];
   const battle = battles.find((b) => b.id === battleId);
   const canSeal = !!battle && (battle.open || note?.visibility === 'sealed');
   const speaker = kind === 'quote' ? mentions[0] : undefined;
