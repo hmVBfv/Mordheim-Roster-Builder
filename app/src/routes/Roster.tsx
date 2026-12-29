@@ -596,6 +596,12 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
               <dd>{v.worth}</dd>
             </div>
           )}
+          {!v.planner && Number(ctx.s.stash?.wyrd) > 0 && (
+            <div className={headCss.tile}>
+              <dt>Wyrdstone</dt>
+              <dd>{Number(ctx.s.stash?.wyrd)}</dd>
+            </div>
+          )}
         </dl>
         <WarbandMarks
           ctx={ctx}

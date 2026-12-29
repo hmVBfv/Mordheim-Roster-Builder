@@ -289,6 +289,9 @@ function Locked({ ed, ctx }: { ed: ReturnType<typeof useEditor>; ctx: core.Ctx }
   const rareName = (de: string) => rare.find((x) => x.de === de)?.name ?? de;
 
   const stashItems = ctx.s.stash?.items ?? [];
+  const pieces = stashItems.reduce((n, it) => n + (Number(it.qty) || 0), 0);
+  const shards = Number(ctx.s.stash?.wyrd) || 0;
+  const shardText = shards ? `${shards} shard${shards === 1 ? '' : 's'}` : '';
   const lines = ledgerLines(ctx.s);
   return (
     <>
@@ -299,7 +302,10 @@ function Locked({ ed, ctx }: { ed: ReturnType<typeof useEditor>; ctx: core.Ctx }
         </div>
         <div>
           <dt>Stash</dt>
-          <dd>{stashItems.reduce((n, it) => n + (Number(it.qty) || 0), 0)} items</dd>
+          <dd>
+            {shardText && `${shardText} · `}
+            {pieces} item{pieces === 1 ? '' : 's'}
+          </dd>
         </div>
         <div>
           <dt>Stage</dt>
@@ -517,6 +523,7 @@ function Locked({ ed, ctx }: { ed: ReturnType<typeof useEditor>; ctx: core.Ctx }
 
       <section className={ui.page} aria-labelledby="stash-h">
         <h2 id="stash-h">Stash</h2>
+        {shardText && <p>Wyrdstone: {shardText}</p>}
         {stashItems.length ? (
           <ul className={styles.stash}>
             {stashItems.map((it, i) => (
@@ -530,7 +537,7 @@ function Locked({ ed, ctx }: { ed: ReturnType<typeof useEditor>; ctx: core.Ctx }
             ))}
           </ul>
         ) : (
-          <p className={ui.muted}>Empty.</p>
+          !shardText && <p className={ui.muted}>Empty.</p>
         )}
       </section>
 

@@ -46,6 +46,7 @@ export type ChangeKind =
   | 'stash_added'
   | 'stash_removed'
   | 'perk'
+  | 'wyrd'
   | 'district'
   | 'house_rules'
   | 'gold'
@@ -492,6 +493,9 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
   }
   if ((before.name || '') !== (after.name || ''))
     push('renamed', null, after.name || '', 'name', { before: before.name || '', after: after.name || '' });
+  const shards = (s: WarbandState) => Number(s.stash?.wyrd) || 0;
+  if (shards(before) !== shards(after))
+    push('wyrd', null, band, 'wyrd', { before: shards(before), after: shards(after) });
   const totals: [ChangeKind, (c: Ctx) => number][] = [
     ['gold', goldCurrent],
     ['rating', totalRating],
