@@ -383,7 +383,26 @@ export const STORY_KINDS: ReadonlySet<ChangeKind> = new Set([
   'district',
 ]);
 
+/** What the player wrote about a change, and the key it lies under (the change's own where nothing is written: that is where to write).
+    A capture and its end were keyed apart once (`held`, `settled`), so the words of a capture that was over before the next mark are read
+    from either. */
+export function explanationOf(
+  explain: Record<string, string> | undefined,
+  c: { kind: string; changeKey: string; payload: Record<string, unknown> },
+): { key: string; text: string } {
+  const keys = [c.changeKey];
+  if (c.kind === 'captive' && c.payload.heldBy == null)
+    keys.push(
+      c.changeKey.replace(/:captive:(held|settled)/, (_, k) => `:captive:${k === 'held' ? 'settled' : 'held'}`),
+    );
+  for (const key of keys) {
+    const text = String(explain?.[key] ?? '').trim();
+    if (text) return { key, text };
+  }
+  return { key: c.changeKey, text: '' };
+}
+
 /** Story changes still without an explanation (`story.explain[changeKey]`). */
 export function missingExplanations(changes: Change[], explain: Record<string, string> | undefined): Change[] {
-  return changes.filter((c) => STORY_KINDS.has(c.kind) && !(explain && (explain[c.changeKey] || '').trim()));
+  return changes.filter((c) => STORY_KINDS.has(c.kind) && !explanationOf(explain, c).text);
 }

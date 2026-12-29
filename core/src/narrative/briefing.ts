@@ -17,7 +17,13 @@ import { ctxOf } from '../rules/context.ts';
 import { roundLabel, wbName } from '../rules/casualties.ts';
 import { unitDef } from '../rules/lookup.ts';
 import { diffWarbands, itemNameEn, type Change } from '../changes/diff.ts';
-import { evidenceSince, missingExplanations, reconcile, type ReconciledChange } from '../changes/reconcile.ts';
+import {
+  evidenceSince,
+  explanationOf,
+  missingExplanations,
+  reconcile,
+  type ReconciledChange,
+} from '../changes/reconcile.ts';
 import { districtName } from '../campaign/territory.ts';
 
 export type NoteKind = 'general' | 'scene' | 'quote' | 'dice' | 'hook';
@@ -62,9 +68,15 @@ interface Profile {
 const since = <T extends { id: number }>(a: T[] | undefined, b: T[] | undefined) =>
   (b ?? []).filter((y) => !(a ?? []).some((x) => x.id === y.id));
 
-/** How a captivity ended: "ransomed for 30 gc", "exchanged", "free again". */
+/** How a captivity ended: "ransomed for 30 gc", "exchanged", "never returned", "free again". */
 export const captiveFate = (p: Record<string, unknown>): string =>
-  p.fate === 'ransomed' ? `ransomed for ${p.gold} gc` : p.fate === 'exchanged' ? 'exchanged' : 'free again';
+  p.fate === 'ransomed'
+    ? `ransomed for ${p.gold} gc`
+    : p.fate === 'exchanged'
+      ? 'exchanged'
+      : p.fate === 'lost'
+        ? 'never returned'
+        : 'free again';
 
 /** One change in words, e.g. "+1 WS", "learned Strike to Injure". */
 export function describeChange(data: GameData, c: Change): string {
@@ -101,7 +113,11 @@ export function describeChange(data: GameData, c: Change): string {
     case 'captive':
       return p.fate === 'held'
         ? `was captured${p.by ? ` by ${p.by}` : ''}`
-        : `${p.heldBy == null ? 'was captured and' : 'came back from captivity,'} ${captiveFate(p)}`;
+        : p.heldBy == null
+          ? `was captured and ${captiveFate(p)}`
+          : p.fate === 'lost'
+            ? 'never came back from captivity'
+            : `came back from captivity, ${captiveFate(p)}`;
     case 'leader':
       return `is led by ${p.after || 'nobody'}${p.before ? `, no longer by ${p.before}` : ''}`;
     case 'stash_added':
@@ -229,7 +245,7 @@ export function buildBriefing(data: GameData, input: BriefingInput): string {
     return parts.length ? ` In this battle: ${parts.join('; ')}.` : ' In this battle: nothing recorded.';
   };
   const line = (x: (typeof wbs)[number], ch: ReconciledChange, withDeeds: boolean) => {
-    const why = (x.explain[ch.changeKey] || '').trim();
+    const why = explanationOf(x.explain, ch).text;
     return `- **${ch.name}** ${describeChange(data, ch)}.${withDeeds ? deeds(x, ch.uid) : ''}${why ? ` Explanation: ${why}` : ''}${ch.unexplained ? ' *(no recorded cause)*' : ''}`;
   };
 

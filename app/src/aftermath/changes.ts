@@ -190,9 +190,9 @@ export function groupChanges(
       : who == null
         ? band
         : (groups.get(who) ?? groups.set(who, { key: who, name: c.name, lines: [] }).get(who)!);
-    const said = (explain[c.changeKey] ?? '').trim();
+    const { key, text: said } = core.explanationOf(explain, c);
     g.lines.push({
-      key: c.changeKey,
+      key,
       ...(g === between && who != null ? { who: c.name } : {}),
       ...lineOf(c, data),
       why: causeOf(s, data, c),

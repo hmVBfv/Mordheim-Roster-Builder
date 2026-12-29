@@ -11,9 +11,10 @@ import type { GameData } from '../data/types.ts';
 import { casualtyText } from '../rules/casualties.ts';
 import { ctxOf } from '../rules/context.ts';
 import type { Casualty, LogEntry, WarbandState } from '../state/types.ts';
-import { describeChange } from './briefing.ts';
+import { captiveFate, describeChange } from './briefing.ts';
 import type { Change } from '../changes/diff.ts';
-import { STORY_KINDS } from '../changes/reconcile.ts';
+import type { HeroRoll } from '../warband/injury.ts';
+import { explanationOf, STORY_KINDS } from '../changes/reconcile.ts';
 
 /** A change as a mark froze it (the server's record of what core found and explained). */
 export interface LifeChange {
@@ -88,7 +89,7 @@ export function lifeOf(data: GameData, s: WarbandState, input: LifeInput): LifeE
     for (const c of m.changes) {
       if (!LIFE_KINDS.has(c.kind) || !(same(c.hireUid, uid) || (c.hireUid == null && same(c.uid, uid)))) continue;
       if (c.eventRef) covered.add(c.eventRef);
-      const why = (typeof explain[c.changeKey] === 'string' ? explain[c.changeKey]! : '').trim();
+      const why = explanationOf(explain, c).text;
       out.push({
         key: `c:${m.round}:${c.changeKey}`,
         round: m.round,
@@ -107,6 +108,20 @@ export function lifeOf(data: GameData, s: WarbandState, input: LifeInput): LifeE
   for (const c of cas) {
     if (covered.has(`cas:${c.id}`)) continue;
     out.push({ key: `p:${c.id}`, round: Number(c.round) || 0, kind: 'protocol', text: casualtyText(ctx, c) });
+  }
+
+  /* how a captivity ended, where only the mark of the capture tells of him: it was over later */
+  const told = new Set(
+    marks.flatMap((m) =>
+      m.changes.filter((c) => c.kind === 'captive' && c.payload.fate !== 'held').map((c) => c.payload.casualty),
+    ),
+  );
+  for (const c of cas) {
+    const fate = (c.injury as { hero?: HeroRoll } | undefined)?.hero?.captured;
+    if (!covered.has(`cas:${c.id}`) || told.has(c.id) || !same(c.victim?.uid, uid) || !fate || fate.fate === 'held')
+      continue;
+    const text = fate.fate === 'lost' ? casualtyText(ctx, c) : `Came back from captivity, ${captiveFate(fate)}.`;
+    out.push({ key: `o:${c.id}`, round: Number(c.round) || 0, kind: 'event', text });
   }
 
   /* no mark yet: the tool's own chronicle for the changes */

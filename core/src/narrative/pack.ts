@@ -11,6 +11,7 @@
    later connector all get the same thing; the first line says which. */
 import type { GameData } from '../data/types.ts';
 import type { Change } from '../changes/diff.ts';
+import { explanationOf } from '../changes/reconcile.ts';
 import { describeChange } from './briefing.ts';
 
 /** The version of the pack's layout; it rises whenever a heading or a rule changes. */
@@ -250,7 +251,7 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
       for (const { w, cs } of rows) {
         L.push('', `### ${w.name}`, '');
         for (const c of cs) {
-          const why = (w.explain[c.changeKey] ?? '').trim();
+          const why = explanationOf(w.explain, c).text;
           L.push(
             `- **${c.name}** ${describeChange(data, c)}.${withDeeds ? deeds(input.casualties, w.warbandId, c.uid) : ''}${why ? ` Explanation: ${why}` : ''}${c.unexplained ? ' *(no recorded cause)*' : ''}`,
           );
@@ -267,7 +268,7 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
       for (const w of inter) L.push('', `### ${w.name}`, '', w.interlude.trim());
     }
     const missing = input.warbands
-      .map((w) => ({ w, open: w.changes.filter((c) => c.unexplained && !(w.explain[c.changeKey] ?? '').trim()) }))
+      .map((w) => ({ w, open: w.changes.filter((c) => c.unexplained && !explanationOf(w.explain, c).text) }))
       .filter((r) => r.open.length);
     L.push('', '## Missing explanations', '');
     if (!missing.length) L.push('None — every change has its explanation or its cause.');
