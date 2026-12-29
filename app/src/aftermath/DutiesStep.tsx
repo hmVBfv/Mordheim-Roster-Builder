@@ -196,6 +196,11 @@ export function DutiesStep({ a, acts }: { a: AftermathView; acts: DutyActs }) {
   const rolls = core.rollDutiesDue(acts.ctx, a.round);
   return (
     <>
+      {core.dutiesGone(acts.ctx, a.round).map((d) => (
+        <p key={d.id} className={ui.muted}>
+          {d.title}: no longer in the warband, nothing to settle.
+        </p>
+      ))}
       {(due.length > 0 || rolls.length > 0) && (
         <p>
           Some warbands have a rule that asks for a choice after each battle. Settle it here, before you hire or buy:

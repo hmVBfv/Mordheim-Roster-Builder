@@ -384,11 +384,14 @@ describe('the duties phase in the sequence (Rob, 14.11.2026)', () => {
   });
 
   it('is there after the wyrdstone sale for a warband with such a rule, and not for others', () => {
-    const merc = {
-      ...takeOverBattle(data, sampleSave(), battle(), ME, '2026-10-05'),
-      hired: [],
-      dp: [],
-    } as WarbandState;
+    // without hirelings in the battle: one who was there and is gone since would keep the step (#288)
+    const merc = takeOverBattle(
+      data,
+      { ...sampleSave(), hired: [], dp: [] } as WarbandState,
+      battle(),
+      ME,
+      '2026-10-05',
+    );
     expect(aftermathView(data, merc, 'b-1')!.steps.map((x) => x.key)).not.toContain('duties');
     let s = core.addUnit(ctx({ ...core.newWarband(data, 'blackorcs'), budget: 5000 } as WarbandState), 'bboss');
     s = core.addUnit(ctx(s), 'botroll');

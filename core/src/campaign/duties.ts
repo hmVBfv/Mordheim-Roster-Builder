@@ -11,7 +11,7 @@ import { memberCount } from '../rules/profile.ts';
 import { dismissMan, dismissWarrior } from '../trade/market.ts';
 import { update } from '../warband/update.ts';
 import { bookGoldOn } from './locationApply.ts';
-import { joinedAfterBattle, postbattleOn, type Find, type PostBattleState } from './postbattle.ts';
+import { joinedAfterBattle, stageBeforeBattle, postbattleOn, type Find, type PostBattleState } from './postbattle.ts';
 
 export interface DutyOption {
   id: 'pay' | 'double' | 'sacrifice' | 'leave';
@@ -57,22 +57,22 @@ export function dutiesDue(ctx: Ctx, round: number): DutyLine[] {
   const out: DutyLine[] = [];
   for (const d of defsFor(ctx)) {
     const m = ctx.s.models.find((x) => x.uid_def === d.unit);
-    if (!m) continue;
     const res = resolved.find((r) => r.id === d.id) ?? null;
-    if (!res && joined(m.uid)) continue;
+    // a settled one stays listed though he is gone – let go, or dead since: the step must not vanish under the player's hands
+    if (!res && (!m || joined(m.uid))) continue;
     out.push({
       id: d.id,
       title: d.title,
       text: d.text,
-      uid: m.uid,
+      uid: m?.uid ?? 0,
       resolved: res ? { option: res.option, gc: res.gc } : null,
       options: d.options.map((o) => {
         let available = true,
           why: string | undefined;
         if (o.id === 'double') {
           // the Troll counts twice for the maximum: no room, no choice
-          const room = warbandMax(ctx) - totalModels(ctx) - (m.countsTwo ? 0 : 0);
-          if (!m.countsTwo && room < 1) {
+          const room = warbandMax(ctx) - totalModels(ctx);
+          if (m && !m.countsTwo && room < 1) {
             available = false;
             why = `The warband is at its maximum (${totalModels(ctx)} of ${warbandMax(ctx)}): counting as two would exceed it. Pay, or let someone go first.`;
           }
@@ -93,6 +93,25 @@ export function dutiesDue(ctx: Ctx, round: number): DutyLine[] {
       }),
     });
   }
+  return out;
+}
+
+/** The duties of warriors who went into the round's battle and are no longer on the roster, not settled before they left. */
+export function dutiesGone(ctx: Ctx, round: number): { id: string; title: string }[] {
+  const before = stageBeforeBattle(ctx, round)?.models ?? [];
+  const resolved = roundRec(ctx.s, round)?.duties?.resolved ?? [];
+  const lost = (unit: string) =>
+    before.some((m) => m.uid_def === unit) && !ctx.s.models.some((m) => m.uid_def === unit);
+  const out = defsFor(ctx)
+    .filter((d) => lost(d.unit) && !resolved.some((r) => r.id === d.id))
+    .map((d) => ({ id: d.id, title: d.title }));
+  // the Huckster's con is asked by a roll (rollDuties.ts)
+  if (
+    ctx.s.wb === 'hochland' &&
+    lost('huckster') &&
+    !roundRec(ctx.s, round)?.duties?.rolled?.some((r) => r.id === 'slick')
+  )
+    out.push({ id: 'slick', title: 'Slick Operator (Huckster)' });
   return out;
 }
 

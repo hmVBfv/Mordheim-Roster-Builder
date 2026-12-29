@@ -237,6 +237,14 @@ export const campaignSchema = z.looseObject({
           z.looseObject({
             paid: z.array(z.looseObject({ uid: z.string(), gc: z.number() })),
             dismissed: z.array(z.string()),
+            dismissedRecords: z.optional(
+              z.array(
+                z.looseObject({
+                  kind: z.enum(['hs', 'dp']),
+                  record: z.looseObject({ key: z.string(), uid: z.string() }),
+                }),
+              ),
+            ),
           }),
         ),
         finds: z.optional(
