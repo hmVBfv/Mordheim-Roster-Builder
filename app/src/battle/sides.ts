@@ -10,13 +10,23 @@ export interface Pick {
   key: string;
   label: string;
   side: Side;
-  /** misses this battle: games to miss, held captive, or kept away until switched back */
-  sitsOut?: true;
+  /** why he cannot be in the battle: held captive, games to miss, kept away, or without the master he needs */
+  away?: string;
+  /** on the Fallen list: nobody for a new casualty, still somebody to remember in a note */
+  dead?: true;
+}
+
+/** In a word or two, why a warrior on the roster cannot be in the next battle (core participation); undefined if he can. */
+function awayText(ctx: core.Ctx, m: core.Model): string | undefined {
+  if (core.participation(ctx, m).takesPart) return undefined;
+  if (m.captive) return 'captive';
+  if (Number(m.miss) > 0) return 'misses the battle';
+  return m.sitsOut ? 'sits out' : 'stays behind';
 }
 
 export function warriorsOf(data: GameData, state: WarbandState, warbandId: string): Pick[] {
-  const away = new Set(state.models.filter((m) => Number(m.miss) > 0 || m.sitsOut || m.captive).map((m) => m.uid));
   const ctx = core.ctxOf(data, state);
+  const away = new Map(state.models.map((m) => [m.uid, awayText(ctx, m)]));
   const hires: Pick[] = core.hiresOf(ctx).map((h) => ({
     key: `h:${h.name}`,
     label: h.name,
@@ -24,7 +34,7 @@ export function warriorsOf(data: GameData, state: WarbandState, warbandId: strin
     side: { warbandId, name: h.name, grade: 'hench', wb: String(state.wb) },
   }));
   const warriors: Pick[] = core.sideModels(ctx, null, 'me').map((m) => ({
-    ...(!m.dead && away.has(m.uid) ? { sitsOut: true as const } : {}),
+    ...(m.dead ? { dead: true as const } : away.get(m.uid) ? { away: away.get(m.uid) } : {}),
     key: m.dead ? `f${m.fallenIdx}` : `${m.uid}:${m.idx}`,
     label: m.dead ? `${m.label} (fallen)` : m.label,
     side: {

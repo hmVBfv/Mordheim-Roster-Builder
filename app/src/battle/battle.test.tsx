@@ -2,7 +2,7 @@
    battle and writes its protocol – also without a connection, nothing is
    lost – players see it and suggest corrections, the leader takes them
    over or not. Against the stand-in server (sync/fakeSync.ts). */
-import { ctxOf, FORMAT, stageTotals, writeSave } from '@mordheim/core';
+import { ctxOf, FORMAT, killHero, stageTotals, writeSave } from '@mordheim/core';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -52,6 +52,7 @@ function server(o: { totp?: boolean } = {}) {
     me: { id: KAI.id, username: KAI.username, displayName: KAI.displayName },
     totals,
     wbName: (wb) => data.WARBANDS[wb]?.name ?? wb,
+    districtName: (id) => (id === 'marketsquare' ? 'Market Square' : id),
   });
   vi.stubGlobal(
     'fetch',
@@ -735,7 +736,7 @@ describe('who went out of action', () => {
     return { user, sheet: screen.getByRole('dialog', { name: 'Out of action · turn 1' }) };
   };
 
-  it('marks who sits the battle out and lists them last', async () => {
+  it('lists who cannot be in the battle last, greyed out with the reason', async () => {
     const srv = server({ totp: true });
     const hurt = sampleSave();
     hurt.name = 'The Grey Penitents';
@@ -759,16 +760,61 @@ describe('who went out of action', () => {
       .getAllByRole('option')
       .slice(1)
       .map((o) => o.textContent!);
-    const out = labels.filter((l) => l.endsWith('(sits out)'));
+    const out = labels.filter((l) => /\((sits out|misses the battle)\)$/.test(l));
     expect(out).toHaveLength(2);
     expect(labels.slice(-2)).toEqual(out);
-    // the protocol keeps the plain name
-    await user.selectOptions(who, out[0]!);
-    await user.click(within(sheet).getByRole('button', { name: 'Add to the protocol' }));
-    await waitFor(() => expect(srv.state.battles.get(b.id)!.entries).toHaveLength(1));
-    expect(
-      (srv.state.battles.get(b.id)!.entries[0]!.payload as { victim: { name: string } }).victim.name,
-    ).not.toContain('sits out');
+    // in neither place: they cannot go out of action, nor take anyone out
+    for (const side of within(sheet).getAllByRole('group')) {
+      const warband = within(side).getByRole('combobox', { name: 'Warband' });
+      await user.selectOptions(warband, b.participants[0]!.warbandId);
+      const options = within(within(side).getByRole('combobox', { name: 'Who' })).getAllByRole('option');
+      expect(options.filter((o) => (o as HTMLOptionElement).disabled).map((o) => o.textContent)).toEqual(out);
+    }
+  });
+
+  /* Bug 291: the Fallen of earlier battles stood in the list, and the protocol took them without a word. */
+  it('does not offer the Fallen, and keeps one an entry already names', async () => {
+    const srv = server({ totp: true });
+    const s = sampleSave();
+    s.name = 'The Grey Penitents';
+    const dead = s.models.find((m) => (Number(m.qty) || 1) === 1)!;
+    dead.name = 'Magda';
+    const after = killHero(ctxOf(data, s), dead.uid);
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [{ player: 'Anna', data: writeSave(ctxOf(data, after)) }, others()[1]!],
+    });
+    const b = srv.addBattle(c.id);
+    const warbandId = b.participants[0]!.warbandId;
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    const { user, sheet } = await casualtySheet();
+    for (const side of within(sheet).getAllByRole('group')) {
+      await user.selectOptions(within(side).getByRole('combobox', { name: 'Warband' }), warbandId);
+      const who = await within(side).findByRole('combobox', { name: 'Who' });
+      await waitFor(() => expect(within(who).getAllByRole('option').length).toBeGreaterThan(1));
+      expect(who.textContent).not.toContain('Magda');
+    }
+    cleanup();
+    b.entries.push({
+      id: newId(),
+      turn: 1,
+      kind: 'casualty',
+      payload: {
+        victim: { warbandId, uid: dead.uid, fallenIdx: 0, name: 'Magda', grade: 'hero' },
+        attacker: null,
+        note: '',
+      },
+      author: 'Kai',
+      createdAt: '2026-10-01T10:00:00.000Z',
+      updatedAt: '2026-10-01T10:00:00.000Z',
+    } as never);
+    b.seq = ++srv.state.seq;
+    await db.meta.clear();
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    await user.click(await screen.findByRole('button', { name: 'Correct' }));
+    const fix = screen.getByRole('dialog', { name: 'Correct the casualty' });
+    const who = (await within(fix).findByRole('combobox', { name: 'Who' })) as HTMLSelectElement;
+    await waitFor(() => expect(who.value).toBe('f0'));
   });
 
   it('offers the opponents of the leaders under "Someone else", for the fallen and for who felled them', async () => {
@@ -891,5 +937,57 @@ describe('the buttons of the game night', () => {
     const notice = await screen.findByText('In the protocol.');
     expect(notice.closest('[role="status"]')!.parentElement).toBe(main.parentElement);
     expect(within(more).getByRole('button', { name: 'Undo last' })).toBeTruthy();
+  });
+});
+
+/* Bug 291: the page of a battle said neither where nor when it was fought, and went on asking for the aftermath once all had marked it. */
+describe('the facts and the state of a battle', () => {
+  it('says where it is fought, with the way to the map, and when and what once it is closed', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    const b = srv.addBattle(c.id);
+    b.district = 'marketsquare';
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    const place = await screen.findByRole('link', { name: 'Market Square' });
+    expect(place.getAttribute('href')).toBe(`/campaign/${c.id}/map?district=marketsquare`);
+    cleanup();
+    b.status = 'closed';
+    b.playedAt = '2026-12-29';
+    b.seq = ++srv.state.seq;
+    await db.meta.clear();
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    const line = (await screen.findByRole('link', { name: 'Market Square' })).closest('p')!;
+    expect(line.textContent).toBe('Market Square·29 December 2026');
+  });
+
+  it('once every warband is marked, says so, and the own aftermath is only opened again', async () => {
+    const srv = server();
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: 'player',
+      others: [{ player: 'Anna', data: saveOf('The Grey Penitents'), role: 'leader' }],
+    });
+    const mine = newId();
+    c.enrolments.push({ ...c.enrolments[0]!, id: newId(), warbandId: mine, playerId: KAI.id, player: KAI.displayName });
+    const b = srv.addBattle(c.id);
+    b.status = 'closed';
+    const mark = (warbandId: string) => {
+      const e = c.enrolments.find((x) => x.warbandId === warbandId)!;
+      e.tags = [...(e.tags ?? []), { ...e.tag!, id: newId(), kind: 'after_battle', round: b.round, battleId: b.id }];
+      b.seq = ++srv.state.seq;
+    };
+    mark(mine);
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    expect(await screen.findByText(/Each player does the aftermath/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open the aftermath again' })).toBeTruthy();
+    cleanup();
+    mark(c.enrolments[0]!.warbandId);
+    await db.meta.clear();
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    expect(await screen.findByText(/All warbands are marked/)).toBeTruthy();
+    expect(screen.queryByText(/Each player does the aftermath/)).toBeNull();
+    expect(screen.getByText('Nothing was entered.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Your aftermath' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open the aftermath again' })).toBeTruthy();
   });
 });
