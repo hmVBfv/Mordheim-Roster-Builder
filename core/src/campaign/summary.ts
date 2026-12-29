@@ -36,7 +36,14 @@ export function postBattleSummary(ctx: Ctx, round: number): RoundSummary {
   const rec = (s.campaign as { postbattle?: Record<string, PostBattleState> } | undefined)?.postbattle?.[round];
   const finds = rec?.finds ?? [];
   const book = (kind: string) => (s.ledger ?? []).filter((e) => (Number(e.round) || 0) === round && e.kind === kind);
-  const cas = ((s.campaign?.casualties ?? []) as Casualty[]).filter((c) => c.round === round && c.victim?.uid != null);
+  // our warriors and Hired Swords; a Dramatis Persona rolls nothing, so he is not waited for
+  const personae = new Set((s.dp ?? []).map((h) => h.uid));
+  const cas = ((s.campaign?.casualties ?? []) as Casualty[]).filter((c) => {
+    if (c.round !== round) return false;
+    if (c.victim?.uid != null) return true;
+    const hired = c.victim?.hireUid;
+    return typeof hired === 'string' && !(c.result === 'pending' && personae.has(hired));
+  });
   const gold = (f: Find) => (f.kind === 'gold' ? (f.amount ?? 0) : 0);
   const bySource = (match: (src: string) => boolean) =>
     sum(finds.filter((f) => match(f.source) && gold(f) > 0).map(gold));
