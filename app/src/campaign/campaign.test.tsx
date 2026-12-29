@@ -948,6 +948,58 @@ describe('Manage', () => {
   });
 });
 
+/* "Open for you" on the overview: each entry leads to where its thing is done, also when that is further down or on another tab. */
+describe('the entries of “Open for you”', () => {
+  it('“Move on” opens Manage at the next round, scrolled into view', async () => {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }],
+    });
+    const b = srv.addBattle(c.id);
+    b.status = 'closed';
+    const [anna] = c.enrolments;
+    anna!.tags = [
+      ...(anna!.tags ?? []),
+      { ...anna!.tag!, id: 't-after', kind: 'after_battle', round: 1, battleId: b.id },
+    ];
+    const shown: Element[] = [];
+    Element.prototype.scrollIntoView = function () {
+      shown.push(this);
+    };
+    try {
+      const user = userEvent.setup();
+      at(`/campaign/${c.id}`);
+      await user.click(await screen.findByRole('link', { name: /All marked · Move on to After battle 1/ }));
+      expect(await screen.findByRole('button', { name: 'Move on to After battle 1' })).toBeTruthy();
+      await waitFor(() => expect(shown.some((e) => e.textContent?.startsWith('The next round'))).toBe(true));
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
+  it('“Enter a warband” brings the button on the same page into view', async () => {
+    const srv = server();
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player' });
+    const shown: Element[] = [];
+    Element.prototype.scrollIntoView = function () {
+      shown.push(this);
+    };
+    try {
+      const user = userEvent.setup();
+      at(`/campaign/${c.id}`);
+      await user.click(await screen.findByRole('link', { name: /Enter a warband · The Hel Fenn Campaign/ }));
+      await waitFor(() => expect(document.activeElement?.id).toBe('enter-warband'));
+      expect(
+        within(document.activeElement as HTMLElement).getByRole('button', { name: 'Enter a warband' }),
+      ).toBeTruthy();
+      expect(shown).toContain(document.activeElement);
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+});
+
 describe('the sync', () => {
   it('carries where a warband is entered, and when it is free again', async () => {
     const srv = server();
