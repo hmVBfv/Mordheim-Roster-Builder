@@ -60,13 +60,25 @@ describe('before the next battle', () => {
     expect(last.models[0]!.miss).toBe(0);
   });
 
-  it('offers the same again without a campaign', async () => {
+  it('rolls once without a campaign, and again after "Next battle" (#296)', async () => {
     const { s } = sick();
-    render(<Host start={s} free />);
-    await userEvent.type(screen.getAllByRole('textbox', { name: 'D6' })[1]!, '4');
+    let last = s;
+    render(<Host start={s} free onState={(n) => (last = n)} />);
+    expect(screen.queryByRole('button', { name: 'Next battle – roll again' })).toBeNull();
+    await userEvent.type(screen.getAllByRole('textbox', { name: 'D6' })[1]!, '1');
     await userEvent.click(screen.getAllByRole('button', { name: 'Settle it' })[1]!);
+    expect(titles()).toEqual(["Nurgle's Rot: Johann"]);
+    expect(screen.getByText(/rolled 1: Johann cannot fight/)).toBeTruthy();
+    expect(last.models[0]!.miss).toBe(1);
+    await userEvent.type(screen.getByRole('textbox', { name: 'D6' }), '1');
+    await userEvent.click(screen.getByRole('button', { name: 'Settle it' }));
+    expect(titles()).toEqual([]);
+    expect(screen.getByText('Before a battle · ✓ rolled for this battle')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Next battle – roll again' }));
     expect(titles()).toEqual(["Nurgle's Rot: Johann", 'Old Battle Wound: Johann']);
-    expect(screen.getByText(/rolled 4: Johann fights/)).toBeTruthy();
+    expect(last.models[0]!.miss).toBe(0);
+    expect(screen.queryByText(/rolled 1: Johann/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Next battle – roll again' })).toBeNull();
   });
 
   it('is not there for a warband with nothing to roll', () => {

@@ -1,8 +1,8 @@
 /* What is checked before a battle apart from the returning tests of lasting effects (Rob, 28.12.2026): the supplies a warrior cannot fight
    without (an addict's Crimson Shade, a Night Goblin Fanatic's Mad Cap Mushrooms), then – once nobody else leaves the warband, so that its
    rating is settled – the Old Battle Wound and the Tarot cards, which keep a warrior out of the battle but not out of the warband. Outside a
-   campaign (`free`) no battle is counted: a roll is due again once it is settled, and a warrior who misses the battle is told so by his games
-   to miss, which the player clears himself. */
+   campaign no battle is counted: the player says when the next one comes (nextFreeBattle in campaign/effects.ts), which makes the rolls past
+   and takes back the games to miss they gave. */
 import type { Ctx } from '../rules/context.ts';
 import { itemInfo, unitDef } from '../rules/lookup.ts';
 import { isHeroModel } from '../rules/costs.ts';
@@ -18,6 +18,12 @@ import { satOutBattle, type EffectRoll, type PostBattleState, type Rolled } from
 const CRIMSON = { item: 'Purpurschatten', effect: 'crimson-addiction' };
 const MUSHROOMS = 'mad-cap';
 const WOUND = '32';
+/** Why a roll before a battle makes him miss it. */
+const ROLL_MISS = {
+  mushrooms: 'no Mad Cap Mushrooms',
+  wound: 'Old Battle Wound',
+  tarot: 'a portent in the Tarot cards',
+};
 
 type Gear = Pick<Model, 'eq' | 'rare'>;
 
@@ -39,17 +45,18 @@ export function missesNext(ctx: Ctx, m: Model, round: number): boolean {
 }
 
 /** The id of a roll, numbered from the second time on: `wound:m:4`, `wound:m:4#2`. Null when it is settled for this battle. */
-function idFor(settled: readonly EffectRoll[], base: string, free: boolean): string | null {
-  const n = settled.filter((r) => r.id === base || r.id.startsWith(`${base}#`)).length;
-  if (n && !free) return null;
-  return n ? `${base}#${n + 1}` : base;
+function idFor(settled: readonly EffectRoll[], base: string): string | null {
+  const mine = settled.filter((r) => r.id === base || r.id.startsWith(`${base}#`));
+  if (mine.some((r) => !r.past)) return null;
+  const last = mine.reduce((n, r) => Math.max(n, Number(r.id.slice(base.length + 1)) || 1), 0);
+  return last ? `${base}#${last + 1}` : base;
 }
 
 /** The supplies that are missing: whoever lacks them leaves the warband or stays at home. */
-export function supplyLines(ctx: Ctx, round: number, settled: readonly EffectRoll[], free: boolean): EffectLine[] {
+export function supplyLines(ctx: Ctx, round: number, settled: readonly EffectRoll[]): EffectLine[] {
   const out: EffectLine[] = [];
   const add = (base: string, target: EffectTarget, line: Pick<EffectLine, 'title' | 'text' | 'act'>) => {
-    const id = idFor(settled, base, free);
+    const id = idFor(settled, base);
     if (id) out.push({ id, kind: 'supply', when: 'before', dice: 0, who: targetName(ctx, target), target, ...line });
   };
   for (const { effect: e, target } of allEffects(ctx.s)) {
@@ -78,7 +85,7 @@ export function supplyLines(ctx: Ctx, round: number, settled: readonly EffectRol
 }
 
 /** Old Battle Wounds (one roll for each) and Tarot cards, of those who would take part. */
-export function wargearLines(ctx: Ctx, round: number, settled: readonly EffectRoll[], free: boolean): EffectLine[] {
+export function wargearLines(ctx: Ctx, round: number, settled: readonly EffectRoll[]): EffectLine[] {
   const out: EffectLine[] = [];
   const injury = ctx.data.INJURIES.find((x) => x.code === WOUND)!;
   for (const m of ctx.s.models) {
@@ -87,7 +94,7 @@ export function wargearLines(ctx: Ctx, round: number, settled: readonly EffectRo
     const wounds = (m.inj ?? []).filter((j) => j.code === WOUND).length;
     for (let i = 0; i < wounds; i++) {
       const who = targetName(ctx, target);
-      const id = idFor(settled, `wound:${targetKey(target)}${i ? `~${i + 1}` : ''}`, free);
+      const id = idFor(settled, `wound:${targetKey(target)}${i ? `~${i + 1}` : ''}`);
       if (id)
         out.push({
           id,
@@ -105,7 +112,7 @@ export function wargearLines(ctx: Ctx, round: number, settled: readonly EffectRo
     if (!isHeroModel(ctx, m) || !carried(ctx, m, 'Tarot cards') || missesNext(ctx, m, round)) continue;
     const target: EffectTarget = { kind: 'model', uid: m.uid };
     const who = targetName(ctx, target);
-    const id = idFor(settled, `tarot:${targetKey(target)}`, free);
+    const id = idFor(settled, `tarot:${targetKey(target)}`);
     if (id)
       out.push({
         id,
@@ -158,14 +165,14 @@ export function settleBefore(
       };
     return {
       text: `${line.title} – none: ${line.who} stays at home.`,
-      change: sitOut(rec, line.target, 'no Mad Cap Mushrooms'),
+      change: sitOut(rec, line.target, ROLL_MISS.mushrooms),
     };
   }
   if (line.kind === 'wound')
     return rolled === 1
       ? {
           text: `${line.title} – rolled 1: ${line.who} cannot fight in this battle.`,
-          change: sitOut(rec, line.target, 'Old Battle Wound'),
+          change: sitOut(rec, line.target, ROLL_MISS.wound),
         }
       : { text: `${line.title} – rolled ${rolled}: ${line.who} fights.` };
   if (input.no) {
@@ -183,7 +190,7 @@ export function settleBefore(
   return rolled - ld >= 3
     ? {
         text: `${line.title} – Leadership test failed by ${rolled - ld} (rolled ${rolled}): ${line.who} refuses to fight and misses this battle.`,
-        change: sitOut(rec, line.target, 'a portent in the Tarot cards'),
+        change: sitOut(rec, line.target, ROLL_MISS.tarot),
       }
     : { text: `${line.title} – Leadership test failed (rolled ${rolled}): nothing happens.` };
 }
@@ -191,6 +198,12 @@ export function settleBefore(
 /** Whether the game he was made to miss has been served: then it cannot be taken back with the roll. */
 export function missServed(ctx: Ctx, round: number, r: EffectRoll): boolean {
   return !!r.miss && !!rounds(ctx.s)?.[round + 1]?.satOut?.includes(r.miss.uid);
+}
+
+/** The battle he was made to miss is over, outside a campaign. A game set by hand since, with another reason, stays. */
+export function serveRollMiss(d: WarbandDraft, r: EffectRoll): void {
+  const m = r.miss && (d.models as Model[]).find((x) => x.uid === r.miss!.uid);
+  if (m?.missWhy && Object.values(ROLL_MISS).includes(m.missWhy)) undoMiss(d, r);
 }
 
 /** Takes the game to miss back (draft level). */

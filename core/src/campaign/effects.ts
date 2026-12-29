@@ -4,8 +4,8 @@
    (campaign/runes.ts). Right after a battle: the drugs taken for it (Mandrake Root …) and the curses that ask then (Lycanthropy). Every roll
    is typed from the table or rolled in the app and recorded in the round it is made in with what it changed, so that it can be taken back; the
    round of a roll before battle N + 1 is N, the last one fought. A warrior who died or left comes back only through the editor's Undo. Outside
-   a campaign no round moves on: there a roll may be made as often as the player likes (Rob, 28.12.2026), which the caller says with `free`, as
-   a save does not know whether its warband is in a campaign. A drug can be used once (FAQ, "Single use items"), so its roll takes the dose
+   a campaign no round moves on: there the player says when the next battle comes (nextFreeBattle), which marks everything settled as past, so
+   that it is due again (#296). The caller says that the warband is in no campaign with `free`, as a save does not know it. A drug can be used once (FAQ, "Single use items"), so its roll takes the dose
    out of his gear, unless the player says to keep it. */
 import type { CreatureKind, DrugTestDef, EffectTrait, GameData, LastingEffectDef } from '../data/types.ts';
 import { ctxOf, type Ctx } from '../rules/context.ts';
@@ -17,7 +17,7 @@ import type { EffectEvent, LastingEffect, Model, RareHolding, WarbandState } fro
 import { dismissHire } from '../trade/market.ts';
 import { killHenchMember, killHero } from '../warband/casualties.ts';
 import { update, type WarbandDraft } from '../warband/update.ts';
-import { missServed, settleBefore, supplyLines, undoMiss, wargearLines } from './before.ts';
+import { missServed, serveRollMiss, settleBefore, supplyLines, undoMiss, wargearLines } from './before.ts';
 import { endedIds, removeOn } from './effectEnd.ts';
 import { effectIsFor, immuneAs } from './locations.ts';
 import { undoBroken } from './runes.ts';
@@ -368,22 +368,19 @@ function carriers(ctx: Ctx, d: DrugTestDef, round: number): EffectTarget[] {
   return out;
 }
 
-/** The rolls still to be made this round. `free`: the warband is in no campaign, so a returning test is due again once it is settled, and he
-    who caught an effect need not wait for the next round. */
+/** The rolls still to be made this round. `free`: the warband is in no campaign, so nobody has sat a battle out. */
 export function effectTestsDue(ctx: Ctx, round: number, free = false): EffectLine[] {
   const settled = effectRolls(ctx, round);
   const done = new Set(settled.map((r) => r.id));
-  const out: EffectLine[] = supplyLines(ctx, round, settled, free);
+  const out: EffectLine[] = supplyLines(ctx, round, settled);
   for (const { effect: e, target } of allEffects(ctx.s)) {
     const def = effectDef(ctx.data, e.key);
     const test = def?.test;
-    const last = settled.reduce((n, r) => {
-      const of = parseTestId(r.id);
-      return of?.effectId === e.id ? Math.max(n, of.nth) : n;
-    }, 0);
-    if (!def || !test || (last > 0 && !free)) continue;
+    const mine = settled.filter((r) => parseTestId(r.id)?.effectId === e.id);
+    const last = mine.reduce((n, r) => Math.max(n, parseTestId(r.id)!.nth), 0);
+    if (!def || !test || mine.some((r) => !r.past)) continue;
     // passed on to him in this round's test: his own first test comes before the battle after the next one
-    if (!free && e.history?.some((h) => h.round === round && h.passedIn)) continue;
+    if (e.history?.some((h) => h.round === round && h.passedIn && !h.past)) continue;
     // a test after the battle is not for who sat it out
     if (test.when === 'after' && target.kind === 'model') {
       const m = ctx.s.models.find((x) => x.uid === target.uid);
@@ -425,7 +422,7 @@ export function effectTestsDue(ctx: Ctx, round: number, free = false): EffectLin
           ask: 'Did he take it for this battle?',
         });
       }
-  return [...out, ...wargearLines(ctx, round, settled, free)];
+  return [...out, ...wargearLines(ctx, round, settled)];
 }
 
 /** Whether a settled roll belongs before the next battle or after the one fought: what it says, else (older records) what it was. */
@@ -482,6 +479,23 @@ export function effectRollProblem(
     if (to.length && !to.some((c) => c.key === input.passTo)) return 'A 6 passes it on: say to whom.';
   }
   return null;
+}
+
+/** Outside a campaign: the player moves on to the next battle (#296). Every roll of the round is past, so what comes back before every battle is
+    due again, and he who caught an effect takes his first test. A game to miss that a roll gave was the battle that is over. */
+export function nextFreeBattle(ctx: Ctx, round: number): WarbandState {
+  const rolls = effectRolls(ctx, round);
+  const caught = (h: EffectEvent) => h.round === round && !!h.passedIn && !h.past;
+  if (!rolls.some((r) => !r.past) && !allEffects(ctx.s).some((x) => x.effect.history?.some(caught))) return ctx.s;
+  return update(ctx, (d, c) => {
+    for (const { effect } of allEffects(d as unknown as WarbandState))
+      for (const h of effect.history ?? []) if (caught(h)) h.past = true;
+    for (const r of postbattleOn(d, c, round).effects ?? []) {
+      if (r.past) continue;
+      r.past = true;
+      serveRollMiss(d, r);
+    }
+  });
 }
 
 /** Takes a warrior off the roster: dead, or gone for good. */
