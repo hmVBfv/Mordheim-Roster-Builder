@@ -613,6 +613,14 @@ Onogal (Marauders of Chaos). **Paritätsausnahmen:** der Vergleich läuft ohne `
 (`core/test/support/mutationLines.ts`); die offiziellen Bögen werden für Warbands ohne Mutationen verglichen
 (`sheet.parity.test.ts`). Test: `core/test/mutation-profile.test.ts`, `app/src/roster/mutations.test.tsx`.
 
+## TTS-Karten einer Henchmen-Gruppe: eine je Mann (29.12.2026)
+
+Die alte App gibt zur Gruppe eine Karte und je Mann eine weitere, alle mit demselben Text. Damit stand ein Effekt, der nur auf einem Mann
+sitzt (Nurgle's Rot), auf jeder Karte, und wer alle kopierte, hatte ein Modell zu viel. Die neue App gibt nur die Karten der Männer; die
+eines Mannes nennt seine eigenen Effekte ohne Namen davor und rechnet sie in sein Profil ein (`core` `ttsMemberText`). Die Adresse
+`#tts-<uid>` einer Gruppe öffnet alle ihre Karten. `ttsText` selbst ist unverändert, die Parität ist nicht berührt. Test:
+`app/src/roster/exports.test.ts`.
+
 ## Dauerhafte Effekte (Rob, 27.12.2026)
 
 Die alte App kennt weder die Liste (`effects`) noch die Würfe (`postbattle[round].effects`). In `core/` zählen die Werte eines Effekts
