@@ -11,6 +11,7 @@ import { goldTreasury, modelUnitCost, totalHeroes } from '../rules/costs.ts';
 import { enItem } from '../export/rulesText.ts';
 import { unitDef } from '../rules/lookup.ts';
 import {
+  advanceStatus,
   canAdv,
   canBeLeader,
   hsCanAdv,
@@ -22,6 +23,7 @@ import {
   memberName,
   memberNamed,
   spellBase,
+  talentRerolled,
 } from '../rules/profile.ts';
 import { logEvent } from './log.ts';
 import { findModel, nextModelUid, update, type WarbandDraft } from './update.ts';
@@ -224,6 +226,21 @@ export function promoteHench(ctx: Ctx, uid: number, i?: number | null, text?: st
       uid_def: m.uid_def,
       exp: Number(m.exp) || 0,
     });
+  });
+}
+
+/** The result "The Lad's Got Talent" of the Henchmen table: the promotion, and for the men left behind the mark that the advance they
+    still have to take is the re-roll (`rerollAt`: the advances taken then). Refused on that re-roll. */
+export function promoteByTalent(ctx: Ctx, uid: number, i?: number | null): WarbandState {
+  const m0 = findModel(ctx.s, uid);
+  if (!m0 || talentRerolled(ctx, m0)) return ctx.s;
+  const st = advanceStatus(ctx, m0);
+  const s1 = promoteHench(ctx, uid, i);
+  // a promotion the table did not owe (a scenario, a house rule) leaves the next advance as it is
+  if (s1 === ctx.s || !st?.due) return s1;
+  return update(ctxOf(ctx.data, s1), (d) => {
+    const m = findModel(d, uid);
+    if (m && !m.promoted) m.rerollAt = st.applied;
   });
 }
 

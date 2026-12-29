@@ -292,6 +292,12 @@ export function advanceStatus(ctx: Ctx, m: Model): AdvanceStatus | null {
   return { hero, noxp: !!def.noxp, xp, start, thresholds: th, earned, applied, due: earned > applied, next };
 }
 
+/** Is the group's open advance the re-roll after a promotion? "The remaining members of the Henchmen group, if any, roll again for the
+    advance that they have earned, re-rolling any results of 10-12" (mordheimer.net, Campaigns – Experience). */
+export function talentRerolled(ctx: Ctx, m: Model): boolean {
+  return m.rerollAt != null && advanceStatus(ctx, m)?.applied === m.rerollAt;
+}
+
 /* ---- skills ---- */
 
 export type SkillGroup = [label: string, skills: [string, string][]];
