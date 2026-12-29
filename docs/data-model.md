@@ -389,7 +389,10 @@ Ständen:
   `rating`, `worth`, `district`, `house_rules`, `effect`; seit 28.12.2026
   auch `misses` (Spiele, die er aussetzt), `captive` (gefangen,
   ausgetauscht, freigekauft), `leader`, `stash_added`, `stash_removed` und
-  `perk` (Vorteil aus einem Ort). Ein Effekt, der sich ändert, ist ein
+  `perk` (Vorteil aus einem Ort); seit 29.12.2026 `recovered` (ein Hired
+  Sword war out of action und kämpft weiter). Hired Swords und Dramatis
+  Personae stehen wie Krieger in der Liste (Erfahrung, Werte, Fertigkeiten,
+  Zauber, Tod). Ein Effekt, der sich ändert, ist ein
   Eintrag mit `before` und `after`; wer aus einer Gruppe zum Helden wird,
   zählt ab dem Stand seiner Gruppe (`fromUid`).
 - **`payload.between`:** Ist für die Schlacht eine spätere Version bestätigt
@@ -415,8 +418,10 @@ Ständen:
   (`cas:<id>`), ein Wurf der Pflichten (`duty:<round>:<id>`) oder ein
   Effekt (`effect:<id>`); bei den letzten beiden steht der Grund in Worten
   in `payload.cause`. Ebenso bei einem Kauf oder einer Suche aus dem
-  Goldbuch (`ledger:<id>`), bei etwas, das nur weitergegeben wurde – aus dem
-  Stash oder von einem anderen Krieger – (`move:<item>`), und bei Erfahrung
+  Goldbuch (`ledger:<id>:<uid|stash>`), bei etwas, das nur weitergegeben wurde – aus dem
+  Stash oder von einem anderen Krieger – (`move:<item>:<uid>`), bei einem Aufstieg eines Hired Sword, für den seine
+  Erfahrung reicht (`advance:<change_key>`), bei einem, der beim Unterhalt
+  entlassen wurde (`upkeep:<round>:<uid>`), und bei Erfahrung
   aus mehreren Quellen: dann steht je Quelle eine Zeile in `payload.cause`
   (Schlacht mit den Anlässen, Ort, Verletzung). Als Beleg zählt, was seit der vorigen Markierung
   verbucht wurde, gleich in welcher Runde. Ein Ergebnis, ein Aufstieg oder

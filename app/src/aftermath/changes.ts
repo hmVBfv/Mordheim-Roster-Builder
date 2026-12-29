@@ -123,7 +123,10 @@ export function lineOf(c: AnyChange, data: GameData | null = null): Pick<ChangeL
       return { what: 'Rare item', from: null, to: `+ ${brought(data, p)}` };
     case 'rare_removed':
       return { what: 'Rare item', from: null, to: `− ${brought(data, p)}` };
+    case 'recovered':
+      return { what: 'Out of action', from: null, to: 'fought on' };
     case 'died':
+      if (p.hire) return { what: 'Died', from: null, to: 'slain' };
       return p.memberName
         ? { what: str(p.memberName), from: null, to: 'died, now among the Fallen' }
         : { what: 'Died', from: null, to: 'now among the Fallen' };

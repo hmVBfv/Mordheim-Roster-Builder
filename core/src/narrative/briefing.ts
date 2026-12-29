@@ -85,7 +85,9 @@ export function describeChange(data: GameData, c: Change): string {
     case 'recruited':
       return `joined the warband (${p.unit}${Number(p.qty) > 1 ? ` ×${p.qty}` : ''})`;
     case 'died':
-      return p.hero ? 'was slain' : `${p.memberName ? `${p.memberName} ` : 'one man '}was slain`;
+      return p.hero || p.hire ? 'was slain' : `${p.memberName ? `${p.memberName} ` : 'one man '}was slain`;
+    case 'recovered':
+      return 'was put out of action and fought on';
     case 'released':
       return 'left the warband';
     case 'promoted':
@@ -153,7 +155,7 @@ export function describeChange(data: GameData, c: Change): string {
 }
 
 const ADVANCE_KINDS = new Set(['stat', 'skill', 'spell', 'promoted']);
-const AFTERMATH_KINDS = new Set(['died', 'injury', 'misses', 'captive']);
+const AFTERMATH_KINDS = new Set(['died', 'injury', 'misses', 'captive', 'recovered']);
 const OTHER_KINDS = new Set([
   'recruited',
   'released',
