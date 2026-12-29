@@ -167,6 +167,7 @@ Begriff einführt, trägt ihn hier ein.
 | Spielzug | Turn | `turn` |
 | Spielabend-Modus | Game night | `/game-night` |
 | Post-Battle-Sequenz | Post-battle sequence (After the battle) | `core/campaign`, `PB_STEPS` |
+| Ablauf einer Schlacht (vorher, während, nachher; wen ein Schritt betrifft) | Sequence of play (Who is affected) | App: `app/src/rules/sequence.ts`, `Sequence.tsx`, `/rules/sequence`; Schritte `A1`–`C10`, Fälle `W1`–`W6` |
 | Übersprungener Schritt (des Nachspiels) | Skipped (Not finished, Still open) | `openSteps()`, `stepStateOf()` |
 | Fund (eines Nachspiel-Schritts) | Find | `Find`, `campaign.postbattle[round].finds` |
 | Herkunft (von Gold, Funden) | Source | `source` an `Find`, `LedgerEntry`, `StashItem` |
