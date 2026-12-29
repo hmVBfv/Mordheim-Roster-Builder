@@ -9,7 +9,7 @@ import { exportCtx, readableText, today, toolFile, ttsCards } from './exports.ts
 const sample = () => exportCtx(data, sampleSave());
 
 describe('Tabletop Simulator cards', () => {
-  it('one for each Hero and group, one for each man of a group, one for each hired', () => {
+  it('one for each Hero, one for each man of a group (none for the group itself), one for each hired', () => {
     let s = core.newWarband(data, 'merc');
     for (const id of ['capt', 'warr']) s = core.addUnit(core.ctxOf(data, s), id);
     s = core.setQty(core.ctxOf(data, s), s.models[1]!.uid, 2);
@@ -19,20 +19,44 @@ describe('Tabletop Simulator cards', () => {
     const cards = ttsCards(ctx);
     expect(cards.map((c) => [c.label, c.group])).toEqual([
       ['Mercenary Captain', null],
-      ['Warrior', null],
       ['Otto', 'Warrior'],
       ['Warrior 2', 'Warrior'],
       ['Warlock', null],
     ]);
     // the Heroes' darker gold, the rank and file's lighter one
     expect(cards[0]!.name).toBe('[B8860B]Mercenary Captain[-]');
-    expect(cards[2]!.name).toBe('[E8C26B]Otto[-]');
-    expect(cards[4]!.name).toBe('[B8860B]Warlock[-]');
-    // a man carries his group's description
+    expect(cards[1]!.name).toBe('[E8C26B]Otto[-]');
+    expect(cards[3]!.name).toBe('[B8860B]Warlock[-]');
+    // without effects of their own the men of a group share one description
     expect(cards[2]!.text).toBe(cards[1]!.text);
     expect(cards[0]!.text).toContain('Special Rules:');
-    expect(cards[4]!.text).toContain('Hired Sword');
+    expect(cards[3]!.text).toContain('Hired Sword');
     expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
+  });
+
+  it('a man’s card carries his own lasting effects only, without his name, and his own profile', () => {
+    let s = core.newWarband(data, 'merc');
+    s = core.addUnit(core.ctxOf(data, s), 'warr');
+    const uid = s.models[0]!.uid;
+    s = core.setQty(core.ctxOf(data, s), uid, 3);
+    s = core.addEffect(core.ctxOf(data, s), { kind: 'model', uid }, { key: 'custom', name: 'Old curse' }, 0);
+    s = core.addEffect(core.ctxOf(data, s), { kind: 'model', uid, man: 1 }, { key: 'nurgles-rot' }, 0);
+    s = core.addEffect(
+      core.ctxOf(data, s),
+      { kind: 'model', uid, man: 1 },
+      { key: 'custom', name: 'Bad leg', mod: { T: -1 } },
+      0,
+    );
+    const [one, two, three] = ttsCards(exportCtx(data, s));
+    expect(two!.text).toContain('• Nurgle');
+    expect(two!.text).not.toContain('Warrior 2:');
+    for (const other of [one!, three!]) {
+      expect(other.text).not.toContain('Nurgle');
+      // what sits on the whole group is on every man
+      expect(other.text).toContain('• Old curse');
+    }
+    const T = (text: string) => Number(/ T (\d+)/.exec(text)![1]);
+    expect(T(two!.text)).toBe(T(one!.text) - 1);
   });
 
   it('match the Roster Builder’s texts (core ttsText)', () => {

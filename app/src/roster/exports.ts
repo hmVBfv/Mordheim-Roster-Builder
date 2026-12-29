@@ -8,7 +8,7 @@ import type { WarbandState } from '@mordheim/core';
 /** One model's card for Tabletop Simulator: its Name box and its
     Description box, colour tags included (legacy js/tts.js). */
 export interface TtsCard {
-  /** Anchor on the export screen (`tts-<uid>`, `tts-<uid>-<man>`, `tts-<hire uid>`). */
+  /** Anchor on the export screen (`tts-<uid>`, `tts-<uid>-<man>`, `tts-<hire uid>`); `#tts-<uid>` of a group means all its men. */
   id: string;
   /** What the list shows. */
   label: string;
@@ -18,20 +18,22 @@ export interface TtsCard {
   text: string;
 }
 
-/** Every card: Heroes and groups as the roster lists them, each man of a
-    group with his own name (the group's rules, his name – so the pieces on
-    the table can be told apart), then the hired ones. */
+/** Every card, one for each model on the table: the Heroes, then each man of
+    a group with his own name (the group's rules and his own lasting effects,
+    so the pieces can be told apart) – no card for the group itself – then the
+    hired ones. */
 export function ttsCards(ctx: core.Ctx): TtsCard[] {
   const out: TtsCard[] = [];
   for (const m of ctx.s.models) {
     const def = core.unitDef(ctx, m.uid_def);
     const label = m.name || def?.name || m.uid_def;
-    const text = core.ttsText(ctx, m);
-    out.push({ id: `tts-${m.uid}`, label, group: null, name: core.ttsName(ctx, m), text });
     if (!core.isHeroModel(ctx, m) && core.memberCount(m) > 1) {
       core.memberNames(ctx, m).forEach((who, i) => {
+        const text = core.ttsMemberText(ctx, m, i);
         out.push({ id: `tts-${m.uid}-${i}`, label: who, group: label, name: core.ttsNameFor(who, false), text });
       });
+    } else {
+      out.push({ id: `tts-${m.uid}`, label, group: null, name: core.ttsName(ctx, m), text: core.ttsText(ctx, m) });
     }
   }
   for (const [list, table] of [

@@ -115,6 +115,13 @@ export function ttsText(ctx: Ctx, m: Model): string {
   return `${statBlock}[5ACFFF]Special Rules:[-]\n${rulesTxt}\n[5ACFFF]Equipment:[-] ${eqTxt}${spLine}${atLine}`;
 }
 
+/** The description for man `i` of a henchman group: the group's, but of the lasting effects that sit on one man only his own – without
+    his name, and counted in his profile – beside those on the whole group. */
+export function ttsMemberText(ctx: Ctx, m: Model, i: number): string {
+  const effects = (m.effects ?? []).filter((e) => e.man == null || e.man === i);
+  return ttsText(ctx, { ...m, qty: 1, effects });
+}
+
 /** The description of a Hired Sword or Dramatis Persona (`disp`: the name
     the player gave it). */
 export function ttsTextHS(

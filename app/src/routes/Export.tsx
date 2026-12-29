@@ -84,6 +84,13 @@ function SendToServer({ ctx, onCopied }: { ctx: core.Ctx; onCopied: (what: strin
   );
 }
 
+/** The cards an address names: `#tts-<uid>` is one card, or every man's of a group. */
+function namedBy(cards: { id: string }[], hash: string): string[] {
+  if (!hash.startsWith('#tts-')) return [];
+  const id = hash.slice(1);
+  return cards.filter((c) => c.id === id || c.id.startsWith(`${id}-`)).map((c) => c.id);
+}
+
 function Body({ rec }: { rec: StoredWarband }) {
   const data = useGameData();
   const ctx = useMemo(() => exportCtx(data, rec.state), [data, rec.state]);
@@ -91,9 +98,7 @@ function Body({ rec }: { rec: StoredWarband }) {
   const { hash } = useLocation();
   const navigate = useNavigate();
   // which cards are open: the one the address names, and whatever the player opens or closes after that
-  const [opened, setOpened] = useState<ReadonlySet<string>>(
-    () => new Set(hash.startsWith('#tts-') ? [hash.slice(1)] : []),
-  );
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(namedBy(cards, hash)));
   const setOpen = (id: string, on: boolean) =>
     setOpened((cur) => {
       if (cur.has(id) === on) return cur;
@@ -106,7 +111,7 @@ function Body({ rec }: { rec: StoredWarband }) {
   const [seenHash, setSeenHash] = useState(hash);
   if (hash !== seenHash) {
     setSeenHash(hash);
-    if (hash.startsWith('#tts-')) setOpened((cur) => new Set(cur).add(hash.slice(1)));
+    setOpened((cur) => new Set([...cur, ...namedBy(cards, hash)]));
   }
   const [note, setNote] = useState('');
   const [text, setText] = useState<string | null>(null);
@@ -116,7 +121,10 @@ function Body({ rec }: { rec: StoredWarband }) {
 
   // a card's ⋯ menu lands here on its entry
   useEffect(() => {
-    if (hash.startsWith('#tts-')) document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' });
+    const first = namedBy(cards, hash)[0];
+    if (first) document.getElementById(first)?.scrollIntoView?.({ block: 'start' });
+    // only a new address scrolls; editing the warband does not
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hash]);
   useEffect(() => {
     if (!note) return;
