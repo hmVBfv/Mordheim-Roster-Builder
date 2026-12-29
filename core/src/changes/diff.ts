@@ -182,9 +182,23 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
   };
   const settledCaptures = casualtiesSince(before, after).flatMap((c) =>
     injuryResults(c)
-      .filter((r) => r.code === '61' && (r.captured?.fate === 'exchanged' || r.captured?.fate === 'ransomed'))
+      .filter((r) => r.code === '61' && ['exchanged', 'ransomed', 'lost'].includes(String(r.captured?.fate)))
       .map((r) => ({ id: c.id, uid: c.victim?.uid, captured: r.captured! })),
   );
+  /* How a captivity ended. Taken and settled within the interval it is the capture's own change and keeps its key (`held`), so that what was
+     written on it stays; `settled` is the end of a captivity an earlier mark already holds. */
+  const pushSettled = (uid: number, name: string, was: Model | undefined, heldAgain: boolean) => {
+    const base = was?.captive || heldAgain ? 'settled' : 'held';
+    settledCaptures
+      .filter((x) => x.uid === uid)
+      .forEach((x, i) =>
+        push('captive', uid, name, i ? `${base}#${i + 1}` : base, {
+          ...x.captured,
+          ...(was?.captive ? { heldBy: was.captive.by || '' } : {}),
+          casualty: x.id,
+        }),
+      );
+  };
   const beforeById = new Map(before.models.map((m) => [m.uid, m]));
   const afterById = new Map(after.models.map((m) => [m.uid, m]));
 
@@ -267,15 +281,8 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
         by: m.captive.by || '',
         casualty: m.captive.casualtyId ?? null,
       });
-    const settled = settledCaptures.filter((x) => x.uid === m.uid);
-    settled.forEach((x, i) =>
-      push('captive', m.uid, name, i ? `settled#${i + 1}` : 'settled', {
-        ...x.captured,
-        ...(p.captive ? { heldBy: p.captive.by || '' } : {}),
-        casualty: x.id,
-      }),
-    );
-    if (p.captive && !m.captive && !settled.length)
+    pushSettled(m.uid, name, p, !!m.captive);
+    if (p.captive && !m.captive && !settledCaptures.some((x) => x.uid === m.uid))
       push('captive', m.uid, name, 'settled', { fate: 'free', heldBy: p.captive.by || '', casualty: null });
     diffEffects(m.uid, name, p.effects, m.effects, undefined, (Number(m.qty) || 1) < (Number(p.qty) || 1));
     diffQty(push, 'gear', m.uid, name, p.eq ?? {}, m.eq ?? {}, (de) => ({
@@ -306,6 +313,12 @@ export function diffWarbands(data: GameData, before: WarbandState, after: Warban
       lostValue: Number(f.lostValue) || 0,
     });
   });
+  // a captive who never came back is told as the end of his capture too
+  for (const uid of deaths.keys()) {
+    if (afterById.has(uid)) continue;
+    const f = (after.fallen ?? []).slice(nb).find((x) => x.m.uid === uid)!;
+    pushSettled(uid, (f.memberName as string) || nameOf(ca, f.m), beforeById.get(uid), false);
+  }
 
   /* ---- warriors gone without dying ---- */
   for (const p of before.models) {

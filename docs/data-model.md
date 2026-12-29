@@ -402,6 +402,13 @@ Ständen:
   das Ding oder die Verletzung; Wiederholungen tragen `#2`, `#3`, Wegfälle ein
   vorangestelltes `-`; der n-te Tod eines Kriegers bzw. einer Gruppe ist `n`.
   Bei Hired Swords steht statt der Krieger-`uid` die `uid` des Eintrags.
+  Bei Gefangenen: `held` ist die Gefangennahme, auch wenn sie bis zur
+  Markierung schon vorbei ist (freigekauft, getauscht, nie zurück), so bleibt
+  eine Erklärung daran hängen; `settled` ist das Ende einer Gefangenschaft,
+  die eine frühere Markierung schon hält. Erklärungen, die unter dem jeweils
+  anderen Schlüssel liegen, liest `explanationOf` mit. Kehrt ein Gefangener
+  nicht zurück, stehen beide da: die Gefangennahme (`fate: "lost"`) und der
+  Tod.
 - **`event_ref`:** zugehöriges Ereignis (`evt:<id>`) oder Protokolleintrag
   (`cas:<id>`), ein Wurf der Pflichten (`duty:<round>:<id>`) oder ein
   Effekt (`effect:<id>`); bei den letzten beiden steht der Grund in Worten

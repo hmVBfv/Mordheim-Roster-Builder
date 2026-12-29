@@ -145,7 +145,7 @@ export function MarkSection({
   );
   const groups = useMemo(() => groupChanges(changes, state, data), [changes, state, data]);
   const unexplained = changes.filter(
-    (c) => c.unexplained && !(core.storyOf(state).explain[c.changeKey] ?? '').trim(),
+    (c) => c.unexplained && !core.explanationOf(core.storyOf(state).explain, c).text,
   ).length;
   const unsaid = core.missingExplanations(changes as never, core.storyOf(state).explain).length;
   const mark = view.marks?.[rec.id];
