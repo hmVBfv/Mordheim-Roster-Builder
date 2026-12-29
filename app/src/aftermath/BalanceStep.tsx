@@ -4,21 +4,11 @@ import * as core from '@mordheim/core';
 import type { GameData } from '@mordheim/core';
 import { useGameData } from '../game/useGameData.ts';
 import { RulesTable } from '../ui/RulesTable.tsx';
+import { placeName, sourceLabel } from './sources.ts';
 
 const gc = (n: number) => `${n} gc`;
 const arrow = (a: number | undefined, b: number) =>
   a == null ? String(b) : `${a} → ${b}${b !== a ? ` (${b > a ? '+' : ''}${b - a})` : ''}`;
-
-const REPEAT = ['', '', 'double', 'triple', 'four', 'five', 'six'];
-
-/** A place of the Exploration chart as a player reads it: "Well (double 1)", "Tavern (triple 1)", "Prison (four 2s)". */
-function placeName(data: GameData, key: string): string {
-  const name = data.PB_LOCATIONS.find((l) => l[0] === key)?.[1];
-  const dice = key.split(' ');
-  if (!name) return key;
-  const word = REPEAT[dice.length];
-  return `${name} (${word} ${dice[0]}${dice.length > 3 ? 's' : ''})`;
-}
 
 /** The balance of a round; `data` where the caller has the rules at hand, else they are fetched. */
 export function BalanceTables({ r, data }: { r: core.RoundSummary; data?: GameData }) {
@@ -91,14 +81,7 @@ function Tables({ r, data }: { r: core.RoundSummary; data: GameData }) {
           caption="What the round brought, with its origin"
           head={['What', 'Where from']}
           rowHeads={false}
-          rows={r.finds.map((f) => [
-            f.text,
-            f.source.startsWith('location:')
-              ? `place: ${placeName(data, f.source.slice('location:'.length))}`
-              : /^effect-(roll|end):/.test(f.source)
-                ? 'lasting effect'
-                : f.source,
-          ])}
+          rows={r.finds.map((f) => [f.text, sourceLabel(data, f.source)])}
         />
       )}
     </>

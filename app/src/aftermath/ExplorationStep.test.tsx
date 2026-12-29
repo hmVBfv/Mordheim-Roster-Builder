@@ -11,6 +11,7 @@ import type { BattleView } from '../battle/api.ts';
 import { coarsePointer } from '../test/coarse.ts';
 import { data, sampleSave } from '../test/data.ts';
 import { ExplorationStep } from './ExplorationStep.tsx';
+import { listLines } from './tables.ts';
 import { takeOverBattle } from './takeover.ts';
 import { aftermathView } from './view.ts';
 
@@ -52,8 +53,10 @@ const battle = (): BattleView =>
     ],
   }) as BattleView;
 
-function Harness({ draftKey }: { draftKey?: string } = {}) {
-  const [s, setS] = useState<WarbandState>(() => takeOverBattle(data, sampleSave(), battle(), ME, '2026-10-05'));
+const fresh = () => takeOverBattle(data, sampleSave(), battle(), ME, '2026-10-05');
+
+function Harness({ draftKey, start = fresh }: { draftKey?: string; start?: () => WarbandState } = {}) {
+  const [s, setS] = useState<WarbandState>(start);
   const a = aftermathView(data, s, 'b-1')!;
   const ctx = core.ctxOf(data, s);
   return (
@@ -67,6 +70,48 @@ const stash = () => Number(screen.getByTestId('stash').textContent);
 const para = (re: RegExp) =>
   screen.getByText((_, el) => el?.tagName === 'P' && re.test(el.textContent ?? ''), { selector: 'p' });
 const dice = () => screen.getAllByRole('textbox', { name: /^Die \d+$/ });
+
+/** How often a text stands on the step, the folded tables aside. */
+const times = (text: string) => {
+  const page = document.body.cloneNode(true) as HTMLElement;
+  page.querySelectorAll('details').forEach((d) => d.remove());
+  return page.textContent!.split(text).length - 1;
+};
+
+describe('the text of a place stands once on the step', () => {
+  // every place of the chart, with the dice that lead to it still in the fields – as they are right after "Record"
+  it.each(data.PB_LOCATIONS.map((l) => [l[0], l[1], listLines(l[2])]))('%s %s', (key, _name, text) => {
+    const found = String(key).split(' ');
+    const dice = [...found];
+    for (const other of ['1', '2', '3', '4', '5', '6']) if (dice.length < 4 && !found.includes(other)) dice.push(other);
+    localStorage.setItem(
+      'roster.aftermath:k:1:explore',
+      JSON.stringify({ dice, by: 'entered', dropped: [], used: [], rerolls: 0, adjusts: 0 }),
+    );
+    const recorded = () =>
+      core.recordExploration(core.ctxOf(data, fresh()), 1, { rolled: dice.map(Number), by: 'entered' });
+    // before "Record"
+    render(<Harness draftKey="k" />);
+    expect(times(String(text))).toBe(1);
+    cleanup();
+    // recorded, the place not yet taken
+    render(<Harness draftKey="k" start={recorded} />);
+    expect(core.postbattleState(core.ctxOf(data, recorded()), 1).explore!.location).toBe(key);
+    expect(times(String(text))).toBe(1);
+    expect(screen.queryByRole('button', { name: /^Record/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Replace the record' })).toBeTruthy();
+    cleanup();
+    // taken: its card says what it brought, the record says the text
+    const taken = () => {
+      const s = structuredClone(recorded());
+      (s.campaign!.postbattle as Record<number, core.PostBattleState>)[1]!.location = { key: String(key), answers: {} };
+      return s;
+    };
+    render(<Harness draftKey="k" start={taken} />);
+    expect(times(String(text))).toBe(1);
+    localStorage.clear();
+  });
+});
 
 describe('the exploration step', () => {
   it('has one die for each Hero who searches and one for the win, from the roster', () => {
@@ -128,7 +173,7 @@ describe('the exploration step', () => {
     const first = stash();
     await user.clear(dice()[1]!);
     await user.type(dice()[1]!, '1');
-    await user.click(screen.getByRole('button', { name: /^Record: \d+ shards? into the stash$/ }));
+    await user.click(screen.getByRole('button', { name: 'Replace the record' }));
     expect(first).toBe(4); // 1 + 6 + 6 + 6 = 19
     expect(stash()).toBe(3); // 1 + 1 + 6 + 6 = 14: the first roll's shards are replaced, not added to
   });

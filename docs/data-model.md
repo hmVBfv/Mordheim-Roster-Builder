@@ -90,9 +90,11 @@ und ist zugleich der Inhalt einer Version. Erweiterungen:
   mit `fallenRef` im Gleichschritt und repariert beim Laden, was die alte
   App an Positionen verschoben hat. `injury` (neu,
   V1, optional) hält den Wurf, mit dem `injure` den Eintrag abschloss,
-  samt Folgeentscheidungen: `{ hero: { code, saved?, d6?, games?, hates?,
+  samt Folgeentscheidungen: `{ hero: { code, dice?, saved?, d6?, games?, hates?,
   captured?, pit?, more? } }` oder `{ d6, member? }`; die alte App liest
-  darüber hinweg.
+  darüber hinweg. `dice` (29.12.2026, optional) ist der D66, wie er fiel
+  (16, nicht die Zeile 16–21); bei älteren Einträgen fehlt er. Der D6 eines
+  Hired Sword steht seit demselben Tag als `{ d6 }` am Eintrag.
 - **Angeworben in Runde** (`models[].joined`, neu, optional): die
   Kampagnenrunde, in der ein Krieger nach der ersten Schlacht der Warband
   kam (`recruitUnit`); fehlt er, kam der Krieger mit der Warband. Bis zu
