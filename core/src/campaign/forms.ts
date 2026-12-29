@@ -15,6 +15,7 @@ import type { Casualty, CasualtySide, FallenRecord, Model, WarbandState } from '
 import type { Ctx } from '../rules/context.ts';
 import { ctxOf } from '../rules/context.ts';
 import { wbName } from '../rules/casualties.ts';
+import { memberNumber } from '../rules/profile.ts';
 import { addCasualtyOn, linkFallenOn, removeCasualtyOn, retypeCasualty } from '../warband/casualties.ts';
 import { campState } from '../warband/log.ts';
 import { update } from '../warband/update.ts';
@@ -90,7 +91,7 @@ export function sideModels(ctx: Ctx, cf: CampaignFile | null, key: string): Side
     if (hero || qty === 1) out.push({ uid: m.uid, idx: 0, label: base, hero });
     else
       for (let i = 0; i < qty; i++) {
-        const nm = (m.names && (m.names[i] || '').trim()) || `${def.name || base} ${i + 1}`;
+        const nm = (m.names && (m.names[i] || '').trim()) || `${def.name || base} ${memberNumber(m, i)}`;
         out.push({ uid: m.uid, idx: i, label: nm, hero: false });
       }
   }

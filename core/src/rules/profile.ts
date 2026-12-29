@@ -358,10 +358,37 @@ export function memberCount(m: Model | null | undefined): number {
   return Math.max(1, Number(m && m.qty) || 1);
 }
 
+/** The number man `i` of a group is called by while he has no name of his own: his place, until a comrade ahead of him is gone. */
+export function memberNumber(m: Model, i: number): number {
+  return m.nums?.[i] ?? i + 1;
+}
+
+export function memberNumbers(m: Model): number[] {
+  return Array.from({ length: memberCount(m) }, (_, i) => memberNumber(m, i));
+}
+
+/** Writes the numbers of a group down; numbers that are just the places are not kept. */
+export function setMemberNumbers(m: Model, nums: readonly number[]): void {
+  if (nums.some((n, i) => n !== i + 1)) m.nums = [...nums];
+  else delete m.nums;
+}
+
+/** The numbers the next `count` men to join a group get: above those of the men in it and of its fallen. */
+export function newMemberNumbers(
+  s: { fallen?: readonly { kind?: string; m?: Model; memberIdx?: number | null }[] },
+  m: Model,
+  count: number,
+): number[] {
+  const fallen = (s.fallen ?? []).filter((f) => f.kind === 'hench' && f.m?.uid === m.uid);
+  const top = Math.max(0, ...memberNumbers(m), ...fallen.map((f) => f.m!.nums?.[0] ?? (f.memberIdx ?? 0) + 1));
+  return Array.from({ length: count }, (_, i) => top + 1 + i);
+}
+
 export function memberDefaultName(ctx: Ctx, m: Model, i: number): string {
   const def = unitDef(ctx, m.uid_def);
   const base = (def && def.name) || 'Warrior';
-  return memberCount(m) > 1 ? `${base} ${i + 1}` : base;
+  // a lone man keeps the number he had among others
+  return memberCount(m) > 1 || m.nums ? `${base} ${memberNumber(m, i)}` : base;
 }
 
 export function memberName(ctx: Ctx, m: Model, i: number): string {

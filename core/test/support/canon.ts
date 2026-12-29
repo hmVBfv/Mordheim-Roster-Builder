@@ -151,6 +151,8 @@ function canonCommon(c: Rec & { campaign?: Rec; hired?: { uid: string }[]; dp?: 
     for (const k of Object.keys(x)) if (/^_.*Open$/.test(k)) delete x[k];
     // where games to miss come from is core's own (docs/behaviour-changes.md, "Aussetzer zählen zur richtigen Schlacht")
     delete x.missFrom;
+    // and so are the numbers of a group's men (docs/behaviour-changes.md, "Feste Nummern für Henchmen")
+    delete x.nums;
   }
   return c;
 }

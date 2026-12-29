@@ -21,7 +21,8 @@ function goers(ctx: core.Ctx, exceptUid: number): { uid: number; i: number; labe
     if (m.uid === exceptUid || m.uid === lead) continue;
     const n = core.memberCount(m);
     const name = core.modelLabel(ctx, m);
-    if (n > 1) for (let i = 0; i < n; i++) out.push({ uid: m.uid, i, label: `${name} ${i + 1}`, group: true });
+    if (n > 1)
+      for (let i = 0; i < n; i++) out.push({ uid: m.uid, i, label: `${name} ${core.memberNumber(m, i)}`, group: true });
     else out.push({ uid: m.uid, i: 0, label: name, group: false });
   }
   return out;

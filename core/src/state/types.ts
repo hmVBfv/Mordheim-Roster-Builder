@@ -70,6 +70,8 @@ export interface Model {
   countsTwo?: boolean;
   name?: string;
   names?: string[];
+  /** The number each man of a group is called by while unnamed; absent while they are just 1, 2, 3 … (`memberNumber`). */
+  nums?: number[];
   /** Group size for henchmen; 1 for heroes. */
   qty?: number;
   exp?: number | string;

@@ -22,6 +22,8 @@ import {
   memberCount,
   memberName,
   memberNamed,
+  memberNumbers,
+  setMemberNumbers,
   spellBase,
   talentRerolled,
 } from '../rules/profile.ts';
@@ -167,8 +169,11 @@ export function setMemberName(ctx: Ctx, uid: number, i: number, v: unknown): War
   });
 }
 
-/** Removes one member's name and closes the gap. */
-export function dropMemberName(m: Model, i: number): void {
+/** Removes one member's name and number and closes the gap; called while he is still counted in `qty`. */
+export function dropMember(m: Model, i: number): void {
+  const nums = memberNumbers(m);
+  nums.splice(i, 1);
+  setMemberNumbers(m, nums);
   if (!Array.isArray(m.names)) return;
   m.names.splice(i, 1);
   if (!m.names.some((x) => (x || '').trim())) delete m.names;
@@ -191,8 +196,8 @@ export function promoteHench(ctx: Ctx, uid: number, i?: number | null, text?: st
       // what sat on him goes with him, what sits on the whole group he takes along too
       const shared = (m.effects ?? []).filter((e) => e.man == null);
       const own = [...takeManEffects(m, idx), ...shared];
+      dropMember(m, idx);
       m.qty = memberCount(m) - 1;
-      dropMemberName(m, idx);
       heroUid = nextModelUid(d);
       d.models.push({
         uid: heroUid,
@@ -219,6 +224,8 @@ export function promoteHench(ctx: Ctx, uid: number, i?: number | null, text?: st
         m.name = who;
         delete m.names;
       }
+      // a Hero is not one of a numbered group
+      delete m.nums;
     }
     logEvent(d, 'promote', text ?? `${who} was promoted to Hero (The Lad's Got Talent).`, {
       uid: heroUid,

@@ -17,6 +17,7 @@ import {
   upgradeTargets,
 } from '../rules/equipment.ts';
 import { eqListFor, isUpgrade, unitDef, warbandDef } from '../rules/lookup.ts';
+import { memberNumbers, newMemberNumbers, setMemberNumbers } from '../rules/profile.ts';
 import { clampPaid, dicePrice } from '../rules/dicePrice.ts';
 import { catalogDefaultPaid } from '../rules/pricing.ts';
 import { logEvent } from './log.ts';
@@ -157,6 +158,14 @@ export function setQty(ctx: Ctx, uid: number, v: unknown): WarbandState {
     const was = Math.max(1, Number(m.qty) || 1);
     if (q > was) m.xpPaid = (Number(m.xpPaid) || 0) + (q - was) * henchRecruitSurcharge(c, m);
     else if (q < was) m.xpPaid = Math.max(0, (Number(m.xpPaid) || 0) - (was - q) * henchRecruitSurcharge(c, m));
+    // those who stay keep their numbers, those who join get new ones
+    if (q !== was)
+      setMemberNumbers(
+        m as Model,
+        q < was
+          ? memberNumbers(m as Model).slice(0, q)
+          : [...memberNumbers(m as Model), ...newMemberNumbers(d as unknown as WarbandState, m as Model, q - was)],
+      );
     m.qty = q;
   });
 }
@@ -174,6 +183,10 @@ export function dismissMember(ctx: Ctx, uid: number, i: number): WarbandState {
     const m = findModel(d, uid);
     if (!m) return;
     takeManEffects(m as Model, i);
+    const nums = memberNumbers(m as Model);
+    nums.splice(i, 1);
+    // the last place is cut off by setQty below, which keeps the numbers ahead of it
+    setMemberNumbers(m as Model, nums);
     if (!Array.isArray(m.names)) return;
     m.names.splice(i, 1);
     if (!m.names.some((x) => (x || '').trim())) delete m.names;

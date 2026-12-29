@@ -24,8 +24,16 @@ import {
 } from '../rules/casualties.ts';
 import { goldTreasury, isHeroModel, lossValueOf, modelUnitCost } from '../rules/costs.ts';
 import { eqListFor, isUpgrade, unitDef } from '../rules/lookup.ts';
-import { memberCount, memberName, memberNamed } from '../rules/profile.ts';
-import { dropMemberName } from './advance.ts';
+import {
+  memberCount,
+  memberName,
+  memberNamed,
+  memberNumber,
+  memberNumbers,
+  newMemberNumbers,
+  setMemberNumbers,
+} from '../rules/profile.ts';
+import { dropMember } from './advance.ts';
 import { campState, logEvent, logEventAt, nextLogId } from './log.ts';
 import { findModel, nextModelUid, update, type WarbandDraft } from './update.ts';
 import { applyPendingXpOn, grantXpOn } from './xp.ts';
@@ -293,6 +301,8 @@ export function killHenchMemberOn(
   const snap = copy(m);
   snap.qty = 1;
   delete snap.names;
+  // his number goes with him, so that it is not given away and he comes back under it
+  if (memberCount(m) > 1 || m.nums) snap.nums = [memberNumber(m, i)];
   // his own effects go with him; the group's he carried too
   if (m.effects) {
     const own = m.effects.filter((e) => e.man == null || e.man === i).map((e) => ({ ...e }));
@@ -317,8 +327,8 @@ export function killHenchMemberOn(
   d.fallen = d.fallen || [];
   d.fallen.push(rec);
   takeManEffects(m, i);
+  dropMember(m, i);
   m.qty = memberCount(m) - 1;
-  dropMemberName(m, i);
   const wasPending = !!pendingCasualtyFor(c, m.uid, who);
   const cas = noteCasualtyOutcome(d, c, m, 'dead', null, who, resolving);
   if (cas) {
@@ -391,12 +401,20 @@ export function undoFallen(ctx: Ctx): WarbandState {
         const shared = new Set((grp.effects ?? []).filter((x) => x.man == null).map((x) => x.id));
         const own = (e.m.effects ?? []).filter((x) => !shared.has(x.id));
         if (own.length || grp.effects) putManEffects(grp, back, own);
-        if (e.memberName) {
-          const at = e.memberIdx == null ? memberCount(grp) - 1 : Math.min(e.memberIdx, memberCount(grp) - 1);
+        // his number and his name go back to his place; an unnamed man keeps his place too, or a comrade's name would move to him
+        const his = e.m.nums?.[0];
+        if (his != null || grp.nums) {
+          const nums = memberNumbers({ ...grp, qty: memberCount(grp) - 1 });
+          const free = his != null && !nums.includes(his) ? his : newMemberNumbers(d, grp, 1)[0]!;
+          nums.splice(back, 0, free);
+          setMemberNumbers(grp, nums);
+        }
+        if (e.memberName || grp.names) {
           if (!Array.isArray(grp.names)) grp.names = [];
-          while (grp.names.length < at) grp.names.push('');
-          grp.names.splice(at, 0, e.memberName);
+          while (grp.names.length < back) grp.names.push('');
+          grp.names.splice(back, 0, e.memberName ?? '');
           grp.names.length = memberCount(grp);
+          if (!grp.names.some((x) => (x || '').trim())) delete grp.names;
         }
         // the recruit surcharge that died with the last man comes back with him
         grp.xpPaid = (Number(grp.xpPaid) || 0) + (Number(e.m && e.m.xpPaid) || 0);
@@ -405,6 +423,7 @@ export function undoFallen(ctx: Ctx): WarbandState {
         nm.uid = nextModelUid(d);
         nm.qty = 1;
         if (e.memberName) nm.names = [e.memberName];
+        setMemberNumbers(nm, memberNumbers(nm));
         d.models.push(nm);
       }
     }

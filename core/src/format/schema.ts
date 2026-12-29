@@ -88,6 +88,7 @@ export const modelSchema = z.looseObject({
   uid_def: z.string(),
   name: z.optional(z.string()),
   names: z.optional(z.array(z.nullable(z.string()))),
+  nums: z.optional(z.array(count)),
   qty: z.optional(count),
   exp: z.optional(num),
   eq: z.optional(z.record(z.string(), count)),

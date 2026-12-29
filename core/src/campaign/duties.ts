@@ -7,7 +7,7 @@ import { ctxOf, type Ctx } from '../rules/context.ts';
 import type { Model, WarbandState } from '../state/types.ts';
 import { totalModels, warbandMax } from '../rules/costs.ts';
 import { unitDef } from '../rules/lookup.ts';
-import { memberCount } from '../rules/profile.ts';
+import { memberCount, memberNumber } from '../rules/profile.ts';
 import { dismissMan, dismissWarrior } from '../trade/market.ts';
 import { update } from '../warband/update.ts';
 import { bookGoldOn } from './locationApply.ts';
@@ -43,7 +43,7 @@ export function sacrificeCandidates(ctx: Ctx, units: readonly string[]): { uid: 
     if (!units.includes(m.uid_def)) continue;
     const name = unitDef(ctx, m.uid_def)?.name ?? m.uid_def;
     for (let i = 0; i < memberCount(m); i++)
-      out.push({ uid: m.uid, i, label: `${name}${memberCount(m) > 1 ? ` ${i + 1}` : ''}` });
+      out.push({ uid: m.uid, i, label: `${name}${memberCount(m) > 1 || m.nums ? ` ${memberNumber(m, i)}` : ''}` });
   }
   return out;
 }

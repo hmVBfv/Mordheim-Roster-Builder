@@ -17,6 +17,7 @@ import { cfCanon, draftCanon } from '../support/canon.ts';
 import { serveAndAdvance } from '../support/sitOuts.ts';
 import { coreCfReport, legacyCfReport } from './cfReport.ts';
 import { coreCanon, data, hash, legacyCanon, randomStep, useLegacy, withDialogs } from './walk.ts';
+import { withoutNumbers } from '../support/memberNumbers.ts';
 
 let L: Legacy;
 beforeAll(async () => {
@@ -383,7 +384,8 @@ function randomOp(r: Rng, w: World): Op | null {
       const st = randomStep(r, data, w.s);
       if (!st) return null;
       const [label, legacyCall, coreCall] = st;
-      return [`main ${label}`, legacyCall, (x) => ({ ...x, s: coreCall(ctx(x.s)) })];
+      // legacy has no numbers for the men of a group (support/memberNumbers.ts)
+      return [`main ${label}`, legacyCall, (x) => ({ ...x, s: withoutNumbers(coreCall(ctx(x.s))) })];
     }
   }
 }
