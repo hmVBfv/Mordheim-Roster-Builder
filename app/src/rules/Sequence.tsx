@@ -11,6 +11,7 @@ import ui from '../ui/ui.module.css';
 import tabs from './Rules.module.css';
 import { SEQUENCE, SEQUENCE_SOURCE, SEQUENCE_WHO, SEQUENCE_WHO_INTRO, type SeqLink, type SeqStep } from './sequence.ts';
 import styles from './Sequence.module.css';
+import type { CameFrom } from './SequenceLink.tsx';
 
 const TABS = [
   ['', 'All'],
@@ -25,6 +26,9 @@ const NUMBERS = new Set([...SEQUENCE.flatMap((p) => p.steps.map((s) => s.id)), .
 /* a step or a case named in a text: "(A5)", "see W3", "C4+" – not "D6" or "4+" */
 const NAMED = /\b([ABCW]\d{1,2}\+?)(?![A-Za-z0-9])/g;
 
+/** The battle or aftermath the page was opened from (SequenceLink.tsx), if it was. */
+const cameFrom = (state: unknown): CameFrom | null => (state as { from?: CameFrom } | null)?.from ?? null;
+
 /** The row a mark in the address names, if there is one. */
 const marked = (hash: string): string | null => {
   const id = hash.startsWith('#seq-') ? decodeURIComponent(hash.slice('#seq-'.length)) : '';
@@ -33,10 +37,10 @@ const marked = (hash: string): string | null => {
 
 /** A text with every number that exists as a link to its row. */
 function Named({ text }: { text: string }) {
-  const { search } = useLocation();
+  const { search, state } = useLocation();
   return text.split(NAMED).map((piece, i) =>
     i % 2 === 1 && NUMBERS.has(piece) ? (
-      <Link key={i} to={{ search, hash: `#seq-${piece}` }} className={styles.named}>
+      <Link key={i} to={{ search, hash: `#seq-${piece}` }} state={state} className={styles.named}>
         {piece}
       </Link>
     ) : (
@@ -159,7 +163,8 @@ function usePaper(): boolean {
 }
 
 export function Sequence() {
-  const { search, hash, key } = useLocation();
+  const { search, hash, key, state } = useLocation();
+  const from = cameFrom(state);
   const paper = usePaper();
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const target = marked(hash);
@@ -202,7 +207,7 @@ export function Sequence() {
   return (
     <section className={part ? `${ui.page} ${ui.measure} ${styles.sequence}` : `${ui.page} ${styles.sequence}`}>
       <div className={styles.top}>
-        <BackLink to={RULES}>Rules</BackLink>
+        <BackLink to={from?.to ?? RULES}>{from?.label ?? 'Rules'}</BackLink>
         <div className={styles.titleRow}>
           <h1>Sequence of play</h1>
           <button
@@ -223,6 +228,7 @@ export function Sequence() {
           <Link
             key={label}
             to={p ? `${SEQUENCE_RULES}?p=${p}` : SEQUENCE_RULES}
+            state={state}
             className={(part ?? '') === p ? `${tabs.chapter} ${tabs.on}` : tabs.chapter}
             aria-current={(part ?? '') === p ? 'page' : undefined}
           >

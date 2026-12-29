@@ -47,6 +47,7 @@ import { takeOverBattle } from './takeover.ts';
 import { aftermathView, type CasualtyView } from './view.ts';
 import { useWarbandRecord } from '../sync/local.ts';
 import { BackLink } from '../ui/BackLink.tsx';
+import { SequenceLink } from '../rules/SequenceLink.tsx';
 import { inBackground } from '../ui/attempt.tsx';
 import { useCaptives } from './useCaptives.ts';
 
@@ -196,6 +197,9 @@ function AftermathBody({ rec, bid }: { rec: StoredWarband; bid: string }) {
             {view.battle.status === 'closed' ? ' · closed' : ' · still being fought'}
           </p>
         )}
+      </div>
+      <div className={ui.row}>
+        <SequenceLink part="c" from={{ to: `/warbands/${rec.id}/aftermath/${bid}`, label: 'Back to the aftermath' }} />
       </div>
       {(!cid || session.status === 'out') && (
         <p className={ui.message}>
