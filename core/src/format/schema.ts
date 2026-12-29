@@ -111,6 +111,7 @@ export const modelSchema = z.looseObject({
   effects: z.optional(z.array(effectSchema)),
   promoted: z.optional(z.boolean()),
   promoCats: z.optional(z.array(z.string())),
+  rerollAt: z.optional(num),
   caster: z.optional(z.boolean()),
   upgraded: z.optional(z.boolean()),
   lore: z.optional(z.string()),

@@ -635,6 +635,13 @@ Die alte App kennt weder die Liste (`effects`) noch die Würfe (`postbattle[roun
 ins gezeigte Profil und in PDF, TTS-Karte, Text und Gegner-Vorlagen, und die Regeltexte stehen dort mit. Ohne einen Effekt im Stand ist
 alles wie in der alten App, deshalb braucht die Parität keine Ausnahme. Test: `core/test/effects.test.ts`.
 
+## Nachwurf der Gruppe nach „The lad's got talent“ (29.12.2026)
+
+Die alte App bietet der übrigen Gruppe beim Nachwurf erneut eine Beförderung an. Nach dem Regelbuch wiederholen die verbliebenen Männer
+dabei jedes Ergebnis 10–12 („re-rolling any results of 10-12“, <https://mordheimer.net/docs/campaigns/experience>). Die neue App merkt
+sich das an der Gruppe (`models[].rerollAt`) und sagt bei 10–12 „roll again“. Nur das Aufstiegsblatt der neuen App nutzt
+`promoteByTalent`; `promoteHench` ist unverändert, die Parität ist nicht berührt. Test: `app/src/roster/advance.test.ts`.
+
 ## Erfahrung für den letzten Überlebenden einer Gruppe
 
 Die alte App gibt einer Henchman-Gruppe nichts, wenn nach einem Tod nur noch ein Mann übrig ist: Sie zieht den Toten vom Bestand ab und

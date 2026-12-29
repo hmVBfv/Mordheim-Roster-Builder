@@ -3,7 +3,7 @@ import * as core from '@mordheim/core';
 import type { WarbandState } from '@mordheim/core';
 import { describe, expect, it } from 'vitest';
 import { data } from '../test/data.ts';
-import { advanceView, HENCH_TABLE, HERO_TABLE, rowFor, takenOf } from './advance.ts';
+import { advanceAction, advanceView, HENCH_TABLE, HERO_TABLE, rowFor, takenOf } from './advance.ts';
 import { createWarband, rosterView } from './view.ts';
 
 const ctx = (s: WarbandState) => core.ctxOf(data, s);
@@ -128,6 +128,34 @@ describe('a group', () => {
     expect(advanceView(ctx(s), warr)!.talent).toEqual({
       why: 'the warband has all the Heroes it may have: roll again',
     });
+  });
+});
+
+describe('after "The lad\'s got talent"', () => {
+  const stats = ['I', 'S', 'BS', 'WS', 'A', 'Ld'] as const;
+
+  it('the rest of the group re-rolls 10–12 for that advance, in every warband', () => {
+    let seen = 0;
+    for (const key of Object.keys(data.WARBANDS)) {
+      for (const u of data.WARBANDS[key]!.units.filter((x) => x.t === 'hen')) {
+        let s = core.addUnit(ctx(createWarband(data, key, null, '')), u.id);
+        const uid = s.models[0]?.uid;
+        if (uid == null) continue;
+        s = core.incExp(ctx(core.setQty(ctx(s), uid, 2)), uid, 14);
+        const talent = advanceView(ctx(s), uid)?.talent;
+        if (s.models[0]!.qty !== 2 || !talent || !('men' in talent)) continue;
+        s = advanceAction(uid, { kind: 'talent', man: 0, lists: talent.lists.slice(0, 2).map((l) => l.key) })(ctx(s));
+        seen++;
+        expect(advanceView(ctx(s), uid)!.talent, `${key}/${u.id}`).toEqual({
+          why: expect.stringContaining('10–12 is rolled again'),
+        });
+        // once that advance is taken, the next one may be a promotion again
+        const stat = stats.find((k) => advanceView(ctx(s), uid)!.canRaise[k])!;
+        s = core.addAdvance(ctx(s), uid, stat);
+        expect('men' in advanceView(ctx(s), uid)!.talent!, `${key}/${u.id}`).toBe(true);
+      }
+    }
+    expect(seen).toBeGreaterThan(50);
   });
 });
 
