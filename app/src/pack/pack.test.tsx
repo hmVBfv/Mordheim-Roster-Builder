@@ -342,7 +342,7 @@ describe('the AI pack', () => {
     at(`/campaign/${c.id}/timeline`);
     const { sheet, prompt } = await openPack(user);
     const t = prompt.value;
-    expect(t.split('\n')[0]).toBe('<!-- mordheim-ai-pack format=3 -->');
+    expect(t.split('\n')[0]).toBe('<!-- mordheim-ai-pack format=4 -->');
     expect(t).toContain('# The Hel Fenn Campaign — Battle 1: Hel Fenn ferry');
     // who fought, the scenario
     expect(t).toMatch(/\*\*The Grey Penitents\*\*.*played by Anna.*Victory/);
@@ -384,9 +384,13 @@ describe('the AI pack', () => {
     // what is missing is told, not hidden
     const gaps = within(sheet).getByRole('list', { name: 'Gaps in the material' });
     expect(
-      within(gaps).getByText('Clan Skrittle has not been marked after this battle: its aftermath is missing.'),
+      within(gaps).getByText(
+        'Clan Skrittle has not been marked after this battle: its aftermath is missing, and its warriors are listed as they are now.',
+      ),
     ).toBeTruthy();
     expect(within(sheet).getByText(/characters · about .* tokens/)).toBeTruthy();
+    // the notes only leaders can read are counted, not shown
+    expect(within(sheet).getByText('1 leaders’ note stays out')).toBeTruthy();
   });
 
   it('what was typed with a casualty reaches the writer', async () => {
@@ -408,6 +412,122 @@ describe('the AI pack', () => {
     expect(prompt.value).toMatch(/Snikch.*was put out of action by Magda.* — cut down at the well/);
     // without a note nothing is added
     expect(prompt.value).toMatch(/Grot.*was put out of action by Ulrich \(The Grey Penitents\)\n/);
+  });
+
+  it('lists the warriors as they were marked after the battle, not as they are now, and what became of each casualty', async () => {
+    const { srv, c, b } = scene();
+    const e = c.enrolments[0]!;
+    // version 1 was marked; since then Ulrich fell in a later battle and the others took names
+    const marked = structuredClone(e.data) as {
+      models: Bits[];
+      campaign?: Record<string, unknown>;
+    };
+    const hero = marked.models[0]!;
+    marked.campaign = {
+      on: true,
+      round: b.round,
+      districts: {},
+      battles: [{ id: 1, round: b.round, serverId: b.id }],
+      casualties: [
+        {
+          id: 2,
+          round: b.round,
+          battleId: 1,
+          victim: { uid: hero.uid, name: 'Ulrich', wb: 'merc', grade: 'hero', value: 60 },
+          attacker: { uid: null, name: 'Skritch', wb: 'skaven', grade: '', value: null },
+          result: 'injured',
+          detail: 'Captured, held by Clan Skrittle',
+          code: '61',
+          fallenId: null,
+          note: '',
+          injury: { hero: { code: '61', dice: 61, captured: { fate: 'held' } } },
+        },
+      ],
+    };
+    const now = structuredClone(marked);
+    now.models = now.models.filter((m) => m.uid !== hero.uid);
+    Object.assign((now.campaign!.casualties as Record<string, unknown>[])[0]!, {
+      detail: 'Captured, then ransomed for 40 gc',
+    });
+    const mark = e.tags!.at(-1)!;
+    mark.rev = 7;
+    e.versions = { 7: marked };
+    e.data = now;
+    srv.entryElsewhere(b.id, {
+      id: '44444444-4444-4444-8444-444444444444',
+      turn: 6,
+      kind: 'casualty',
+      author: 'Ben',
+      payload: {
+        victim: { warbandId: e.warbandId, uid: hero.uid, name: 'Ulrich' },
+        attacker: { name: '', env: true },
+        note: '',
+      },
+    });
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/timeline`);
+    const { sheet, prompt } = await openPack(user);
+    const t = prompt.value;
+    expect(srv.state.calls).toContain(`GET /campaigns/${c.id}/warbands/${e.warbandId}`);
+    const table = t.slice(t.indexOf('## The warbands'), t.indexOf('## The battle, in story order'));
+    expect(table).toContain('### The Grey Penitents (');
+    expect(table).toMatch(/Came out with rating \d+, \d+ models?, -?\d+ gc/);
+    expect(table).toMatch(/\| Ulrich der Graue \| [^|]+ · Hero \|/);
+    expect(table).toContain('### Clan Skrittle (');
+    // the outcome comes from the newest version: the ransom was paid after the mark
+    expect(t).toContain(
+      '| 6 | Ulrich (The Grey Penitents) | the surroundings | 61 – Captured, then ransomed for 40 gc |',
+    );
+    // Ben has not taken the battle over yet
+    expect(t).toContain('| 4 | Grot (Clan Skrittle) | Ulrich (The Grey Penitents) | not rolled yet |');
+    expect(t.indexOf('## Casualties and what became of them')).toBeGreaterThan(
+      t.indexOf('## The battle, in story order'),
+    );
+    const gaps = within(sheet).getByRole('list', { name: 'Gaps in the material' });
+    expect(within(gaps).getByText(/^\d+ warriors still carry their unit’s name\.$/)).toBeTruthy();
+    expect(within(gaps).queryByText(/The Grey Penitents/)).toBeNull();
+  });
+
+  it('without the marked version it lists the warriors as they are now, and says so', async () => {
+    const { c } = scene();
+    c.enrolments[0]!.tags!.at(-1)!.rev = 7; // nothing behind it
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/timeline`);
+    const { sheet, prompt } = await openPack(user);
+    expect(prompt.value).toContain('| Ulrich der Graue |');
+    expect(
+      within(sheet).getByText(
+        'The Grey Penitents: the version marked after this battle could not be read, so its warriors are listed as they are now.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('says whom a note tells of; the quote keeps its speaker alone', async () => {
+    const { srv, c, b } = scene();
+    const who = (...names: string[]) => names.map((name, i) => ({ warbandId: 'w', uid: i + 1, name }));
+    srv.noteFrom(c.id, {
+      author: 'Ben',
+      text: 'They held the stairs.',
+      battleId: b.id,
+      turn: 3,
+      kind: 'scene',
+      mentions: who('Champion', 'Otto'),
+    });
+    srv.noteFrom(c.id, {
+      author: 'Kai',
+      text: 'Never again.',
+      battleId: b.id,
+      turn: 3,
+      kind: 'quote',
+      mentions: who('Otto'),
+    });
+    srv.noteFrom(c.id, { author: 'Anna', text: 'A quiet drink.', kind: 'general', mentions: who('Magda') });
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/timeline`);
+    const { prompt } = await openPack(user);
+    expect(prompt.value).toContain('- Scene (turn 3, Ben) (with Champion, Otto): They held the stairs.');
+    expect(prompt.value).toContain('- Quote (turn 3, Otto):\n> Never again.');
+    expect(prompt.value).toContain('- Note (Anna) (with Magda): A quiet drink.');
   });
 
   it('the parts and the language are the leader’s to choose', async () => {

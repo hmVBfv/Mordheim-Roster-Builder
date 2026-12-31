@@ -12,27 +12,9 @@ import { readSave, writeSave } from '../sync/engine.ts';
 import { saveVersion } from '../sync/versions.ts';
 import { BalanceTables } from '../aftermath/BalanceStep.tsx';
 import ui from '../ui/ui.module.css';
-import { confirmBattle, type BattleView, type Participant } from './api.ts';
+import { confirmBattle, readTotals, type BattleView, type Participant, type Totals } from './api.ts';
 import { BeforeHint } from './BeforeHint.tsx';
 import styles from './Battle.module.css';
-
-export interface Totals {
-  rating: number;
-  spent: number;
-  models: number;
-  heroes: number;
-  gold: number;
-  fallen: number;
-}
-
-/** What the server froze, when it is what it should be. */
-export function readTotals(x: unknown): Totals | null {
-  if (!x || typeof x !== 'object') return null;
-  const t = x as Record<string, unknown>;
-  const keys = ['rating', 'spent', 'models', 'heroes', 'gold', 'fallen'] as const;
-  if (!keys.every((k) => typeof t[k] === 'number')) return null;
-  return Object.fromEntries(keys.map((k) => [k, t[k]])) as unknown as Totals;
-}
 
 const confirmed = (p: Participant) => !!p.confirmedAt;
 

@@ -10,7 +10,7 @@
    with a rule), so do GM notes and scenario plans there; an entry that has
    not started is not in it; a truth that is public only from a later battle
    goes in as hidden. */
-import { causeOf, roundBrought, ruleAtRound } from '@mordheim/core';
+import { castOf, casualtyOutcomes, causeOf, leaderName, roundBrought, ruleAtRound } from '@mordheim/core';
 import type {
   GameData,
   PackBackground,
@@ -25,11 +25,12 @@ import type {
 import { getBackground, type Entry } from '../background/api.ts';
 import { before as backstoryBefore, getBackstory } from '../backstory/api.ts';
 import { getPlans } from '../plans/api.ts';
-import { casualtyText, getBattle, type BattleSummary, type CasualtyPayload } from '../battle/api.ts';
-import { readWarband, type CampaignView } from '../campaign/api.ts';
+import { casualtyText, getBattle, readTotals, type BattleSummary, type CasualtyPayload } from '../battle/api.ts';
+import { readVersion, readWarband, type CampaignView } from '../campaign/api.ts';
 import { campaignMap } from '../campaign/map.ts';
 import { isSealed, KIND_NAMES, type Note } from '../notes/api.ts';
 import { getScenarios } from '../scenarios/api.ts';
+import { readSave } from '../sync/engine.ts';
 import { getChapter, type Chapter, type ChapterSummary } from '../timeline/api.ts';
 import type { Block, Segment } from '../timeline/build.ts';
 import { getWorld, nameOf, otherName, standings } from '../world/api.ts';
@@ -69,6 +70,8 @@ export interface Gathered {
   last: Chapter | null;
   /** What is missing or not the way a writer would want it, to tell the leader. */
   warnings: string[];
+  /** How many leaders' notes of this battle and its round are left out. */
+  leaderNotes: number;
 }
 
 const dayOf = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : null);
@@ -77,6 +80,10 @@ const dayOf = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : null
 function noteForWriter(n: Note): n is Exclude<Note, { sealed: true }> {
   return !isSealed(n) && n.visibility !== 'leader';
 }
+
+/** Whom a note names; a quote's first name is its speaker, who stands as its author. */
+const withWhom = (n: Exclude<Note, { sealed: true }>): { with?: string[] } =>
+  n.kind !== 'quote' && n.mentions.length ? { with: n.mentions.map((m) => m.name) } : {};
 
 /** The segments of this battle, in the order of the story. */
 function battleSegments(
@@ -111,14 +118,36 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
 
   /* ---- each warband that fought: its mark, its changes, its save ---- */
   const reads = await Promise.all(fought.map((p) => readWarband(cid, p.warbandId).catch(() => null)));
+  const tags = fought.map(
+    (p, i) => reads[i]?.tags.find((t) => t.kind === 'after_battle' && t.battleId === battle.id) ?? null,
+  );
+  // the warband as it was marked after this battle: the newest version already holds the dead and the advances of later ones
+  const marked = await Promise.all(
+    fought.map((p, i) => {
+      const tag = tags[i];
+      const head = reads[i]?.head;
+      if (!tag || !head) return null;
+      if (tag.rev === head.rev) return readSave(data, head.data);
+      return readVersion(cid, p.warbandId, tag.rev)
+        .then((v) => readSave(data, v))
+        .catch(() => null);
+    }),
+  );
   const involved = new Map<string, Set<string>>();
   const warbands = fought.map((p, i) => {
     const r = reads[i];
     const save = (r?.head.data ?? {}) as SaveBits;
-    const tag = r?.tags.find((t) => t.kind === 'after_battle' && t.battleId === battle.id) ?? null;
+    const tag = tags[i] ?? null;
     if (!r) warnings.push(`${p.name}: the warband could not be read.`);
     else if (!tag && !battle.takenOver)
-      warnings.push(`${p.name} has not been marked after this battle: its aftermath is missing.`);
+      warnings.push(
+        `${p.name} has not been marked after this battle: its aftermath is missing, and its warriors are listed as they are now.`,
+      );
+    else if (!marked[i])
+      warnings.push(
+        `${p.name}: ${tag ? 'the version marked after this battle could not be read' : 'nothing was marked after this battle'}, so its warriors are listed as they are now.`,
+      );
+    const then = marked[i] ?? (r ? readSave(data, r.head.data) : null);
     const changes: PackChange[] = (tag?.changes ?? []).map((c) => ({
       kind: c.kind as PackChange['kind'],
       uid: typeof c.uid === 'number' ? c.uid : null,
@@ -147,24 +176,56 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
       explain: save.story?.explain ?? {},
       interlude: (save.story?.interludes ?? {})[String(battle.round)] ?? '',
       brought: r && !battle.takenOver ? roundBrought(r.head.data as WarbandState, battle.round) : [],
+      cast: then ? castOf(data, then, battle.round) : [],
+      leader: then ? leaderName(data, then) : '',
+      before: readTotals(p.beforeTotals),
+      after: readTotals(bv.marks?.[p.warbandId]?.totals),
       save,
     };
   });
 
+  const unnamed = warbands.flatMap((w) => w.cast).reduce((n, r) => n + r.unnamed, 0);
+  if (unnamed)
+    warnings.push(
+      unnamed === 1 ? '1 warrior still carries his unit’s name.' : `${unnamed} warriors still carry their unit’s name.`,
+    );
+
   /* ---- the protocol ---- */
-  const casualties: PackCasualty[] = bv.entries
-    .filter((e) => e.kind === 'casualty')
-    .map((e) => {
-      const c = (e as { payload: CasualtyPayload }).payload;
-      for (const side of [c.victim, c.attacker])
-        if (side?.warbandId && side.uid != null) involved.get(side.warbandId)?.add(String(side.uid));
-      return {
-        victim: { warbandId: c.victim.warbandId, uid: c.victim.uid ?? null, name: c.victim.name },
-        attacker: c.attacker
-          ? { warbandId: c.attacker.warbandId, uid: c.attacker.uid ?? null, name: c.attacker.name }
-          : null,
-      };
-    });
+  const fell = bv.entries.flatMap((e) =>
+    e.kind === 'casualty' ? [{ turn: e.turn, payload: e.payload as CasualtyPayload }] : [],
+  );
+  // what became of each stands in his own warband's file – the newest one, as a ransom may be paid long after the mark
+  const outcomes = new Map<(typeof fell)[number], string>();
+  fought.forEach((p, i) => {
+    const mine = fell.filter((e) => e.payload.victim.warbandId === p.warbandId);
+    const head = reads[i]?.head.data as WarbandState | undefined;
+    if (!head || !mine.length) return;
+    const told = casualtyOutcomes(
+      head,
+      battle.id,
+      mine.map((e) => e.payload.victim),
+    );
+    mine.forEach((e, k) => outcomes.set(e, told[k]!));
+  });
+  const casualties: PackCasualty[] = fell.map((e) => {
+    const c = e.payload;
+    for (const side of [c.victim, c.attacker])
+      if (side?.warbandId && side.uid != null) involved.get(side.warbandId)?.add(String(side.uid));
+    return {
+      turn: e.turn,
+      note: (c.note ?? '').trim(),
+      outcome: outcomes.get(e) ?? '–',
+      victim: { warbandId: c.victim.warbandId, uid: c.victim.uid ?? null, name: c.victim.name },
+      attacker: c.attacker
+        ? {
+            warbandId: c.attacker.warbandId,
+            uid: c.attacker.uid ?? null,
+            name: c.attacker.name,
+            ...(c.attacker.env ? { env: true } : {}),
+          }
+        : null,
+    };
+  });
 
   /* ---- the canon: the warbands, and the warriors the battle touched ---- */
   const canon: PackCanon[] = [];
@@ -207,6 +268,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
         author: speaker ?? n.author,
         text: n.text,
         opened: n.visibility === 'sealed',
+        ...withWhom(n),
       };
     }
     if (b.type === 'entry') {
@@ -264,9 +326,13 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
         author: n.kind === 'quote' ? (n.mentions[0]?.name ?? n.author) : n.author,
         text: n.text,
         quote: n.kind === 'quote',
+        ...withWhom(n),
       },
     ];
   });
+  const leaderNotes = [...seg.before, ...seg.course, ...seg.after, ...seg.round].filter(
+    (b) => b.type === 'note' && !isSealed(b.note) && b.note.visibility === 'leader',
+  ).length;
 
   /* ---- the world, the scenario ---- */
   const standing = world.factions.flatMap((f) =>
@@ -333,6 +399,10 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
       explain: w.explain,
       interlude: w.interlude,
       brought: w.brought,
+      cast: w.cast,
+      leader: w.leader,
+      before: w.before,
+      after: w.after,
     })),
     casualties,
     story,
@@ -355,7 +425,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
     style: style.text,
   };
   if (!story.length) warnings.push('Nothing was recorded of the battle itself: no protocol, no notes.');
-  return { base, chapters, last, warnings };
+  return { base, chapters, last, warnings, leaderNotes };
 }
 
 /** The input for core, in the language chosen: the chapters are named and the last one told in it, where it has one. */

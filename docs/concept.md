@@ -280,6 +280,16 @@ aber vollständig und geordnet:
   Hintergrund mit Enthüllungsregeln, die bisherige Geschichte, Stil; Teile
   lassen sich abwählen, die Sprache wählen; kopieren oder als .md laden und
   in einem Chat an Claude geben.
+- **Wer auf dem Feld stand (C1, `PACK_FORMAT` 4):** Das Paket nennt je
+  Warband Stärke vorher und nachher und jeden Krieger mit Einheit, Rolle,
+  Ausrüstung, Fertigkeiten, Verletzungen, Lasting Effects und Werdegang –
+  aus der Version, die nach dieser Schlacht markiert wurde, damit kein Toter
+  oder Aufstieg einer späteren Schlacht darin steht. Danach steht jeder
+  Ausfall des Protokolls mit dem, was daraus wurde; das kommt aus dem
+  neuesten Stand der Warband, weil ein Lösegeld auch später gezahlt wird. Der
+  Text am Verlust und die in einer Notiz Genannten stehen dabei. Fehlt die
+  Markierung oder tragen Krieger noch den Namen ihrer Einheit, sagt es das
+  Blatt dem Leiter; ebenso, wie viele Leiter-Notizen draußen bleiben.
 - **Chronicle:** Ein eigener Reiter der Kampagne zeigt die ganze
   geschriebene Geschichte, Kapitel für Kapitel. Ein Kapitel kommt als Text
   zurück (eingefügt oder als .md/.txt), einer Schlacht oder einem

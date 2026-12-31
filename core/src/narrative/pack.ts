@@ -14,10 +14,11 @@ import type { Change } from '../changes/diff.ts';
 import { explanationOf } from '../changes/reconcile.ts';
 import type { PostBattleState } from '../campaign/postbattle.ts';
 import type { WarbandState } from '../state/types.ts';
+import type { CastRow } from './cast.ts';
 import { ADVANCE_KINDS, AFTERMATH_KINDS, changeSubject, describeChange, OTHER_KINDS } from './briefing.ts';
 
 /** The version of the pack's layout; it rises whenever a heading or a rule changes. */
-export const PACK_FORMAT = 3;
+export const PACK_FORMAT = 4;
 
 export type PackLang = 'de' | 'en' | 'both';
 /** What a leader may leave out; the battle itself is always in. */
@@ -42,6 +43,20 @@ export interface PackWarband {
   interlude: string;
   /** What the round after this battle brought and cost (`roundBrought`). */
   brought?: string[];
+  /** Who stood on the field (`castOf`), from the version marked after this battle. */
+  cast?: CastRow[];
+  /** Its numbers as they were frozen when it went into the battle and when it was marked after it; null: not frozen. */
+  before?: PackTotals | null;
+  after?: PackTotals | null;
+  /** Who leads it after this battle. */
+  leader?: string;
+}
+export interface PackTotals {
+  rating: number;
+  models: number;
+  gold: number;
+  /** All it has lost so far, not in this battle alone. */
+  fallen: number;
 }
 
 /** One side of a protocol entry. */
@@ -49,10 +64,16 @@ export interface PackSide {
   warbandId?: string;
   uid?: number | null;
   name: string;
+  /** Nobody: a fall, a fire, the scenario. */
+  env?: boolean;
 }
+/** `note`: what was typed with it; `outcome`: what became of him (`casualtyOutcomes`). */
 export interface PackCasualty {
+  turn: number | null;
   victim: PackSide;
   attacker: PackSide | null;
+  note: string;
+  outcome: string;
 }
 
 /** A block of the battle's story, as the timeline orders it. */
@@ -67,6 +88,8 @@ export interface PackStoryItem {
   text: string;
   /** A sealed note that was opened when the battle closed. */
   opened: boolean;
+  /** Whom a note tells of, by name; a quote's speaker is its author. */
+  with?: string[];
 }
 
 export interface PackCanon {
@@ -128,7 +151,7 @@ export interface PackInput {
   casualties: PackCasualty[];
   story: PackStoryItem[];
   /** The notes of the round that belong to no single moment of the battle. */
-  roundNotes: { label: string; author: string; text: string; quote: boolean }[];
+  roundNotes: { label: string; author: string; text: string; quote: boolean; with?: string[] }[];
   canon: PackCanon[];
   world: PackWorld;
   background: PackBackground[];
@@ -220,6 +243,71 @@ const quoted = (text: string) =>
     .join('\n');
 const cell = (s: string) => s.replace(/\|/g, '/').replace(/\s*\n\s*/g, ' ');
 
+const mentioned = (names: string[] | undefined) => (names?.length ? ` (with ${names.join(', ')})` : '');
+
+/** The name a writer uses: the canon's in the language of the pack, with the roster's behind it where the two have nothing in common – the
+    protocol and the changes know only that one. */
+function castName(r: CastRow, lang: PackLang): string {
+  const c = r.canon;
+  const name = c && (lang === 'en' ? c.en || c.de : c.de || c.en);
+  if (!name) return r.name;
+  return name.toLowerCase().includes(r.name.toLowerCase()) ? name : `${name} (${r.name})`;
+}
+
+/** "Went in with rating 76, 5 models, 130 gc. Came out with …, 1 fallen (3 in all). Leader: Magister." */
+function strength(w: PackWarband): string {
+  const n = (t: PackTotals) => `rating ${t.rating}, ${t.models} model${t.models === 1 ? '' : 's'}, ${t.gold} gc`;
+  const { before, after } = w;
+  const lost = after && before ? Math.max(0, after.fallen - before.fallen) : 0;
+  return [
+    before && `Went in with ${n(before)}.`,
+    after &&
+      `Came out with ${n(after)}, ${before ? `${lost} fallen${after.fallen !== lost ? ` (${after.fallen} in all)` : ''}` : `${after.fallen} fallen in all`}.`,
+    w.leader && `Leader: ${w.leader}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** Who stood on the field, a table per warband. */
+function castSection(input: PackInput, lang: PackLang): string[] {
+  const L: string[] = [];
+  for (const w of input.warbands) {
+    const numbers = strength(w);
+    if (!w.cast?.length && !numbers) continue;
+    L.push('', `### ${w.name} (${w.type})${w.outcome ? ` — ${w.outcome}` : ''}`);
+    if (numbers) L.push('', numbers);
+    if (!w.cast?.length) continue;
+    L.push('', '| Warrior | What he is | Arms and gifts | Carries | Record |', '| --- | --- | --- | --- | --- |');
+    for (const r of w.cast)
+      L.push(`| ${[castName(r, lang), r.what, r.arms, r.carries, r.record].map((x) => cell(x) || '–').join(' | ')} |`);
+  }
+  return L.length ? ['', '## The warbands', ...L] : [];
+}
+
+/** Each casualty of the protocol, in its order, and what became of him. */
+function casualtySection(input: PackInput): string[] {
+  if (!input.casualties.length) return [];
+  const who = (s: PackSide | null): string => {
+    if (!s) return '–';
+    if (s.env) return 'the surroundings';
+    const wb = input.warbands.find((w) => w.warbandId === s.warbandId)?.name;
+    if (!wb) return s.name || '–';
+    return s.uid == null && s.name === wb ? `someone of ${wb}` : `${s.name} (${wb})`;
+  };
+  return [
+    '',
+    '## Casualties and what became of them',
+    '',
+    '| Turn | Out of action | By | What became of him |',
+    '| --- | --- | --- | --- |',
+    ...input.casualties.map(
+      (c) =>
+        `| ${[String(c.turn ?? '–'), who(c.victim), who(c.attacker), c.outcome].map((x) => cell(x) || '–').join(' | ')} |`,
+    ),
+  ];
+}
+
 /** The Markdown prompt for one battle. */
 export function buildPack(data: GameData, input: PackInput, options: PackOptions): string {
   const on = (p: PackPart) => options.parts.includes(p);
@@ -246,6 +334,8 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
     );
   if (b.scenario?.rules.trim()) L.push('', `### The scenario: ${b.scenario.title}`, '', b.scenario.rules.trim());
 
+  L.push(...castSection(input, options.lang));
+
   /* ---- the battle in the order of the story ---- */
   L.push('', '## The battle, in story order');
   const segments = (['before', 'course', 'aftermath'] as const)
@@ -257,9 +347,13 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
     for (const i of items) {
       const who = [i.turn != null && `turn ${i.turn}`, i.author].filter(Boolean).join(', ');
       if (i.quote) L.push(`- ${i.label}${who ? ` (${who})` : ''}:`, quoted(i.text));
-      else L.push(`- ${i.label}${i.opened ? ' (sealed, opened)' : ''}${who ? ` (${who})` : ''}: ${i.text}`);
+      else
+        L.push(
+          `- ${i.label}${i.opened ? ' (sealed, opened)' : ''}${who ? ` (${who})` : ''}${mentioned(i.with)}: ${i.text}`,
+        );
     }
   }
+  L.push(...casualtySection(input));
 
   /* ---- aftermath and advances ---- */
   if (on('aftermath')) {
@@ -356,7 +450,7 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
     L.push('', '## Notes of the round', '');
     for (const n of input.roundNotes) {
       if (n.quote) L.push(`- ${n.label}${n.author ? ` (${n.author})` : ''}:`, quoted(n.text));
-      else L.push(`- ${n.label}${n.author ? ` (${n.author})` : ''}: ${n.text}`);
+      else L.push(`- ${n.label}${n.author ? ` (${n.author})` : ''}${mentioned(n.with)}: ${n.text}`);
     }
   }
 

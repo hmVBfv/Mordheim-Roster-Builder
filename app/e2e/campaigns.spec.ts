@@ -2863,6 +2863,8 @@ for (const theme of ['ashes', 'codex'] as const) {
     await expect(prompt).toHaveValue(/Bolt the doors\./);
     await expect(prompt).toHaveValue(/Rule: HIDDEN/);
     await expect(prompt).not.toHaveValue(/LEADER-ONLY/);
+    await expect(sheet.getByText('1 leaders’ note stays out')).toBeVisible();
+    await expect(prompt).toHaveValue(/## The warbands\n\n### .+\n\n.+\n\n\| Warrior \| What he is \|/);
     await expect(sheet.getByRole('list', { name: 'Gaps in the material' })).toContainText(
       'Clan Skrittle has not been marked after this battle',
     );

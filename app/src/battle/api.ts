@@ -123,6 +123,23 @@ export interface BattleView {
   /** Absent in a view kept from before captives were dealt with here. */
   captives?: CaptiveView[];
 }
+export interface Totals {
+  rating: number;
+  spent: number;
+  models: number;
+  heroes: number;
+  gold: number;
+  fallen: number;
+}
+
+/** What the server froze, when it is what it should be. */
+export function readTotals(x: unknown): Totals | null {
+  if (!x || typeof x !== 'object') return null;
+  const t = x as Record<string, unknown>;
+  const keys = ['rating', 'spent', 'models', 'heroes', 'gold', 'fallen'] as const;
+  if (!keys.every((k) => typeof t[k] === 'number')) return null;
+  return Object.fromEntries(keys.map((k) => [k, t[k]])) as unknown as Totals;
+}
 /** A change frozen with a mark, as core found and explained it (server/src/aftermath.ts). */
 export interface FrozenChange {
   kind: string;
