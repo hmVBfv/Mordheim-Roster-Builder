@@ -275,10 +275,10 @@ install -m 755 "$ops/lib/roster-backup" "$ops/lib/roster-restore-test" "$ops/lib
 
 # 5b. cosign, a pinned release whose checksum is written here: roster-deploy
 #     checks with it that an image was built and signed by master's CI
-COSIGN_VERSION=v3.1.3
+COSIGN_VERSION=v3.1.7
 case "$(uname -m)" in
-  aarch64 | arm64) cosign_arch=arm64 cosign_sum=c5d324e091826b0d7a78eb16fef316450b4eb9aaec045611c08ba06f5e73220a ;;
-  x86_64 | amd64) cosign_arch=amd64 cosign_sum=4629c757b7618056f8ddd7e2625ae9fdd94c0372a65049520bc7d9df9efc7f71 ;;
+  aarch64 | arm64) cosign_arch=arm64 cosign_sum=c84ae4e7cf6e53144927a255cc74f160d737d916332d2e78eec681ec33b90977 ;;
+  x86_64 | amd64) cosign_arch=amd64 cosign_sum=51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe ;;
   *) die "no cosign for $(uname -m)" ;;
 esac
 if [ "$(sha256sum /usr/local/bin/cosign 2>/dev/null | cut -d' ' -f1)" != "$cosign_sum" ]; then
