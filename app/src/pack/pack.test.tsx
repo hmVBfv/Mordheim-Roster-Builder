@@ -389,6 +389,27 @@ describe('the AI pack', () => {
     expect(within(sheet).getByText(/characters · about .* tokens/)).toBeTruthy();
   });
 
+  it('what was typed with a casualty reaches the writer', async () => {
+    const { srv, c, b } = scene();
+    srv.entryElsewhere(b.id, {
+      id: '33333333-3333-4333-8333-333333333333',
+      turn: 5,
+      kind: 'casualty',
+      author: 'Ben',
+      payload: {
+        victim: { warbandId: b.participants[1]!.warbandId, uid: null, name: 'Snikch' },
+        attacker: { warbandId: b.participants[0]!.warbandId, uid: null, name: 'Magda' },
+        note: 'cut down at the well',
+      },
+    });
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/timeline`);
+    const { prompt } = await openPack(user);
+    expect(prompt.value).toMatch(/Snikch.*was put out of action by Magda.* — cut down at the well/);
+    // without a note nothing is added
+    expect(prompt.value).toMatch(/Grot.*was put out of action by Ulrich \(The Grey Penitents\)\n/);
+  });
+
   it('the parts and the language are the leader’s to choose', async () => {
     const { c } = scene();
     const user = userEvent.setup();

@@ -212,14 +212,16 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
     if (b.type === 'entry') {
       const e = b.entry;
       if (e.kind === 'casualty') {
-        const t = casualtyText(e.payload as CasualtyPayload, names);
+        const c = e.payload as CasualtyPayload;
+        const t = casualtyText(c, names);
+        const note = (c.note ?? '').trim();
         return {
           segment,
           label: 'Protocol',
           quote: false,
           turn: e.turn,
           author: e.author,
-          text: `${t.victim} was put out of action${t.by ? ` by ${t.by}` : ''}`,
+          text: `${t.victim} was put out of action${t.by ? ` by ${t.by}` : ''}${note ? ` — ${note}` : ''}`,
           opened: false,
         };
       }
