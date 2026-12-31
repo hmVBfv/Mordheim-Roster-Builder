@@ -30,7 +30,7 @@ sind Platzhalter (`<name>`, `<pi-lan-ip>`).
 | [decisions/](decisions/) | Entscheidungsnotizen (ADRs): was entschieden wurde und warum | alle, vor Änderungen an Grundsätzen |
 
 Die bestehende App (`index.html`, `js/`, `data/`, `test/`) ist in der
-[README](../README.md) beschrieben; ihre Entstehung in [HISTORY.md](../HISTORY.md).
+[LEGACY.md](../LEGACY.md) beschrieben; ihre Entstehung in [HISTORY.md](../HISTORY.md).
 
 ## Wie diese Doku gepflegt wird
 

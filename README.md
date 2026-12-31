@@ -1,11 +1,18 @@
-# Mordheim Roster Builder
+# Mordheim Campaign
 
-A complete warband builder and campaign companion for **Mordheim** — Games
-Workshop's classic skirmish game of treasure hunting in a ruined city — built
-for a real gaming group that plays on **Tabletop Simulator**. It runs entirely
-in the browser, works offline as a single HTML file, follows the official
-rules strictly, and still leaves room for the house rules every twenty-year-old
-game inevitably accumulates.
+A campaign companion for **Mordheim** — Games Workshop's classic skirmish game
+of treasure hunting in a ruined city. It builds and checks warbands, keeps the
+log of a battle, walks every player through the aftermath, runs a shared
+campaign with a map and statistics, and collects what happened so that
+someone can write the chronicle afterwards.
+
+It is an installable web app (phone first, works offline) with a small server
+of its own, built for a real gaming group that plays at the table and on
+Tabletop Simulator. It follows the published rules strictly and keeps house
+rules as switches that are off by default.
+
+This repository began as the *Mordheim Roster Builder*, a single HTML file.
+That first app is still here, frozen, and described in [LEGACY.md](LEGACY.md).
 
 **Not affiliated with Games Workshop** or with the original designers and
 publishers of any community rules referenced below. This is a fan-made tool;
@@ -13,320 +20,253 @@ Mordheim and all associated names are the property of Games Workshop.
 
 ---
 
+## Three things in one repository
+
+| | What it is | Where it runs |
+| --- | --- | --- |
+| **Mordheim Campaign** | The app with accounts and shared campaigns: `app/` (flavour `campaign`) and `server/` | Self-hosted in Docker; a Raspberry Pi is enough |
+| **Quick Build** | The same roster builder without accounts or a server; everything stays on the device (flavour `quickbuild`) | Any static host |
+| **Legacy app** | The original vanilla-JS builder (`index.html`, `js/`, `build.js`, `test/`) | GitHub Pages, until the group has moved its campaign into the new app |
+
+All three read the same audited rules data in `data/`.
+
 ## What it does
 
-**Build a warband.** All 49 warbands, audited unit by unit against the
-authoritative community reference (see *Sources of truth* below): stats,
-costs, equipment lists, racial maxima, warband-specific skill lists, leader
-rules, Chaos marks, personas. Equipment is picked from each unit's actual
-allowed list; the first dagger is free where the rules say so; armour saves
-are calculated for you. Hired Swords (72 of them) and Dramatis Personae (30)
-come with their hiring restrictions enforced.
+### Build and keep a warband
 
-**Run a campaign.** Experience, advances and skill picks per warrior;
-"The Lad's Got Talent" promotions (six-hero cap enforced); serious injuries —
-including the ones that *do* something: **Robbed** strips a hero's gear
-without refunding a single coin, **Sold to the Pits** plays out the pit fight
-(win: +50 gc and +2 XP; lose: weapons and armour gone, no refund), **Captured**
-walks you through ransom, exchange, or the sad third option. The fallen leave
-the roster into a graveyard section that remembers what they were worth — in
-real gold and in experience earned in play — with an undo for hasty deaths.
-A chronicle logs recruitment, deaths, promotions and battles as you play, and
-a campaign file merges several players' warbands into one shared document for
-the group.
+- **67 warbands** (6 core, 7 grade 1a, 23 grade 1b, 12 grade 1c, 19 grade 2a),
+  **72 Hired Swords**, **30 Dramatis Personae**, a catalogue of **311 items**,
+  33 spell lists, mutations, marks and a bestiary.
+- Costs, limits, equipment lists, experience, advances, injuries and
+  promotions are checked as you go. Rating and Worth are worked out for you
+  (see [How the numbers work](#how-the-numbers-work)).
+- **31 house-rule settings**. By default a warband plays by the book, and
+  every deviation is declared on export.
+- Exports: plain text, the official roster sheet as PDF, and model cards for
+  Tabletop Simulator.
+- Works offline. A warband lives on the device and, in a campaign, as
+  append-only versions on the server.
+- Three themes: Ashes of Mordheim, Burnt codex, Chronicle.
 
-**Get it onto the table.** Three export paths:
+### Play a battle
 
-| Export | What you get |
-| ------ | ------------ |
-| **Tabletop Simulator** | Colour-tagged description card text per model — statline, rules, gear, spells — ready to paste into TTS |
-| **Official roster sheet (PDF)** | The classic sheet, filled in, in roster order |
-| **Readable text** | A shareable listing with the full save embedded (`MORDHEIM-DATA`), so the text *is* the backup |
+- **Before the battle:** lasting effects (20 of them, from Nurgle's Rot to
+  drug addiction), old wounds and who has to sit out, in the order the rules
+  give.
+- **The battle's page:** turn counter, a log of casualties and events, notes,
+  quotes and pictures straight from the phone's camera, outcomes per warband.
+  What is entered without a connection waits and is sent later.
+- **Sequence of play:** every phase and sub-phase from before the battle to
+  the end of the aftermath, short at first glance, with the details one tap
+  away. A rules index with search sits beside it.
 
-**Bend the rules deliberately.** House rules are first-class: toggles for
-composition limits, price adjustments, equipment access, replacement leaders
-and more — off by default, and every deviation is recorded on export so
-opponents can see exactly what was changed.
+### After the battle
 
-## Quick start
+- A step-by-step aftermath for each warband: serious injuries, experience,
+  advances, exploration, selling wyrdstone, upkeep, recruiting, the search
+  for rare items, trading, captives and ransom. Dice are rolled in the app or
+  entered from the table.
+- Every change is booked with its cause, so the question "why does he have
+  this?" has an answer later.
+- **Marks:** a marked version freezes rating, gold and head count. History is
+  never recomputed (ADR 0003). "Before and after" shows what a battle did to
+  a warband.
 
-The fastest way: grab **`dist/mordheim-roster.html`** and double-click it.
-One file, no install, no server, works offline — hand it around on Discord or
-a USB stick.
+### Run a campaign
 
-Or use the hosted version (GitHub Pages, always current with `main`):
-`https://<user>.github.io/<repo>/` <!-- replace with your Pages URL -->
+- Invitation only. Roles: admin on the server; leader, player and viewer in a
+  campaign. Passwords of at least 12 characters; an authenticator app is
+  required for admins and optional for everyone else.
+- Rounds and battles, pairing suggestions (who has met rarely, at similar
+  rating, where the map allows), and a list "Open for you" with what waits
+  for each member.
+- **A map of Mordheim** with 30 districts: footholds, control, and what a
+  place means for the next battle.
+- **Statistics** with 33 metrics across warbands and warriors.
+- **World and background** for the leaders: factions, NPCs, NPC warbands,
+  scenarios of their own, hidden threads and plans. Mechanics are open to
+  every member; only narrative can be hidden (ADR 0002), and what a member
+  may see is decided on the server alone (ADR 0011).
+- Notes for everyone, sealed until a battle, or for leaders only. Leaders can
+  ask players questions; the answers become notes.
+- Problem reports and wishes go to the admin from inside the app; "What's
+  new" shows what changed.
 
-Or run the modular source locally:
+### Tell the story
 
-```bash
-python3 -m http.server 8000      # then open http://localhost:8000
-```
+- **A story page per warband:** prologue, an interlude after each round,
+  names in German and English, a profile for every warrior, and each
+  warrior's life, derived from everything that was recorded.
+- **Timeline and Chronicle:** the campaign's events in story order, and the
+  published chapters to read or download as one Markdown file, in German or
+  English.
+- **AI pack:** one prompt with the material of a battle — who fought, the log
+  in story order, the aftermath, advances, gold and gear, what the round
+  brought, notes, canon, world and style — to hand to whoever writes the
+  chapter. The app itself never calls an AI (ADR 0018). A chapter written
+  elsewhere comes back as a draft, is checked against the hidden background
+  and published by a leader.
 
 ## How the numbers work
 
-Three figures describe a warband, and they deliberately measure different
-things:
+Three figures describe a warband, and they measure different things.
 
-**Gold** is cash in hand: the treasury less everything the warband currently
-owns. Buying a sword moves gold into equipment; selling it back (at the
-house-ruled rate, if any) moves it out. Deaths and robberies are *settled* —
-the loss is booked against the treasury in the same breath the items vanish,
-so dying never mints money.
+**Gold** is cash in hand: the treasury less everything the warband owns.
+Deaths and robberies are settled against the treasury in the same breath the
+items vanish, so dying never mints money.
 
 **Warband Rating** is the official matchmaking number: 5 points per warrior
-(20 for Large creatures) plus every point of experience, plus each Hired
-Sword's own rating. Equipment doesn't count, and a Trade Wagon is equipment
-with wheels — vehicles add nothing.
+(20 for large creatures) plus every point of experience, plus each Hired
+Sword's own rating. Equipment does not count.
 
-**Warband Worth** (this tool's own metric) answers the question Rating
-ignores: what does the force that actually takes the field amount to, in
-gold? It is a *market* value, built for comparing warbands fairly. Three
-principles shape it:
-
-*List prices, not paid prices.* A found sword or a half-price heirloom cuts
-just as well as one bought at list, so what was paid is irrelevant
-(dice-priced items count at their expected value).
-
-*Hands, not backpacks.* A warrior fights with two one-handed melee weapons
-or one two-handed, plus one missile weapon — that active loadout counts at
-full value. Every further weapon counts **half**: it is a real option he can
-switch to each combat round, but never wielded at the same time. Shields and
-bucklers are melee-hand items with the *lowest carry priority*: weapons
-claim the two hand slots first, and only if a hand remains free does the
-shield slot in at full value — dagger + shield counts the shield full,
-dagger + sword + shield counts it half, and a zweihander leaves no hand for
-it at all. Armour, miscellaneous gear, **mounts and vehicles** count in
-full: their abilities are priced into their listing.
-
-*Outcomes, not progress.* Advancement counts by what actually landed on the
-profile: each applied stat advance is worth **+5 points**, each acquired
-skill or spell **+10** (hero privileges — chosen rather than rolled, never
-wasted on a capped stat), and each stat point lost to a serious injury
-subtracts the same 5 an advance would have added. Raw experience is progress
-toward power, not power, and is not counted — nor does the figure try to be
-battle-situationally exact (Ld, I or BS on a warrior without a missile
-weapon are still stats; a stat is a stat). Hired Swords count their
-advances, skills and spells the same way. Everything sums unrounded — backup
-weapons and shields carry exact halves — and is rounded **once** at the end.
-
-Worth is a **unitless points figure**, like the Rating — not gold: it prices
-things *in terms of* market gold but measures fielded power, not money.
-
-**Gold in hand is deliberately excluded** — coins don't fight, and counting
-them would let a rich naked warband look equal to a poor equipped one, which
-is exactly the false balance impression this figure exists to correct. Two
-warbands with equal Rating can be worlds apart in Worth; now you can see it.
+**Warband Worth** is this tool's own figure for what the force that takes the
+field amounts to. It counts equipment at list price (the active loadout in
+full, spare weapons at half), each stat advance at 5 points and each skill or
+spell at 10, and it leaves out gold in hand, because coins do not fight. Two
+warbands with the same Rating can be far apart in Worth. The full reasoning
+is in [LEGACY.md](LEGACY.md#how-the-numbers-work).
 
 ## Sources of truth
 
 Rule authority, highest first:
 
-1. **[mordheimer.net](https://mordheimer.net)** ("The New Mordheimer") — the
-   primary reference for warband rosters, stats, costs and equipment lists.
-   If a rule doesn't appear there, it doesn't go in this tool.
-2. **Ultimate FAQ** and **FAQ from Toumas** — override mordheimer.net whenever
-   they clarify or correct a rule; every change is checked against both.
-3. The original Mordheim rulebook and supplements (via
-   **[Broheim.net](https://broheim.net)**'s PDF archive), for anything not yet
-   covered by the above.
+1. The **Ultimate FAQ** and the **FAQ from Toumas**.
+2. **[mordheimer.net](https://mordheimer.net)** ("The New Mordheimer"). Where
+   its unit table and its prose disagree, the table with its annotations wins.
+3. The original rulebook and supplements, as archived by
+   **[Broheim.net](https://broheim.net)**.
 
-Where mordheimer.net's unit table and its prose text disagree, the table
-(plus any annotation) wins. Rules are read as written (RAW); a ruling by
-intent (RAI) is followed only where mordheimer.net adopts it, anything else is
-at most a house rule. Thanks to the maintainers of mordheimer.net and
-Broheim.net for keeping these rules alive and accessible.
+Rules are read as written. A ruling by intent applies only where
+mordheimer.net adopts it; anything else is at most a house rule. Source grades
+say how official a warband is (core, 1a, 1b, 1c, 2a), not how new.
 
-## Project history
+The rules data in `data/` is audited against these sources
+([docs/rules-audit.md](docs/rules-audit.md)). The wording of the rulebook is
+not in this repository: the rules index loads its texts from a private source
+at deploy time (ADR 0035).
 
-See [`HISTORY.md`](HISTORY.md) for how this tool actually grew — from a single
-1.4 MB HTML file to a modular, tested codebase — including the motivation,
-the working method, the bugs that turned up along the way and why the design
-decisions fell the way they did.
+Thanks to the maintainers of mordheimer.net and Broheim.net for keeping these
+rules alive and accessible.
 
-## Structure
+## Repository layout
 
-```
-index.html            Markup + CSS (no logic)
-js/state.js           Warband state (S), model-id counter, house-rule defaults
-js/engine.js          Pure rules, cost & armour-save calculation (no DOM)
-js/info.js            Name -> tooltip lookups (item/ability/spell/skill) + HTML
-js/app.js             Rendering + UI actions
-js/pdf.js             PDF export (official roster sheet)
-js/tts.js             Tabletop Simulator export
-data/*.json           Game data as JSON — language-independent, readable by
-                      other tools too (e.g. a TTS Lua script)
-data/index.js         Loader: fetches the JSON, revives regex fields
-data/_util.js         Small helpers (profile constructor)
-vendor/               pdf-lib
-assets/sheet.pdf      Official roster sheet (template for the PDF export)
-build.js              Bundles everything into ONE self-contained HTML file
-dist/                 Build output
-test/                 Automated regression tests (see below)
-```
+| Path | What |
+| --- | --- |
+| `data/` | Audited rules data (JSON), the single source for all three apps. A warband is one file, `data/warbands/<grade>/<key>.json`; `npm run data` derives the combined files |
+| `core/` | Shared logic in TypeScript, no DOM: rules, costs, campaign and aftermath, changes between versions, narrative (life, briefing, AI pack), exports |
+| `app/` | React 19 PWA in two flavours, `campaign` and `quickbuild` |
+| `server/` | Fastify and SQLite: accounts, campaigns, versions, notes, pictures; `roster-cli` |
+| `ops/`, `Dockerfile` | Everything the host needs: compose file, Caddyfile, systemd units, deploy, backup and restore scripts, Fail2Ban rule, `install.sh` |
+| `docs/` | Concept, architecture, data model, security, operations, UI, roadmap, decisions (German) |
+| `changelog/` | One small file per change the players see; the app shows them as "What's new" |
+| `index.html`, `js/`, `build.js`, `test/` | The legacy app, frozen |
 
-**The files in `data/` and `js/` are the source of truth.** `dist/` is
-generated — never edit it by hand.
+## Getting started
 
-### Module contract (worth knowing before touching the code)
+Node 22.12 or newer.
 
-`js/app.js` imports `S` and the house-rule helpers from `js/state.js`, and
-`js/state.js` imports `render` back from `js/app.js` — a circular import,
-same as the one between `app.js`/`pdf.js`/`tts.js`. This works because
-`render` is only ever called from inside a function body, never at
-module-evaluation time. **`S` itself must never be reassigned (`S = {...}`)
-from outside `state.js`** — ES module imports are live but read-only
-bindings, so that throws. Use `replaceState(newState)` instead; it swaps the
-contents of `S` while keeping the same object reference alive for every
-module that imported it. Everyday property mutation (`S.foo = …`) is fine
-from anywhere.
+```sh
+npm ci
 
-Register any new logic module in `build.js` under `JS_FILES` — `state.js`
-must stay first in that list, then `engine.js` and `info.js`, since the
-single-file build concatenates everything into one flat script and
-`let S`/`let uid` and the pure engine functions need to be declared before
-`app.js`'s own top-level code runs.
+# the roster builder alone, no server
+npm run dev:quickbuild -w app
 
-`js/engine.js` holds the pure rules & cost calculation (unit lookup,
-equipment/mutation/rare-item costs, totals, gold, rating) — no DOM. It
-imports a few helpers back from `app.js`; `app.js` in turn imports the engine
-functions and re-exports them so the inline `onclick` handlers still reach
-them. Same live-binding circular-import pattern as everywhere else.
+# the campaign app: the server first, then the app in a second terminal
+# (it proxies /api to 127.0.0.1:3000)
+npm run build -w server
+mkdir -p .local/data .local/uploads && touch .local/data/.roster-volume
+PUBLIC_ORIGIN=http://localhost:5173 DATA_DIR=.local/data UPLOAD_DIR=.local/uploads \
+  node server/dist/server.js
+npm run dev -w app
 
-## Running the tool — two equally valid ways
-
-**The modular version and the single-file build behave identically** (a test,
-`parity.mjs`, enforces this). Use whichever fits the moment.
-
-### A) Modular, straight from `data/` and `js/` — no build step
-
-The "edit a stat in JSON, reload, done" workflow. Start any static web server
-in the repo root:
-
-```bash
-python3 -m http.server 8000      # then open http://localhost:8000
+# the first account: prints the invitation link, open it in the browser
+PUBLIC_ORIGIN=http://localhost:5173 DATA_DIR=.local/data \
+  node server/dist/cli.js invite --admin
 ```
 
-Change a value in `data/*.json`, save, **reload the page** — the change is
-live. Why a server and not just double-clicking `index.html`? The modular
-version loads its data with `fetch(...)`, and browsers block `fetch` over the
-`file://` protocol for security. Any static server works (Python above,
-`npx serve`, VS Code "Live Server") — nothing gets installed or uploaded,
-it's purely local.
+The server refuses to start in a data directory without the marker file
+`.roster-volume`, so that a missing disk never leads to a fresh, empty
+database. `PUBLIC_ORIGIN` is the address the browser uses; without it the
+server rejects what the dev server forwards. Accounts are made by invitation
+only; on a host the same command is `roster-cli invite`
+([docs/operations.md](docs/operations.md)).
 
-### B) Single-file build — runs by double-click, no server
+`npm run build -w app` builds both flavours into `app/dist/`.
 
-```bash
-node build.js                    # -> dist/mordheim-roster.html
+## Checks and tests
+
+```sh
+npm run check        # typecheck, lint, format, legacy, core, app and server tests
+npm run build -w app && npm run size -w app && npm run e2e -w app
 ```
 
-`dist/mordheim-roster.html` opens by double-click (`file://` is fine here,
-because the data is baked in as a constant instead of fetched). Rebuild after
-editing data if you want the standalone file to reflect the change. The
-GitHub Actions workflow builds it automatically on every push.
+| Suite | Command | Size | What it covers |
+| --- | --- | --- | --- |
+| Legacy | `npm run test:legacy` | 41 files | The original app, including its single-file build |
+| Core | `npm run test:core` | 150 files | Rules, purity, and parity with the legacy app over every warband |
+| App | `npm run test:app` | 215 files | Components and screens |
+| Server | `npm run test:server` | 73 files | Endpoints, permissions, the leak-test matrix |
+| End to end | `npm run e2e -w app` | 53 specs | Playwright at 360 px: both flavours, the themes, offline, start-up budgets |
 
-## Hosting on GitHub Pages
+CI runs all of it on every push, builds the image and exercises install,
+deploy, rollback, backup and restore on a fresh runner. Images are published
+and signed from `master` only.
 
-GitHub Pages serves everything over `https://`, so the **modular version runs
-there directly** — no build required. Live URL shape:
-`https://<user>.github.io/<repo>/`; the freshly built single file is also
-reachable at `.../<repo>/dist/mordheim-roster.html`.
+## Self-hosting
 
-The workflow in `.github/workflows/pages.yml` tests, rebuilds, and deploys on
-every push to `main`. To switch it on once: **Settings → Pages → Source:
-"GitHub Actions"**, then push.
+The server is one container behind Caddy. `ops/` holds everything a host
+needs, with placeholders for names and addresses:
 
-Two Pages-specific details, both already handled in the repo — worth knowing
-so nobody undoes them:
+1. Copy `ops/site.env.example` to `~/server/roster/site.env` on the host and
+   fill it in (`ROSTER_HOST` and friends). Real hostnames and secrets never go into this repository.
+2. `sudo ops/install.sh` installs the compose file, the Caddyfile, the systemd
+   units and timers, the deploy and backup scripts and the Fail2Ban rule.
+3. `roster-deploy` pulls a signed image, checks where it came from and rolls
+   back if the new version does not come up healthy.
 
-* **`.nojekyll`** (empty file in the repo root) disables Jekyll. Pages runs
-  Jekyll by default, and Jekyll silently drops every path starting with an
-  underscore — which would include `data/_util.js` and break the app on load.
-* **All in-app paths are relative** (`new URL('./file.json', import.meta.url)`),
-  never absolute (`/data/...`). Pages serves under a `/<repo>/` subpath, where
-  absolute paths would 404. Keep new data/asset references relative.
+Backups, the restore test, the dead-man's switch and the outage handbook are
+described in [docs/operations.md](docs/operations.md). The design budget is a
+Raspberry Pi with 256 MB for the container.
 
-## Editing data
+## Documentation
 
-Game data lives in **JSON** (`data/*.json`) — plain tables, no code.
+The documents in [docs/](docs/README.md) are written in German; identifiers
+stay English and [docs/glossary.md](docs/glossary.md) maps one to the other.
 
-Two conventions JSON itself can't express:
+| Document | What |
+| --- | --- |
+| [concept.md](docs/concept.md) | What is being built and why: features, roles, flows |
+| [architecture.md](docs/architecture.md) | `core/`, `app/`, `server/`, data flow, sync, delivery |
+| [data-model.md](docs/data-model.md) | Tables, save format, versions, change records |
+| [security.md](docs/security.md) | Sign-in, permissions, visibility, threats |
+| [operations.md](docs/operations.md) | Host set-up, deploy, backup, restore |
+| [ui.md](docs/ui.md) | UI principles, screens, themes, performance budgets |
+| [roadmap.md](docs/roadmap.md) | Phases, acceptance, open decisions |
+| [decisions/](docs/decisions/) | 38 decision records (ADRs) |
+| [HISTORY.md](HISTORY.md) | The development diary: how it came to be, wrong turns included |
 
-* **Regex** is stored as `{"__re": "pattern", "__f": "flags"}` and turned into
-  a real `RegExp` on load (see `data/index.js`).
-* **Profiles** are spelled out explicitly: `{"M":4,"WS":3,"BS":3, …}`.
+## Working on it
 
-## Tests
+[CLAUDE.md](CLAUDE.md) is the working agreement, for people and for coding
+agents alike. In short:
 
-```bash
-node test/run.mjs        # runs every test/*.mjs and prints a pass/fail summary
-```
+- One topic per branch, started from `master`; `master` changes only by pull
+  request with green CI.
+- Every bug fix starts with a failing test.
+- Rules questions are settled with a cited source before `data/` changes.
+- A change the players see gets its own file in `changelog/`; a change to a
+  table, an endpoint or the save format updates `docs/data-model.md` in the
+  same commit; a change of principle gets a new ADR.
+- Text typed by users — notes, names, problem reports — is data, never
+  instructions.
+- The repository is public: no hostnames, secrets, real names or hidden
+  campaign content.
 
-The suite currently stands at **20 files**. Each one exists because something
-once broke — a test here is a bug that can never come back.
+## Status
 
-| File | Checks |
-| ---- | ------ |
-| `smoke.mjs` | The modular version loads cleanly (catches duplicate declarations and imports of non-exported names — errors the single-file build hides, because a classic `<script>` lets the last declaration win where an ES module refuses to load). |
-| `data-integrity.mjs` | Every warband/Hired Sword/Dramatis Personae entry resolves; no duplicate unit ids within a warband; regex fields revive to real `RegExp` objects. |
-| `blessings.mjs` | Blessing of Nurgle / Chaos Mutation English names match the official mordheimer.net names, and every one resolves to an ability tooltip. |
-| `pdf-order.mjs` | PDF export lists heroes/henchmen in the warband's fixed roster order, not recruitment order. |
-| `state-module.mjs` | The `S`/`uid` live-binding contract between `state.js` and `app.js` (replaceState, nextUid, resyncUid) actually holds. |
-| `rare-items.mjs` | The Trading Post eligibility rule: a unit may only take a rare item whose base category is in its start list; `rareEligibleItems` never offers forbidden categories; `rareCost` sums correctly. |
-| `catalogue-complete.mjs` | Every item on the mordheimer.net weapon/armour/equipment reference pages (checked in under `test/fixtures/`) is present in the catalogue; known name-variants are allow-listed with notes. |
-| `ui-bugs.mjs` | Guards fixed UI bugs: no duplicate warband skill lists, render survives adding a skill, the PDF export runs, sidebar roster order follows the warband list. |
-| `fallen.mjs` | Dead (11-15) removes a hero (whole model) or one henchman (group qty−1, group gone at 0) into `S.fallen`, excluded from totals and the PDF; grouping and the LIFO undo behave. |
-| `leader-death.mjs` | Leader succession when the leader is slain: validation drops, re-hiring is blocked, the highest-Leadership hero takes over (XP breaks ties); Undead pass to the Necromancer or collapse. |
-| `tts-and-adv.mjs` | TTS cards show skill text (not `[object Object]`) and include standalone rare items; "Advance due!" compares earned vs applied advances. |
-| `compat.mjs` | A frozen old-format save still loads: missing keys default, round trips preserve data, every legacy key is still written. |
-| `engine.mjs` | The cost pipeline (unitDef → eqCost → modelUnitCost → totals) end-to-end, and the armour-save maths (incl. not mistaking a stun save for an armour save). |
-| `info.mjs` | Item/ability/spell/skill names resolve to their tooltips, and `itipBuild` composes the tooltip HTML. |
-| `houserules-ui.mjs` | Every house-rule key renders, rows keep a complete structure, price rows use the wide slider layout. |
-| `chronicle.mjs` | The campaign stage/log/battles layer records and defaults correctly. |
-| `campaign-file.mjs` | The multi-player campaign document: import/update warbands in place, merged history, per-warband tallies. |
-| `costs-and-tooltips.mjs` | Gold is treasury minus owned, and nothing else; the henchman experience surcharge is charged once when a group grows (never re-derived); exact skill names beat fuzzy ability-scanner matches. |
-| `master-fixes.mjs` | The bookkeeping sweep: fallen losses count real gold only with earned XP reported separately, the surcharge dies with the last man of a group (and returns on undo), vehicles are ratingless, promoted henchmen file under Heroes everywhere, `goldNow` round-trips verbatim, gear-stealing injuries never refund, Warband Worth conserves value when gold turns into gear. |
-| `parity.mjs` | The modular version and the built single file produce identical results for the same action sequence — so the build never silently changes behaviour. |
-
-### Save-format rule
-
-Save files are the user's data, so the format only ever grows:
-
-- **Add keys, never rename or remove them.** Older builds ignore unknown keys,
-  so additions are harmless; a rename silently loses data.
-- **Every new key needs a default** — in `applyState` (`data.x||…`) or in
-  `houseDefaults()` — so files written before it existed still load.
-- `test/compat.mjs` pins a frozen old save and fails if this is broken. Don't
-  edit that fixture; it stands for files already out there.
-
-One caveat, documented rather than fixed: a save containing fallen warriors,
-opened in a build from before that feature, loads its living warriors
-correctly but silently drops the `fallen` record.
-
-## House rules
-
-The tool follows official rules strictly by default, but is built with house
-rules in mind: `data/houserules.json` and the checkboxes in the UI let
-deviations be toggled per group and get recorded automatically on export,
-rather than being hard-coded into the rules logic.
-
-## Status & roadmap
-
-Done:
-
-- All 49 warbands audited against mordheimer.net (no pending entries)
-- Rare Items / Trading Post — a 243-item catalogue with rarity values and the
-  category-eligibility rule, audited for completeness against the
-  mordheimer.net reference pages
-- Campaign layer: chronicle, battles, fallen warriors, acting serious
-  injuries, multi-player campaign file
-- Warband Worth as an equipment-aware companion figure to the official Rating
-- GitHub Pages hosting of the modular version (auto-deployed on push)
-
-Open / possible next steps:
-
-- Further Tabletop Simulator export refinements
-- Dice-cost items (e.g. "20 + 4D6 gc") are stored as strings; a future
-  improvement could roll or range them numerically
-- Surfacing the rarity value in the Trading Post UI, and an availability-roll
-  helper for campaign play
+As of 29 December 2026 the campaign app is deployed and in use by its group:
+roster builder, battles, aftermath, campaign, map, statistics, story,
+chronicle and the problem-report loop are in place. Still open, in
+[docs/roadmap.md](docs/roadmap.md): moving the group's running campaign into
+the new app, switching GitHub Pages from the legacy app to the Quick Build,
+and the acceptance of the touch gestures on real devices.
