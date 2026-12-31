@@ -294,6 +294,9 @@ export const readBattleStats = (id: string) =>
   api<{ warbands: BattleStats[]; killers: Killer[] }>(`/campaigns/${id}/statistics/battles`);
 export const readRatings = (id: string) => api<{ ratings: WarbandRatings[] }>(`/campaigns/${id}/ratings`);
 export const readWarband = (id: string, wid: string) => api<CampaignWarband>(`/campaigns/${id}/warbands/${wid}`);
+/** The save of an earlier version, for every member of the campaign: one marked in it, or taken into one of its battles. */
+export const readVersion = (id: string, wid: string, rev: number): Promise<unknown> =>
+  api<{ version: { data: unknown } }>(`/campaigns/${id}/warbands/${wid}?rev=${rev}`).then((r) => r.version.data);
 
 /** A battle of the campaign's history (phase 4a5): played before the app, recorded afterwards by a leader. `outcomes`: who fought, and how it ended for them ('' not known). */
 export interface PastBattle {

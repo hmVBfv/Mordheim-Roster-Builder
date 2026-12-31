@@ -261,6 +261,8 @@ Begriff einführt, trägt ihn hier ein.
 | Briefing (erster Teil des KI-Pakets) | Briefing | `core/narrative` |
 | KI-Paket (Prompt für den Schreibenden; Zeitleiste, nur Leiter) | AI pack | `buildPack` in `core/narrative/pack.ts`, `PACK_FORMAT` |
 | Teil des Pakets | Part | `PACK_PARTS` (`aftermath`, `canon`, `world`, `notes`, `background`, `story`, `style`) |
+| Besetzung einer Schlacht (im Paket) | The warbands | `castOf`, `CastRow` in `core/narrative/cast.ts`, `PackWarband.cast` |
+| Was aus einem Ausfall wurde (im Paket) | Casualties and what became of them | `casualtyOutcomes`, `PackCasualty.outcome` |
 | Enthüllungsregel (im Paket) | Rule | `PackBackground.rule`: `hidden` · `hint` · `revealed` |
 | Lücke im Material | Gap | `Gathered.warnings`, Liste „Gaps in the material“ |
 | Kanon-Export (Namen für den Chronik-Linter; Manage, nur Leiter) | Canon for the linter · Download the canon (.txt) | `canonText` in `core/narrative/canon.ts`, `CANON_FORMAT` |

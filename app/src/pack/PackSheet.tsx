@@ -180,7 +180,8 @@ export function PackForm({
               <span>
                 The battle in story order
                 <small>
-                  who fought, the scenario, and what was recorded of the battle, as arranged on the Timeline
+                  who fought, with every warrior and what he carries, the scenario, what was recorded of the battle, as
+                  arranged on the Timeline, and what became of each casualty
                 </small>
               </span>
             </label>
@@ -195,6 +196,13 @@ export function PackForm({
               </label>
             ))}
           </fieldset>
+          {!!ready.g?.leaderNotes && (
+            <p className={ui.muted}>
+              {ready.g.leaderNotes === 1
+                ? '1 leaders’ note stays out'
+                : `${ready.g.leaderNotes} leaders’ notes stay out`}
+            </p>
+          )}
           <fieldset className={choiceCss.who}>
             <legend>Language of the chapter</legend>
             {LANGS.map(([v, name]) => (

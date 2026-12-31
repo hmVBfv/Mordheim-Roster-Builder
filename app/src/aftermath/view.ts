@@ -113,15 +113,6 @@ function stepSummaries(
   };
 }
 
-/** What was rolled for a casualty, as the table shows it: the D6 or the D66 itself. A record from before the dice were kept has only the
-    row of the chart – and for a Hired Sword not even that: the record holds the Henchman's codes, which are not his range. */
-export function rolledValue(c: Casualty): string {
-  const roll = c.injury as core.InjuryRoll | undefined;
-  if (roll && 'd6' in roll) return String(roll.d6);
-  if (roll && 'hero' in roll && roll.hero.dice != null) return String(roll.hero.dice);
-  return typeof c.victim.hireUid === 'string' && c.code ? 'D6' : (c.code ?? '');
-}
-
 /** The battle's aftermath on the save – null until the battle is taken over. */
 export function aftermathView(data: GameData, s: WarbandState, battleId: string): AftermathView | null {
   const local = localBattle(s, battleId);
@@ -142,7 +133,7 @@ export function aftermathView(data: GameData, s: WarbandState, battleId: string)
       text: core.casualtyText(ctx, c),
       result: c.result,
       name: c.victim.name || 'a warrior',
-      roll: rolledValue(c),
+      roll: core.rolledValue(c),
       meaning: c.detail || '',
       by: c.attacker.name ? `${c.attacker.name}${c.attacker.wb ? ` (${core.wbName(ctx, c.attacker.wb)})` : ''}` : '',
       ours,

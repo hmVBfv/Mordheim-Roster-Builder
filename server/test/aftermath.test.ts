@@ -166,6 +166,35 @@ describe('marking a warband after the battle', () => {
     ]);
   });
 
+  it('every member reads the version marked after a battle, whatever was saved since; the player’s other versions and other campaigns stay out', async () => {
+    const { s, id, bid, url, caravan, skrittle, anna, kai, ben } = await world();
+    const save = async (baseRev: number, data: unknown) =>
+      ((await kai('POST', `/warbands/${caravan}/versions`, { baseRev, data })).json() as { rev: number }).rev;
+    const marked = await save(1, afterBattle(bid));
+    await anna('POST', `${url}/close`);
+    await kai('POST', `${url}/marks`, { warbandId: caravan, rev: marked });
+    const later = await save(marked, { ...afterBattle(bid), name: 'Renamed since' });
+    const read = (who: typeof kai, rev: number | string, w = caravan) =>
+      who('GET', `/campaigns/${id}/warbands/${w}?rev=${rev}`);
+    // a leader and another player: the version of the mark, alone
+    for (const who of [anna, ben]) {
+      const body = (await read(who, marked)).json() as { version: { rev: number; data: { name: string } } };
+      expect(Object.keys(body)).toEqual(['version']);
+      expect(body.version).toMatchObject({ rev: marked, data: { name: afterBattle(bid).name } });
+    }
+    // the start mark is known to the campaign as well
+    expect((await read(ben, 1)).statusCode).toBe(200);
+    // one the campaign does not know, one that is not there, and no number at all
+    for (const rev of [later, 99, 'x', '1.5', '']) expect((await read(anna, rev)).statusCode).toBe(404);
+    // a version of another warband is not reached through this one, and nobody outside reads any
+    expect((await read(anna, marked, skrittle)).statusCode).toBe(404);
+    const out = await s.user('outsider');
+    expect(
+      (await s.call({ method: 'GET', url: `/api/v1/campaigns/${id}/warbands/${caravan}?rev=1`, token: out.session() }))
+        .statusCode,
+    ).toBe(404);
+  });
+
   it('what changed before the battle, up to the version confirmed for it, is frozen apart from what came after', async () => {
     const { bid, url, caravan, anna, kai } = await world();
     const versions = `/warbands/${caravan}/versions`;

@@ -3,7 +3,7 @@
 import * as core from '@mordheim/core';
 import type { GameData } from '@mordheim/core';
 import type { BattleView } from '../battle/api.ts';
-import { readTotals } from '../battle/Versions.tsx';
+import { readTotals } from '../battle/api.ts';
 
 export interface UnderdogRow {
   name: string;

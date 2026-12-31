@@ -1,6 +1,6 @@
 /* What the other players have rolled for the casualties we caused: our save holds them as they were at the end of the battle, so when the
    step is opened the battle is read anew, and each other warband with it. Without a connection they stay as they were. */
-import type { GameData, WarbandState } from '@mordheim/core';
+import { rolledValue, type GameData, type WarbandState } from '@mordheim/core';
 import { useEffect, useState } from 'react';
 import { getBattle, type BattleView, type CasualtyPayload } from '../battle/api.ts';
 import { readWarband } from '../campaign/api.ts';
@@ -8,7 +8,7 @@ import { readSave } from '../sync/engine.ts';
 import { useWarbandRecord } from '../sync/local.ts';
 import { inBackground } from '../ui/attempt.tsx';
 import { localBattle } from './takeover.ts';
-import { rolledValue, type CasualtyView } from './view.ts';
+import type { CasualtyView } from './view.ts';
 
 type Rolled = Pick<CasualtyView, 'result' | 'roll' | 'meaning'>;
 

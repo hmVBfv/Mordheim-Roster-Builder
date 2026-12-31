@@ -2,6 +2,7 @@
    casualtyText … casualtyStats, fallenEqSig … fallenExpLost, modelLabel …
    unrolledCasualties). The actions that change them are in
    warband/casualties.ts and warband/xp.ts. */
+import type { InjuryRoll } from '../warband/injury.ts';
 import type { Casualty, FallenRecord, Model, XpEntry } from '../state/types.ts';
 import type { Ctx } from './context.ts';
 import { isHeroModel, modelUnitCost } from './costs.ts';
@@ -47,6 +48,15 @@ export function casualtyText(ctx: Ctx, r: Casualty): string {
       } as Record<string, string>
     )[r.result] || 'was put out of action';
   return `${v}${r.victim.wb && r.victim.uid == null ? ` (${wbName(ctx, r.victim.wb)})` : ''} ${what} by ${by}${r.detail ? ` — ${r.detail}` : ''}.`;
+}
+
+/** What was rolled for a casualty, as the table shows it: the D6 or the D66 itself. A record from before the dice were kept has only the
+    row of the chart – and for a Hired Sword not even that: the record holds the Henchman's codes, which are not his range. */
+export function rolledValue(c: Casualty): string {
+  const roll = c.injury as InjuryRoll | undefined;
+  if (roll && 'd6' in roll) return String(roll.d6);
+  if (roll && 'hero' in roll && roll.hero.dice != null) return String(roll.hero.dice);
+  return typeof c.victim.hireUid === 'string' && c.code ? 'D6' : (c.code ?? '');
 }
 
 export function casualtyType(r: Casualty): string {

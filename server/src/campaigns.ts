@@ -222,6 +222,19 @@ export function tagsOf(db: DB, warbandId: string, campaignId: string): Tag[] {
   return rows.map(tagOf);
 }
 
+/** Does the campaign know this version of a warband: marked in it (a corrected mark counts), or taken into one of its battles? */
+export function knownVersion(db: DB, campaignId: string, warbandId: string, rev: number): boolean {
+  if (!Number.isInteger(rev)) return false;
+  return !!db
+    .prepare(
+      `SELECT 1 FROM tags WHERE warband_id = @w AND campaign_id = @c AND rev = @rev
+    UNION ALL
+    SELECT 1 FROM battle_participants p JOIN battles b ON b.id = p.battle_id
+    WHERE p.warband_id = @w AND b.campaign_id = @c AND p.rev_before = @rev LIMIT 1`,
+    )
+    .get({ w: warbandId, c: campaignId, rev });
+}
+
 const districtsNamed = (held: [string, unknown][]): Enrolment['districts'] =>
   held.map(([id, hold]) => ({
     id,

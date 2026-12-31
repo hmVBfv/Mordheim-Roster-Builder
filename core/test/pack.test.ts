@@ -66,10 +66,16 @@ const INPUT: PackInput = {
   ],
   casualties: [
     {
+      turn: 2,
+      note: '',
+      outcome: '4 – fought on',
       victim: { warbandId: 'w-skrittle', uid: 3, name: 'Grot' },
       attacker: { warbandId: 'w-silver', uid: 2, name: 'Ulrich the Grey' },
     },
     {
+      turn: 4,
+      note: 'cut down at the well',
+      outcome: '12 – dead',
       victim: { warbandId: 'w-silver', uid: 7, name: 'Hans' },
       attacker: { warbandId: 'w-skrittle', uid: 4, name: 'Skritch' },
     },
@@ -172,7 +178,7 @@ describe('buildPack', () => {
 
   it('says which layout it is, names the battle and tells the writer the rules of the job', () => {
     expect(md.split('\n')[0]).toBe(`<!-- mordheim-ai-pack format=${core.PACK_FORMAT} -->`);
-    expect(core.PACK_FORMAT).toBe(3);
+    expect(core.PACK_FORMAT).toBe(4);
     expect(md).toContain('# The Hel Fenn Campaign — Battle 5: The Old Mill');
     expect(md).toContain('Never state what the background marks as hidden, and hint only where it allows.');
     expect(md).toContain('Quotes are verbatim');
@@ -284,6 +290,133 @@ describe('buildPack', () => {
     );
     expect(md.indexOf('## Notes of the round')).toBeLessThan(md.indexOf('## Background'));
     expect(md).toContain('- Note (Ben): The rats drag Grot home on a door.');
+  });
+});
+
+describe('buildPack – who stood on the field and what became of them', () => {
+  const row = (x: Partial<core.CastRow>): core.CastRow => ({
+    uid: 1,
+    name: '',
+    what: '',
+    arms: '',
+    carries: '',
+    record: '',
+    unnamed: 0,
+    ...x,
+  });
+  const totals = (rating: number, models: number, gold: number, fallen: number) => ({ rating, models, gold, fallen });
+  const [silver, skrittle] = INPUT.warbands as [core.PackWarband, core.PackWarband];
+  const input: PackInput = {
+    ...INPUT,
+    warbands: [
+      {
+        ...silver,
+        before: totals(76, 5, 130, 2),
+        after: totals(83, 4, 120, 3),
+        leader: 'Ulrich',
+        cast: [
+          row({
+            uid: 2,
+            name: 'Ulrich',
+            what: 'Mercenary Captain · leader · Hero',
+            arms: 'Sword | shield',
+            carries: 'Leg Wound (-1 M)',
+            record: '5th battle',
+            canon: { de: 'Ulrich der Graue', en: 'Ulrich the Grey' },
+          }),
+          row({ uid: 9, name: 'Blackbeard', canon: { de: 'Der Schwarze', en: '' } }),
+        ],
+      },
+      { ...skrittle, before: null, after: totals(60, 1, 0, 4) },
+    ],
+  };
+  const md = pack({}, input);
+
+  it('gives each warband its strength before and after, and a table of its warriors', () => {
+    expect(md).toContain(
+      [
+        '## The warbands',
+        '',
+        '### The Silver Caravan (Mercenaries) — Victory',
+        '',
+        'Went in with rating 76, 5 models, 130 gc. Came out with rating 83, 4 models, 120 gc, 1 fallen (3 in all). Leader: Ulrich.',
+        '',
+        '| Warrior | What he is | Arms and gifts | Carries | Record |',
+        '| --- | --- | --- | --- | --- |',
+        '| Ulrich der Graue | Mercenary Captain · leader · Hero | Sword / shield | Leg Wound (-1 M) | 5th battle |',
+      ].join('\n'),
+    );
+    // not confirmed before the battle: no figure is made up
+    expect(md).toContain(
+      '### Clan Skrittle (Skaven) — Defeat\n\nCame out with rating 60, 1 model, 0 gc, 4 fallen in all.',
+    );
+  });
+
+  it('names a warrior in the language of the pack; the roster’s name stays where the canon’s has nothing of it', () => {
+    expect(md).toContain('| Der Schwarze (Blackbeard) | – | – | – | – |');
+    const en = pack({ lang: 'en' }, input);
+    expect(en).toContain('| Ulrich the Grey |');
+    expect(en).toContain('| Der Schwarze (Blackbeard) |');
+  });
+
+  it('lists each casualty in the order of the protocol with what became of him; the surroundings and nobody are told apart', () => {
+    const side = (name: string, warbandId?: string) => ({ warbandId, uid: null, name });
+    const casualty = { turn: 5, note: '', outcome: '–' };
+    const t = pack(
+      {},
+      {
+        ...input,
+        casualties: [
+          ...INPUT.casualties,
+          { ...casualty, victim: side('Clan Skrittle', 'w-skrittle'), attacker: { ...side('x'), env: true } },
+          { ...casualty, victim: side('A ghoul'), attacker: null },
+        ],
+      },
+    );
+    expect(t).toContain(
+      [
+        '## Casualties and what became of them',
+        '',
+        '| Turn | Out of action | By | What became of him |',
+        '| --- | --- | --- | --- |',
+        '| 2 | Grot (Clan Skrittle) | Ulrich the Grey (The Silver Caravan) | 4 – fought on |',
+        '| 4 | Hans (The Silver Caravan) | Skritch (Clan Skrittle) | 12 – dead |',
+        '| 5 | someone of Clan Skrittle | the surroundings | – |',
+        '| 5 | A ghoul | – | – |',
+      ].join('\n'),
+    );
+    expect(pack({}, { ...input, casualties: [] })).not.toContain('## Casualties');
+  });
+
+  it('keeps the order of the headings, whatever parts are chosen', () => {
+    const heads = (t: string) => t.split('\n').filter((l) => /^## /.test(l));
+    expect(heads(md).slice(0, 5)).toEqual([
+      '## Who fought',
+      '## The warbands',
+      '## The battle, in story order',
+      '## Casualties and what became of them',
+      '## Aftermath',
+    ]);
+    expect(heads(pack({ parts: [] }, input))).toEqual(heads(md).slice(0, 4));
+    // nothing known of the warbands: no empty heading
+    expect(pack()).not.toContain('## The warbands');
+  });
+
+  it('says whom a note tells of; a quote has its speaker already', () => {
+    const t = pack(
+      {},
+      {
+        ...input,
+        story: [
+          { ...INPUT.story[0]!, with: ['Champion', 'Otto'] },
+          { ...INPUT.story[2]!, with: ['Otto'] },
+        ],
+        roundNotes: [{ label: 'Note', author: 'Ben', text: 'They drink.', quote: false, with: ['Grot'] }],
+      },
+    );
+    expect(t).toContain('- Scene (sealed, opened) (Ben) (with Champion, Otto): Skritch goes for the captain.');
+    expect(t).toContain('- Quote (turn 3, Ulrich the Grey):\n>');
+    expect(t).toContain('- Note (Ben) (with Grot): They drink.');
   });
 });
 
