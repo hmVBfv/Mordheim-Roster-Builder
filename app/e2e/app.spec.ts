@@ -340,10 +340,12 @@ for (const theme of THEMES) {
 
     // name one man, then let another go
     await group.getByRole('button', { name: 'Warrior 2: name or dismiss' }).click();
-    await page.locator('dialog[open]').getByRole('textbox').fill('Bruno');
+    await page.locator('dialog[open]').getByRole('button', { name: 'Suggest' }).click(); // C7
+    await expect(page.locator('dialog[open]').getByRole('textbox')).not.toHaveValue('');
     await noSideScroll(page);
     await tapTargets(page);
     await shot(page, `${theme}-name-a-man`);
+    await page.locator('dialog[open]').getByRole('textbox').fill('Bruno');
     await page.locator('dialog[open]').getByRole('button', { name: 'Save' }).click();
     await expect(group.getByRole('button', { name: 'Bruno: name or dismiss' })).toBeVisible();
     await group.getByRole('button', { name: 'Warrior 3: name or dismiss' }).click();

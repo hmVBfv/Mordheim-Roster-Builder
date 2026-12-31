@@ -257,6 +257,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
       label: `Name of this man of ${w.name}`,
       value: m.named ? m.name : '',
       fallback: m.name,
+      race: core.modelNameRace(ctx, w.uid),
       save: (nm) => ed.edit((c) => core.setMemberName(c, w.uid, i, nm), 'Name saved.'),
       extra: w.count > 1 ? { label: 'Dismiss him', run: () => dismissMan(w, i) } : undefined,
     });
@@ -365,6 +366,7 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
           label: 'Name',
           value: w.givenName,
           fallback: w.type,
+          race: core.modelNameRace(ctx, w.uid),
           save: (nm) => ed.edit((c) => core.setModelName(c, w.uid, nm || w.type), 'Name saved.'),
         }),
       nameLabel: w.hero ? `Name of this ${w.type}` : 'Name of the group',
@@ -510,6 +512,8 @@ function RosterBody({ rec }: { rec: StoredWarband }) {
           label: 'Name',
           value: h.name === h.type ? '' : h.name,
           fallback: h.type,
+          // a Dramatis Persona has a name of her or his own
+          race: hs ? core.hireNameRace(ctx, h.uid) : undefined,
           save: (nm) =>
             ed.edit((c) => (hs ? core.setHsName(c, h.uid, nm) : core.setDpName(c, h.uid, nm)), 'Name saved.'),
         }),

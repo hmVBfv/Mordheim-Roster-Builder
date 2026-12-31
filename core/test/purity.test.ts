@@ -119,4 +119,13 @@ describe('core-only behaviour', () => {
     expect(core.totalSpent(ctx)).toBe(0);
     expect(core.modelUnitCost(ctx, { uid: 1, uid_def: 'nope' })).toBe(0);
   });
+
+  it('names a warrior from a frozen warband (C7)', () => {
+    let s = core.addUnit(core.ctxOf(data, core.newWarband(data, 'merc')), 'capt');
+    s = deepFreeze(s);
+    const ctx = core.ctxOf(data, s);
+    const race = core.modelNameRace(ctx, s.models[0]!.uid);
+    expect(race).toBe('human');
+    expect(core.suggestName(race, 1)).toBe(core.suggestName(race, 1));
+  });
 });

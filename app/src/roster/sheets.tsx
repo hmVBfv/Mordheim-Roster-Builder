@@ -2,6 +2,7 @@
    experience, more men and the recruit list. Each runs what was chosen only
    once it has closed, so a following sheet or an undo notice is not hidden
    behind it, and Back never lands on a closed sheet (useSheet). */
+import { suggestName } from '@mordheim/core';
 import { useEffect, useId, useState } from 'react';
 import choice from '../ui/Choice.module.css';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
@@ -27,12 +28,20 @@ export interface Naming {
   /** Shown while the field is empty: the name used then. */
   fallback: string;
   save: (v: string) => void;
+  /** Whose names "Suggest" proposes (core suggestName); without it the sheet offers none. */
+  race?: string;
   /** A second way out, e.g. dismissing the man. */
   extra?: { label: string; run: () => void };
 }
 
 function NameForm({ close, naming, titleId }: { close: Sheet['close']; naming: Naming; titleId: string }) {
   const [value, setValue] = useState(naming.value);
+  // into the field only, "Save" keeps it; each tap shows another name than the one there
+  const suggest = (race: string) => {
+    let name = value;
+    while (name === value) name = suggestName(race, Math.floor(Math.random() * 2 ** 32));
+    setValue(name);
+  };
   return (
     <form
       method="dialog"
@@ -43,17 +52,24 @@ function NameForm({ close, naming, titleId }: { close: Sheet['close']; naming: N
       }}
     >
       <h2 id={titleId}>{naming.title}</h2>
-      <label className={ui.field}>
-        <span>{naming.label}</span>
-        <input
-          className={ui.input}
-          value={value}
-          placeholder={naming.fallback}
-          maxLength={80}
-          autoComplete="off"
-          onChange={(e) => setValue(e.target.value)}
-        />
-      </label>
+      <div className={styles.nameRow}>
+        <label className={ui.field}>
+          <span>{naming.label}</span>
+          <input
+            className={ui.input}
+            value={value}
+            placeholder={naming.fallback}
+            maxLength={80}
+            autoComplete="off"
+            onChange={(e) => setValue(e.target.value)}
+          />
+        </label>
+        {naming.race !== undefined && (
+          <button type="button" className={ui.buttonQuiet} onClick={() => suggest(naming.race!)}>
+            Suggest
+          </button>
+        )}
+      </div>
       <div className={ui.actions}>
         {naming.extra && (
           <button

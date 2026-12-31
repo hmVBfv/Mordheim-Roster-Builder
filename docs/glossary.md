@@ -118,6 +118,7 @@ Begriff einführt, trägt ihn hier ein.
 | Mann (einer Henchmen-Gruppe) | Man | `m.names[]`, `memberName()` |
 | einen Mann entlassen | Dismiss him | `dismissMember()` |
 | Mann nachrekrutieren | + Man | `setQty()`, `henchRecruitCost()` |
+| Namensvorschlag (nach dem Volk des Kriegers) | Suggest | `suggestName()`, `NAME_LISTS`, `modelNameRace()`, `hireNameRace()` in `core/src/narrative/names.ts` |
 | Planner | Planner | `planner` (Spielstand), `isPlanner`, `expNeeded`, `plannerValue` |
 | NPC-Warband (versteckt) | NPC warbands · only leaders see these | `npc_warbands`, `npcwarband.read/write`, `plannerFigures`, `GET/PUT/DELETE /campaigns/:id/npc-warbands` |
 | Catch-up (später Einstieg) | Planners, to join late · Enter as a latecomer | `catchUpPlan`, `applyCatchUp`, `GET /campaigns/:id/catchup`, `campaign.catchUp` |
