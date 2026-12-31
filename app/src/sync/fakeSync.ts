@@ -241,6 +241,8 @@ export interface FakeEnrolment {
   tags?: FakeTag[];
   /** Another player's warband: its save, kept here. */
   data?: unknown;
+  /** Its older saves by revision, where a test needs one that differs from `data`. */
+  versions?: Record<number, unknown>;
 }
 export interface FakeCampaign {
   id: string;
@@ -3620,6 +3622,24 @@ export function createFakeSync(
       const e = c.enrolments.find((q) => q.warbandId === x![1]);
       if (!e) return json(404, { error: 'not_found' });
       const w = s.warbands.get(e.warbandId);
+      const rev = query.get('rev');
+      if (rev !== null) {
+        const known =
+          (e.tags ?? []).some((t) => t.rev === Number(rev)) ||
+          [...s.battles.values()].some(
+            (b) =>
+              b.campaignId === c.id &&
+              b.participants.some((p) => p.warbandId === e.warbandId && p.confirm?.rev === Number(rev)),
+          );
+        const v = w
+          ? w.versions.find((x) => x.rev === Number(rev))
+          : e.versions?.[Number(rev)] !== undefined
+            ? { rev: Number(rev), data: e.versions[Number(rev)] }
+            : Number(rev) === 1
+              ? { rev: 1, data: dataOf(e) }
+              : undefined;
+        return known && v ? json(200, { version: v }) : json(404, { error: 'not_found' });
+      }
       return json(200, {
         warband: w
           ? meta(w)

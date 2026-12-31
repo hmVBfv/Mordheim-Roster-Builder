@@ -540,8 +540,13 @@ export const MATRIX: Record<Action, MatrixRow> = {
         method: 'GET',
         url: `/api/v1/campaigns/${c.campaignId}/warbands/${c.enteredWarbandId}`,
       }),
+      // a version the campaign knows: that alone
+      'GET /api/v1/campaigns/:id/warbands/:wid?rev=': (c) => ({
+        method: 'GET',
+        url: `/api/v1/campaigns/${c.campaignId}/warbands/${c.enteredWarbandId}?rev=1`,
+      }),
     },
-    fields: { user: ['warband', 'player', 'status', 'head', 'draft', 'tags'] },
+    fields: { user: ['warband', 'player', 'status', 'head', 'draft', 'tags', 'version'] },
   },
   'campaign.enrol': {
     allowed: ['user'],

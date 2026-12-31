@@ -22,6 +22,7 @@ import {
   enrol,
   enrolmentById,
   HouseRulesBody,
+  knownVersion,
   listCampaigns,
   openEnrolment,
   removeMember,
@@ -428,7 +429,9 @@ export function registerCampaignRoutes(app: FastifyInstance, deps: CampaignDeps)
     return view(t.c, t.role);
   });
 
-  /** A warband entered in the campaign, as its members see it: the latest version, the player's work since (mechanics are open, ADR 0002), and its tags here. */
+  /** A warband entered in the campaign, as its members see it: the latest version, the player's work since (mechanics are open, ADR 0002), and
+      its tags here. With `?rev=N` that version alone, for the same members – but only one the campaign knows: marked in it, or taken into one of
+      its battles. The player's other versions stay their own. */
   app.get(
     '/api/v1/campaigns/:id/warbands/:wid',
     { config: { action: 'campaign.warband.read' } },
@@ -438,6 +441,11 @@ export function registerCampaignRoutes(app: FastifyInstance, deps: CampaignDeps)
       const e = openEnrolment(db(), t.c.id, (req.params as { wid: string }).wid);
       const w = e ? warbandById(db(), e.warband_id) : undefined;
       if (!e || !w) return reply.code(404).send({ error: 'not_found' });
+      const { rev } = req.query as { rev?: string };
+      if (rev !== undefined) {
+        const version = knownVersion(db(), t.c.id, w.id, Number(rev)) ? versionOf(db(), w.id, Number(rev)) : null;
+        return version ? { version } : reply.code(404).send({ error: 'not_found' });
+      }
       const draft = draftOfUser(db(), w.id, w.owner_id);
       return {
         // the warband it was copied from is its owner's own: nobody else learns its id (security review AUTHZ-5)

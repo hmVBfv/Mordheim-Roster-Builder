@@ -105,9 +105,14 @@ describe('leak-test matrix', () => {
     const s = await startServer();
     expect(Object.keys(MATRIX).sort()).toEqual(Object.keys(ACTIONS).sort());
     const registered = s.app.registeredRoutes.map((r) => `${r.action}: ${r.method} ${r.url}`).sort();
-    const listed = Object.entries(MATRIX)
-      .flatMap(([action, row]) => Object.keys(row.routes).map((r) => `${action}: ${r}`))
-      .sort();
+    // a route may be probed again with a query that changes its answer ("…/:wid?rev="): the same route
+    const listed = [
+      ...new Set(
+        Object.entries(MATRIX).flatMap(([action, row]) =>
+          Object.keys(row.routes).map((r) => `${action}: ${r.replace(/\?.*$/, '')}`),
+        ),
+      ),
+    ].sort();
     expect(registered).toEqual(listed);
   });
 
