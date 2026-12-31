@@ -1,4 +1,6 @@
-# Mordheim Roster Builder
+# Mordheim Roster Builder (legacy app)
+
+This describes the original single-file app, frozen since 3 October 2026. The current app is described in [README.md](README.md).
 
 A complete warband builder and campaign companion for **Mordheim** — Games
 Workshop's classic skirmish game of treasure hunting in a ruined city — built
@@ -122,11 +124,11 @@ warbands with equal Rating can be worlds apart in Worth; now you can see it.
 
 Rule authority, highest first:
 
-1. **[mordheimer.net](https://mordheimer.net)** ("The New Mordheimer") — the
+1. **Ultimate FAQ** and **FAQ from Toumas** — override mordheimer.net whenever
+   they clarify or correct a rule; every change is checked against both.
+2. **[mordheimer.net](https://mordheimer.net)** ("The New Mordheimer") — the
    primary reference for warband rosters, stats, costs and equipment lists.
    If a rule doesn't appear there, it doesn't go in this tool.
-2. **Ultimate FAQ** and **FAQ from Toumas** — override mordheimer.net whenever
-   they clarify or correct a rule; every change is checked against both.
 3. The original Mordheim rulebook and supplements (via
    **[Broheim.net](https://broheim.net)**'s PDF archive), for anything not yet
    covered by the above.
