@@ -76,6 +76,7 @@ export * from './narrative/leaks.ts';
 export * from './narrative/canon.ts';
 export * from './narrative/story.ts';
 export * from './narrative/life.ts';
+export * from './narrative/names.ts';
 export * from './rules/validation.ts';
 export * from './rules/abilities.ts';
 export * from './rules/namedRules.ts';
