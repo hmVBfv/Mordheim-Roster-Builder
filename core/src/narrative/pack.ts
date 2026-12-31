@@ -18,7 +18,7 @@ import type { CastRow } from './cast.ts';
 import { ADVANCE_KINDS, AFTERMATH_KINDS, changeSubject, describeChange, OTHER_KINDS } from './briefing.ts';
 
 /** The version of the pack's layout; it rises whenever a heading or a rule changes. */
-export const PACK_FORMAT = 4;
+export const PACK_FORMAT = 5;
 
 export type PackLang = 'de' | 'en' | 'both';
 /** What a leader may leave out; the battle itself is always in. */
@@ -147,6 +147,8 @@ export interface PackInput {
     scenario: { title: string; rules: string } | null;
   };
   warbands: PackWarband[];
+  /** What the records say at a glance (`battleFacts`). */
+  facts?: string[];
   /** The protocol's casualties, for what each warrior did in this battle. */
   casualties: PackCasualty[];
   story: PackStoryItem[];
@@ -315,8 +317,9 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
   const L: string[] = [];
   L.push(`<!-- mordheim-ai-pack format=${PACK_FORMAT} -->`);
   L.push(`# ${input.campaign} — Battle ${b.round}${b.title ? `: ${b.title}` : ''}`, '');
+  const facts = input.facts ?? [];
   L.push(
-    'Write the chapter of this battle for the campaign’s chronicle from the material below. Keep to the canon spellings. Quotes are verbatim: keep their wording. Never state what the background marks as hidden, and hint only where it allows. Do not invent facts about the people listed here; what is missing, leave open.',
+    `Write the chapter of this battle for the campaign’s chronicle from the material below. Keep to the canon spellings. Quotes are verbatim: keep their wording. Never state what the background marks as hidden, and hint only where it allows. Do not invent facts about the people listed here; what is missing, leave open.${facts.length ? ' Lines under ‘At a glance’ are computed from the records: use them, do not contradict them.' : ''}`,
   );
   L.push(LANG_RULE[options.lang]);
 
@@ -333,6 +336,8 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
       `- **${w.name}** (${w.type})${w.player ? `, played by ${w.player}` : ''}${w.outcome ? ` — ${w.outcome}` : ''}`,
     );
   if (b.scenario?.rules.trim()) L.push('', `### The scenario: ${b.scenario.title}`, '', b.scenario.rules.trim());
+
+  if (facts.length) L.push('', '## At a glance (derived from the records)', '', ...facts.map((f) => `- ${f}`));
 
   L.push(...castSection(input, options.lang));
 

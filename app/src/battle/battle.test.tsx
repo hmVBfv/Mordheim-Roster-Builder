@@ -991,3 +991,66 @@ describe('the facts and the state of a battle', () => {
     expect(screen.getByRole('link', { name: 'Open the aftermath again' })).toBeTruthy();
   });
 });
+
+describe('the battle at a glance', () => {
+  /** A battle in which the first model of Anna's warband puts one of Ben's out of action. */
+  function fought(role: 'leader' | 'viewer' = 'leader') {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role,
+      others: role === 'leader' ? others() : [{ ...others()[0]!, role: 'leader' }, others()[1]!],
+    });
+    const b = srv.addBattle(c.id);
+    srv.entryElsewhere(b.id, {
+      id: '22222222-2222-4222-8222-222222222222',
+      turn: 3,
+      kind: 'casualty',
+      author: 'Anna',
+      payload: {
+        victim: { warbandId: b.participants[1]!.warbandId, uid: null, name: 'Grot' },
+        attacker: { warbandId: b.participants[0]!.warbandId, uid: 1, name: 'Ulrich', grade: 'hero' },
+        note: '',
+      },
+    });
+    b.participants[0]!.outcome = 'victory';
+    b.participants[1]!.outcome = 'routed';
+    return { srv, c, b };
+  }
+  const close = (b: ReturnType<ReturnType<typeof server>['addBattle']>) => {
+    b.status = 'closed';
+    b.closedAt = '2026-10-04T13:00:00.000Z';
+  };
+  const card = () => screen.queryByRole('region', { name: 'At a glance' });
+
+  it('is not there while the battle is fought', async () => {
+    const { srv, c, b } = fought();
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    await screen.findByRole('button', { name: '+ Casualty' });
+    expect(card()).toBeNull();
+    expect(srv.state.calls.filter((x) => x.includes(`/warbands/`))).toEqual([]);
+  });
+
+  it('stands above the protocol of a closed battle for every member, and stays without a connection', async () => {
+    const { srv, c, b } = fought('viewer');
+    close(b);
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    const glance = await screen.findByRole('region', { name: 'At a glance' });
+    expect(
+      within(glance)
+        .getAllByRole('listitem')
+        .map((x) => x.textContent),
+    ).toEqual([
+      'The battle ran 3 turns.',
+      'First blood: Ulrich (The Grey Penitents) put Grot out of action in turn 3.',
+      'Clan Skrittle routed.',
+    ]);
+    const protocol = screen.getByRole('list', { name: 'Protocol' });
+    expect(glance.compareDocumentPosition(protocol) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await waitFor(async () => expect((await db.meta.toArray()).some((m) => m.key.startsWith('facts:'))).toBe(true));
+    cleanup();
+    srv.state.down = true;
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    expect((await screen.findByRole('region', { name: 'At a glance' })).textContent).toContain('First blood');
+  });
+});

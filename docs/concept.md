@@ -290,6 +290,15 @@ aber vollständig und geordnet:
   Text am Verlust und die in einer Notiz Genannten stehen dabei. Fehlt die
   Markierung oder tragen Krieger noch den Namen ihrer Einheit, sagt es das
   Blatt dem Leiter; ebenso, wie viele Leiter-Notizen draußen bleiben.
+- **Fakten der Schlacht (C2, `PACK_FORMAT` 5):** „At a glance“ sagt, was die
+  Aufzeichnungen ohnehin tragen – Länge, erstes Blut, die meisten Ausfälle,
+  Sieg des Außenseiters, Rout, Wiederbegegnung und Wiederholung, Meilensteine,
+  erste Schlacht, Nachrufe, Wechsel des Districts, Zurückgekehrte. Es steht im
+  Paket vor den Warbands (der Schreiber soll nicht widersprechen) und auf der
+  Seite einer geschlossenen Schlacht für alle Mitglieder; es ist offene
+  Mechanik. Niemand wird dafür etwas gefragt. Die Zahlen zu früheren
+  Schlachten kommen aus den Dateien der Warbands; wessen Datei sie nicht
+  führt, der zählt dort nicht mit.
 - **Chronicle:** Ein eigener Reiter der Kampagne zeigt die ganze
   geschriebene Geschichte, Kapitel für Kapitel. Ein Kapitel kommt als Text
   zurück (eingefügt oder als .md/.txt), einer Schlacht oder einem

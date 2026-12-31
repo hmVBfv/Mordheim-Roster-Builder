@@ -163,6 +163,7 @@ Begriff einführt, trägt ihn hier ein.
 | Runde | Round | `round` |
 | Schlacht | Battle | `battles` |
 | Schlachtprotokoll | Battle log | `protocol_entries` |
+| Fakten der Schlacht (aus den Aufzeichnungen abgeleitet) | At a glance | `battleFacts()`, `FactsInput`, `AtAGlance.tsx` |
 | Verlust (Out of Action) | Casualty | `kind: 'casualty'` |
 | Korrekturvorschlag | Correction proposal | `proposals` |
 | Spielzug | Turn | `turn` |

@@ -56,6 +56,9 @@ All three read the same audited rules data in `data/`.
 - **The battle's page:** turn counter, a log of casualties and events, notes,
   quotes and pictures straight from the phone's camera, outcomes per warband.
   What is entered without a connection waits and is sent later.
+- **At a glance:** a closed battle shows what the records say by themselves:
+  first blood, an underdog's win, who fell, who holds the district. The AI
+  pack carries the same lines.
 - **Sequence of play:** every phase and sub-phase from before the battle to
   the end of the aftermath, short at first glance, with the details one tap
   away. A rules index with search sits beside it.
