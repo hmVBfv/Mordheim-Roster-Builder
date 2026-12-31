@@ -94,7 +94,7 @@ as restic init -q -r "$root/backups/restic" --password-file "$root/secrets/resti
 expect "install.sh created the marker file on the (mounted) SSD" test -f "$data/.roster-volume"
 expect "app.env is private" test "$(stat -c %a "$root/app.env")" = 600
 expect "install.sh gave app.env a TOTP_KEY" grep -Eq '^TOTP_KEY=[A-Za-z0-9+/]{43}=$' "$root/app.env"
-expect "cosign is installed, the pinned release" sh -c "/usr/local/bin/cosign version 2>&1 | grep -q 'v3.1.3'"
+expect "cosign is installed, the pinned release" sh -c "/usr/local/bin/cosign version 2>&1 | grep -q 'v3.1.7'"
 expect "roster-verify is installed" test -x /usr/local/lib/roster/roster-verify
 expect "Caddy's directories are root's" test "$(stat -c '%U %a' "$root/caddy/data")" = "root 700"
 totp_key=$(grep '^TOTP_KEY=' "$root/app.env")
