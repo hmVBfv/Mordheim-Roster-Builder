@@ -42,6 +42,8 @@ All three read the same audited rules data in `data/`.
   (see [How the numbers work](#how-the-numbers-work)).
 - **31 house-rule settings**. By default a warband plays by the book, and
   every deviation is declared on export.
+- **Suggest** in the rename sheet proposes a name that fits the warrior's
+  people.
 - Exports: plain text, the official roster sheet as PDF, and model cards for
   Tabletop Simulator.
 - Works offline. A warband lives on the device and, in a campaign, as
