@@ -5,7 +5,7 @@ import { useId, useState, type RefObject } from 'react';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { Group } from '../opponents/api.ts';
-import type { CasualtyPayload, Entry, Participant, Side } from './api.ts';
+import { HOW_NAMES, HOWS, MAX_HOW, type CasualtyPayload, type Entry, type Participant, type Side } from './api.ts';
 import { keyOf, type Pick } from './sides.ts';
 import styles from './Battle.module.css';
 
@@ -198,6 +198,7 @@ function CasualtyForm({
     entry ? valueFrom(entry.payload.victim) : { warband: usual?.warbandId ?? '', pick: '', name: '' },
   );
   const [attacker, setAttacker] = useState(valueFrom(entry?.payload.attacker));
+  const [how, setHow] = useState(entry?.payload.how ?? []);
   const [note, setNote] = useState(entry?.payload.note ?? '');
   const v = sideFrom(victim, picks, participants);
   /** Nobody picked of a warband: someone of theirs. */
@@ -216,7 +217,9 @@ function CasualtyForm({
         e.preventDefault();
         if (!v) return;
         const a = by();
-        close(() => onSave({ victim: v, attacker: a, note: note.trim() }, entry?.turn ?? turn));
+        close(() =>
+          onSave({ victim: v, attacker: a, note: note.trim(), ...(how.length > 0 && { how }) }, entry?.turn ?? turn),
+        );
       }}
     >
       <h2 id="cas-title">{entry ? 'Correct the casualty' : `Out of action · turn ${turn}`}</h2>
@@ -240,6 +243,23 @@ function CasualtyForm({
         kept={entry ? valueFrom(entry.payload.attacker) : undefined}
         attacker
       />
+      <fieldset className={styles.side}>
+        <legend>How (optional)</legend>
+        <div className={styles.picks}>
+          {HOWS.map((h) => (
+            <button
+              key={h}
+              type="button"
+              className={ui.buttonQuiet}
+              aria-pressed={how.includes(h)}
+              disabled={!how.includes(h) && how.length >= MAX_HOW}
+              onClick={() => setHow(how.includes(h) ? how.filter((x) => x !== h) : [...how, h])}
+            >
+              {HOW_NAMES[h]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <label className={ui.field}>
         <span>What happened (optional)</span>
         <input className={ui.input} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />

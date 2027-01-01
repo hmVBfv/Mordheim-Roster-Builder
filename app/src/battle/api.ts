@@ -26,10 +26,24 @@ export interface Side {
   wb?: string;
   env?: true;
 }
+/** How somebody went out of action (server/src/battles.ts CASUALTY_HOW), in the order it is offered and told. */
+export const HOW_NAMES = {
+  melee: 'In close combat',
+  shot: 'Shot',
+  spell: 'By a spell',
+  fall: 'Fell',
+  charge: 'On the charge',
+  crit: 'Critical hit',
+} as const;
+export type How = keyof typeof HOW_NAMES;
+export const HOWS = Object.keys(HOW_NAMES) as How[];
+export const MAX_HOW = 3;
 export interface CasualtyPayload {
   victim: Side;
   attacker: Side | null;
   note: string;
+  /** Absent where nobody said. */
+  how?: How[];
 }
 export interface EventPayload {
   text: string;
@@ -278,6 +292,12 @@ export const answerCaptive = (cid: string, bid: string, did: string, accept: boo
   api<BattleView>(`/campaigns/${cid}/battles/${bid}/captives/${did}/${accept ? 'accept' : 'reject'}`, {
     body: {},
   }).then(keep());
+
+/** How it happened, in words: "in close combat, critical hit"; '' where nobody said. */
+export const howText = (c: CasualtyPayload): string =>
+  HOWS.filter((h) => c.how?.includes(h))
+    .map((h) => HOW_NAMES[h].toLowerCase())
+    .join(', ');
 
 /** A casualty in words: "Magda (The Silver Caravan) is out of action – by Skritch (Clan Skrittle)." */
 export function casualtyText(c: CasualtyPayload, names: Record<string, string>): { victim: string; by: string | null } {

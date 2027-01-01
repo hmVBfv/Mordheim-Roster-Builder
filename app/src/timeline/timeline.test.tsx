@@ -163,6 +163,20 @@ describe('the timeline', () => {
     expect(screen.queryByRole('button', { name: /^Move up/ })).toBeNull();
   });
 
+  it('a moment stands under its name; with words of its own it still says whom it is about', async () => {
+    const { srv, c, b } = story('viewer');
+    const ulrich = { warbandId: b.participants[0]!.warbandId, uid: 999, name: 'Ulrich' };
+    const moment = { author: 'Paul', battleId: b.id, turn: 2, kind: 'scene', tag: 'deed', mentions: [ulrich] };
+    srv.noteFrom(c.id, { ...moment, text: 'Heroic deed: Ulrich.' });
+    srv.noteFrom(c.id, { ...moment, text: 'Off the roof, into the fight.' });
+    at(`/campaign/${c.id}/timeline`);
+    const course = await segment('Battle 1 · Hel Fenn ferry · course');
+    await waitFor(() => expect(texts(course)).toHaveLength(7));
+    const deeds = texts(course).filter((x) => x.startsWith('Heroic deed · turn 2 · Paul'));
+    expect(deeds[0]).toMatch(/PaulUlrich$/);
+    expect(deeds[1]).toMatch(/PaulOff the roof, into the fight\.With Ulrich$/);
+  });
+
   it('a player moves their own blocks – up, over an anchor, and back with Undo; not others’, not the protocol', async () => {
     const { srv, c, kai } = story('player');
     const user = userEvent.setup();

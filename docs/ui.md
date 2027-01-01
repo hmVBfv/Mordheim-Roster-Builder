@@ -841,7 +841,8 @@ wenig.
 - **Statuswerte** (M WS BS S T W I A Ld Sv) als feste Tabelle mit
   gleichbreiten Ziffern; auf 360 px ohne horizontales Scrollen.
 - **Game night:** unten fest zwei Reihen: **+ Casualty** und **+ Event** groß, darunter klein und ruhig
-  + Note, + Quote, + Picture und Undo last (Rob, 25.12.2026). Die Meldung nach einem Eintrag steht über den
+  + Moment (C3), + Note, + Quote, + Picture und Undo last (Rob, 25.12.2026), jeder so breit wie sein Wort,
+  damit alle fünf bei 360 px in einer Zeile stehen. Die Meldung nach einem Eintrag steht über den
   Knöpfen, nie auf ihnen. Spielzug-Zähler oben.
 - **Ein Rückweg je Seite** (Rob, 25.12.2026): oben, mit dem Pfeil aus `ui/icons.tsx` (`ui/BackLink.tsx`), nicht
   noch einmal als Knopf unten. Unter „Warband“ im Roster führen Zeilen mit Pfeil zu anderen Seiten; was sofort

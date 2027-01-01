@@ -26,10 +26,17 @@ import { getBackground, type Entry } from '../background/api.ts';
 import { before as backstoryBefore, getBackstory } from '../backstory/api.ts';
 import { getPlans } from '../plans/api.ts';
 import { factsInput } from '../battle/factsInput.ts';
-import { casualtyText, getBattle, readTotals, type BattleSummary, type CasualtyPayload } from '../battle/api.ts';
+import {
+  casualtyText,
+  getBattle,
+  howText,
+  readTotals,
+  type BattleSummary,
+  type CasualtyPayload,
+} from '../battle/api.ts';
 import { readVersion, readWarband, type CampaignView } from '../campaign/api.ts';
 import { campaignMap } from '../campaign/map.ts';
-import { isSealed, KIND_NAMES, type Note } from '../notes/api.ts';
+import { isSealed, noteName, onlyNames, type Note } from '../notes/api.ts';
 import { getScenarios } from '../scenarios/api.ts';
 import { readSave } from '../sync/engine.ts';
 import { getChapter, type Chapter, type ChapterSummary } from '../timeline/api.ts';
@@ -82,9 +89,9 @@ function noteForWriter(n: Note): n is Exclude<Note, { sealed: true }> {
   return !isSealed(n) && n.visibility !== 'leader';
 }
 
-/** Whom a note names; a quote's first name is its speaker, who stands as its author. */
+/** Whom a note names; a quote's first name is its speaker, who stands as its author, and a moment without words is nothing but names. */
 const withWhom = (n: Exclude<Note, { sealed: true }>): { with?: string[] } =>
-  n.kind !== 'quote' && n.mentions.length ? { with: n.mentions.map((m) => m.name) } : {};
+  n.kind !== 'quote' && n.mentions.length && !onlyNames(n) ? { with: n.mentions.map((m) => m.name) } : {};
 
 /** The segments of this battle, in the order of the story. */
 function battleSegments(
@@ -214,6 +221,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
       if (side?.warbandId && side.uid != null) involved.get(side.warbandId)?.add(String(side.uid));
     return {
       turn: e.turn,
+      how: howText(c),
       note: (c.note ?? '').trim(),
       outcome: outcomes.get(e) ?? '–',
       victim: { warbandId: c.victim.warbandId, uid: c.victim.uid ?? null, name: c.victim.name },
@@ -272,11 +280,11 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
       const speaker = n.kind === 'quote' ? n.mentions[0]?.name : undefined;
       return {
         segment,
-        label: KIND_NAMES[n.kind],
+        label: noteName(n),
         quote: n.kind === 'quote',
         turn: n.turn ?? null,
         author: speaker ?? n.author,
-        text: n.text,
+        text: onlyNames(n) ?? n.text,
         opened: n.visibility === 'sealed',
         ...withWhom(n),
       };
@@ -287,13 +295,14 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
         const c = e.payload as CasualtyPayload;
         const t = casualtyText(c, names);
         const note = (c.note ?? '').trim();
+        const how = howText(c);
         return {
           segment,
           label: 'Protocol',
           quote: false,
           turn: e.turn,
           author: e.author,
-          text: `${t.victim} was put out of action${t.by ? ` by ${t.by}` : ''}${note ? ` — ${note}` : ''}`,
+          text: `${t.victim} was put out of action${t.by ? ` by ${t.by}` : ''}${how ? ` – ${how}` : ''}${note ? ` — ${note}` : ''}`,
           opened: false,
         };
       }
@@ -332,9 +341,9 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
     const n = b.note;
     return [
       {
-        label: KIND_NAMES[n.kind],
+        label: noteName(n),
         author: n.kind === 'quote' ? (n.mentions[0]?.name ?? n.author) : n.author,
-        text: n.text,
+        text: onlyNames(n) ?? n.text,
         quote: n.kind === 'quote',
         ...withWhom(n),
       },

@@ -58,6 +58,8 @@ All three read the same audited rules data in `data/`.
 - **The battle's page:** turn counter, a log of casualties and events, notes,
   quotes and pictures straight from the phone's camera, outcomes per warband.
   What is entered without a connection waits and is sent later.
+- **+ Moment:** who and what in a few taps – a heroic deed, a blunder, a lucky
+  escape – and it is in the story without typing.
 - **At a glance:** a closed battle shows what the records say by themselves:
   first blood, an underdog's win, who fell, who holds the district. The AI
   pack carries the same lines.

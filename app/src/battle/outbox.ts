@@ -9,8 +9,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { api, apiBytes, ApiError, errorText } from '../account/api.ts';
 import { db, type OutboxItem } from '../db/db.ts';
 
+/** What replaces something still waiting keeps its place in the line: a note about an entry must not arrive before the entry it is about. */
 export async function enqueue(item: Omit<OutboxItem, 'at'>): Promise<void> {
-  await db.outbox.put({ ...item, at: new Date().toISOString() });
+  const waiting = await db.outbox.get(item.key);
+  await db.outbox.put({ ...item, at: waiting?.at ?? new Date().toISOString() });
 }
 
 const pathOf = (i: OutboxItem) => {

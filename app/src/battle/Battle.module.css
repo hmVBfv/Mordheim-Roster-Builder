@@ -151,12 +151,23 @@
   border-top: 1px solid var(--border);
 }
 
-.main,
-.more {
+.main {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: var(--space-2);
+}
+
+/* five of them with "Undo last": each as wide as its words need, so all stay on one line at 360 px;
+   larger letters wrap to a second line */
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-1);
+}
+
+.more button {
+  flex: 1 0 auto;
 }
 
 .main button {
@@ -166,6 +177,7 @@
 
 .more button {
   padding-inline: 2px;
+  white-space: nowrap;
   font-size: var(--type-s);
 }
 
@@ -191,6 +203,18 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+
+/* warriors, moments, ways to go down: picked with a tap */
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pickFrom {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .side legend {

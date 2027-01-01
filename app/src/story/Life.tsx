@@ -10,7 +10,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { errorText } from '../account/api.ts';
 import { cachedCampaign, readWarband } from '../campaign/api.ts';
 import type { StoredWarband } from '../db/db.ts';
-import { cachedNotes, getNotes, isSealed, type Note } from '../notes/api.ts';
+import {
+  cachedNotes,
+  getNotes,
+  isSealed,
+  momentOf,
+  noteName,
+  onlyNames,
+  type Mention,
+  type Note,
+} from '../notes/api.ts';
 import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
 import type { Person } from './people.ts';
@@ -26,7 +35,7 @@ interface Sources {
 }
 
 /** What the server knows of this warband: its marks (with the changes they froze) and the notes that mention a warrior. */
-export function useLifeSources(rec: StoredWarband, uid: number | string | null): Sources {
+export function useLifeSources(rec: StoredWarband, uid: number | string | null, name: string): Sources {
   const cid = rec.campaignId ?? null;
   const [got, setGot] = useState<{
     uid: number | string;
@@ -42,15 +51,18 @@ export function useLifeSources(rec: StoredWarband, uid: number | string | null):
         const rounds = new Map<string, number>(
           ((await cachedCampaign(cid))?.battles ?? []).map((b) => [b.id, b.round]),
         );
+        // a Hired Sword has no number a note could name: he is known by his name (battle/sides.ts)
+        const isHim = (m: Mention) =>
+          m.warbandId === rec.id && (typeof uid === 'number' ? m.uid === uid : m.uid === 0 && m.name === name);
         const mine = (notes: Note[]): LifeNote[] =>
           notes.flatMap((n) => {
-            if (isSealed(n) || !n.mentions.some((m) => m.warbandId === rec.id && String(m.uid) === String(uid)))
-              return [];
+            if (isSealed(n) || !n.mentions.some(isHim)) return [];
             return [
               {
                 id: n.id,
                 round: n.battleId ? (rounds.get(n.battleId) ?? null) : null,
-                text: n.text,
+                text: onlyNames(n) ?? n.text,
+                ...(momentOf(n) && { moment: noteName(n), turn: n.turn }),
                 kind: n.kind,
                 author: n.author,
                 at: n.createdAt,
@@ -92,7 +104,7 @@ export function useLifeSources(rec: StoredWarband, uid: number | string | null):
     return () => {
       live = false;
     };
-  }, [cid, rec.id, uid]);
+  }, [cid, rec.id, uid, name]);
   if (uid == null || !cid) return { marks: [], notes: [], partial: null, loading: false };
   if (!got || got.uid !== uid) return { marks: [], notes: [], partial: null, loading: true };
   return { marks: got.marks, notes: got.notes, partial: got.partial, loading: false };
@@ -103,9 +115,9 @@ function Entry({ e }: { e: LifeEntry }) {
     <li>
       <small>
         {core.lifeLabel(e.round)}
-        {e.kind === 'note' && e.by ? ` · note by ${e.by}` : ''}
+        {e.moment ? ` · ${e.moment}` : e.kind === 'note' && e.by ? ` · note by ${e.by}` : ''}
       </small>
-      <span>{e.kind === 'note' ? `“${e.text}”` : e.text}</span>
+      <span>{e.kind === 'note' && !e.moment ? `“${e.text}”` : e.text}</span>
       {e.why && <p className={styles.why}>{e.why}</p>}
       {e.unexplained && <small className={styles.flag}>⚠ no cause found, and not explained yet</small>}
     </li>
@@ -128,7 +140,7 @@ export function Life({
   onProfile: (() => void) | null;
   close: () => void;
 }) {
-  const src = useLifeSources(rec, who.uid);
+  const src = useLifeSources(rec, who.uid, who.name);
   const life = useMemo(
     () => core.lifeOf(data, state, { uid: who.uid, marks: src.marks, notes: src.notes }),
     [data, state, who.uid, src.marks, src.notes],

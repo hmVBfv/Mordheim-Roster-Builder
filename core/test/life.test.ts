@@ -102,6 +102,22 @@ describe('lifeOf', () => {
     expect(life.some((e) => e.text.includes('Mercenary Captain'))).toBe(false);
   });
 
+  it('says what a moment was called, in which turn, and who noted it', () => {
+    const note = { round: 1, kind: 'scene', author: 'Anna', at: '2026-10-05T09:00:00Z' };
+    const life = core.lifeOf(data, b.before, {
+      uid: b.champ,
+      notes: [
+        { ...note, id: 'm', text: 'Champion', moment: 'Heroic deed', turn: 2 },
+        { ...note, id: 'n', text: 'He drank.' },
+      ],
+    });
+    expect(life.filter((e) => e.kind === 'note')).toMatchObject([
+      { text: 'Champion', moment: 'Heroic deed · turn 2 · Anna' },
+      { text: 'He drank.', by: 'Anna' },
+    ]);
+    expect(life.at(-1)).not.toHaveProperty('moment');
+  });
+
   it('without a mark: the save’s own chronicle stands in for the changes', () => {
     const life = core.lifeOf(data, b.after, { uid: b.champ });
     expect(life.map((e) => [e.round, e.kind])).toEqual([
