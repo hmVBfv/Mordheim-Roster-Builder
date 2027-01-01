@@ -72,6 +72,8 @@ export * from './changes/diff.ts';
 export * from './changes/reconcile.ts';
 export * from './narrative/briefing.ts';
 export * from './narrative/pack.ts';
+export * from './narrative/packJson.ts';
+export * from './narrative/material.ts';
 export * from './narrative/cast.ts';
 export * from './narrative/facts.ts';
 export * from './narrative/leaks.ts';

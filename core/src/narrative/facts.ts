@@ -94,6 +94,14 @@ const keyOf = (s: FactsSide) =>
 /** The same one, where a record knows the other side by his name and kind of warband alone. */
 const named = (a: FactsSide, b: FactsSide) => a.name === b.name && (!a.wb || !b.wb || a.wb === b.wb);
 
+/** "Otto (Warrior) fell in their 2nd battle; they had put 0 out of action. Slain by Ulrich." */
+function obituaryText(f: FactsFallen, put: number): string {
+  const who = f.unit && f.unit !== f.name ? `${f.name} (${f.unit})` : f.name;
+  const when = f.battles ? ` in their ${nth(f.battles)} battle` : '';
+  const end = f.captured ? `was captured${when} and never returned` : `fell${when}`;
+  return `${who} ${end}; they had put ${put} out of action. ${f.captured ? 'Taken' : 'Slain'} by ${f.by || 'an unknown hand'}.`;
+}
+
 /** The lines, always in the same order. */
 export function battleFacts(input: FactsInput): string[] {
   const L: string[] = [];
@@ -200,11 +208,8 @@ export function battleFacts(input: FactsInput): string[] {
       const self: FactsSide = { warbandId: w.warbandId, uid: f.uid, name: f.name, grade: f.grade };
       const put = earlierBy(self) + (deeds.get(keyOf(self))?.put ?? 0);
       const felled = input.casualties.filter((c) => keyOf(c.victim) === keyOf(self) && c.attacker).at(-1)?.attacker;
-      const by = felled ? (felled.env ? 'the surroundings' : full(felled)) : f.by || 'an unknown hand';
-      const who = f.unit && f.unit !== f.name ? `${f.name} (${f.unit})` : f.name;
-      const when = f.battles ? ` in their ${nth(f.battles)} battle` : '';
-      const end = f.captured ? `was captured${when} and never returned` : `fell${when}`;
-      L.push(`${who} ${end}; they had put ${put} out of action. ${f.captured ? 'Taken' : 'Slain'} by ${by}.`);
+      const by = felled ? (felled.env ? 'the surroundings' : full(felled)) : f.by;
+      L.push(obituaryText({ ...f, by }, put));
     }
 
   const d = input.district;
@@ -238,6 +243,58 @@ function sideOf(s: CasualtySide, warbandId: string): FactsSide {
 const againstTheOdds = (c: Casualty) =>
   c.code === '66' || !!(c.injury as { more?: { code?: string }[] } | undefined)?.more?.some((m) => m.code === '66');
 
+/** Who died of a casualty of ours, as the warband's own record has it. */
+function fallenIn(data: GameData, s: WarbandState, c: Casualty, battles: unknown): FactsFallen {
+  const f = fallenOf(s, c);
+  // a slain Hired Sword leaves only the chronicle's line, which names his entry
+  const hire = (s.campaign?.log ?? []).find(
+    (e) => e.type === 'death' && Number(e.round) === c.round && e.data?.hire && e.data.name === c.victim.name,
+  )?.data?.hire;
+  return {
+    uid: c.victim.uid,
+    name: c.victim.name,
+    grade: c.victim.grade,
+    unit: (f ? unitDef(ctxOf(data, s), f.m.uid_def)?.name : data.HIREDSWORDS[String(hire)]?.name) ?? '',
+    battles: f ? Number(battles) || null : null,
+    captured: c.code === '61',
+    by: c.attacker.name === NOBODY ? 'the surroundings' : c.attacker.name,
+  };
+}
+
+/** One of the dead of a warband, in a sentence. */
+export interface Obituary {
+  uid: number | null;
+  name: string;
+  text: string;
+}
+/** All the dead of a warband, from its own records alone: how many battles each fought, what he did, who slew him. Who fell without a
+    casualty to tell of it – before the app, or taken off by hand – is named as what he was. */
+export function obituaries(data: GameData, s: WarbandState): Obituary[] {
+  const ctx = ctxOf(data, s);
+  const all = (s.campaign?.casualties ?? []).map((c) => ({
+    c,
+    victim: sideOf(c.victim, 'own'),
+    attacker: sideOf(c.attacker, 'own'),
+  }));
+  const dead = all.filter((x) => ours(x.c.victim) && x.c.result === 'dead');
+  const told = new Set(dead.map((x) => fallenOf(s, x.c)).filter(Boolean));
+  const before = (s.fallen ?? [])
+    .filter((f) => !told.has(f))
+    .map((f): Obituary => {
+      const unit = unitDef(ctx, f.m.uid_def)?.name ?? f.m.uid_def;
+      const name = f.memberName || f.m.name || unit;
+      return { uid: f.m.uid, name, text: `${name}${name === unit ? '' : ` (${unit})`} fell; no record says how.` };
+    });
+  return [
+    ...before,
+    ...dead.map(({ c, victim }): Obituary => {
+      const put = all.filter((x) => !ours(x.c.victim) && keyOf(x.attacker) === keyOf(victim)).length;
+      const f = fallenIn(data, s, c, fallenOf(s, c)?.m.battles);
+      return { uid: f.uid, name: f.name, text: obituaryText(f, put) };
+    }),
+  ];
+}
+
 export interface RecordsArgs {
   warbandId: string;
   /** The warband as it is now: what became of a captive is told here. */
@@ -251,7 +308,6 @@ export interface RecordsArgs {
 }
 
 export function warbandRecords(data: GameData, a: RecordsArgs): WarbandRecords {
-  const ctx = ctxOf(data, a.now);
   const battles = (a.now.campaign?.battles ?? []) as { id?: unknown; serverId?: unknown; round?: unknown }[];
   const all = a.now.campaign?.casualties ?? [];
   const serverId = (c: Casualty) => battles.find((b) => b.id === c.battleId)?.serverId;
@@ -265,23 +321,7 @@ export function warbandRecords(data: GameData, a: RecordsArgs): WarbandRecords {
 
   const fallen = mine
     .filter((c) => c.result === 'dead')
-    .map((c): FactsFallen => {
-      const f = fallenOf(a.now, c);
-      // a slain Hired Sword leaves only the chronicle's line, which names his entry
-      const hire = (a.now.campaign?.log ?? []).find(
-        (e) => e.type === 'death' && Number(e.round) === a.round && e.data?.hire && e.data.name === c.victim.name,
-      )?.data?.hire;
-      const counted = f && marked ? fallenOf(marked, c)?.m.battles : null;
-      return {
-        uid: c.victim.uid,
-        name: c.victim.name,
-        grade: c.victim.grade,
-        unit: (f ? unitDef(ctx, f.m.uid_def)?.name : data.HIREDSWORDS[String(hire)]?.name) ?? '',
-        battles: Number(counted) || null,
-        captured: c.code === '61',
-        by: c.attacker.name === NOBODY ? 'the surroundings' : c.attacker.name,
-      };
-    });
+    .map((c) => fallenIn(data, a.now, c, marked ? fallenOf(marked, c)?.m.battles : null));
 
   const returned = mine.flatMap((c): WarbandRecords['returned'] => {
     // 'recovered' after a 61 is a district that kept him out of captivity altogether

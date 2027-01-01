@@ -212,6 +212,52 @@ describe('castOf', () => {
   });
 });
 
+describe('the warband as it stands today, for the whole campaign (C6)', () => {
+  it('castOf without a battle: who is there, with all he has done so far, and nobody who fell', () => {
+    const { s } = played();
+    const rows = core.castOf(data, s, null);
+    expect(names(rows)).toEqual(['Ulrich', 'Karl', 'Champion', 'Youngblood', 'Warrior (2 men)', 'Ogre Bodyguard']);
+    expect(rows.map((r) => r.record)).toEqual([
+      '2 battles · down twice',
+      '2 battles · 1 put out of action',
+      '1 battle · down once',
+      '',
+      // the group is counted as one, Otto's fall with it
+      '2 battles · down twice',
+      '2 battles · down once',
+    ]);
+    // the counters run on with the campaign: here they are the warband's own
+    expect(core.castOf(data, core.advanceRound(ctx(s), '2026-12-02'), null)[0]!.record).toBe('2 battles · down twice');
+    expect(rows.every((r) => r.first === undefined)).toBe(true);
+  });
+
+  it('obituaries: all the dead from the warband’s own records, in the words of the battle’s facts', () => {
+    const { s, champ } = played();
+    expect(core.obituaries(data, s)).toEqual([
+      {
+        uid: s.fallen![0]!.m.uid,
+        name: 'Otto',
+        text: 'Otto (Warrior) fell in their 2nd battle; they had put 0 out of action. Slain by Grot.',
+      },
+    ]);
+    // a Hero with a deed to his name, by nobody known, in the next battle; one from before the app
+    let t = core.advanceRound(ctx(s), '2026-12-02');
+    t = core.addCasualty(ctx(t), {
+      victim: { uid: champ, name: 'Karl' },
+      attacker: { name: '' },
+      battleId: null,
+    } as unknown as core.CasualtyInput);
+    t = core.injure(ctx(t), champ, { hero: { code: '11-15' } }, { casualtyId: t.campaign!.casualties!.at(-1)!.id });
+    t = structuredClone(t);
+    t.fallen!.unshift({ kind: 'hero', m: { ...structuredClone(s.models[1]!), uid: 99, name: 'Old Hans' } });
+    expect(core.obituaries(data, t).map((o) => o.text)).toEqual([
+      'Old Hans (Champion) fell; no record says how.',
+      expect.stringContaining('Otto (Warrior) fell in their 2nd battle'),
+      'Karl (Champion) fell in their 2nd battle; they had put 1 out of action. Slain by an unknown hand.',
+    ]);
+  });
+});
+
 describe('casualtyOutcomes', () => {
   const of = (s: WarbandState, victims: { uid?: number | null; name: string }[], id = SERVER) =>
     core.casualtyOutcomes(s, id, victims);

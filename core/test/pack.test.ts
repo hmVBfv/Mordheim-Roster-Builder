@@ -3,7 +3,7 @@
    input is plain data, as a leader's device gathers it. */
 import { describe, expect, it } from 'vitest';
 import * as core from '../src/index.ts';
-import type { PackInput, PackPart } from '../src/index.ts';
+import type { BattlePackInput as PackInput, PackPart } from '../src/index.ts';
 import { loadGameData } from '../src/node.ts';
 
 const data = loadGameData();
@@ -26,6 +26,8 @@ const change = (
 const wsKey = change('stat', 2, 'Ulrich the Grey', { stat: 'WS', before: 4, after: 5 }).changeKey;
 
 const INPUT: PackInput = {
+  kind: 'battle',
+  round: 5,
   campaign: 'The Hel Fenn Campaign',
   battle: {
     round: 5,
@@ -177,8 +179,8 @@ describe('buildPack', () => {
   const md = pack();
 
   it('says which layout it is, names the battle and tells the writer the rules of the job', () => {
-    expect(md.split('\n')[0]).toBe(`<!-- mordheim-ai-pack format=${core.PACK_FORMAT} -->`);
-    expect(core.PACK_FORMAT).toBe(7);
+    expect(md.split('\n')[0]).toBe(`<!-- mordheim-ai-pack format=${core.PACK_FORMAT} kind=battle -->`);
+    expect(core.PACK_FORMAT).toBe(8);
     expect(md).toContain('# The Hel Fenn Campaign — Battle 5: The Old Mill');
     expect(md).toContain('Never state what the background marks as hidden, and hint only where it allows.');
     expect(md).toContain('Quotes are verbatim');
@@ -598,6 +600,320 @@ describe('ruleText and packSize', () => {
     );
   });
   it('counts characters and about four to a token', () => {
-    expect(core.packSize('x'.repeat(400))).toEqual({ chars: 400, tokens: 100 });
+    expect(core.packSize('x'.repeat(400))).toEqual({ chars: 400, words: 1, tokens: 100 });
+  });
+  it('counts words as a reader would: no table lines, list marks or headings’ signs', () => {
+    expect(
+      core.packSize('## The fallen\n\n| Warrior | Gold |\n| --- | --- |\n| Otto | 12 gc |\n\n- “Hold!” – he’s dead.')
+        .words,
+    ).toBe(10);
+  });
+});
+
+/** The "## " headings, in their order. */
+const headings = (md: string) => [...md.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+const row = (o: Partial<core.CastRow> & { name: string }): core.CastRow => ({
+  uid: 2,
+  what: 'Captain · leader · Hero',
+  arms: 'Sword',
+  carries: '',
+  record: '2 battles · 1 put out of action',
+  unnamed: 0,
+  ...o,
+});
+const COMMON = {
+  campaign: INPUT.campaign,
+  round: 2,
+  canon: [
+    { ...INPUT.canon[0]!, warbandId: 'w-silver' },
+    { name: 'Skritch', warband: 'Clan Skrittle', warbandId: 'w-skrittle', de: 'Kritz', en: '', voice: '', origin: '' },
+  ],
+  world: INPUT.world,
+  background: INPUT.background,
+  style: INPUT.style,
+};
+const PROLOGUE: core.ProloguePackInput = {
+  ...COMMON,
+  kind: 'prologue',
+  warbands: [
+    {
+      warbandId: 'w-silver',
+      name: 'The Silver Caravan',
+      type: 'Mercenaries',
+      player: 'Anna',
+      cast: [row({ name: 'Ulrich', canon: { de: 'Ulrich der Graue', en: 'Ulrich the Grey' } })],
+      leader: 'Ulrich',
+      prologue: 'They came up the river with the last barge.',
+      profiles: [{ uid: 2, name: 'Ulrich', faction: 'The Ferrymen', text: 'Lost his brother\nat Hel Fenn.' }],
+    },
+    {
+      warbandId: 'w-skrittle',
+      name: 'Clan Skrittle',
+      type: 'Skaven',
+      player: 'Ben',
+      cast: [row({ uid: 4, name: 'Skritch', what: 'Assassin Adept' })],
+      prologue: '',
+      profiles: [],
+    },
+  ],
+  backstory: [{ heading: 'Before the war', battleNo: null, text: 'The Caravan left Nuln.' }],
+  chapters: [{ heading: 'Prolog · On Wings of Fire', text: 'The ferry came out of the fog.' }],
+};
+const CAMPAIGN: core.CampaignPackInput = {
+  ...COMMON,
+  kind: 'campaign',
+  warbands: [
+    {
+      warbandId: 'w-silver',
+      name: 'The Silver Caravan',
+      type: 'Mercenaries',
+      player: 'Anna',
+      now: { rating: 94, models: 5, gold: 30, fallen: 1 },
+      leader: 'Ulrich',
+      cast: [row({ name: 'Ulrich' })],
+      lives: [
+        {
+          uid: 2,
+          name: 'Ulrich',
+          life: [
+            { key: 'a', round: 1, kind: 'change', text: 'WS 4 → 5.', why: 'He learned it\nthe hard way.' },
+            { key: 'b', round: 2, kind: 'note', text: 'He counts his coins.', by: 'Anna' },
+            { key: 'c', round: 2, kind: 'note', text: 'Magda', by: 'Anna', moment: 'Duel · turn 2 · Anna' },
+          ],
+        },
+        { uid: 5, name: 'Magda', life: [] },
+      ],
+      fallen: [{ uid: 7, name: 'Otto', text: 'Otto (Warrior) fell in their 2nd battle.' }],
+    },
+    {
+      warbandId: 'w-skrittle',
+      name: 'Clan Skrittle',
+      type: 'Skaven',
+      player: 'Ben',
+      now: null,
+      cast: [row({ uid: 4, name: 'Skritch' })],
+      lives: [],
+      fallen: [],
+    },
+  ],
+  battles: [
+    {
+      round: 1,
+      title: 'Hel Fenn ferry',
+      played: 'Scenario: Surprise Attack – Clan Skrittle attacked, The Silver Caravan defended.',
+      district: 'Market Square',
+      playedAt: '2026-12-01',
+      open: false,
+      outcomes: [
+        { warband: 'The Silver Caravan', outcome: 'Victory' },
+        { warband: 'Clan Skrittle', outcome: 'Defeat' },
+      ],
+      facts: ['The battle ran 4 turns.'],
+    },
+    {
+      round: 2,
+      title: '',
+      played: '',
+      district: '',
+      playedAt: null,
+      open: true,
+      outcomes: [
+        { warband: 'The Silver Caravan', outcome: '' },
+        { warband: 'Clan Skrittle', outcome: '' },
+      ],
+      facts: [],
+    },
+  ],
+  threads: [{ label: 'What they want next', where: 'Battle 1', author: 'Ben', text: 'Revenge on Ulrich' }],
+  chapters: [
+    { label: 'Chapter 1', title: 'The Ferry', state: 'published' },
+    { label: '', title: 'The Mill', state: 'draft' },
+  ],
+};
+
+describe('buildPack – the prologue', () => {
+  const md = core.buildPack(data, PROLOGUE, { parts: ALL, lang: 'de' });
+
+  it('has its sections in a fixed order', () => {
+    expect(md.split('\n')[0]).toBe(`<!-- mordheim-ai-pack format=${core.PACK_FORMAT} kind=prologue -->`);
+    expect(md).toContain('# The Hel Fenn Campaign — The prologue');
+    expect(md).toContain('Write the prologue in German.');
+    expect(headings(md)).toEqual([
+      'World',
+      'The warbands',
+      'Backstory — before the app',
+      'The prologue so far',
+      'Canon',
+      'Background — hard rules ⚑',
+      'Style',
+    ]);
+  });
+
+  it('shows who came to Mordheim, without a record there is none of yet, and what was written of them', () => {
+    expect(md).toContain('### The Silver Caravan (Mercenaries), played by Anna\n\nLeader: Ulrich.');
+    expect(md).toContain(
+      '| Warrior | What he is | Arms and gifts | Carries |\n| --- | --- | --- | --- |\n| Ulrich der Graue |',
+    );
+    expect(md).not.toContain('put out of action');
+    expect(md).toContain('#### Their own story\n\nThey came up the river with the last barge.');
+    expect(md).toContain('- **Ulrich** (The Ferrymen): Lost his brother at Hel Fenn.');
+    expect(md).toContain('### Prolog · On Wings of Fire\n\nThe ferry came out of the fog.');
+  });
+
+  it('leaves out a part or a warband that is not chosen', () => {
+    const less = core.buildPack(data, PROLOGUE, { parts: ['canon'], lang: 'en', warbands: ['w-silver'] });
+    expect(headings(less)).toEqual(['The warbands', 'Canon']);
+    expect(less).not.toContain('Skrit');
+  });
+});
+
+describe('buildPack – the campaign so far', () => {
+  const build = (o: Partial<core.PackOptions> = {}, input = CAMPAIGN) =>
+    core.buildPack(data, input, { parts: ALL, lang: 'de', ...o });
+  const md = build();
+
+  it('has its sections in a fixed order', () => {
+    expect(md.split('\n')[0]).toBe(`<!-- mordheim-ai-pack format=${core.PACK_FORMAT} kind=campaign -->`);
+    expect(md).toContain('# The Hel Fenn Campaign — The campaign so far');
+    expect(headings(md)).toEqual([
+      'Where the campaign stands',
+      'The battles',
+      'The warbands',
+      'Open threads',
+      'The chapters',
+      'World',
+      'Canon',
+      'Background — hard rules ⚑',
+      'Style',
+    ]);
+  });
+
+  it('tells where everybody stands and each battle in a paragraph', () => {
+    expect(md).toContain('After battle 2.');
+    expect(md).toContain('| The Silver Caravan | Mercenaries | Anna | 94 | 5 | 30 gc | 1 |');
+    expect(md).toContain('| Clan Skrittle | Skaven | Ben | – | – | – | – |');
+    expect(md).toContain(
+      [
+        '### Battle 1: Hel Fenn ferry',
+        'Scenario: Surprise Attack – Clan Skrittle attacked, The Silver Caravan defended.',
+        'Location: Market Square · Played: 2026-12-01',
+        'Outcome: The Silver Caravan – Victory; Clan Skrittle – Defeat',
+        'At a glance:',
+        '- The battle ran 4 turns.',
+      ].join('\n\n'),
+    );
+    expect(md).toContain('### Battle 2\n\nStill being fought: The Silver Caravan; Clan Skrittle\n');
+  });
+
+  it('tells the lives of the living and how the dead fell', () => {
+    expect(md).toContain(
+      [
+        '#### Lives\n\n**Ulrich**\n',
+        '- Battle 1: WS 4 → 5. Explanation: He learned it the hard way.',
+        '- Battle 2 · note by Anna: “He counts his coins.”',
+        '- Battle 2 · Duel · turn 2 · Anna: Magda',
+      ].join('\n'),
+    );
+    // who has nothing to tell is not named
+    expect(md).not.toContain('**Magda**');
+    expect(md).toContain('#### The fallen\n\n- Otto (Warrior) fell in their 2nd battle.');
+    expect(md).toContain('- What they want next (Battle 1, Ben): Revenge on Ulrich');
+    expect(md).toContain('- Chapter 1 · The Ferry — published\n- The Mill — draft');
+  });
+
+  it('leaves out the lives, or the warriors of a warband; its numbers and battles stay', () => {
+    const noLives = build({ parts: ALL.filter((p) => p !== 'lives') });
+    expect(noLives).not.toContain('#### Lives');
+    expect(noLives).toContain('#### The fallen');
+    const one = build({ warbands: ['w-skrittle'] });
+    expect(one).toContain('| The Silver Caravan | Mercenaries | Anna |');
+    expect(one).not.toContain('### The Silver Caravan');
+    expect(one).not.toContain('Otto');
+    expect(one).not.toContain('Ulrich der Graue');
+    expect(one).toContain('| Skritch | Kritz |');
+  });
+
+  it('has no empty headings for a campaign that has only begun', () => {
+    const start = build(
+      {},
+      { ...CAMPAIGN, round: 0, battles: [], threads: [], chapters: [], canon: [], background: [] },
+    );
+    expect(start).toContain('Before the first battle.');
+    expect(headings(start)).toEqual(['Where the campaign stands', 'The warbands', 'World', 'Style']);
+  });
+});
+
+describe('buildPackJson', () => {
+  const inputs: core.PackInput[] = [
+    { ...INPUT, plan: 'Keep the Countess unseen.', facts: ['The battle ran 4 turns.'] },
+    PROLOGUE,
+    CAMPAIGN,
+  ];
+  /** As a tool does it: the file's text, read back. */
+  const read = (input: core.PackInput, o: Partial<core.PackOptions> = {}) =>
+    core.packJsonSchema.parse(
+      JSON.parse(JSON.stringify(core.buildPackJson(data, input, { parts: ALL, lang: 'de', ...o }), null, 2)),
+    );
+
+  it('each kind reads back with the schema and loses nothing', () => {
+    for (const input of inputs) {
+      const made = core.buildPackJson(data, input, { parts: ALL, lang: 'de' });
+      expect(read(input)).toEqual(made);
+      expect(made).toMatchObject({
+        format: core.PACK_FORMAT,
+        kind: input.kind,
+        campaign: { name: 'The Hel Fenn Campaign', round: input.round },
+      });
+    }
+  });
+
+  it('carries the battle as the text tells it', () => {
+    const j = read({ ...INPUT, battle: { ...INPUT.battle, attackerId: 'w-skrittle', turns: 4 } });
+    if (j.kind !== 'battle') throw new Error(j.kind);
+    expect(j.battle).toMatchObject({ scenario: 'Fog on the Stir', attacker: 'Clan Skrittle', turns: 4 });
+    const [silver] = j.warbands;
+    expect(silver).toMatchObject({ uid: 'w-silver', outcome: 'victory' });
+    expect(silver!.changes!.find((c) => c.kind === 'stat')).toMatchObject({
+      uid: 2,
+      name: 'Ulrich the Grey',
+      explanation: 'He learned it the hard way.',
+    });
+    expect(silver!.round!.interlude).toBe('They buried Hans by the river.');
+    expect(j.casualties[1]).toMatchObject({
+      victim: { uid: 7, name: 'Hans', warband: 'The Silver Caravan' },
+      attacker: { name: 'Skritch', warband: 'Clan Skrittle' },
+      outcome: '12 – dead',
+    });
+    expect(j.world).toContainEqual({ kind: 'district', name: 'Merchants’ Quarter', heldBy: 'The Silver Caravan' });
+  });
+
+  it('has no key for a part that was left out', () => {
+    for (const input of inputs) {
+      const j = read(input, { parts: [] });
+      for (const k of [
+        'canon',
+        'world',
+        'background',
+        'style',
+        'notes',
+        'plan',
+        'backstory',
+        'chapters',
+        'lastChapter',
+        'threads',
+      ])
+        expect(j, `${input.kind} ${k}`).not.toHaveProperty(k);
+      for (const w of j.warbands)
+        for (const k of ['changes', 'round', 'debrief', 'lives']) expect(w).not.toHaveProperty(k);
+    }
+  });
+
+  it('a warband left out keeps its numbers in the campaign and brings no warrior', () => {
+    const j = read(CAMPAIGN, { warbands: ['w-skrittle'] });
+    expect(j.warbands.map((w) => w.name)).toEqual(['The Silver Caravan', 'Clan Skrittle']);
+    expect(j.warbands[0]).toMatchObject({ now: { rating: 94 } });
+    for (const k of ['cast', 'lives', 'fallen']) expect(j.warbands[0]).not.toHaveProperty(k);
+    expect(JSON.stringify(j)).not.toContain('Otto');
+    expect(j.canon!.map((c) => c.warband)).toEqual(['Clan Skrittle']);
   });
 });
