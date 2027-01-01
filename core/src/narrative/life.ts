@@ -40,6 +40,9 @@ export interface LifeNote {
   kind: string;
   author: string;
   at: string;
+  /** A moment picked at the game night: what it is called, and the turn. */
+  moment?: string;
+  turn?: number | null;
 }
 
 export type LifeKind = 'protocol' | 'change' | 'event' | 'note';
@@ -55,6 +58,8 @@ export interface LifeEntry {
   unexplained?: boolean;
   /** Notes: who wrote it. */
   by?: string;
+  /** A moment: what it is called, its turn and who noted it ("Heroic deed · turn 2 · Anna"). */
+  moment?: string;
 }
 
 export interface LifeInput {
@@ -135,7 +140,14 @@ export function lifeOf(data: GameData, s: WarbandState, input: LifeInput): LifeE
 
   /* the notes that mention him */
   for (const n of input.notes ?? [])
-    out.push({ key: `n:${n.id}`, round: n.round, kind: 'note', text: n.text, by: n.author });
+    out.push({
+      key: `n:${n.id}`,
+      round: n.round,
+      kind: 'note',
+      text: n.text,
+      by: n.author,
+      ...(n.moment ? { moment: [n.moment, n.turn && `turn ${n.turn}`, n.author].filter(Boolean).join(' · ') } : {}),
+    });
 
   return out
     .map((e, i) => ({ e, i }))

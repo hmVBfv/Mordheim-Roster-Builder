@@ -16,6 +16,45 @@ export const KIND_NAMES: Record<Kind, string> = {
   dice: 'Dice moment',
   hook: 'Open thread',
 };
+/** The moments of a battle, picked instead of typed (server/src/notes.ts NOTE_TAGS). `says`: the sentence the app writes when nobody types,
+    so that whatever knows no tags – an older app, an export – still reads the note. */
+const MOMENTS = {
+  deed: { name: 'Heroic deed', kind: 'scene' },
+  stand: { name: 'Held the line', kind: 'scene' },
+  duel: { name: 'Duel', kind: 'scene' },
+  fled: { name: 'Fled', kind: 'scene' },
+  spell: { name: 'Spell', kind: 'scene', says: 'A spell' },
+  loot: { name: 'Loot', kind: 'scene' },
+  crit: { name: 'Critical hit', kind: 'dice' },
+  shot: { name: 'Great shot', kind: 'dice' },
+  escape: { name: 'Lucky escape', kind: 'dice' },
+  blunder: { name: 'Blunder', kind: 'dice' },
+  laugh: { name: 'Table laugh', kind: 'general', says: 'The table laughed' },
+} as const satisfies Record<string, { name: string; kind: Kind; says?: string }>;
+export type Tag = keyof typeof MOMENTS;
+export const TAGS = Object.keys(MOMENTS) as Tag[];
+export const TAG_NAMES = Object.fromEntries(TAGS.map((t) => [t, MOMENTS[t].name])) as Record<Tag, string>;
+export const kindOfTag = (t: Tag): Kind => MOMENTS[t].kind;
+export const momentText = (t: Tag, names: string[]): string => {
+  const m = MOMENTS[t];
+  return `${'says' in m ? m.says : m.name}: ${names.join(', ')}.`;
+};
+
+type Told = Pick<NoteBody, 'kind' | 'text' | 'mentions' | 'tag'>;
+/** The tag of a note, where this app knows it: a newer one may have more. */
+export const momentOf = (n: Pick<Told, 'tag'>): Tag | null =>
+  n.tag && Object.hasOwn(MOMENTS, n.tag) ? (n.tag as Tag) : null;
+/** What a note is called on screen: the moment it is, else its kind. */
+export const noteName = (n: Pick<Told, 'kind' | 'tag'>): string => {
+  const t = momentOf(n);
+  return t ? TAG_NAMES[t] : KIND_NAMES[n.kind];
+};
+/** A moment nobody typed anything about: whom it names is all there is to read beside its name. Null for every other note. */
+export const onlyNames = (n: Told): string | null => {
+  const t = momentOf(n);
+  const names = n.mentions.map((m) => m.name);
+  return t && n.text === momentText(t, names) ? names.join(', ') : null;
+};
 export interface Mention {
   warbandId: string;
   uid: number;
@@ -28,6 +67,12 @@ export interface NoteBody {
   text: string;
   visibility: Visibility;
   mentions: Mention[];
+  /** A moment: what was picked. Absent in a note kept from before, and in one that is not about to change it. */
+  tag?: string;
+  /** The protocol entry it is about. */
+  protocolEntryId?: string | null;
+  /** The warband it speaks for. */
+  warbandId?: string;
 }
 export interface FullNote extends NoteBody {
   id: string;

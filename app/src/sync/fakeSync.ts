@@ -104,6 +104,9 @@ export interface FakeNote {
   text: string;
   visibility: 'public' | 'sealed' | 'leader';
   mentions: unknown[];
+  protocolEntryId?: string | null;
+  tag?: string;
+  warbandId?: string;
   createdAt: string;
   updatedAt: string;
   seq: number;
@@ -1010,7 +1013,9 @@ export function createFakeSync(
       sealedUntil: n.visibility === 'sealed' ? n.battleId : null,
       opened: n.visibility === 'sealed' && closed,
       mentions: n.mentions,
-      protocolEntryId: null,
+      protocolEntryId: n.protocolEntryId ?? null,
+      tag: n.tag ?? '',
+      warbandId: n.warbandId ?? '',
       createdAt: n.createdAt,
       updatedAt: n.updatedAt,
       edited: !!n.edited,
@@ -1029,6 +1034,7 @@ export function createFakeSync(
       kind?: string;
       visibility?: FakeNote['visibility'];
       mentions?: unknown[];
+      tag?: string;
     },
   ) => {
     const note: FakeNote = {
@@ -1042,6 +1048,7 @@ export function createFakeSync(
       text: n.text,
       visibility: n.visibility ?? 'public',
       mentions: n.mentions ?? [],
+      tag: n.tag ?? '',
       createdAt: at(),
       updatedAt: at(),
       seq: next(),
@@ -1095,8 +1102,21 @@ export function createFakeSync(
       // the fields of a note as the server's schema reads them (server/src/notes.ts NoteBody)
       const bad =
         Object.keys(body).find(
-          (k) => !['battleId', 'turn', 'kind', 'text', 'lang', 'visibility', 'mentions', 'protocolEntryId'].includes(k),
+          (k) =>
+            ![
+              'battleId',
+              'turn',
+              'kind',
+              'text',
+              'lang',
+              'visibility',
+              'mentions',
+              'protocolEntryId',
+              'tag',
+              'warbandId',
+            ].includes(k),
         ) ??
+        (body.tag !== undefined && !['', ...FAKE_TAGS].includes(String(body.tag)) ? 'tag' : null) ??
         (typeof body.text !== 'string' || !body.text.trim() || body.text.trim().length > 20_000 ? 'text' : null) ??
         (body.kind !== undefined && !['general', 'scene', 'quote', 'dice', 'hook'].includes(String(body.kind))
           ? 'kind'
@@ -1119,7 +1139,26 @@ export function createFakeSync(
         kind: String(body.kind ?? 'general'),
         text: String(body.text),
         mentions: (body.mentions as unknown[]) ?? [],
+        // what a device does not know it leaves as it was; the entry goes with its battle, the tag with its kind
+        protocolEntryId:
+          body.protocolEntryId !== undefined
+            ? (body.protocolEntryId as string | null)
+            : cur && cur.battleId === ((body.battleId as string | null) ?? null)
+              ? (cur.protocolEntryId ?? null)
+              : null,
+        tag:
+          body.tag !== undefined
+            ? String(body.tag)
+            : cur && cur.kind === String(body.kind ?? 'general')
+              ? (cur.tag ?? '')
+              : '',
+        warbandId: body.warbandId !== undefined ? String(body.warbandId) : (cur?.warbandId ?? ''),
       };
+      const entryThere = s.battles.get(fields.battleId ?? '')?.entries.some((e) => e.id === fields.protocolEntryId);
+      if (fields.protocolEntryId && !entryThere)
+        return json(400, { error: 'invalid', problem: 'no such protocol entry in this battle' });
+      if (fields.warbandId && !c.enrolments.some((e) => e.warbandId === fields.warbandId))
+        return json(400, { error: 'invalid', problem: 'no such warband in this campaign' });
       if (cur)
         Object.assign(cur, fields, cur.authorId === me.id ? { visibility: body.visibility ?? 'public' } : {}, {
           updatedAt: at(),
@@ -2646,6 +2685,8 @@ export function createFakeSync(
     return json(200, { position });
   };
 
+  /** As server/src/notes.ts NOTE_TAGS. */
+  const FAKE_TAGS = ['deed', 'stand', 'duel', 'fled', 'spell', 'loot', 'crit', 'shot', 'escape', 'blunder', 'laugh'];
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   /** The battles that were taken out, by id: a device that sends one again is told so (server/src/battles.ts wasRemoved). */
   const removedBattles = new Set<string>();
@@ -2674,11 +2715,20 @@ export function createFakeSync(
       return null;
     }
     if (
-      Object.keys(p).some((k) => !['victim', 'attacker', 'note'].includes(k)) ||
+      Object.keys(p).some((k) => !['victim', 'attacker', 'note', 'how'].includes(k)) ||
       !named(p.victim) ||
       (p.attacker !== null && !named(p.attacker))
     )
       return 'not a casualty (victim: invalid)';
+    const how = p.how as unknown[] | undefined;
+    if (
+      how !== undefined &&
+      (!Array.isArray(how) ||
+        how.length > 3 ||
+        new Set(how).size !== how.length ||
+        how.some((h) => !['melee', 'shot', 'spell', 'fall', 'charge', 'crit'].includes(String(h))))
+    )
+      return 'not a casualty (how: invalid)';
     for (const side of [p.victim, p.attacker] as ({ warbandId?: string } | null)[])
       if (side?.warbandId && !fought.includes(side.warbandId)) return 'a warband named there did not fight this battle';
     return null;

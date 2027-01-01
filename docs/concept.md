@@ -140,7 +140,10 @@ Markieren. Das Ergebnis wird als strukturierte Datensätze eingefroren.
   anderen, also entstehen keine Konflikte. Notizen lassen sich an einen
   Protokolleintrag hängen.
 - **Spielabend-Modus:** Vollbild fürs Handy, einhändig bedienbar, große Knöpfe:
-  + Verlust, + Notiz, + Zitat, + Screenshot, Spielzug-Zähler.
+  + Verlust, + Moment, + Notiz, + Zitat, + Screenshot, Spielzug-Zähler.
+- **Art des Verlusts (C3):** Der Leiter kann am Verlust bis zu drei Angaben
+  antippen (Nahkampf, Schuss, Zauber, Sturz, im Angriff, kritischer
+  Treffer). Nie Pflicht.
 - **Ohne Netz:** Jeder Eintrag bekommt auf dem Gerät eine eindeutige ID
   (UUID) und wartet in einer lokalen Warteschlange, bis der Server erreichbar
   ist. Doppeltes Senden erzeugt keine Duplikate.
@@ -163,6 +166,12 @@ Speicherstand; was alle schreiben, gehört der Kampagne.**
   oder an der Kampagne allgemein.
 - Optionale Art: *Szene*, *Zitat*, *Würfelmoment*, *offener Faden*
   (`hook`) oder allgemein.
+- **Momente mit zwei Tipps (C3):** „+ Moment“ fragt nur, wer und was: elf
+  feste Momente von „Heroic deed“ bis „Rout“. Der Satz entsteht von selbst,
+  eigene Worte sind freiwillig. Ein Moment ist eine gewöhnliche öffentliche
+  Notiz mit Kennzeichen (`tag`) und steht überall mit seinem Namen statt
+  „Scene“ oder „Dice moment“. An einem Verlust sind beide Seiten schon
+  vorausgewählt.
 - Krieger werden aus der Liste erwähnt, nicht frei getippt – dann stimmt die
   Schreibweise und die Notiz erscheint im Lebenslauf des Kriegers.
 - Screenshots (z. B. aus TTS) können an Notizen oder Schlachten hängen; sie
@@ -299,6 +308,10 @@ aber vollständig und geordnet:
   Mechanik. Niemand wird dafür etwas gefragt. Die Zahlen zu früheren
   Schlachten kommen aus den Dateien der Warbands; wessen Datei sie nicht
   führt, der zählt dort nicht mit.
+- **Momente und Art des Verlusts (C3, `PACK_FORMAT` 6):** Notizen mit
+  Kennzeichen stehen im Paket mit ihrem Namen, Spielzug und Autor („Heroic
+  deed (turn 2, Anna): …“); am Ausfall steht, wie es geschah, im Protokoll
+  wie in der Tabelle der Ausfälle (Spalte „How“).
 - **Chronicle:** Ein eigener Reiter der Kampagne zeigt die ganze
   geschriebene Geschichte, Kapitel für Kapitel. Ein Kapitel kommt als Text
   zurück (eingefügt oder als .md/.txt), einer Schlacht oder einem

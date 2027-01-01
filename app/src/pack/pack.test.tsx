@@ -342,7 +342,7 @@ describe('the AI pack', () => {
     at(`/campaign/${c.id}/timeline`);
     const { sheet, prompt } = await openPack(user);
     const t = prompt.value;
-    expect(t.split('\n')[0]).toBe('<!-- mordheim-ai-pack format=5 -->');
+    expect(t.split('\n')[0]).toBe('<!-- mordheim-ai-pack format=6 -->');
     expect(t).toContain('# The Hel Fenn Campaign — Battle 1: Hel Fenn ferry');
     // what the records say at a glance stands before the warbands, the writer told to keep to it
     expect(t).toContain('Lines under ‘At a glance’ are computed from the records');
@@ -483,10 +483,10 @@ describe('the AI pack', () => {
     expect(table).toContain('### Clan Skrittle (');
     // the outcome comes from the newest version: the ransom was paid after the mark
     expect(t).toContain(
-      '| 6 | Ulrich (The Grey Penitents) | the surroundings | 61 – Captured, then ransomed for 40 gc |',
+      '| 6 | Ulrich (The Grey Penitents) | the surroundings | – | 61 – Captured, then ransomed for 40 gc |',
     );
     // Ben has not taken the battle over yet
-    expect(t).toContain('| 4 | Grot (Clan Skrittle) | Ulrich (The Grey Penitents) | not rolled yet |');
+    expect(t).toContain('| 4 | Grot (Clan Skrittle) | Ulrich (The Grey Penitents) | – | not rolled yet |');
     expect(t.indexOf('## Casualties and what became of them')).toBeGreaterThan(
       t.indexOf('## The battle, in story order'),
     );
@@ -535,6 +535,44 @@ describe('the AI pack', () => {
     expect(prompt.value).toContain('- Scene (turn 3, Ben) (with Champion, Otto): They held the stairs.');
     expect(prompt.value).toContain('- Quote (turn 3, Otto):\n> Never again.');
     expect(prompt.value).toContain('- Note (Anna) (with Magda): A quiet drink.');
+  });
+
+  it('tells a moment by its name, and how somebody went out of action', async () => {
+    const { srv, c, b } = scene();
+    const who = (...names: string[]) => names.map((name, i) => ({ warbandId: 'w', uid: i + 1, name }));
+    const moment = {
+      author: 'Ben',
+      battleId: b.id,
+      turn: 3,
+      kind: 'scene',
+      tag: 'deed',
+      mentions: who('Otto', 'Magda'),
+    };
+    srv.noteFrom(c.id, { ...moment, text: 'Heroic deed: Otto, Magda.' });
+    srv.noteFrom(c.id, { ...moment, text: 'They held the stairs.' });
+    srv.entryElsewhere(b.id, {
+      id: '33333333-3333-4333-8333-333333333333',
+      turn: 5,
+      kind: 'casualty',
+      author: 'Ben',
+      payload: {
+        victim: { warbandId: b.participants[1]!.warbandId, uid: null, name: 'Snikch' },
+        attacker: { warbandId: b.participants[0]!.warbandId, uid: null, name: 'Magda' },
+        note: 'at the well',
+        how: ['crit', 'melee'],
+      },
+    });
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/timeline`);
+    const { prompt } = await openPack(user);
+    // the sentence the app wrote would only say it twice
+    expect(prompt.value).toContain('- Heroic deed (turn 3, Ben): Otto, Magda\n');
+    expect(prompt.value).toContain('- Heroic deed (turn 3, Ben) (with Otto, Magda): They held the stairs.');
+    expect(prompt.value).toMatch(
+      /Snikch.* by Magda \(The Grey Penitents\) – in close combat, critical hit — at the well/,
+    );
+    expect(prompt.value).toMatch(/\| 5 \| Snikch.*\| Magda.*\| in close combat, critical hit \|/);
+    expect(prompt.value).toMatch(/\| 4 \| Grot.*\| Ulrich \(The Grey Penitents\) \| – \|/);
   });
 
   it('the parts and the language are the leader’s to choose', async () => {

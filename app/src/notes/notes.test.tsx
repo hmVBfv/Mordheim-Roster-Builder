@@ -256,6 +256,51 @@ describe('at the game night', () => {
   });
 });
 
+/* C3: a moment stays one when its words or its warriors change. */
+describe('editing a moment', () => {
+  const moment = async () => {
+    const srv = server();
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', role: 'player', others: others() });
+    const b = srv.addBattle(c.id);
+    const n = srv.noteFrom(c.id, {
+      author: 'Kai',
+      battleId: b.id,
+      turn: 2,
+      kind: 'scene',
+      tag: 'deed',
+      text: 'Heroic deed: Ulrich.',
+      mentions: [{ warbandId: b.participants[0]!.warbandId, uid: 999, name: 'Ulrich' }],
+    });
+    n.authorId = KAI.id;
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/notes`);
+    const card = (await screen.findByText('Ulrich')).closest('li')!;
+    expect(card.textContent).toMatch(/^Heroic deed · turn 2 · Kai/);
+    await user.click(within(card).getByRole('button', { name: 'Edit' }));
+    return { srv, n, user, sheet: screen.getByRole('dialog', { name: 'Edit the note' }) };
+  };
+
+  it('the app’s own sentence follows whom it names', async () => {
+    const { srv, n, user, sheet } = await moment();
+    const add = await within(sheet).findByLabelText('Who is in it? (optional)');
+    const more = within(add).getAllByRole('option')[1]!;
+    await user.selectOptions(add, more);
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(srv.state.notes.get(n.id)!.mentions).toHaveLength(2));
+    const [, second] = srv.state.notes.get(n.id)!.mentions as { name: string }[];
+    expect(srv.state.notes.get(n.id)).toMatchObject({ tag: 'deed', text: `Heroic deed: Ulrich, ${second!.name}.` });
+  });
+
+  it('another kind makes it an ordinary note', async () => {
+    const { srv, n, user, sheet } = await moment();
+    const kind = within(sheet).getByLabelText('Kind') as HTMLSelectElement;
+    expect(kind.selectedOptions[0]!.textContent).toBe('Heroic deed');
+    await user.selectOptions(kind, 'dice');
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(srv.state.notes.get(n.id)).toMatchObject({ kind: 'dice', tag: '' }));
+  });
+});
+
 describe('what is saved of an edited note', () => {
   const body: NoteBody = {
     battleId: null,

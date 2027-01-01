@@ -20,6 +20,7 @@ import {
   battleTitle,
   cachedBattle,
   casualtyText,
+  howText,
   getBattle,
   OUTCOME_NAMES,
   type BattleView,
@@ -107,9 +108,11 @@ function TakeOver({ view, wid, onTake }: { view: BattleView; wid: string; onTake
         <ul className={styles.plain} aria-label="From the protocol">
           {ours.map((c, i) => {
             const t = casualtyText(c, names);
+            const how = howText(c);
             return (
               <li key={i}>
-                {t.victim} out of action{t.by ? ` – by ${t.by}` : ''}.
+                {t.victim} out of action{t.by ? ` – by ${t.by}` : ''}
+                {how && ` – ${how}`}.
               </li>
             );
           })}

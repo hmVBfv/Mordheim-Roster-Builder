@@ -764,7 +764,7 @@ describe('who went out of action', () => {
     expect(out).toHaveLength(2);
     expect(labels.slice(-2)).toEqual(out);
     // in neither place: they cannot go out of action, nor take anyone out
-    for (const side of within(sheet).getAllByRole('group')) {
+    for (const side of within(sheet).getAllByRole('group', { name: /^(Out of action|Taken out by)$/ })) {
       const warband = within(side).getByRole('combobox', { name: 'Warband' });
       await user.selectOptions(warband, b.participants[0]!.warbandId);
       const options = within(within(side).getByRole('combobox', { name: 'Who' })).getAllByRole('option');
@@ -788,7 +788,7 @@ describe('who went out of action', () => {
     const warbandId = b.participants[0]!.warbandId;
     at(`/campaign/${c.id}/battles/${b.id}`);
     const { user, sheet } = await casualtySheet();
-    for (const side of within(sheet).getAllByRole('group')) {
+    for (const side of within(sheet).getAllByRole('group', { name: /^(Out of action|Taken out by)$/ })) {
       await user.selectOptions(within(side).getByRole('combobox', { name: 'Warband' }), warbandId);
       const who = await within(side).findByRole('combobox', { name: 'Who' });
       await waitFor(() => expect(within(who).getAllByRole('option').length).toBeGreaterThan(1));
@@ -928,7 +928,7 @@ describe('the buttons of the game night', () => {
       within(more)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['+ Note', '+ Quote', '+ Picture']);
+    ).toEqual(['+ Moment', '+ Note', '+ Quote', '+ Picture']);
     for (const b of within(more).getAllByRole('button')) expect(b.className).toContain('buttonQuiet');
     await user.click(within(main).getByRole('button', { name: '+ Event' }));
     const sheet = screen.getByRole('dialog', { name: /^Event/ });
@@ -1028,7 +1028,9 @@ describe('the battle at a glance', () => {
     at(`/campaign/${c.id}/battles/${b.id}`);
     await screen.findByRole('button', { name: '+ Casualty' });
     expect(card()).toBeNull();
-    expect(srv.state.calls.filter((x) => x.includes(`/warbands/`))).toEqual([]);
+    // each roster is read once, for the warriors a moment is picked from – never for the facts
+    const reads = srv.state.calls.filter((x) => x.includes('/warbands/'));
+    expect(new Set(reads).size).toBe(reads.length);
   });
 
   it('stands above the protocol of a closed battle for every member, and stays without a connection', async () => {

@@ -10,6 +10,11 @@ import ui from '../ui/ui.module.css';
 import {
   isSealed,
   KIND_NAMES,
+  momentOf,
+  momentText,
+  noteName,
+  onlyNames,
+  TAG_NAMES,
   type FullNote,
   type Kind,
   type Mention,
@@ -63,13 +68,24 @@ export function NoteCard({
   const v = VISIBILITY_WORDS[n.visibility];
   const speaker = n.kind === 'quote' ? n.mentions[0] : undefined;
   const named = n.kind === 'quote' ? n.mentions.slice(1) : n.mentions;
+  const moment = momentOf(n);
+  const bare = onlyNames(n);
   const look = `${styles.note} ${n.visibility === 'leader' ? styles.leader : ''} ${n.visibility === 'sealed' ? styles.opened : ''}`;
   const words = (
     <>
       <small className={styles.line}>
         <span>
-          {n.author}
-          {n.turn ? ` · turn ${n.turn}` : ''}
+          {moment ? (
+            <>
+              <span className={styles.kind}>{TAG_NAMES[moment]}</span>
+              {n.turn ? ` · turn ${n.turn}` : ''} · {n.author}
+            </>
+          ) : (
+            <>
+              {n.author}
+              {n.turn ? ` · turn ${n.turn}` : ''}
+            </>
+          )}
           {pending && <span className={styles.pending}> · ⏳ on this phone</span>}
           {refused && <span className={styles.refused}> · not taken: {refused}</span>}
         </span>
@@ -89,11 +105,11 @@ export function NoteCard({
         </blockquote>
       ) : (
         <p>
-          {n.kind !== 'general' && <span className={styles.kind}>{KIND_NAMES[n.kind]} </span>}
-          {n.text}
+          {!moment && n.kind !== 'general' && <span className={styles.kind}>{noteName(n)} </span>}
+          {bare ? <strong>{bare}</strong> : n.text}
         </p>
       )}
-      {named.length > 0 && <small>With {named.map((m) => m.name).join(', ')}</small>}
+      {!bare && named.length > 0 && <small>With {named.map((m) => m.name).join(', ')}</small>}
       {n.edited && <small>edited</small>}
       {(canEdit || canRemove) && (
         <div className={styles.acts}>
@@ -160,7 +176,10 @@ export function NoteSheet({
 }
 
 // the men of a group share its uid, and a Hired Sword has none: the name tells them apart
-const pickKey = (m: Mention) => `${m.warbandId}|${m.uid}|${m.name}`;
+export const pickKey = (m: Mention) => `${m.warbandId}|${m.uid}|${m.name}`;
+
+/** The choice "what it was", among the kinds, of a note that is a moment. */
+const MOMENT = 'moment';
 
 function NoteForm({
   close,
@@ -179,6 +198,9 @@ function NoteForm({
     note?.battleId ?? fixed?.battleId ?? battles.find((b) => b.open)?.id ?? '',
   );
   const [kind, setKind] = useState<Kind>(note?.kind ?? kind0);
+  // a moment stays one until another kind is chosen
+  const [tag, setTag] = useState(note?.tag ?? '');
+  const moment = note && momentOf(note);
   const [text, setText] = useState(note?.text ?? '');
   const [visibility, setVisibility] = useState<Visibility>(note?.visibility ?? 'public');
   const [mentions, setMentions] = useState<Mention[]>(note?.mentions ?? []);
@@ -212,15 +234,28 @@ function NoteForm({
   const effective: Visibility = visibility === 'sealed' && !canSeal ? 'public' : visibility;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    // the app's own sentence about a moment follows whom it names
+    const own = note && moment && tag && mentions.length > 0 && text === note.text && onlyNames(note);
     // a quote without a speaker keeps the others named after an empty first place out
     close(() =>
       onSave({
         battleId: battleId || null,
         turn: fixed && battleId === fixed.battleId ? (note?.turn ?? fixed.turn) : (note?.turn ?? null),
         kind,
-        text: text.trim(),
+        text: own
+          ? momentText(
+              moment,
+              mentions.map((m) => m.name),
+            )
+          : text.trim(),
         visibility: effective,
         mentions,
+        // said anew each time: an edit may replace one that was never sent
+        ...(note && {
+          tag: note.tag === undefined ? undefined : tag,
+          protocolEntryId: (battleId || null) === note.battleId ? note.protocolEntryId : null,
+          warbandId: note.warbandId,
+        }),
       }),
     );
   };
@@ -247,7 +282,17 @@ function NoteForm({
       {!wordsOnly && (
         <label className={ui.field} htmlFor={ids.kind}>
           <span>Kind</span>
-          <select id={ids.kind} className={ui.select} value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
+          <select
+            id={ids.kind}
+            className={ui.select}
+            value={tag && moment ? MOMENT : kind}
+            onChange={(e) => {
+              const same = e.target.value === MOMENT;
+              setTag(same ? note!.tag! : '');
+              setKind(same ? note!.kind : (e.target.value as Kind));
+            }}
+          >
+            {moment && <option value={MOMENT}>{TAG_NAMES[moment]}</option>}
             {(Object.keys(KIND_NAMES) as Kind[]).map((k) => (
               <option key={k} value={k}>
                 {KIND_NAMES[k]}

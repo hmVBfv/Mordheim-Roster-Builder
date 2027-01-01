@@ -86,8 +86,20 @@ const Side = z
     env: z.literal(true).optional(),
   })
   .strict();
+/** How somebody went out of action. The keys are stored: never rename or drop one. */
+export const CASUALTY_HOW = ['melee', 'shot', 'spell', 'fall', 'charge', 'crit'] as const;
 export const CasualtyPayload = z
-  .object({ victim: Side, attacker: Side.nullable(), note: z.string().max(500).default('') })
+  .object({
+    victim: Side,
+    attacker: Side.nullable(),
+    note: z.string().max(500).default(''),
+    /** Absent where nobody said: every entry from before it, and most since. */
+    how: z
+      .array(z.enum(CASUALTY_HOW))
+      .max(3)
+      .refine((h) => new Set(h).size === h.length, 'named twice')
+      .optional(),
+  })
   .strict();
 export const EventPayload = z.object({ text: z.string().trim().min(1).max(1000) }).strict();
 export type CasualtyPayloadT = z.infer<typeof CasualtyPayload>;
@@ -564,7 +576,9 @@ export function purgeBattleContent(db: DB, b: BattleRow, by: string, now: Date):
     tomb('notes', n.id, n.visibility, `text = '', mentions = '[]', deleted_at = '${at}'`);
   }
   // earlier wordings go too, also of notes taken out before
-  db.prepare("UPDATE notes SET text = '', mentions = '[]' WHERE battle_id = ? AND deleted_at IS NOT NULL").run(b.id);
+  db.prepare(
+    "UPDATE notes SET text = '', mentions = '[]', tag = '', warband_id = '' WHERE battle_id = ? AND deleted_at IS NOT NULL",
+  ).run(b.id);
   db.prepare('DELETE FROM note_revisions WHERE note_id IN (SELECT id FROM notes WHERE battle_id = ?)').run(b.id);
   const files = db
     .prepare('SELECT * FROM attachments WHERE battle_id = ? AND deleted_at IS NULL')

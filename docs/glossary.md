@@ -45,11 +45,14 @@ Begriff einführt, trägt ihn hier ein.
 | Spielabend | Game night | `/campaign/:id/battles/:bid`, `Battle.tsx` |
 | Schlachtprotokoll | Protocol | `protocol_entries` |
 | Verlust (aus dem Gefecht) | Casualty, “Out of action” | `kind: 'casualty'` |
+| Art des Verlusts | How: In close combat, Shot, By a spell, Fell, On the charge, Critical hit | `payload.how`: `melee`, `shot`, `spell`, `fall`, `charge`, `crit` (`CASUALTY_HOW`, `HOW_NAMES`) |
 | Ereignis | Event | `kind: 'event'` |
 | Ergebnis | Outcome: Victory, Defeat, Draw, Routed | `battle_participants.outcome` |
 | Korrekturvorschlag | Suggest a correction; Take over / Reject | `proposals` |
 | Postausgang (auf dem Gerät) | “on this phone”, “N waiting” | `db.outbox`, `flushOutbox` |
 | Notiz; Arten: Notiz, Szene, Zitat, Würfelmoment, offener Faden | Note; Note, Scene, Quote, Dice moment, Open thread | `notes.kind`: `general`, `scene`, `quote`, `dice`, `hook` |
+| Moment (Notiz, ausgewählt statt getippt) | + Moment / Add a moment; Heroic deed, Held the line, Duel, Fled, Spell, Loot, Critical hit, Great shot, Lucky escape, Blunder, Table laugh | `notes.tag`: `deed`, `stand`, `duel`, `fled`, `spell`, `loot`, `crit`, `shot`, `escape`, `blunder`, `laugh` (`NOTE_TAGS`, `TAG_NAMES`, `MomentSheet`) |
+| Warband, für die eine Notiz spricht | – | `notes.warband_id`, `warbandId` |
 | Wer darf es lesen: alle · versiegelt · nur Leiter | Who can read this? Everyone · Sealed until battle N is closed · Leaders only | `notes.visibility`: `public`, `sealed`, `leader` |
 | Sprecher (eines Zitats) | Who says it? | erste Erwähnung (`mentions[0]`) |
 | Krieger nennen | Who is in it? / Name a warrior… | `notes.mentions` |

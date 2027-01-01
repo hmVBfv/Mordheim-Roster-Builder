@@ -11,6 +11,20 @@ import { battleById } from './battles.ts';
 import type { DB } from './db.ts';
 
 export const KINDS = ['general', 'scene', 'quote', 'dice', 'hook'] as const;
+/** The moments of a battle a note can be, picked instead of typed. The keys are stored: never rename or drop one. */
+export const NOTE_TAGS = [
+  'deed',
+  'stand',
+  'duel',
+  'fled',
+  'spell',
+  'loot',
+  'crit',
+  'shot',
+  'escape',
+  'blunder',
+  'laugh',
+] as const;
 export const VISIBILITIES = ['public', 'sealed', 'leader'] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
 import { NOTES_VOLUME, overProblem, overVolume } from './volume-limits.ts';
@@ -34,7 +48,10 @@ export const NoteBody = z
     lang: z.enum(['', 'de', 'en']).default(''),
     visibility: z.enum(VISIBILITIES).default('public'),
     mentions: z.array(Mention).max(20).default([]),
-    protocolEntryId: z.string().max(64).nullable().default(null),
+    // absent: nothing for a new note, and as it was for one that is edited – a device that does not know these yet must not lose them
+    protocolEntryId: z.string().max(64).nullable().optional(),
+    tag: z.enum(['', ...NOTE_TAGS]).optional(),
+    warbandId: z.string().max(64).optional(),
   })
   .strict();
 export type NoteInput = z.infer<typeof NoteBody>;
@@ -52,13 +69,15 @@ export interface NoteRow {
   sealed_until_battle: string | null;
   mentions: string;
   protocol_entry_id: string | null;
+  tag: string;
+  warband_id: string;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
   seq: number;
 }
 
-/** A note as the one who asks may see it. A sealed one not yet open carries no words, no kind, no names – for anyone but its author. */
+/** A note as the one who asks may see it. A sealed one not yet open carries no words, no kind, no tag, no names and no warband – for anyone but its author. */
 export type Note =
   | {
       id: string;
@@ -74,6 +93,8 @@ export type Note =
       opened: boolean;
       mentions: unknown;
       protocolEntryId: string | null;
+      tag: string;
+      warbandId: string;
       createdAt: string;
       updatedAt: string;
       edited: boolean;
@@ -132,6 +153,8 @@ export function noteFor(db: DB, n: NoteRow & { author: string; revisions: number
     opened: n.visibility === 'sealed' && !stillSealed(db, n),
     mentions: JSON.parse(n.mentions) as unknown,
     protocolEntryId: n.protocol_entry_id,
+    tag: n.tag,
+    warbandId: n.warband_id,
     createdAt: n.created_at,
     updatedAt: n.updated_at,
     edited: n.revisions > 0,
@@ -212,13 +235,31 @@ export function putNote(
       };
     }
     if (input.visibility === 'leader' && !by.leader) return { ok: false, status: 403, error: 'forbidden' };
-    if (input.protocolEntryId) {
-      const e = db
-        .prepare('SELECT battle_id FROM protocol_entries WHERE id = ? AND deleted_at IS NULL')
-        .get(input.protocolEntryId) as { battle_id: string } | undefined;
+    const about: { entry: string | null; tag: string; warband: string } = {
+      entry: input.protocolEntryId ?? null,
+      tag: input.tag ?? '',
+      warband: input.warbandId ?? '',
+    };
+    if (cur) {
+      // the entry goes with its battle, the tag with its kind
+      if (input.protocolEntryId === undefined && cur.battle_id === input.battleId) about.entry = cur.protocol_entry_id;
+      if (input.tag === undefined && cur.kind === input.kind) about.tag = cur.tag;
+      if (input.warbandId === undefined) about.warband = cur.warband_id;
+    }
+    if (about.entry) {
+      // an entry taken out since still counts: what was written about it stays true, and may have waited on a device
+      const e = db.prepare('SELECT battle_id FROM protocol_entries WHERE id = ?').get(about.entry) as
+        { battle_id: string } | undefined;
       if (!e || e.battle_id !== input.battleId)
         return { ok: false, status: 400, error: 'invalid', problem: 'no such protocol entry in this battle' };
     }
+    if (
+      about.warband &&
+      !db
+        .prepare('SELECT 1 FROM enrolments WHERE campaign_id = ? AND warband_id = ? LIMIT 1')
+        .get(campaignId, about.warband)
+    )
+      return { ok: false, status: 400, error: 'invalid', problem: 'no such warband in this campaign' };
     const mentions = JSON.stringify(input.mentions);
     // counted for the author, also when a leader corrects the words
     const author = cur?.author_id ?? by.id;
@@ -258,8 +299,8 @@ export function putNote(
         now,
       );
       db.prepare(
-        `INSERT INTO notes (id, campaign_id, battle_id, turn, author_id, kind, text, lang, visibility, sealed_until_battle, mentions, protocol_entry_id, created_at, updated_at, seq)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO notes (id, campaign_id, battle_id, turn, author_id, kind, text, lang, visibility, sealed_until_battle, mentions, protocol_entry_id, tag, warband_id, created_at, updated_at, seq)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         id,
         campaignId,
@@ -272,7 +313,9 @@ export function putNote(
         input.visibility,
         input.visibility === 'sealed' ? input.battleId : null,
         mentions,
-        input.protocolEntryId,
+        about.entry,
+        about.tag,
+        about.warband,
         iso(now),
         iso(now),
         seq,
@@ -297,7 +340,9 @@ export function putNote(
       cur.mentions === mentions &&
       cur.battle_id === input.battleId &&
       cur.turn === input.turn &&
-      cur.protocol_entry_id === input.protocolEntryId;
+      cur.protocol_entry_id === about.entry &&
+      cur.tag === about.tag &&
+      cur.warband_id === about.warband;
     if (same) return { ok: true, note: cur };
     if (cur.text !== input.text && tooMuch()) return refused;
     if (cur.text !== input.text)
@@ -328,7 +373,7 @@ export function putNote(
       now,
     );
     db.prepare(
-      `UPDATE notes SET battle_id = ?, turn = ?, kind = ?, text = ?, lang = ?, visibility = ?, sealed_until_battle = ?, mentions = ?, protocol_entry_id = ?, updated_at = ?, seq = ? WHERE id = ?`,
+      `UPDATE notes SET battle_id = ?, turn = ?, kind = ?, text = ?, lang = ?, visibility = ?, sealed_until_battle = ?, mentions = ?, protocol_entry_id = ?, tag = ?, warband_id = ?, updated_at = ?, seq = ? WHERE id = ?`,
     ).run(
       input.battleId,
       input.turn,
@@ -338,7 +383,9 @@ export function putNote(
       visibility,
       sealedUntil,
       mentions,
-      input.protocolEntryId,
+      about.entry,
+      about.tag,
+      about.warband,
       iso(now),
       seq,
       id,

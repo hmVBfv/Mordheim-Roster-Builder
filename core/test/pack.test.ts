@@ -178,7 +178,7 @@ describe('buildPack', () => {
 
   it('says which layout it is, names the battle and tells the writer the rules of the job', () => {
     expect(md.split('\n')[0]).toBe(`<!-- mordheim-ai-pack format=${core.PACK_FORMAT} -->`);
-    expect(core.PACK_FORMAT).toBe(5);
+    expect(core.PACK_FORMAT).toBe(6);
     expect(md).toContain('# The Hel Fenn Campaign — Battle 5: The Old Mill');
     expect(md).toContain('Never state what the background marks as hidden, and hint only where it allows.');
     expect(md).toContain('Quotes are verbatim');
@@ -370,7 +370,7 @@ describe('buildPack – who stood on the field and what became of them', () => {
         casualties: [
           ...INPUT.casualties,
           { ...casualty, victim: side('Clan Skrittle', 'w-skrittle'), attacker: { ...side('x'), env: true } },
-          { ...casualty, victim: side('A ghoul'), attacker: null },
+          { ...casualty, victim: side('A ghoul'), attacker: null, how: 'fell' },
         ],
       },
     );
@@ -378,12 +378,12 @@ describe('buildPack – who stood on the field and what became of them', () => {
       [
         '## Casualties and what became of them',
         '',
-        '| Turn | Out of action | By | What became of him |',
-        '| --- | --- | --- | --- |',
-        '| 2 | Grot (Clan Skrittle) | Ulrich the Grey (The Silver Caravan) | 4 – fought on |',
-        '| 4 | Hans (The Silver Caravan) | Skritch (Clan Skrittle) | 12 – dead |',
-        '| 5 | someone of Clan Skrittle | the surroundings | – |',
-        '| 5 | A ghoul | – | – |',
+        '| Turn | Out of action | By | How | What became of him |',
+        '| --- | --- | --- | --- | --- |',
+        '| 2 | Grot (Clan Skrittle) | Ulrich the Grey (The Silver Caravan) | – | 4 – fought on |',
+        '| 4 | Hans (The Silver Caravan) | Skritch (Clan Skrittle) | – | 12 – dead |',
+        '| 5 | someone of Clan Skrittle | the surroundings | – | – |',
+        '| 5 | A ghoul | – | fell | – |',
       ].join('\n'),
     );
     expect(pack({}, { ...input, casualties: [] })).not.toContain('## Casualties');

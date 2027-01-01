@@ -12,9 +12,9 @@ import { Crest } from '../art/Crest.tsx';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onCampaign, pollWhileVisible } from '../live/live.ts';
 import { errorText, type Me } from '../account/api.ts';
-import { casualtyText, OUTCOME_NAMES, type CasualtyPayload } from '../battle/api.ts';
+import { casualtyText, howText, OUTCOME_NAMES, type CasualtyPayload } from '../battle/api.ts';
 import type { CampaignView } from '../campaign/api.ts';
-import { isSealed, KIND_NAMES } from '../notes/api.ts';
+import { isSealed, momentOf, noteName, onlyNames } from '../notes/api.ts';
 import { useNotes } from '../notes/useNotes.ts';
 import { pictureUrl } from '../pictures/api.ts';
 import { usePictures } from '../pictures/usePictures.ts';
@@ -131,6 +131,7 @@ function BlockBody({
   if (b.type === 'entry') {
     const e = b.entry;
     const what = e.kind === 'casualty' ? casualtyText(e.payload as CasualtyPayload, names) : null;
+    const how = what ? howText(e.payload as CasualtyPayload) : '';
     return (
       <>
         <small className={styles.meta}>Protocol · turn {e.turn}</small>
@@ -145,7 +146,7 @@ function BlockBody({
             ) : (
               ''
             )}
-            .
+            {how && ` – ${how}`}.
           </p>
         ) : (
           <p>{(e.payload as { text: string }).text}</p>
@@ -165,8 +166,9 @@ function BlockBody({
   return (
     <>
       <small className={styles.meta}>
-        {KIND_NAMES[n.kind]} · {n.author}
-        {n.turn ? ` · turn ${n.turn}` : ''}
+        {momentOf(n)
+          ? `${noteName(n)}${n.turn ? ` · turn ${n.turn}` : ''} · ${n.author}`
+          : `${noteName(n)} · ${n.author}${n.turn ? ` · turn ${n.turn}` : ''}`}
         {n.visibility === 'leader' && <span className={styles.hidden}> · ⚑ Leaders only</span>}
         {n.visibility === 'sealed' && <span> · 🔓 written before, opened after the battle</span>}
       </small>
@@ -175,7 +177,11 @@ function BlockBody({
           “{n.text}”{speaker && <footer>— {speaker.name}</footer>}
         </blockquote>
       ) : (
-        <p>{n.text}</p>
+        <p>{onlyNames(n) ?? n.text}</p>
+      )}
+      {/* typed words need not say of whom */}
+      {momentOf(n) && !onlyNames(n) && n.mentions.length > 0 && (
+        <small className={styles.meta}>With {n.mentions.map((m) => m.name).join(', ')}</small>
       )}
     </>
   );

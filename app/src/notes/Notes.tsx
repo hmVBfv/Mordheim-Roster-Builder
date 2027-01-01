@@ -75,8 +75,8 @@ export function noteRights(
 /** What is saved of a note that was edited: its author changes everything, a leader the words alone. */
 export function bodyFor(body: NoteBody, note: FullNote | null, user: Me): NoteBody {
   if (!note || note.authorId === user.id) return body;
-  const { kind, visibility, mentions, battleId, turn } = note;
-  return { ...body, kind, visibility, mentions, battleId, turn };
+  const { kind, visibility, mentions, battleId, turn, tag, protocolEntryId, warbandId } = note;
+  return { ...body, kind, visibility, mentions, battleId, turn, tag, protocolEntryId, warbandId };
 }
 
 export function NotesTab({ id, view, user, lead }: { id: string; view: CampaignView; user: Me; lead: boolean }) {

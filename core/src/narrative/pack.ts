@@ -18,7 +18,7 @@ import type { CastRow } from './cast.ts';
 import { ADVANCE_KINDS, AFTERMATH_KINDS, changeSubject, describeChange, OTHER_KINDS } from './briefing.ts';
 
 /** The version of the pack's layout; it rises whenever a heading or a rule changes. */
-export const PACK_FORMAT = 5;
+export const PACK_FORMAT = 6;
 
 export type PackLang = 'de' | 'en' | 'both';
 /** What a leader may leave out; the battle itself is always in. */
@@ -67,11 +67,12 @@ export interface PackSide {
   /** Nobody: a fall, a fire, the scenario. */
   env?: boolean;
 }
-/** `note`: what was typed with it; `outcome`: what became of him (`casualtyOutcomes`). */
+/** `how`: how it happened, in words ("in close combat, critical hit"), absent where nobody said; `note`: what was typed with it; `outcome`: what became of him (`casualtyOutcomes`). */
 export interface PackCasualty {
   turn: number | null;
   victim: PackSide;
   attacker: PackSide | null;
+  how?: string;
   note: string;
   outcome: string;
 }
@@ -79,7 +80,7 @@ export interface PackCasualty {
 /** A block of the battle's story, as the timeline orders it. */
 export interface PackStoryItem {
   segment: 'before' | 'course' | 'aftermath';
-  /** What it is, as the app names it: "Protocol", "Scene", "Note", "Dice moment", "Picture". */
+  /** What it is, as the app names it: "Protocol", "Scene", "Note", "Dice moment", "Picture"; of a moment its name, "Heroic deed". */
   label: string;
   /** Said by someone, to be kept word for word. */
   quote: boolean;
@@ -301,11 +302,11 @@ function casualtySection(input: PackInput): string[] {
     '',
     '## Casualties and what became of them',
     '',
-    '| Turn | Out of action | By | What became of him |',
-    '| --- | --- | --- | --- |',
+    '| Turn | Out of action | By | How | What became of him |',
+    '| --- | --- | --- | --- | --- |',
     ...input.casualties.map(
       (c) =>
-        `| ${[String(c.turn ?? '–'), who(c.victim), who(c.attacker), c.outcome].map((x) => cell(x) || '–').join(' | ')} |`,
+        `| ${[String(c.turn ?? '–'), who(c.victim), who(c.attacker), c.how ?? '', c.outcome].map((x) => cell(x) || '–').join(' | ')} |`,
     ),
   ];
 }

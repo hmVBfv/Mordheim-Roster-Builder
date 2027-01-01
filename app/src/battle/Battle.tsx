@@ -34,6 +34,7 @@ import {
   decideProposal,
   deleteBattle,
   getBattle,
+  howText,
   OUTCOME_NAMES,
   patchBattle,
   type BattleSummary,
@@ -45,7 +46,16 @@ import {
   type Proposal,
 } from './api.ts';
 import { CasualtySheet, EventSheet, ProposalSheet } from './BattleSheets.tsx';
-import type { FullNote, Kind, NoteBody } from '../notes/api.ts';
+import { MomentSheet, namedIn } from './MomentSheet.tsx';
+import {
+  kindOfTag,
+  momentText,
+  type FullNote,
+  type Kind,
+  type Mention,
+  type NoteBody,
+  type Tag,
+} from '../notes/api.ts';
 import { NoteCard, NoteSheet } from '../notes/NoteParts.tsx';
 import { bodyFor, noteRights, useNoteActions } from '../notes/Notes.tsx';
 import { useNotes } from '../notes/useNotes.ts';
@@ -54,7 +64,7 @@ import scenarioStyles from '../scenarios/Scenarios.module.css';
 import { useScenarios } from '../scenarios/useScenarios.ts';
 import { PictureCard, PictureSheet } from '../pictures/PictureParts.tsx';
 import { usePictureActions, usePictures } from '../pictures/usePictures.ts';
-import { usePicks, useWarbandLoader } from './picks.ts';
+import { useFoughtLoader, usePicks, useWarbandLoader } from './picks.ts';
 import { AtAGlance } from './AtAGlance.tsx';
 import styles from './Battle.module.css';
 import { enqueue, flushOutbox, useOutbox } from './outbox.ts';
@@ -225,6 +235,7 @@ function useInCampaign(cid: string, bid: string): { role: CampaignRole | null | 
 /** What an entry says, on its card and in its menu. */
 function EntrySaid({ e, names }: { e: Shown; names: Record<string, string> }) {
   const what = e.kind === 'casualty' ? casualtyText(e.payload, names) : null;
+  const how = e.kind === 'casualty' ? howText(e.payload) : '';
   return what ? (
     <p>
       <strong>{what.victim}</strong> is out of action
@@ -236,7 +247,7 @@ function EntrySaid({ e, names }: { e: Shown; names: Record<string, string> }) {
       ) : (
         ''
       )}
-      .{(e.payload as CasualtyPayload).note ? ` ${(e.payload as CasualtyPayload).note}` : ''}
+      {how && ` – ${how}`}.{(e.payload as CasualtyPayload).note ? ` ${(e.payload as CasualtyPayload).note}` : ''}
     </p>
   ) : (
     <p>{(e.payload as { text: string }).text}</p>
@@ -250,6 +261,7 @@ function EntryCard({
   canPropose,
   onCorrect,
   onRemove,
+  onMoment,
   onMore,
 }: {
   e: Shown;
@@ -258,6 +270,8 @@ function EntryCard({
   canPropose: boolean;
   onCorrect: () => void;
   onRemove: () => void;
+  /** A moment about this casualty. */
+  onMoment: () => void;
   /** The ⋯ of an entry: what a player can do with it. */
   onMore: () => void;
 }) {
@@ -290,6 +304,11 @@ function EntryCard({
           <button type="button" className={ui.buttonQuiet} onClick={onRemove}>
             Take out
           </button>
+          {what && (
+            <button type="button" className={ui.buttonQuiet} onClick={onMoment}>
+              Add a moment
+            </button>
+          )}
         </div>
       )}
     </li>
@@ -404,6 +423,17 @@ function GameNight({
     [view.participants],
   );
   const { picks, error: picksError } = usePicks(fighters, loadWarband, wantPicks);
+  // a moment is picked from the warriors who went in; they are fetched with the page, so the sheet opens with them – also at a
+  // table that loses its connection later
+  const writesMoments = canPropose && view.battle.status !== 'closed';
+  const loadFought = useFoughtLoader(cid, view.participants);
+  const fought = usePicks(fighters, loadFought, writesMoments, online);
+  const momentSheet = useSheet();
+  const [momentOn, setMomentOn] = useState<{ entry: Shown; named: Mention[] } | null>(null);
+  const openMoment = (entry: Shown | null) =>
+    openForm(momentSheet.open, () =>
+      setMomentOn(entry && { entry, named: entry.kind === 'casualty' ? namedIn(entry.payload) : [] }),
+    );
   const { foes, loadFoes } = useFoes(cid);
   // the scenario released to this battle; its rules are open to every member from then on
   const scenarios = useScenarios(cid).data?.scenarios.filter((s) => s.playedInBattle === bid) ?? [];
@@ -479,6 +509,14 @@ function GameNight({
     setView({ ...view, entries: view.entries.filter((x) => x.id !== e.id) });
     // not sent yet: it need not go at all; the removal goes anyway, in case an earlier send arrived
     await db.outbox.delete(e.id);
+    // a moment about it that waits too goes without it: the server may never learn of the entry
+    await db.outbox
+      .where('battleId')
+      .equals(bid)
+      .modify((i) => {
+        if (i.op === 'note.put' && (i.body as NoteBody).protocolEntryId === e.id)
+          i.body = { ...(i.body as NoteBody), protocolEntryId: null };
+      });
     await enqueue({
       key: `${e.id}:delete`,
       op: 'entry.delete',
@@ -579,6 +617,29 @@ function GameNight({
       'The correction was not sent.',
     );
   };
+  const saveMoment = ({ tag, words, mentions }: { tag: Tag; words: string; mentions: Mention[] }) =>
+    attempt(
+      notes.save(
+        newId(),
+        {
+          battleId: bid,
+          turn: momentOn?.entry.turn ?? shownTurn,
+          kind: kindOfTag(tag),
+          tag,
+          text:
+            words ||
+            momentText(
+              tag,
+              mentions.map((m) => m.name),
+            ),
+          visibility: 'public',
+          mentions,
+          protocolEntryId: momentOn?.entry.id ?? null,
+        },
+        'Moment saved.',
+      ),
+      'The moment was not saved.',
+    );
   const saveNote = (body: NoteBody) => {
     const o = noteOf.note;
     const nid = o?.id ?? newId();
@@ -736,6 +797,7 @@ function GameNight({
                       });
                     }}
                     onRemove={() => attempt(removeEntry(t.entry!), 'The entry was not taken out.')}
+                    onMoment={() => openMoment(t.entry!)}
                     onMore={() => {
                       setMenuFor(t.entry!);
                       menu.open();
@@ -921,6 +983,9 @@ function GameNight({
             </div>
           )}
           <div className={styles.more} role="group" aria-label="More for the protocol">
+            <button type="button" className={ui.buttonQuiet} onClick={() => openMoment(null)}>
+              + Moment
+            </button>
             <button type="button" className={ui.buttonQuiet} onClick={() => openNote(null, 'general')}>
               + Note
             </button>
@@ -985,6 +1050,11 @@ function GameNight({
               <button type="button" className={ui.buttonQuiet} onClick={() => menu.close()}>
                 Cancel
               </button>
+              {menuFor.kind === 'casualty' && (
+                <button type="button" className={ui.buttonQuiet} onClick={() => menu.close(() => openMoment(menuFor))}>
+                  Add a moment
+                </button>
+              )}
               <button
                 type="button"
                 className={ui.button}
@@ -1093,6 +1163,22 @@ function GameNight({
         onSave={(meta, bytes) => {
           attempt(pictures.send(newId(), meta, bytes), 'The picture was not saved.');
         }}
+      />
+      <MomentSheet
+        dialogRef={momentSheet.ref}
+        close={momentSheet.close}
+        formKey={formKey}
+        turn={momentOn?.entry.turn ?? shownTurn}
+        warbands={view.participants.map((p) => ({
+          warbandId: p.warbandId,
+          name: p.name || p.wbName,
+          // a leader records for the table: all alike
+          own: lead || p.playerId === user.id,
+        }))}
+        picks={fought.picks}
+        picksError={fought.error}
+        named={momentOn?.named ?? []}
+        onSave={saveMoment}
       />
       <NoteSheet
         dialogRef={noteSheet.ref}
