@@ -698,7 +698,7 @@ function GameNight({
               )}
             </section>
           ))}
-          {closed && <AtAGlance cid={cid} view={view} />}
+          {closed && <AtAGlance key={bid} cid={cid} view={view} />}
           <section aria-labelledby="b-protocol" className={ui.page}>
             <h2 id="b-protocol">{past ? 'Notes and pictures' : 'Protocol'}</h2>
             {timeline.length === 0 && (

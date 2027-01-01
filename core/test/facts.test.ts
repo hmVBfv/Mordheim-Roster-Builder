@@ -250,7 +250,7 @@ describe('battleFacts', () => {
 const SERVER = 'this-battle';
 
 /** A band with a Captain, a Champion and two Warriors, after its second battle: a Warrior died and the Captain was taken and ransomed. */
-function played() {
+function played(fate: 'ransomed' | 'held' = 'ransomed') {
   let s: WarbandState = core.newWarband(data, 'merc');
   for (const u of ['capt', 'champ', 'warr']) s = core.addUnit(ctx(s), u);
   const [capt, champ, group] = s.models.map((m) => m.uid) as [number, number, number];
@@ -280,7 +280,7 @@ function played() {
   s = core.injure(
     ctx(s),
     capt,
-    { hero: { code: '61', captured: { fate: 'ransomed', gold: 20 } } },
+    { hero: { code: '61', captured: fate === 'held' ? { fate, by: 'Grot' } : { fate, gold: 20 } } },
     { casualtyId: taken },
   );
   s = core.countBattle(ctx(s), two);
@@ -319,6 +319,11 @@ describe('warbandRecords', () => {
     expect(r.earlier[0]!.attacker).toMatchObject({ warbandId: 'w', name: 'Champion' });
     expect(r.earlier[0]!.victim).toEqual(expect.objectContaining({ name: 'Grot' }));
     expect(r.earlier[0]!.victim.warbandId).toBeUndefined();
+  });
+
+  it('does not call back who is still held', () => {
+    const held = played('held');
+    expect(read({ now: held, marked: held }).returned).toEqual([]);
   });
 
   it('counts no battles of a warband not marked, and nothing of a later battle as earlier', () => {

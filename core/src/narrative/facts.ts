@@ -284,7 +284,8 @@ export function warbandRecords(data: GameData, a: RecordsArgs): WarbandRecords {
     });
 
   const returned = mine.flatMap((c): WarbandRecords['returned'] => {
-    if (c.result !== 'injured' && c.result !== 'recovered') return [];
+    // 'recovered' after a 61 is a district that kept him out of captivity altogether
+    if (c.result !== 'injured') return [];
     if (againstTheOdds(c)) return [{ name: c.victim.name, how: 'odds' }];
     const uid = c.victim.uid;
     return c.code === '61' && uid != null && captiveSince(a.now, uid) !== a.battleId
