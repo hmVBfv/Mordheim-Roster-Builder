@@ -1,5 +1,6 @@
 /* What waits for a player in a campaign (phase 4b3a; concept.md 4.6 "Aufgaben"):
-   a question asked of them, a closed battle to mark in the aftermath, an
+   a question asked of them, a closed battle to mark in the aftermath or to
+   debrief, an
    interlude to write, an advance to roll, a warband to enter; for a leader,
    the round to move on. Pure: the screens hand in what they have (the
    campaign's view, the questions, the player's own warbands on this device)
@@ -10,6 +11,8 @@ import { battleTitle } from '../battle/api.ts';
 import { captiveLines, captivesIn, isLoss } from '../battle/captives.ts';
 import { roundName, type CampaignView } from '../campaign/api.ts';
 import type { StoredWarband } from '../db/db.ts';
+import { debriefSkipped } from '../debrief/skip.ts';
+import { debriefOf, isSealed, type Note } from '../notes/api.ts';
 import { openFor, type Question } from '../questions/api.ts';
 
 export interface OpenItem {
@@ -33,6 +36,32 @@ export function openAftermaths(
     .flatMap((b) =>
       mine
         .filter((e) => (b.warbandIds ?? []).includes(e.warbandId) && !(b.marked ?? []).includes(e.warbandId))
+        .map((e) => ({ battleId: b.id, warbandId: e.warbandId, label: `${battleTitle(b)} · ${e.name || e.wbName}` })),
+    );
+}
+
+/** The closed battles one of the user's warbands fought that the user has said nothing about in a debrief (C4) and not skipped – not
+    those of the history. */
+export function openDebriefs(
+  view: CampaignView,
+  me: string,
+  notes: readonly Note[],
+  skipped: (battleId: string, warbandId: string) => boolean = debriefSkipped,
+): { battleId: string; warbandId: string; label: string }[] {
+  const mine = view.enrolments.filter((e) => e.playerId === me && e.status === 'active');
+  const said = new Set(
+    notes.flatMap((n) => (!isSealed(n) && n.authorId === me && debriefOf(n) ? [`${n.battleId}:${n.warbandId}`] : [])),
+  );
+  return (view.battles ?? [])
+    .filter((b) => b.status === 'closed' && !b.takenOver)
+    .flatMap((b) =>
+      mine
+        .filter(
+          (e) =>
+            (b.warbandIds ?? []).includes(e.warbandId) &&
+            !said.has(`${b.id}:${e.warbandId}`) &&
+            !skipped(b.id, e.warbandId),
+        )
         .map((e) => ({ battleId: b.id, warbandId: e.warbandId, label: `${battleTitle(b)} · ${e.name || e.wbName}` })),
     );
 }
@@ -188,6 +217,8 @@ export function openItems(
   questions: readonly Question[],
   local: readonly Pick<StoredWarband, 'id' | 'name' | 'state'>[],
   ready: ReadonlySet<string> = new Set(),
+  // null while they are not known: no debrief is asked for that may have been given
+  notes: readonly Note[] | null = null,
 ): OpenItem[] {
   if (view.role === 'viewer') return [];
   const base = { campaignId: view.campaign.id, campaign: view.campaign.name };
@@ -215,11 +246,20 @@ export function openItems(
     detail: o.label,
     chip: 'to mark',
   }));
+  const debriefs = (notes ? openDebriefs(view, me, notes) : []).map((o): OpenItem => ({
+    ...base,
+    key: `debrief:${o.battleId}:${o.warbandId}`,
+    to: `/campaign/${view.campaign.id}/battles/${o.battleId}?debrief=${o.warbandId}`,
+    title: `Debrief · ${o.label}`,
+    detail: 'Four taps for the chronicle',
+    chip: 'Debrief',
+  }));
   const more = (lines: Line[]) => lines.map((l): OpenItem => ({ ...base, ...l }));
   return [
     ...asked,
     ...confirms,
     ...marks,
+    ...debriefs,
     ...more(captives(view, me, local)),
     ...more(toMoveOn(view)),
     ...more(advances(view, me, ready)),

@@ -2686,7 +2686,23 @@ export function createFakeSync(
   };
 
   /** As server/src/notes.ts NOTE_TAGS. */
-  const FAKE_TAGS = ['deed', 'stand', 'duel', 'fled', 'spell', 'loot', 'crit', 'shot', 'escape', 'blunder', 'laugh'];
+  const FAKE_TAGS = [
+    'deed',
+    'stand',
+    'duel',
+    'fled',
+    'spell',
+    'loot',
+    'crit',
+    'shot',
+    'escape',
+    'blunder',
+    'laugh',
+    'mvp',
+    'memory',
+    'mood',
+    'wish',
+  ];
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   /** The battles that were taken out, by id: a device that sends one again is told so (server/src/battles.ts wasRemoved). */
   const removedBattles = new Set<string>();

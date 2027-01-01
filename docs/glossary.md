@@ -52,6 +52,7 @@ Begriff einführt, trägt ihn hier ein.
 | Postausgang (auf dem Gerät) | “on this phone”, “N waiting” | `db.outbox`, `flushOutbox` |
 | Notiz; Arten: Notiz, Szene, Zitat, Würfelmoment, offener Faden | Note; Note, Scene, Quote, Dice moment, Open thread | `notes.kind`: `general`, `scene`, `quote`, `dice`, `hook` |
 | Moment (Notiz, ausgewählt statt getippt) | + Moment / Add a moment; Heroic deed, Held the line, Duel, Fled, Spell, Loot, Critical hit, Great shot, Lucky escape, Blunder, Table laugh | `notes.tag`: `deed`, `stand`, `duel`, `fled`, `spell`, `loot`, `crit`, `shot`, `escape`, `blunder`, `laugh` (`NOTE_TAGS`, `TAG_NAMES`, `MomentSheet`) |
+| Debrief nach der Schlacht (vier Antworten, je eine Notiz) | Debrief; Warrior of the battle, The moment to remember, Mood in camp, What they want next; Skip | `notes.tag`: `mvp`, `memory`, `mood`, `wish` (`DEBRIEF_TAGS`, `app/src/debrief/`, `openDebriefs`) |
 | Warband, für die eine Notiz spricht | – | `notes.warband_id`, `warbandId` |
 | Wer darf es lesen: alle · versiegelt · nur Leiter | Who can read this? Everyone · Sealed until battle N is closed · Leaders only | `notes.visibility`: `public`, `sealed`, `leader` |
 | Sprecher (eines Zitats) | Who says it? | erste Erwähnung (`mentions[0]`) |
@@ -190,7 +191,7 @@ Begriff einführt, trägt ihn hier ein.
 | ohne Anlass | no cause found (without a cause) | `unexplained` |
 | ausgesetzt (Runde) | Sat out battle N | Tag `sat_out` |
 | Runde weiterschalten | Move on to After battle N | `POST /campaigns/:id/rounds/advance` |
-| Offen für dich | Open for you | `openItems()` (`app/src/open/items.ts`) in der Übersicht der Kampagne: Frage, Nachbereitung, Zwischenspiel |
+| Offen für dich | Open for you | `openItems()` (`app/src/open/items.ts`) in der Übersicht der Kampagne: Frage, Nachbereitung, Debrief, Zwischenspiel |
 | Hausregeln | House rules | `house_rules`, `S.house` |
 | Zeitleiste | Timeline | `/campaign/:id/timeline`, `app/src/timeline/` |
 | Abschnitt (der Zeitleiste) | before · course · aftermath · Interlude N · Before the campaign | Segment `pre`, `b<id>:before|battle|after`, `i<n>` |

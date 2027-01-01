@@ -11,7 +11,8 @@ import { battleById } from './battles.ts';
 import type { DB } from './db.ts';
 
 export const KINDS = ['general', 'scene', 'quote', 'dice', 'hook'] as const;
-/** The moments of a battle a note can be, picked instead of typed. The keys are stored: never rename or drop one. */
+/** What a note can be when it is picked instead of typed: a moment of a battle, or an answer of the debrief after it (`mvp`, `memory`,
+    `mood`, `wish`). The keys are stored: never rename or drop one. */
 export const NOTE_TAGS = [
   'deed',
   'stand',
@@ -24,6 +25,10 @@ export const NOTE_TAGS = [
   'escape',
   'blunder',
   'laugh',
+  'mvp',
+  'memory',
+  'mood',
+  'wish',
 ] as const;
 export const VISIBILITIES = ['public', 'sealed', 'leader'] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
