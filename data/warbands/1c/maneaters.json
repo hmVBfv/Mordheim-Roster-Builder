@@ -134,6 +134,7 @@
       },
       {
         "id": "sabretusk",
+        "rout": "ignored",
         "t": "hen",
         "name": "Sabretusk",
         "cost": 125,

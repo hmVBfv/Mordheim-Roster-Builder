@@ -75,6 +75,7 @@ const CORE_ONLY_KEYS = new Set([
   'maxWith',
   'needsMark',
   'brace',
+  'rout',
 ]);
 
 /* JSON-comparable, with object keys sorted: the two sides build their

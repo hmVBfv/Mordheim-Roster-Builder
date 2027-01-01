@@ -580,3 +580,11 @@ Zwerge, Halblinge, Goblins und Skaven gelten als mannsgroß.
 Ein ausgeschalteter Hired Sword ist allgemein bei 1–2 auf dem W6 weg. Ein Eintrag mit eigener Spanne nennt ihr oberes Ende als `lostOn`
 (3 oder 1); `lostOnUnless` nennt eine Fertigkeit, mit der wieder 1–2 gilt (Fearless des Ungor Trapper). `noXP: true` sammelt keine
 Erfahrung. Kein Teil eines Spielstands; die frühere App rechnet immer mit 1–2.
+
+## 11. Regeldaten: Zählung für den Rout-Test (`rout`, `boughtAs`)
+
+Einheiten und Hired Swords können `rout` tragen, wenn sie für den Rout-Test anders zählen als jeder Krieger: `half` (ausgeschaltet halb), `ignored`
+(ausgeschaltet gar nicht), `mob` (die ganze Gruppe als ein Modell), `never` (weder in der Größe noch ausgeschaltet), `leads` (sein Ausfall allein macht den
+Test fällig). Ohne Angabe zählt jeder als einer. `boughtAs` an einem Tier in `data/bestiary.json` nennt die Gegenstände, die eines kaufen: Es kämpft als
+eigenes Modell, zählt mit und steht in der Auswahl der Ausfälle. Gerechnet wird in `core/src/rules/rout.ts` und `app/src/battle/rout.ts`; am Speicherstand
+ändert sich nichts. Quellen: `rules-audit.md`, Teil L. Die Parität läuft ohne `rout` (`core/test/support/parityData.ts`, `CORE_ONLY_KEYS`).

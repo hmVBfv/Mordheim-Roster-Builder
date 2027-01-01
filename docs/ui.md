@@ -847,7 +847,8 @@ wenig.
   ohne Undo last (C5); ihre Blätter fragen dann nach dem Spielzug.
 - **Kopf der Schlacht** (C5): unter Ort und Tag die Zeile „Scenario: … – A attacked, B defended.“, daneben
   für Leiter **Change** (oder „Scenario and attacker…“, solange nichts gesagt ist).
-- **Rout-Hinweis** (C5): unter jeder Warband einer offenen Schlacht „3 of 9 out of action“, klein und grau; ab
+- **Rout-Hinweis** (C5): unter jeder Warband einer offenen Schlacht „3 of 9 out of action“, klein und grau
+  („7 out of action, counting as 3½ of 15“, wo jemand anders zählt); ab
   einem Viertel als Link in der Farbe der Hinweise zu Schritt B0. Ist der Ausgang gesetzt, wieder grau.
 - **Material for the chapter** (C5): Zahlen, die an eine Stelle führen, sind ruhige Knöpfe; eine Null und
   fremde Zahlen sind Text.

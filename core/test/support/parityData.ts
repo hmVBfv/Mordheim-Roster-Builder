@@ -35,13 +35,18 @@ export function loadParityData(): GameData {
       delete u.maxWith;
       delete u.needsMark;
       delete u.svAlways;
+      delete u.rout;
     }
   // the hirelings' conditional saves (Rob, 25.12.2026): legacy takes the best number their text states
   const hires = [
-    (raw.hiredswords as { HIREDSWORDS: Record<string, { svAlways?: number | null }> }).HIREDSWORDS,
-    (raw.dramatis as { DRAMATIS: Record<string, { svAlways?: number | null }> }).DRAMATIS,
+    (raw.hiredswords as { HIREDSWORDS: Record<string, { svAlways?: number | null; rout?: string }> }).HIREDSWORDS,
+    (raw.dramatis as { DRAMATIS: Record<string, { svAlways?: number | null; rout?: string }> }).DRAMATIS,
   ];
-  for (const t of hires) for (const e of Object.values(t)) delete e.svAlways;
+  for (const t of hires)
+    for (const e of Object.values(t)) {
+      delete e.svAlways;
+      delete e.rout;
+    }
   const lists = (raw.warbands as { LISTS: Record<string, Record<string, unknown[][]>> }).LISTS;
   for (const l of Object.values(lists))
     for (const rows of Object.values(l))

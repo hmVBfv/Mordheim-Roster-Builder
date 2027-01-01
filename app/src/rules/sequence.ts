@@ -270,6 +270,10 @@ export const SEQUENCE: SeqPart[] = [
             text: 'Due if a quarter (25%) or more of your warband is out of action. Roll 2D6: equal to or under your leader’s Leadership, you fight on. Higher, your warband routs: the battle ends at once and you have lost.',
           },
           {
+            name: 'Who counts otherwise',
+            text: 'Out of action as half a model: Goblins and Cave Squigs of an Orc Mob, Hobgoblins of the Sons of Hashut. Out of action not at all: Swabbies, the Peasants of the Battle Monks, Sabretusks of the Maneaters. The Snotlings of the Night Goblins are one model together. A Ninja is no part of the warband, and a wagon is no warrior. A Wardog counts like a warrior. If the Ogre Hunter is out of action, the test is due whatever the number.',
+          },
+          {
             name: 'Whose Leadership',
             text: 'If the leader is out of action or stunned, the highest Leadership among your warriors who are neither. A Hired Sword’s Leadership is never used.',
           },

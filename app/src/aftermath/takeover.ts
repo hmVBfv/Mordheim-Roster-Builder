@@ -48,6 +48,9 @@ function pickOf(opts: core.SideModel[], s: Side): string {
 export function draftOf(data: GameData, s: WarbandState, view: BattleView, warbandId: string): BattleDraft {
   const ctx = core.ctxOf(data, s);
   const ours = core.sideModels(ctx, null, 'me');
+  // one of a pair hired as one is that hire on the roster
+  const hires = core.hiredFightersOf(ctx);
+  const onRoster = (name: string) => hires.find((h) => h.name === name)?.hire ?? name;
   const sides = view.participants.map((p) => ({
     key: p.warbandId === warbandId ? 'me' : '',
     name: p.name,
@@ -70,10 +73,10 @@ export function draftOf(data: GameData, s: WarbandState, view: BattleView, warba
     cas.push({
       vSide: sideIdx(c.victim),
       vPick: victimOurs ? pickOf(ours, c.victim) : '',
-      vName: c.victim.name,
+      vName: victimOurs ? onRoster(c.victim.name) : c.victim.name,
       aSide: !a ? '' : a.env ? 'env' : sideIdx(a),
       aPick: attackerOurs && a ? pickOf(ours, a) : '',
-      aName: a && !a.env ? a.name : '',
+      aName: a && !a.env ? (attackerOurs ? onRoster(a.name) : a.name) : '',
       note: c.note,
     });
   }

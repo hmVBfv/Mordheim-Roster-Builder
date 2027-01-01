@@ -186,6 +186,7 @@
       },
       {
         "id": "snotmob",
+        "rout": "mob",
         "svAlways": null,
         "mob": true,
         "t": "hen",

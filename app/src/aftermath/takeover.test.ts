@@ -356,6 +356,17 @@ describe('the injuries of the aftermath as a table (N3)', () => {
   });
 });
 
+describe('two hired as one', () => {
+  it('Marquand out of action is a casualty of the hire “Ulli & Marquand”', () => {
+    const s = { ...sampleSave(), dp: [{ key: 'ulli_marquand', uid: 'dp0' }] } as WarbandState;
+    const marquand: Side = { warbandId: ME, name: 'Marquand', grade: 'hench', wb: 'merc' };
+    const gnawer = theirs(SK, 9, 'Gnawer', 'skaven');
+    const d = draftOf(data, s, battle([cas(marquand, gnawer), cas(gnawer, marquand)]), ME);
+    expect([d.cas[0]!.vName, d.cas[1]!.aName]).toEqual(['Ulli & Marquand', 'Ulli & Marquand']);
+    expect([d.cas[0]!.aName, d.cas[1]!.vName]).toEqual(['Gnawer', 'Gnawer']);
+  });
+});
+
 describe('the duties phase in the sequence (Rob, 14.11.2026)', () => {
   it('the upkeep of Hired Swords is in the same phase: a warband with only a hireling gets it, named for what it holds', () => {
     const hired = takeOverBattle(

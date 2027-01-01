@@ -112,6 +112,7 @@
       },
       {
         "id": "goblin",
+        "rout": "half",
         "t": "hen",
         "name": "Goblin",
         "cost": 15,
@@ -142,6 +143,7 @@
       },
       {
         "id": "squig",
+        "rout": "half",
         "t": "hen",
         "name": "Cave Squig",
         "cost": 15,

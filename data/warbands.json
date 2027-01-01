@@ -2086,6 +2086,7 @@
     },
     {
      "id": "goblin",
+     "rout": "half",
      "t": "hen",
      "name": "Goblin",
      "cost": 15,
@@ -2116,6 +2117,7 @@
     },
     {
      "id": "squig",
+     "rout": "half",
      "t": "hen",
      "name": "Cave Squig",
      "cost": 15,
@@ -5741,6 +5743,7 @@
     },
     {
      "id": "swabbie",
+     "rout": "ignored",
      "t": "hen",
      "name": "Swabbie",
      "cost": 0,
@@ -6888,6 +6891,7 @@
     },
     {
      "id": "hobgob",
+     "rout": "half",
      "t": "hen",
      "name": "Hobgoblin",
      "cost": 15,
@@ -7183,6 +7187,7 @@
     },
     {
      "id": "peasant",
+     "rout": "ignored",
      "t": "hen",
      "name": "Raging Peasant",
      "cost": 10,
@@ -8221,6 +8226,7 @@
     },
     {
      "id": "sabretusk",
+     "rout": "ignored",
      "t": "hen",
      "name": "Sabretusk",
      "cost": 125,
@@ -8677,6 +8683,7 @@
     },
     {
      "id": "snotmob",
+     "rout": "mob",
      "svAlways": null,
      "mob": true,
      "t": "hen",
@@ -10486,6 +10493,7 @@
    "units": [
     {
      "id": "ogrehunter",
+     "rout": "leads",
      "t": "hero",
      "name": "Ogre Hunter",
      "cost": 145,

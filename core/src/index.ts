@@ -89,6 +89,7 @@ export { faerieCursed, missesNext } from './campaign/before.ts';
 export * from './rules/choice.ts';
 export * from './rules/spellbook.ts';
 export * from './rules/participation.ts';
+export * from './rules/rout.ts';
 export * from './rules/summary.ts';
 export * from './trade/ledger.ts';
 export * from './trade/market.ts';

@@ -59,6 +59,8 @@ export interface UnitDef {
   /** Mutation set key ('chaos' | 'nurgle'). */
   mut?: string;
   large?: boolean;
+  /** How it counts for the Rout test, where not man by man as one. */
+  rout?: RoutRule;
   /** A mob counts as a single model when income is worked out (Snotling and Night Goblin mobs). */
   mob?: boolean;
   vehicle?: boolean;
@@ -238,9 +240,20 @@ export interface Persona {
   [key: string]: unknown;
 }
 
+/** How a warrior counts for his warband's Rout test, where his rules say otherwise than "one of the warband" (docs/rules-audit.md, L):
+    `half` – out of action he counts as half a model, in the warband's size as one; `ignored` – out of action he does not count, in the size he
+    does; `mob` – the whole group is one model, out of action when its last man is; `never` – neither in the size nor out of action; `leads` – he
+    counts as one, and his fall alone makes the test due. */
+export type RoutRule = 'half' | 'ignored' | 'mob' | 'never' | 'leads';
+
 /** A Hired Sword or a Dramatis Personae entry. */
 export interface HireEntry {
   name: string;
+  /** How he counts for the Rout test, where not as one. */
+  rout?: RoutRule;
+  /** Two who are hired as one (Ulli & Marquand): `profileName` and `profile2.name` are their names. */
+  pair?: boolean;
+  profileName?: string;
   grade: string;
   /** As `UnitDef.svAlways`: it replaces the saves its equipment line and special rules state. */
   svAlways?: number | null;
@@ -537,6 +550,8 @@ export interface BeastDef {
   siteRace?: string;
   /** Demon-like (Rob, 14.11.2026: the Possessed and the Carnival): the places of the Exploration chart that ask for "Possessed" mean these. */
   demonic?: boolean;
+  /** An attack animal: the equipment (keys as in rosters) that buys one. It is a model of its own in battle and counts for the Rout test. */
+  boughtAs?: string[];
   profile: Profile;
   sv?: string;
   equipment?: string;

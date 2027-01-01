@@ -146,8 +146,9 @@ Markieren. Das Ergebnis wird als strukturierte Datensätze eingefroren.
   Treffer). Nie Pflicht.
 - **Szenario und Angreifer (C5):** Beim Anlegen lässt sich wählen, was
   gespielt wird – eines der neun Szenarien des Regelbuchs (nur der Name, ADR
-  0035), ein freigegebenes der Kampagne oder ein eigener Name – und bei zwei
-  Warbands, wer angreift. Der Hinweis der Karte („Surprise Attack“, „Defend
+  0035), ein freigegebenes der Kampagne oder ein eigenes, für das ein Name
+  genügt (Rob, 01.01.2027: nichts vorher anlegen müssen, aber können) – und
+  bei zwei Warbands, wer angreift. Der Hinweis der Karte („Surprise Attack“, „Defend
   the Find“) wird nur mit „Use this“ übernommen; die App wählt nie selbst.
   Ein Leiter ändert beides auf der Seite der Schlacht, auch nach dem
   Schließen.
@@ -155,8 +156,10 @@ Markieren. Das Ergebnis wird als strukturierte Datensätze eingefroren.
   App den Spielzug ins Protokoll, einmal je Warband, mit „Undo“. Unter jeder
   Warband steht, wie viele ausgeschaltet sind, und ab einem Viertel, dass der
   Rout-Test fällig ist, mit dem Weg zu Schritt B0. Gezählt wird, wer
-  aufgestellt war, Hired Swords eingeschlossen. Die App würfelt nicht und
-  beendet nichts.
+  aufgestellt war, Hired Swords und Kampftiere eingeschlossen; wer nach
+  seiner eigenen Regel anders zählt (Goblins halb, Swabbies nicht …), zählt
+  so (Rob, 01.01.2027; Liste in `rules-audit.md`, Teil L). Die App würfelt
+  nicht und beendet nichts.
 - **Nachtragen (C5):** Auch an einer geschlossenen Schlacht schreiben Leiter
   und Spieler Momente, Notizen, Zitate und Bilder, mit dem Spielzug, zu dem
   sie gehören, oder „After the battle“. Das Protokoll bleibt fest.
