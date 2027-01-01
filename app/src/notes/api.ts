@@ -40,14 +40,42 @@ export const momentText = (t: Tag, names: string[]): string => {
   return `${'says' in m ? m.says : m.name}: ${names.join(', ')}.`;
 };
 
+/** The four questions of the debrief after a battle (C4): each answer is a note with its tag, "Mood in camp: vengeful." */
+const DEBRIEF = {
+  mvp: { name: 'Warrior of the battle', kind: 'scene' },
+  memory: { name: 'The moment to remember', kind: 'scene' },
+  mood: { name: 'Mood in camp', kind: 'general' },
+  wish: { name: 'What they want next', kind: 'hook' },
+} as const satisfies Record<string, { name: string; kind: Kind }>;
+export type DebriefTag = keyof typeof DEBRIEF;
+export const DEBRIEF_TAGS = Object.keys(DEBRIEF) as DebriefTag[];
+export const DEBRIEF_NAMES = Object.fromEntries(DEBRIEF_TAGS.map((t) => [t, DEBRIEF[t].name])) as Record<
+  DebriefTag,
+  string
+>;
+export const kindOfDebrief = (t: DebriefTag): Kind => DEBRIEF[t].kind;
+/** The sentence of an answer, so that whatever knows no tags still reads it. */
+export const debriefText = (t: DebriefTag, said: string): string =>
+  `${DEBRIEF[t].name}: ${said}${/[.!?…]$/.test(said) ? '' : '.'}`;
+
 type Told = Pick<NoteBody, 'kind' | 'text' | 'mentions' | 'tag'>;
+export const debriefOf = (n: Pick<Told, 'tag'>): DebriefTag | null =>
+  n.tag && Object.hasOwn(DEBRIEF, n.tag) ? (n.tag as DebriefTag) : null;
+/** What an answer says, without the question in front of it; the whole text of one rewritten since. */
+export const answerIn = (n: Pick<Told, 'text' | 'tag'>): string => {
+  const t = debriefOf(n);
+  const start = t ? `${DEBRIEF[t].name}: ` : '';
+  return t && n.text.startsWith(start) ? n.text.slice(start.length).replace(/(?<!\.)\.$/, '') : n.text;
+};
 /** The tag of a note, where this app knows it: a newer one may have more. */
 export const momentOf = (n: Pick<Told, 'tag'>): Tag | null =>
   n.tag && Object.hasOwn(MOMENTS, n.tag) ? (n.tag as Tag) : null;
-/** What a note is called on screen: the moment it is, else its kind. */
+/** What a note is called on screen: the moment or the answer it is, else its kind. */
 export const noteName = (n: Pick<Told, 'kind' | 'tag'>): string => {
   const t = momentOf(n);
-  return t ? TAG_NAMES[t] : KIND_NAMES[n.kind];
+  if (t) return TAG_NAMES[t];
+  const d = debriefOf(n);
+  return d ? DEBRIEF_NAMES[d] : KIND_NAMES[n.kind];
 };
 /** A moment nobody typed anything about: whom it names is all there is to read beside its name. Null for every other note. */
 export const onlyNames = (n: Told): string | null => {
@@ -55,6 +83,9 @@ export const onlyNames = (n: Told): string | null => {
   const names = n.mentions.map((m) => m.name);
   return t && n.text === momentText(t, names) ? names.join(', ') : null;
 };
+export const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** What there is to read beside a note's name, where its text would only say the name again; null for every other note. */
+export const besideName = (n: Told): string | null => onlyNames(n) ?? (debriefOf(n) ? capitalised(answerIn(n)) : null);
 export interface Mention {
   warbandId: string;
   uid: number;

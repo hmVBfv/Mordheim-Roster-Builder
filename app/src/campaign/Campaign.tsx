@@ -67,6 +67,7 @@ import { requestSync } from '../sync/runner.ts';
 import { WorldTab } from '../world/World.tsx';
 import { AsPlayerTab } from '../notes/AsPlayer.tsx';
 import { inBackground } from '../ui/attempt.tsx';
+import { useNotes } from '../notes/useNotes.ts';
 import { useArrive } from '../ui/useArrive.ts';
 
 /** The campaign as last seen on this device, then as the server has it now. */
@@ -192,7 +193,9 @@ function Overview({
 }) {
   const questions = useQuestions(id, view.role !== 'viewer');
   const local = useWarbands();
-  const open = openItems(view, me, questions.data?.questions ?? [], local ?? []);
+  // with what still waits on this device: a debrief given without a connection is given
+  const { notes } = useNotes(id, { id: me, displayName: '' });
+  const open = openItems(view, me, questions.data?.questions ?? [], local ?? [], undefined, notes);
   const enter = useArrive('enter-warband');
   return (
     <div className={styles.columns}>

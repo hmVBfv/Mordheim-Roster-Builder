@@ -17,6 +17,7 @@ import type {
   PackCanon,
   PackCasualty,
   PackChange,
+  PackDebrief,
   PackInput,
   PackLang,
   PackStoryItem,
@@ -37,7 +38,16 @@ import {
 } from '../battle/api.ts';
 import { readVersion, readWarband, type CampaignView } from '../campaign/api.ts';
 import { campaignMap } from '../campaign/map.ts';
-import { isSealed, noteName, onlyNames, type Note } from '../notes/api.ts';
+import {
+  answerIn,
+  DEBRIEF_NAMES,
+  DEBRIEF_TAGS,
+  debriefOf,
+  isSealed,
+  noteName,
+  onlyNames,
+  type Note,
+} from '../notes/api.ts';
 import { getScenarios } from '../scenarios/api.ts';
 import { readSave } from '../sync/engine.ts';
 import { getChapter, type Chapter, type ChapterSummary } from '../timeline/api.ts';
@@ -93,6 +103,47 @@ function noteForWriter(n: Note): n is Exclude<Note, { sealed: true }> {
 /** Whom a note names; a quote's first name is its speaker, who stands as its author, and a moment without words is nothing but names. */
 const withWhom = (n: Exclude<Note, { sealed: true }>): { with?: string[] } =>
   n.kind !== 'quote' && n.mentions.length && !onlyNames(n) ? { with: n.mentions.map((m) => m.name) } : {};
+
+/** What each warband's player said in the debrief of this battle, wherever on the timeline the note stands: one answer per question, the
+    later of two. A moment to remember is told with the turn it happened in. */
+function debriefs(
+  segs: Segment[],
+  battleId: string,
+  entries: readonly { id: string; turn: number }[],
+): Map<string, PackDebrief[]> {
+  const notes = segs.flatMap((s) =>
+    s.blocks.flatMap((b) =>
+      b.type === 'note' && noteForWriter(b.note) && b.note.battleId === battleId ? [b.note] : [],
+    ),
+  );
+  /* a picked moment may hang on no entry: it is known again by what the note says of it */
+  const turnOf = (n: (typeof notes)[number]): number | null => {
+    const entry = entries.find((e) => e.id === n.protocolEntryId);
+    if (entry) return entry.turn;
+    const said = answerIn(n);
+    const moment = notes.find((m) => {
+      if (debriefOf(m) || !m.turn) return false;
+      const bare = onlyNames(m);
+      return said === (bare ? `${noteName(m)}: ${bare}` : m.text.replace(/(?<!\.)\.$/, ''));
+    });
+    return moment?.turn ?? null;
+  };
+  const latest = new Map<string, (typeof notes)[number]>();
+  for (const n of notes) {
+    const tag = debriefOf(n);
+    const key = `${n.warbandId}|${tag}`;
+    if (tag && (latest.get(key)?.updatedAt ?? '') <= n.updatedAt) latest.set(key, n);
+  }
+  const out = new Map<string, PackDebrief[]>();
+  for (const tag of DEBRIEF_TAGS)
+    for (const n of latest.values()) {
+      if (debriefOf(n) !== tag || !n.warbandId) continue;
+      const list = out.get(n.warbandId) ?? [];
+      list.push({ label: DEBRIEF_NAMES[tag], turn: tag === 'memory' ? turnOf(n) : null, text: answerIn(n) });
+      out.set(n.warbandId, list);
+    }
+  return out;
+}
 
 /** The segments of this battle, in the order of the story. */
 function battleSegments(
@@ -278,7 +329,8 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
   const item = (segment: PackStoryItem['segment'], b: Block): PackStoryItem | null => {
     if (b.type === 'note') {
       const n = b.note;
-      if (!noteForWriter(n)) return null;
+      // the debrief has a section of its own
+      if (!noteForWriter(n) || debriefOf(n)) return null;
       const speaker = n.kind === 'quote' ? n.mentions[0]?.name : undefined;
       return {
         segment,
@@ -339,7 +391,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
     ...seg.after.map((b) => item('aftermath', b)),
   ].filter((x): x is PackStoryItem => x !== null);
   const roundNotes = seg.round.flatMap((b) => {
-    if (b.type !== 'note' || !noteForWriter(b.note)) return [];
+    if (b.type !== 'note' || !noteForWriter(b.note) || debriefOf(b.note)) return [];
     const n = b.note;
     return [
       {
@@ -397,6 +449,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
   if (!backstory) warnings.push('The backstory could not be read; it is not in the pack.');
   if (!plans) warnings.push('The leaders’ plans could not be read; the plan for this battle is not in the pack.');
 
+  const said = debriefs(segs, battle.id, bv.entries);
   const base: Gathered['base'] = {
     campaign: a.campaign,
     battle: {
@@ -421,6 +474,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
       leader: w.leader,
       before: w.before,
       after: w.after,
+      debrief: said.get(w.warbandId) ?? [],
     })),
     facts,
     casualties,

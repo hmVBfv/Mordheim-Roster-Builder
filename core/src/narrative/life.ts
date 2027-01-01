@@ -40,7 +40,7 @@ export interface LifeNote {
   kind: string;
   author: string;
   at: string;
-  /** A moment picked at the game night: what it is called, and the turn. */
+  /** A moment picked at the game night or an answer of the debrief after it: what it is called, and the turn. */
   moment?: string;
   turn?: number | null;
 }

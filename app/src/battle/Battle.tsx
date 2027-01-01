@@ -11,7 +11,7 @@ import { Crest } from '../art/Crest.tsx';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { onCampaign, pollWhileVisible } from '../live/live.ts';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError, errorText, type Me } from '../account/api.ts';
 import { useSession } from '../account/session.ts';
 import { useOnline } from '../app/SyncState.tsx';
@@ -65,6 +65,9 @@ import { useNotes } from '../notes/useNotes.ts';
 import { cachedOpponents, getOpponents, type Group } from '../opponents/api.ts';
 import scenarioStyles from '../scenarios/Scenarios.module.css';
 import { useScenarios } from '../scenarios/useScenarios.ts';
+import { DebriefSheet } from '../debrief/DebriefSheet.tsx';
+import type { Write } from '../debrief/debrief.ts';
+import { skipDebrief } from '../debrief/skip.ts';
 import { PictureCard, PictureSheet } from '../pictures/PictureParts.tsx';
 import { usePictureActions, usePictures } from '../pictures/usePictures.ts';
 import { useFoughtLoader, usePicks, useWarbandLoader } from './picks.ts';
@@ -490,6 +493,35 @@ function GameNight({
   const pictures = usePictureActions(cid, user, notify, pics.refresh);
   const { ref: pictureRef, open: openPicture, close: closePicture } = useSheet();
 
+  // the debrief after the battle (C4), of one warband of one's own
+  const debriefSheet = useSheet();
+  const [debriefFor, setDebriefFor] = useState<string | null>(null);
+  const openDebrief = (warbandId: string) => openForm(debriefSheet.open, () => setDebriefFor(warbandId));
+  // "Open for you" comes with the sheet to open in the address: taken out of it first, so that Back does not open it again
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('debrief');
+  const [wanted, setWanted] = useState(asked);
+  useEffect(() => {
+    if (asked) setParams({}, { replace: true });
+  }, [asked, setParams]);
+  const mayDebrief =
+    !!wanted &&
+    view.battle.status === 'closed' &&
+    canPropose &&
+    view.participants.some((p) => p.warbandId === wanted && p.playerId === user.id);
+  const openWanted = useRef<(warbandId: string) => void>(() => undefined);
+  useEffect(() => {
+    openWanted.current = openDebrief;
+  });
+  useEffect(() => {
+    if (asked || !mayDebrief) return;
+    const timer = setTimeout(() => {
+      setWanted(null);
+      openWanted.current(wanted!);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [asked, mayDebrief, wanted]);
+
   const merged = useMemo(() => merge(view, outbox, user.id), [view, outbox, user.id]);
   const timeline = useMemo(() => {
     // without a turn it was said before the battle, or after it
@@ -734,6 +766,16 @@ function GameNight({
       ),
       'The moment was not saved.',
     );
+  const saveDebrief = (writes: Write[]) =>
+    attempt(
+      (async () => {
+        for (const w of writes) {
+          if (w.body) await notes.save(w.note?.id ?? newId(), w.body, 'Debrief saved.');
+          else if (w.note) await notes.remove(w.note);
+        }
+      })(),
+      'The debrief was not saved.',
+    );
   const saveNote = (body: NoteBody) => {
     const o = noteOf.note;
     const nid = o?.id ?? newId();
@@ -819,6 +861,18 @@ function GameNight({
               </Link>
             );
           })}
+          {/* after the aftermath and quieter: it holds nothing up */}
+          {canPropose &&
+            ownFighters.map((p) => (
+              <button
+                key={`debrief:${p.warbandId}`}
+                type="button"
+                className={ui.buttonQuiet}
+                onClick={() => openDebrief(p.warbandId)}
+              >
+                {ownFighters.length > 1 ? `Debrief: ${p.name}` : 'Debrief'}
+              </button>
+            ))}
         </div>
       )}
       {past && (
@@ -1021,6 +1075,7 @@ function GameNight({
             history={past}
             written={closed ? records?.written : undefined}
             own={canPropose ? ownFighters.map((p) => p.warbandId) : []}
+            onDebrief={openDebrief}
           />
           {lead && !closed && (
             <Suspense fallback={null}>
@@ -1152,6 +1207,23 @@ function GameNight({
         </div>
       )}
 
+      <DebriefSheet
+        dialogRef={debriefSheet.ref}
+        close={debriefSheet.close}
+        formKey={formKey}
+        warbandId={debriefFor}
+        cid={cid}
+        view={view}
+        district={district}
+        userId={user.id}
+        notes={noteState.notes}
+        notesError={noteState.error}
+        loadWarband={loadWarband}
+        onSave={saveDebrief}
+        onSkip={() => {
+          if (debriefFor) skipDebrief(bid, debriefFor);
+        }}
+      />
       <CasualtySheet
         dialogRef={cas.ref}
         close={cas.close}

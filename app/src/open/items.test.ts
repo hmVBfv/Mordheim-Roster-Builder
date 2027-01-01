@@ -1,8 +1,9 @@
 /* What waits for a player (phase 4b3a), as a pure function of what the screens have. */
 import { describe, expect, it } from 'vitest';
 import type { CampaignView } from '../campaign/api.ts';
+import type { FullNote } from '../notes/api.ts';
 import type { Question } from '../questions/api.ts';
-import { openItems } from './items.ts';
+import { openDebriefs, openItems } from './items.ts';
 
 const ME = 'user-kai';
 function view(
@@ -262,5 +263,53 @@ describe('captives', () => {
   it('says nothing of a warband that is not on this device, or of other players’ captives', () => {
     expect(openItems(view({ battles: fought(captive({})) }), ME, [], [])).toEqual([]);
     expect(shown(captive({ captorId: 'w3' }))).toEqual([]);
+  });
+});
+
+describe('a debrief', () => {
+  const battle = (o: object = {}) =>
+    ({
+      id: 'b1',
+      round: 1,
+      title: '',
+      status: 'closed',
+      warbandIds: ['w1'],
+      marked: ['w1'],
+      createdAt: '',
+      closedAt: '',
+      ...o,
+    }) as never;
+  const said = (o: Partial<FullNote> = {}) =>
+    ({ id: 'n1', authorId: ME, battleId: 'b1', warbandId: 'w1', tag: 'mood', text: '', ...o }) as FullNote;
+  const lines = (battles: never[], notes: FullNote[] | null) =>
+    openItems(view({ battles }), ME, [], [], new Set(), notes).filter((i) => i.key.startsWith('debrief:'));
+
+  it('is asked of a closed battle until something is said of it for that warband', () => {
+    expect(lines([battle()], [])).toMatchObject([
+      {
+        title: 'Debrief · Battle 1 · The Silver Caravan',
+        detail: 'Four taps for the chronicle',
+        chip: 'Debrief',
+        to: '/campaign/c1/battles/b1?debrief=w1',
+      },
+    ]);
+    // a moment, another's answer and an answer for another battle are none
+    const others = [said({ tag: 'deed' }), said({ authorId: 'user-anna' }), said({ battleId: 'b0' })];
+    expect(lines([battle()], others)).toHaveLength(1);
+    for (const tag of ['mvp', 'memory', 'mood', 'wish']) expect(lines([battle()], [said({ tag })])).toEqual([]);
+  });
+
+  it('is not asked of an open battle, of the history, or while the notes are not known', () => {
+    expect(lines([battle({ status: 'open' })], [])).toEqual([]);
+    expect(lines([battle({ takenOver: true })], [])).toEqual([]);
+    expect(lines([battle()], null)).toEqual([]);
+  });
+
+  it('is not asked again once skipped on this device', () => {
+    const skipped = (b: string, w: string) => b === 'b1' && w === 'w1';
+    expect(openDebriefs(view({ battles: [battle()] }), ME, [], skipped)).toEqual([]);
+    localStorage.setItem('debrief-skip:b1:w1', '1');
+    expect(lines([battle()], [])).toEqual([]);
+    localStorage.clear();
   });
 });

@@ -178,7 +178,7 @@ describe('buildPack', () => {
 
   it('says which layout it is, names the battle and tells the writer the rules of the job', () => {
     expect(md.split('\n')[0]).toBe(`<!-- mordheim-ai-pack format=${core.PACK_FORMAT} -->`);
-    expect(core.PACK_FORMAT).toBe(6);
+    expect(core.PACK_FORMAT).toBe(7);
     expect(md).toContain('# The Hel Fenn Campaign — Battle 5: The Old Mill');
     expect(md).toContain('Never state what the background marks as hidden, and hint only where it allows.');
     expect(md).toContain('Quotes are verbatim');
@@ -489,6 +489,40 @@ describe('buildPack – the backstory', () => {
     expect(pack({}, { ...INPUT, backstory: [{ heading: 'Empty', battleNo: null, text: '  ' }] })).not.toContain(
       'Backstory',
     );
+  });
+});
+
+describe('buildPack – the players’ debrief', () => {
+  const said = (label: string, text: string, turn: number | null = null) => ({ label, turn, text });
+  const input: PackInput = {
+    ...INPUT,
+    warbands: INPUT.warbands.map((w, i) => ({
+      ...w,
+      brought: ['Found 2 shards'],
+      debrief: i
+        ? [said('Mood in camp', 'wary')]
+        : [
+            said('Warrior of the battle', 'Ulrich the Grey'),
+            said('The moment to remember', 'Magda was put out of action by Ulrich the Grey', 1),
+          ],
+    })),
+  };
+
+  it('stands after what the round brought, a part per warband that answered', () => {
+    const md = pack({}, input);
+    const [first, second] = INPUT.warbands.map((w) => w.name);
+    const at = md.indexOf('## The players’ debrief');
+    expect(at).toBeGreaterThan(md.indexOf('## What the round brought'));
+    expect(md.indexOf('## Missing explanations')).toBeGreaterThan(at);
+    expect(md).toContain(
+      `## The players’ debrief\n\n### ${first}\n\n- Warrior of the battle: Ulrich the Grey\n- The moment to remember: turn 1 – Magda was put out of action by Ulrich the Grey\n\n### ${second}\n\n- Mood in camp: wary\n`,
+    );
+    expect(pack()).not.toContain('debrief');
+  });
+
+  it('is the players’ notes: it stays with the aftermath left out and goes with the notes', () => {
+    expect(pack({ parts: ALL.filter((p) => p !== 'aftermath') }, input)).toContain('## The players’ debrief');
+    expect(pack({ parts: ALL.filter((p) => p !== 'notes') }, input)).not.toContain('## The players’ debrief');
   });
 });
 

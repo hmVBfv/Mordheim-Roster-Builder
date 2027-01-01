@@ -1274,6 +1274,31 @@ describe('the material for the chapter (C5)', () => {
     ).toBe(`/warbands/${e.warbandId}/story#story-lives`);
   });
 
+  it('counts the debriefs by warband, never among the notes, and opens one’s own while it is missing', async () => {
+    const t = await table('player');
+    t.b.status = 'closed';
+    t.b.closedAt = '2026-10-04T13:00:00.000Z';
+    const [mine, theirs] = t.b.participants;
+    const answer = (author: string, warbandId: string, tag: string, text: string) =>
+      Object.assign(t.srv.noteFrom(t.c.id, { author, battleId: t.b.id, kind: 'general', tag, text }), { warbandId });
+    answer('Ben', theirs!.warbandId, 'mood', 'Mood in camp: shaken.');
+    answer('Ben', theirs!.warbandId, 'wish', 'What they want next: new blood.');
+    at(t.url);
+    const el = await card();
+    const user = userEvent.setup();
+    const count = await within(el).findByRole('button', { name: 'Debriefs 1 of 2' });
+    // the sealed note, open since the battle was closed
+    expect(within(el).getByRole('button', { name: 'Notes 1' })).toBeTruthy();
+    await user.click(count);
+    expect(await screen.findByRole('dialog', { name: /^Debrief/ })).toBeTruthy();
+    // with both there, the number leads to the answers
+    answer('Kai', mine!.warbandId, 'mood', 'Mood in camp: wary.');
+    cleanup();
+    at(t.url);
+    await user.click(await within(await card()).findByRole('button', { name: 'Debriefs 2 of 2' }));
+    expect(document.activeElement!.textContent).toMatch(/Mood in camp|What they want next/);
+  });
+
   it('a viewer reads the numbers; there is nothing of theirs to go to', async () => {
     const t = await table('viewer');
     t.b.status = 'closed';
@@ -1281,6 +1306,7 @@ describe('the material for the chapter (C5)', () => {
     at(t.url);
     const el = await card();
     expect(await within(el).findByText('Interludes 0 of 2')).toBeTruthy();
+    expect(within(el).getByText('Debriefs 0 of 2')).toBeTruthy();
     expect(within(el).queryByRole('link')).toBeNull();
   });
 });

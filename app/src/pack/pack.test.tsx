@@ -342,7 +342,7 @@ describe('the AI pack', () => {
     at(`/campaign/${c.id}/timeline`);
     const { sheet, prompt } = await openPack(user);
     const t = prompt.value;
-    expect(t.split('\n')[0]).toBe('<!-- mordheim-ai-pack format=6 -->');
+    expect(t.split('\n')[0]).toBe('<!-- mordheim-ai-pack format=7 -->');
     expect(t).toContain('# The Hel Fenn Campaign — Battle 1: Hel Fenn ferry');
     // what the records say at a glance stands before the warbands, the writer told to keep to it
     expect(t).toContain('Lines under ‘At a glance’ are computed from the records');
@@ -633,6 +633,31 @@ describe('the AI pack', () => {
     at(`/campaign/${c.id}/timeline`);
     const { prompt } = await openPack(user);
     expect(prompt.value).toContain('They drank to Hans.');
+  });
+
+  it('tells the players’ debrief in a part of its own, and nowhere else', async () => {
+    const { srv, c, b } = scene();
+    const [mine] = b.participants;
+    const answer = (tag: string, kind: string, text: string, o: object = {}) =>
+      Object.assign(srv.noteFrom(c.id, { author: 'Anna', battleId: b.id, tag, kind, text }), {
+        warbandId: mine!.warbandId,
+        ...o,
+      });
+    answer('mood', 'general', 'Mood in camp: shaken.');
+    answer('mood', 'general', 'Mood in camp: vengeful.', { updatedAt: '2030-01-01T00:00:00.000Z' });
+    answer('memory', 'scene', 'The moment to remember: They held the stairs.');
+    answer('wish', 'hook', 'What they want next: new blood.');
+    answer('mvp', 'scene', 'Warrior of the battle: Otto.');
+    srv.noteFrom(c.id, { author: 'Ben', battleId: b.id, turn: 3, tag: 'deed', text: 'They held the stairs.' });
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/timeline`);
+    const { prompt } = await openPack(user);
+    expect(prompt.value).toContain(
+      '## The players’ debrief\n\n### The Grey Penitents\n\n- Warrior of the battle: Otto\n- The moment to remember: turn 3 – They held the stairs\n- Mood in camp: vengeful\n- What they want next: new blood\n',
+    );
+    for (const once of ['Warrior of the battle', 'Mood in camp', 'What they want next', 'new blood'])
+      expect(prompt.value.split(once)).toHaveLength(2);
+    expect(prompt.value).not.toContain('shaken');
   });
 
   it('the parts and the language are the leader’s to choose', async () => {

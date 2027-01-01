@@ -165,7 +165,7 @@ Markieren. Das Ergebnis wird als strukturierte Datensätze eingefroren.
   sie gehören, oder „After the battle“. Das Protokoll bleibt fest.
 - **Material für das Kapitel (C5):** Eine Karte auf der Seite der Schlacht
   zählt, was es schon gibt (Protokoll, Momente, Notizen, Zitate, Bilder) und
-  nach dem Schließen, was fehlt (Erklärungen, Interludes, Profile). Sie zählt
+  nach dem Schließen, was fehlt (Debriefs, Erklärungen, Interludes, Profile). Sie zählt
   nur, was der Betrachter lesen darf, und jede Zahl führt an ihre Stelle.
 - **Ohne Netz:** Jeder Eintrag bekommt auf dem Gerät eine eindeutige ID
   (UUID) und wartet in einer lokalen Warteschlange, bis der Server erreichbar
@@ -190,11 +190,19 @@ Speicherstand; was alle schreiben, gehört der Kampagne.**
 - Optionale Art: *Szene*, *Zitat*, *Würfelmoment*, *offener Faden*
   (`hook`) oder allgemein.
 - **Momente mit zwei Tipps (C3):** „+ Moment“ fragt nur, wer und was: elf
-  feste Momente von „Heroic deed“ bis „Rout“. Der Satz entsteht von selbst,
+  feste Momente von „Heroic deed“ bis „Table laugh“. Der Satz entsteht von selbst,
   eigene Worte sind freiwillig. Ein Moment ist eine gewöhnliche öffentliche
   Notiz mit Kennzeichen (`tag`) und steht überall mit seinem Namen statt
   „Scene“ oder „Dice moment“. An einem Verlust sind beide Seiten schon
   vorausgewählt.
+- **Debrief mit vier Tipps (C4):** Nach dem Schließen beantwortet jeder
+  Spieler für seine Warband: Krieger der Schlacht, der Moment, der bleibt,
+  Stimmung im Lager und was sie als Nächstes wollen (bis zu zwei, aus den
+  Aufzeichnungen vorgeschlagen: Rache, die Gefallenen rächen, Gefangene
+  befreien, den District halten oder nehmen). Jede Antwort ist eine
+  öffentliche Notiz mit `tag` und `warbandId`; wer das Blatt erneut öffnet,
+  ändert sie. „Open for you“ erinnert daran, bis etwas gesagt oder „Skip“
+  getippt ist. Nichts davon hält das Markieren oder die Runde auf.
 - Krieger werden aus der Liste erwähnt, nicht frei getippt – dann stimmt die
   Schreibweise und die Notiz erscheint im Lebenslauf des Kriegers.
 - Screenshots (z. B. aus TTS) können an Notizen oder Schlachten hängen; sie
@@ -335,11 +343,15 @@ aber vollständig und geordnet:
   Kennzeichen stehen im Paket mit ihrem Namen, Spielzug und Autor („Heroic
   deed (turn 2, Anna): …“); am Ausfall steht, wie es geschah, im Protokoll
   wie in der Tabelle der Ausfälle (Spalte „How“).
-- **Szenario und Seiten (C5, `PACK_FORMAT` bleibt 6):** Unter „Who fought“
-  steht „Scenario: … – A attacked, B defended.“, die Regeln wie bisher nur bei
-  einem Szenario der Kampagne. Den Spielzug eines Rückzugs liest „At a
+- **Szenario und Seiten (C5):** Unter „Who fought“ steht „Scenario: … – A
+  attacked, B defended.“, die Regeln wie bisher nur bei einem Szenario der
+  Kampagne. Den Spielzug eines Rückzugs liest „At a
   glance“ aus dem Protokoll. Was ein Spieler nach der Markierung schreibt
   (Interlude, Erklärung), kommt aus seinem Entwurf mit.
+- **Debrief im Pack (C4, `PACK_FORMAT` 7):** Nach „What the round brought“
+  steht je Warband „The players’ debrief“. Diese Notizen stehen nur dort,
+  nicht noch einmal in der Geschichte oder unter „Notes of the round“. Sie
+  zählen als Notizen und fallen mit ihnen weg.
 - **Chronicle:** Ein eigener Reiter der Kampagne zeigt die ganze
   geschriebene Geschichte, Kapitel für Kapitel. Ein Kapitel kommt als Text
   zurück (eingefügt oder als .md/.txt), einer Schlacht oder einem

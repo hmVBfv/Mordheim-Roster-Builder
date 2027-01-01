@@ -13,10 +13,11 @@ import type { StoredWarband } from '../db/db.ts';
 import {
   cachedNotes,
   getNotes,
+  besideName,
+  debriefOf,
   isSealed,
   momentOf,
   noteName,
-  onlyNames,
   type Mention,
   type Note,
 } from '../notes/api.ts';
@@ -61,8 +62,8 @@ export function useLifeSources(rec: StoredWarband, uid: number | string | null, 
               {
                 id: n.id,
                 round: n.battleId ? (rounds.get(n.battleId) ?? null) : null,
-                text: onlyNames(n) ?? n.text,
-                ...(momentOf(n) && { moment: noteName(n), turn: n.turn }),
+                text: besideName(n) ?? n.text,
+                ...((momentOf(n) || debriefOf(n)) && { moment: noteName(n), turn: n.turn }),
                 kind: n.kind,
                 author: n.author,
                 at: n.createdAt,

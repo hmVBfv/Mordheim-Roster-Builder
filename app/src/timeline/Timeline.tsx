@@ -14,7 +14,7 @@ import { onCampaign, pollWhileVisible } from '../live/live.ts';
 import { errorText, type Me } from '../account/api.ts';
 import { casualtyText, howText, OUTCOME_NAMES, type CasualtyPayload } from '../battle/api.ts';
 import type { CampaignView } from '../campaign/api.ts';
-import { isSealed, momentOf, noteName, onlyNames } from '../notes/api.ts';
+import { besideName, isSealed, momentOf, noteName, onlyNames } from '../notes/api.ts';
 import { useNotes } from '../notes/useNotes.ts';
 import { pictureUrl } from '../pictures/api.ts';
 import { usePictures } from '../pictures/usePictures.ts';
@@ -177,7 +177,7 @@ function BlockBody({
           “{n.text}”{speaker && <footer>— {speaker.name}</footer>}
         </blockquote>
       ) : (
-        <p>{onlyNames(n) ?? n.text}</p>
+        <p>{besideName(n) ?? n.text}</p>
       )}
       {/* typed words need not say of whom */}
       {momentOf(n) && !onlyNames(n) && n.mentions.length > 0 && (

@@ -62,6 +62,8 @@ All three read the same audited rules data in `data/`.
   escape – and it is in the story without typing.
 - **Scenario, attacker and rout:** what was played, who attacked, and when a
   Rout test is due – with a count of the material there is for the chapter.
+- **Debrief:** four taps after a battle – warrior of the battle, the moment to
+  remember, the mood in camp, what they want next.
 - **At a glance:** a closed battle shows what the records say by themselves:
   first blood, an underdog's win, who fell, who holds the district. The AI
   pack carries the same lines.

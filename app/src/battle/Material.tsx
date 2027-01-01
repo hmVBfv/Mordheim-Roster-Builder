@@ -1,7 +1,7 @@
 /* "Material for the chapter" (C5): what there is of this battle for whoever writes its chapter, counted from what the reader may see – and
    each number leads to its place, so what is missing is a tap away. Nothing here has to be done. */
 import { Link } from 'react-router';
-import { isSealed, momentOf, type Note } from '../notes/api.ts';
+import { debriefOf, isSealed, momentOf, type Note } from '../notes/api.ts';
 import ui from '../ui/ui.module.css';
 import styles from './Battle.module.css';
 import type { Written } from './useRecords.ts';
@@ -30,7 +30,8 @@ interface Item {
 }
 /** Counted in the order of the page, newest first. */
 function countsOf(items: readonly Item[], log: boolean): Count[] {
-  const notes = items.flatMap((i) => (i.note && !isSealed(i.note) ? [i.note] : []));
+  // the answers of a debrief are counted by themselves, per warband
+  const notes = items.flatMap((i) => (i.note && !isSealed(i.note) && !debriefOf(i.note) ? [i.note] : []));
   const kind = (n: (typeof notes)[number]) => (momentOf(n) ? 'Moments' : n.kind === 'quote' ? 'Quotes' : 'Notes');
   const count = (name: string, ids: string[]): Count => ({ name, n: ids.length, at: ids[0] });
   return [
@@ -61,6 +62,7 @@ export function Material({
   history,
   written,
   own,
+  onDebrief,
 }: {
   bid: string;
   /** The page's list as it stands, with everything the reader may see. */
@@ -71,6 +73,8 @@ export function Material({
   written?: Written[];
   /** The reader's own warbands in this battle: only there can something be added. */
   own: readonly string[];
+  /** Opens the debrief of one of them. */
+  onDebrief: (warbandId: string) => void;
 }) {
   const counts = countsOf(items, !history);
   const sum = (f: (w: Written) => number) => (written ?? []).reduce((n, w) => n + f(w), 0);
@@ -79,6 +83,10 @@ export function Material({
     const list = (written ?? []).filter((w) => own.includes(w.warbandId));
     return (list.find(lacks) ?? list[0])?.warbandId;
   };
+  // a debrief is there once one of its questions is answered
+  const answers = items.flatMap((i) => (i.note && !isSealed(i.note) && debriefOf(i.note) ? [i.note] : []));
+  const debriefed = new Set(answers.map((n) => n.warbandId));
+  const undebriefed = own.find((id) => !debriefed.has(id));
   const missing = sum((w) => w.missing);
   const unexplained = written?.find((w) => w.missing > 0 && own.includes(w.warbandId))?.warbandId;
   const interludes = mine((w) => !w.interlude);
@@ -103,6 +111,21 @@ export function Material({
       </ul>
       {written && (
         <ul className={styles.material}>
+          {!history && (
+            <li>
+              {undebriefed || answers[0] ? (
+                <button
+                  type="button"
+                  className={ui.buttonQuiet}
+                  onClick={() => (undebriefed ? onDebrief(undebriefed) : goTo(placeOf(answers[0]!.id)))}
+                >
+                  Debriefs {sum((w) => Number(debriefed.has(w.warbandId)))} of {written.length}
+                </button>
+              ) : (
+                <span>Debriefs 0 of {written.length}</span>
+              )}
+            </li>
+          )}
           {!history && (
             <li>
               {unexplained ? (
