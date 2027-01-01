@@ -4,6 +4,7 @@
 import { Link } from 'react-router';
 import { Crest } from '../../art/Crest.tsx';
 import { battleTitle, OUTCOME_NAMES, type BattleSummary } from '../../battle/api.ts';
+import { playedLine } from '../../battle/played.ts';
 import ui from '../../ui/ui.module.css';
 import type { CampaignView } from '../api.ts';
 import chips from '../Campaign.module.css';
@@ -23,7 +24,9 @@ const COLUMNS = ['Warband', 'Outcome', 'Out of action', 'Rating'];
 
 function Entry({ id, view, battle: b }: { id: string; view: CampaignView; battle: BattleSummary }) {
   const title = battleTitle(b);
-  const line = [dayOf(b.playedAt), b.scenario ? `scenario: ${b.scenario.title}` : ''].filter(Boolean).join(' · ');
+  const fighters = (b.warbandIds ?? []).map((w, i) => ({ id: w, name: b.warbands[i] ?? '' }));
+  const played = playedLine(b.scenario?.title || b.scenarioName || '', b.attackerId, fighters);
+  const line = [dayOf(b.playedAt), played].filter(Boolean).join(' · ');
   return (
     <li className={styles.entry}>
       <div className={styles.what}>

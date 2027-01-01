@@ -4,6 +4,7 @@
    – sealed, without its words. Used on the Notes tab and at the game night. */
 import { useId, useState, type RefObject } from 'react';
 import type { Pick } from '../battle/sides.ts';
+import { TurnField } from '../battle/TurnField.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import { SwipeRow } from '../ui/swipe/SwipeRow.tsx';
 import ui from '../ui/ui.module.css';
@@ -41,8 +42,11 @@ export function NoteCard({
   onEdit,
   onRemove,
   swipe,
+  place,
 }: {
   n: Note;
+  /** The name its place on the page goes by, for a way there. */
+  place?: string;
   battleName: (id: string | null) => string;
   pending?: boolean;
   refused?: string;
@@ -127,7 +131,12 @@ export function NoteCard({
       )}
     </>
   );
-  if (!swipe) return <li className={look}>{words}</li>;
+  if (!swipe)
+    return (
+      <li className={look} id={place} tabIndex={place ? -1 : undefined}>
+        {words}
+      </li>
+    );
   return (
     <SwipeRow
       name={`A note by ${n.author}`}
@@ -146,8 +155,8 @@ export interface BattleChoice {
 
 interface FormProps {
   battles: BattleChoice[];
-  /** The game night: the note belongs to this battle, at this turn. */
-  fixed?: { battleId: string; turn: number };
+  /** The battle's page: the note belongs to this battle, at this turn. Once it is closed there is none of its own, and with `lastTurn` it is picked. */
+  fixed?: { battleId: string; turn: number | null; lastTurn?: number };
   kind: Kind;
   canLead: boolean;
   warbands: { warbandId: string; name: string }[];
@@ -204,6 +213,7 @@ function NoteForm({
   const [text, setText] = useState(note?.text ?? '');
   const [visibility, setVisibility] = useState<Visibility>(note?.visibility ?? 'public');
   const [mentions, setMentions] = useState<Mention[]>(note?.mentions ?? []);
+  const [turn, setTurn] = useState(note?.turn ?? fixed?.turn ?? null);
   // anybody who was ever on a roster can be written about: the Fallen too, and the hired (uid 0, known by name)
   const roster = warbands.flatMap((w) =>
     (picks[w.warbandId] ?? []).map((p) => ({
@@ -240,7 +250,7 @@ function NoteForm({
     close(() =>
       onSave({
         battleId: battleId || null,
-        turn: fixed && battleId === fixed.battleId ? (note?.turn ?? fixed.turn) : (note?.turn ?? null),
+        turn: fixed && battleId === fixed.battleId ? turn : (note?.turn ?? null),
         kind,
         text: own
           ? momentText(
@@ -264,8 +274,12 @@ function NoteForm({
     <form className={ui.page} onSubmit={submit}>
       <h2 id="note-title">
         {note ? (wordsOnly ? 'Correct the note' : 'Edit the note') : kind === 'quote' ? 'A quote' : 'A note'}
-        {fixed ? ` · turn ${note?.turn ?? fixed.turn}` : ''}
+        {fixed?.turn ? ` · turn ${note?.turn ?? fixed.turn}` : ''}
       </h2>
+      {/* a sealed one stands before the battle, whatever the turn */}
+      {fixed?.lastTurn !== undefined && !wordsOnly && note?.visibility !== 'sealed' && (
+        <TurnField last={fixed.lastTurn} value={turn} onChange={setTurn} />
+      )}
       {!fixed && !wordsOnly && (
         <label className={ui.field} htmlFor={ids.battle}>
           <span>About</span>

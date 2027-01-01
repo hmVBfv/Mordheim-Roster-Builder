@@ -196,6 +196,16 @@ describe('castOf', () => {
     expect(core.castOf(data, s, 0)[0]!.arms).not.toContain('wizard');
   });
 
+  it('knows whose profile holds something: a hero, a Hired Sword, one who fell – not an empty one', () => {
+    const s = structuredClone(played().s);
+    s.models[1]!.profile = {};
+    s.hired![0]!.profile = { voice: 'hungry' };
+    const told = core.profiled(s);
+    expect(told.has(s.models[0]!.uid)).toBe(true);
+    expect(told.has(s.models[1]!.uid)).toBe(false);
+    expect(told.has(s.hired![0]!.uid)).toBe(true);
+  });
+
   it('names the leader', () => {
     expect(core.leaderName(data, p.s)).toBe('Ulrich');
     expect(core.leaderName(data, core.newWarband(data, 'merc'))).toBe('');

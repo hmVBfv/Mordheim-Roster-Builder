@@ -43,10 +43,17 @@ export interface Segment {
 const ordered = (bs: BattleSummary[]) =>
   [...bs].sort((a, b) => a.round - b.round || a.createdAt.localeCompare(b.createdAt));
 
-/** Where a block stands that was never moved. */
-function defaultSegment(battles: BattleSummary[], battleId: string | null, at: string, sealed: boolean): string {
+/** Where a block stands that was never moved. `turn`: it was said of a turn of the battle, so it stands there, whenever it was written. */
+function defaultSegment(
+  battles: BattleSummary[],
+  battleId: string | null,
+  at: string,
+  sealed: boolean,
+  turn: number | null = null,
+): string {
   const b = battleId ? battles.find((x) => x.id === battleId) : undefined;
   if (b) {
+    if (!sealed && turn) return `b${b.id}:battle`;
     if (sealed || at < b.createdAt) return `b${b.id}:before`;
     if (b.closedAt && at > b.closedAt) return `b${b.id}:after`;
     return `b${b.id}:battle`;
@@ -119,7 +126,7 @@ export function buildTimeline(
     const { seg, key } = place(
       'note',
       n.id,
-      defaultSegment(list, n.battleId, n.createdAt, n.visibility === 'sealed'),
+      defaultSegment(list, n.battleId, n.createdAt, n.visibility === 'sealed', turn),
       n.createdAt,
       turn,
     );
@@ -129,7 +136,7 @@ export function buildTimeline(
     const { seg, key } = place(
       'picture',
       p.id,
-      defaultSegment(list, p.battleId, p.createdAt, false),
+      defaultSegment(list, p.battleId, p.createdAt, false, p.turn),
       p.createdAt,
       p.turn,
     );

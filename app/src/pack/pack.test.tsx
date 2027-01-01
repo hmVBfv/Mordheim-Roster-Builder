@@ -575,6 +575,66 @@ describe('the AI pack', () => {
     expect(prompt.value).toMatch(/\| 4 \| Grot.*\| Ulrich \(The Grey Penitents\) \| – \|/);
   });
 
+  it('says what was played and who attacked; a quote added after closing stands in its turn (C5)', async () => {
+    const { srv, c, b } = scene();
+    Object.assign(b, { scenario: '', scenarioName: 'Surprise Attack', attackerId: b.participants[1]!.warbandId });
+    srv.entryElsewhere(b.id, {
+      id: '44444444-4444-4444-8444-444444444444',
+      turn: 5,
+      kind: 'event',
+      author: 'Anna',
+      payload: { text: 'Clan Skrittle routed in turn 5', routOf: b.participants[1]!.warbandId },
+    });
+    b.participants[1]!.outcome = 'routed';
+    const late = srv.noteFrom(c.id, {
+      author: 'Kai',
+      text: 'Said in turn two.',
+      battleId: b.id,
+      turn: 2,
+      kind: 'quote',
+    });
+    late.createdAt = '2026-10-06T10:00:00.000Z';
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/timeline`);
+    const { prompt } = await openPack(user);
+    const md = prompt.value;
+    expect(md).toContain('Scenario: Surprise Attack – Clan Skrittle attacked, The Grey Penitents defended.');
+    expect(md).not.toContain('### The scenario');
+    // the turn of the rout comes from the entry
+    expect(md).toContain('- Clan Skrittle routed in turn 5.');
+    const at2 = md.indexOf('> Said in turn two.');
+    expect(at2).toBeGreaterThan(md.indexOf('### The course of the battle'));
+    expect(at2).toBeLessThan(md.indexOf('The ferry burns.'));
+  });
+
+  it('carries what a player wrote since the last version: an interlude comes after the mark (C5)', async () => {
+    const { srv, c } = scene();
+    const e = c.enrolments[0]!;
+    const save = e.data as { story: Record<string, unknown> };
+    const at0 = '2026-10-04T15:00:00.000Z';
+    srv.state.warbands.set(e.warbandId, {
+      id: e.warbandId,
+      headRev: 1,
+      versions: [{ rev: 1, data: save, createdAt: at0, source: 'import' }],
+      archivedAt: null,
+      seq: 1,
+      copiedFrom: null,
+      createdAt: at0,
+      owner: 'user-anna',
+      draft: {
+        baseRev: 1,
+        data: { ...save, story: { ...save.story, interludes: { '1': 'They drank to Hans.' } } },
+        device: 'd',
+        updatedAt: at0,
+        seq: 1,
+      },
+    });
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/timeline`);
+    const { prompt } = await openPack(user);
+    expect(prompt.value).toContain('They drank to Hans.');
+  });
+
   it('the parts and the language are the leader’s to choose', async () => {
     const { c } = scene();
     const user = userEvent.setup();

@@ -470,8 +470,10 @@ Ständen:
   (an den Anfang ihres Segments), verschieben nur Leiter.
 - **Ohne Zeile** (nie verschoben) steht ein Baustein, wo Schlacht und Zeit ihn
   hinstellen (`app/src/timeline/build.ts`): Protokolleintrag → `b<id>:battle`;
-  Notiz oder Bild einer Schlacht → `before`, wenn vor ihr geschrieben oder
-  versiegelt, `after`, wenn nach ihrem Schließen, sonst `battle`; über die
+  Notiz oder Bild einer Schlacht → `before`, wenn versiegelt; `battle`, wenn
+  ein Spielzug genannt ist, auch nach dem Schließen nachgetragen (C5); sonst
+  `before`, wenn vor ihr geschrieben, `after`, wenn nach ihrem Schließen,
+  und dazwischen `battle`; über die
   Kampagne allgemein → nach der letzten Schlacht, die davor begann
   (`i<n>`, wenn sie schon geschlossen war, sonst ihr `battle`), vor jeder
   Schlacht `pre`. Sein Schlüssel: Spielzug (zwei Ziffern) und Erfassungszeit,

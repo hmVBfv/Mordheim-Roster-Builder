@@ -19,6 +19,7 @@ import { Empty } from '../art/Pixels.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import { UndoToast } from '../ui/UndoToast.tsx';
+import { useArrive } from '../ui/useArrive.ts';
 import { useSheet } from '../ui/useSheet.ts';
 import { FieldsSheet, type Field, type FieldsEdit } from './FieldsSheet.tsx';
 import { loadIntros, type Intro } from './intro.ts';
@@ -40,6 +41,9 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
   const data = useGameData();
   const ed = useEditor(data, rec);
   const [params] = useSearchParams();
+  // a battle's page leads here (C5)
+  const atInterludes = useArrive('story-interludes');
+  const atLives = useArrive('story-lives');
   const state = ed.state;
   const story = core.storyOf(state);
   const canon = core.canonOf(state);
@@ -256,7 +260,9 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
       </section>
 
       <section className={ui.section} aria-labelledby="story-interludes">
-        <h2 id="story-interludes">Interludes</h2>
+        <h2 id="story-interludes" ref={atInterludes} tabIndex={-1} className={styles.arrive}>
+          Interludes
+        </h2>
         {rounds.length === 0 && (
           <p className={ui.muted}>
             An interlude is what the warband does between two battles. They begin after the first one.
@@ -321,7 +327,9 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
       </section>
 
       <section className={ui.section} aria-labelledby="story-lives">
-        <h2 id="story-lives">Their lives</h2>
+        <h2 id="story-lives" ref={atLives} tabIndex={-1} className={styles.arrive}>
+          Their lives
+        </h2>
         <p className={ui.muted}>Battles, wounds, advances and what was written about each of them, in order.</p>
         {people.length === 0 && <Empty scene="camp" title="No warriors yet." />}
         {groups.map(({ g, list }) => (

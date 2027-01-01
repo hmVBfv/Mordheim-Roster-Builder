@@ -144,6 +144,26 @@ Markieren. Das Ergebnis wird als strukturierte Datensätze eingefroren.
 - **Art des Verlusts (C3):** Der Leiter kann am Verlust bis zu drei Angaben
   antippen (Nahkampf, Schuss, Zauber, Sturz, im Angriff, kritischer
   Treffer). Nie Pflicht.
+- **Szenario und Angreifer (C5):** Beim Anlegen lässt sich wählen, was
+  gespielt wird – eines der neun Szenarien des Regelbuchs (nur der Name, ADR
+  0035), ein freigegebenes der Kampagne oder ein eigener Name – und bei zwei
+  Warbands, wer angreift. Der Hinweis der Karte („Surprise Attack“, „Defend
+  the Find“) wird nur mit „Use this“ übernommen; die App wählt nie selbst.
+  Ein Leiter ändert beides auf der Seite der Schlacht, auch nach dem
+  Schließen.
+- **Rückzug (C5):** Setzt ein Leiter den Ausgang auf „Routed“, schreibt die
+  App den Spielzug ins Protokoll, einmal je Warband, mit „Undo“. Unter jeder
+  Warband steht, wie viele ausgeschaltet sind, und ab einem Viertel, dass der
+  Rout-Test fällig ist, mit dem Weg zu Schritt B0. Gezählt wird, wer
+  aufgestellt war, Hired Swords eingeschlossen. Die App würfelt nicht und
+  beendet nichts.
+- **Nachtragen (C5):** Auch an einer geschlossenen Schlacht schreiben Leiter
+  und Spieler Momente, Notizen, Zitate und Bilder, mit dem Spielzug, zu dem
+  sie gehören, oder „After the battle“. Das Protokoll bleibt fest.
+- **Material für das Kapitel (C5):** Eine Karte auf der Seite der Schlacht
+  zählt, was es schon gibt (Protokoll, Momente, Notizen, Zitate, Bilder) und
+  nach dem Schließen, was fehlt (Erklärungen, Interludes, Profile). Sie zählt
+  nur, was der Betrachter lesen darf, und jede Zahl führt an ihre Stelle.
 - **Ohne Netz:** Jeder Eintrag bekommt auf dem Gerät eine eindeutige ID
   (UUID) und wartet in einer lokalen Warteschlange, bis der Server erreichbar
   ist. Doppeltes Senden erzeugt keine Duplikate.
@@ -312,6 +332,11 @@ aber vollständig und geordnet:
   Kennzeichen stehen im Paket mit ihrem Namen, Spielzug und Autor („Heroic
   deed (turn 2, Anna): …“); am Ausfall steht, wie es geschah, im Protokoll
   wie in der Tabelle der Ausfälle (Spalte „How“).
+- **Szenario und Seiten (C5, `PACK_FORMAT` bleibt 6):** Unter „Who fought“
+  steht „Scenario: … – A attacked, B defended.“, die Regeln wie bisher nur bei
+  einem Szenario der Kampagne. Den Spielzug eines Rückzugs liest „At a
+  glance“ aus dem Protokoll. Was ein Spieler nach der Markierung schreibt
+  (Interlude, Erklärung), kommt aus seinem Entwurf mit.
 - **Chronicle:** Ein eigener Reiter der Kampagne zeigt die ganze
   geschriebene Geschichte, Kapitel für Kapitel. Ein Kapitel kommt als Text
   zurück (eingefügt oder als .md/.txt), einer Schlacht oder einem

@@ -125,3 +125,8 @@
   min-width: 14rem;
   margin: 0;
 }
+
+/* a link from a battle leads to it: it stands clear of the page's head */
+.arrive {
+  scroll-margin-top: calc(var(--header-height) + var(--space-3));
+}

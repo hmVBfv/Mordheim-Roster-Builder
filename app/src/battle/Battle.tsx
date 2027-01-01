@@ -24,6 +24,7 @@ import { useNotice } from '../ui/Notice.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import { ArrowIcon } from '../ui/icons.tsx';
 import ui from '../ui/ui.module.css';
+import { UndoToast } from '../ui/UndoToast.tsx';
 import { useSheet } from '../ui/useSheet.ts';
 import { useKeepAwake, useWakeLock } from '../ui/useWakeLock.ts';
 import {
@@ -37,12 +38,14 @@ import {
   howText,
   OUTCOME_NAMES,
   patchBattle,
+  routEntry,
   type BattleSummary,
   type BattleView,
   type CasualtyPayload,
   type Entry,
   type EntryBody,
   type Outcome,
+  type PlayedAs,
   type Proposal,
 } from './api.ts';
 import { CasualtySheet, EventSheet, ProposalSheet } from './BattleSheets.tsx';
@@ -66,13 +69,19 @@ import { PictureCard, PictureSheet } from '../pictures/PictureParts.tsx';
 import { usePictureActions, usePictures } from '../pictures/usePictures.ts';
 import { useFoughtLoader, usePicks, useWarbandLoader } from './picks.ts';
 import { AtAGlance } from './AtAGlance.tsx';
+import { Material, placeOf } from './Material.tsx';
+import { PlayedSheet } from './PlayedAs.tsx';
+import { playedLine, scenarioOf } from './played.ts';
+import { corrected, countText, dueText, routCount, routText, type RoutCount } from './rout.ts';
+import { useRecords } from './useRecords.ts';
 import styles from './Battle.module.css';
 import { enqueue, flushOutbox, useOutbox } from './outbox.ts';
 import { keepTurn, keptTurn, turnSent } from './turn.ts';
 import { OwnPlan } from '../plans/Plans.tsx';
 const BattleOpponents = lazy(() => import('../opponents/Opponents.tsx').then((m) => ({ default: m.BattleOpponents })));
 import { BeforeAfter, VersionLine, useConfirm } from './Versions.tsx';
-import { SequenceLink } from '../rules/SequenceLink.tsx';
+import { SEQUENCE_RULES } from '../app/paths.ts';
+import { SequenceLink, type CameFrom } from '../rules/SequenceLink.tsx';
 import { attempt, inBackground } from '../ui/attempt.tsx';
 
 export const POLL_MS = 5000;
@@ -277,7 +286,7 @@ function EntryCard({
 }) {
   const what = e.kind === 'casualty' ? casualtyText(e.payload, names) : null;
   return (
-    <li className={`${styles.entry} ${e.kind === 'event' ? styles.event : ''}`}>
+    <li className={`${styles.entry} ${e.kind === 'event' ? styles.event : ''}`} id={placeOf(e.id)} tabIndex={-1}>
       <div className={styles.entryHead}>
         <small>
           Turn {e.turn} · {e.kind === 'casualty' ? 'Out of action' : 'Event'} · {e.author}
@@ -312,6 +321,19 @@ function EntryCard({
         </div>
       )}
     </li>
+  );
+}
+
+/** How many of a warband are out of action and, from a quarter on, that its Rout test is due: a hint with the way to the rule, until its
+    outcome is set. */
+function RoutLine({ count, over, from }: { count: RoutCount | null; over: boolean; from: CameFrom }) {
+  if (!count) return null;
+  return count.due && !over ? (
+    <Link to={`${SEQUENCE_RULES}?p=b#seq-B0`} state={{ from }} className={styles.rout}>
+      {dueText(count)}
+    </Link>
+  ) : (
+    <small>{countText(count)}</small>
   );
 }
 
@@ -383,7 +405,16 @@ function GameNight({
 }) {
   const online = useOnline();
   const outbox = useOutbox(bid, user.id);
-  const [notice, notify] = useNotice();
+  const [shownNotice, show] = useNotice();
+  /** The rout just noted in the log, as long as it can be undone with a tap. */
+  const [noted, setNoted] = useState<string | null>(null);
+  const notify = useCallback(
+    (text: string) => {
+      setNoted(null);
+      show(text);
+    },
+    [show],
+  );
   const lead = role === 'leader';
   const canPropose = role === 'leader' || role === 'player';
   const [turn, setTurn] = useState<number | null>(() => (view.battle.status === 'closed' ? null : keptTurn(bid)));
@@ -423,20 +454,25 @@ function GameNight({
     [view.participants],
   );
   const { picks, error: picksError } = usePicks(fighters, loadWarband, wantPicks);
-  // a moment is picked from the warriors who went in; they are fetched with the page, so the sheet opens with them – also at a
-  // table that loses its connection later
-  const writesMoments = canPropose && view.battle.status !== 'closed';
+  // a moment is picked from the warriors who went in, and the Rout test counts them; they are fetched with the page, so the sheet
+  // opens with them – also at a table that loses its connection later. Of a closed battle they are fetched with the sheet
   const loadFought = useFoughtLoader(cid, view.participants);
-  const fought = usePicks(fighters, loadFought, writesMoments, online);
+  const [wantFought, setWantFought] = useState(false);
+  const fought = usePicks(fighters, loadFought, wantFought || view.battle.status !== 'closed', online);
   const momentSheet = useSheet();
   const [momentOn, setMomentOn] = useState<{ entry: Shown; named: Mention[] } | null>(null);
   const openMoment = (entry: Shown | null) =>
-    openForm(momentSheet.open, () =>
-      setMomentOn(entry && { entry, named: entry.kind === 'casualty' ? namedIn(entry.payload) : [] }),
-    );
+    openForm(momentSheet.open, () => {
+      setMomentOn(entry && { entry, named: entry.kind === 'casualty' ? namedIn(entry.payload) : [] });
+      setWantFought(true);
+    });
+  const playedSheet = useSheet();
   const { foes, loadFoes } = useFoes(cid);
   // the scenario released to this battle; its rules are open to every member from then on
-  const scenarios = useScenarios(cid).data?.scenarios.filter((s) => s.playedInBattle === bid) ?? [];
+  const allScenarios = useScenarios(cid).data?.scenarios ?? [];
+  const scenarios = allScenarios.filter(
+    (s) => s.playedInBattle === bid || (s.visibility === 'public' && s.id === view.battle.scenario),
+  );
   // notes of this battle, everybody's (phase 4a3), laid into the protocol by turn
   const noteState = useNotes(cid, user, POLL_MS);
   const battleNotes = useMemo(() => (noteState.notes ?? []).filter((n) => n.battleId === bid), [noteState.notes, bid]);
@@ -456,13 +492,22 @@ function GameNight({
 
   const merged = useMemo(() => merge(view, outbox, user.id), [view, outbox, user.id]);
   const timeline = useMemo(() => {
-    const turnOf = (n: (typeof battleNotes)[number]) => ('turn' in n && n.turn) || 0;
+    // without a turn it was said before the battle, or after it
+    const closedAt = view.battle.closedAt;
+    const turnIn = (turn: number | null, at: string) => turn || (closedAt && at > closedAt ? 100 : 0);
+    const turnOf = (n: (typeof battleNotes)[number]) => turnIn(('turn' in n && n.turn) || null, n.createdAt);
     return [
       ...merged.entries.map((e) => ({ turn: e.turn, at: e.createdAt, entry: e, note: null, picture: null })),
       ...battleNotes.map((n) => ({ turn: turnOf(n), at: n.createdAt, entry: null, note: n, picture: null })),
-      ...battlePics.map((p) => ({ turn: p.turn ?? 0, at: p.createdAt, entry: null, note: null, picture: p })),
+      ...battlePics.map((p) => ({
+        turn: turnIn(p.turn, p.createdAt),
+        at: p.createdAt,
+        entry: null,
+        note: null,
+        picture: p,
+      })),
     ].sort((a, b) => b.turn - a.turn || b.at.localeCompare(a.at));
-  }, [merged.entries, battleNotes, battlePics]);
+  }, [merged.entries, battleNotes, battlePics, view.battle.closedAt]);
   const names = useMemo(() => Object.fromEntries(view.participants.map((p) => [p.warbandId, p.name])), [view]);
 
   const conf = useConfirm(cid, bid, user, view.battle.round, setView, notify);
@@ -475,7 +520,13 @@ function GameNight({
   const allMarked = view.participants.every((p) => view.marks?.[p.warbandId]);
   // where and when it is fought, and what; a battle of the history says its day with the rest, below
   const district = listed?.district;
-  const said = [past ? '' : dayOf(view.battle.playedAt), ...scenarios.map((s) => s.title)].filter(Boolean).join(' · ');
+  const said = past ? '' : dayOf(view.battle.playedAt);
+  const played = playedLine(scenarioOf(view.battle, allScenarios)?.title ?? '', view.battle.attackerId, fighterRefs);
+  const records = useRecords(cid, view, closed);
+  // written down later: the turn is picked, up to the last one; a battle of the history has none
+  const lastTurn = closed && !past ? Math.max(view.battle.turn, ...view.entries.map((e) => e.turn)) : undefined;
+  const turnNow = closed ? null : shownTurn;
+  const counted = merged.entries.filter((e) => e.state !== 'refused');
   // where the table is in the sequence of play: the game night is on from the start, so "before the battle" is
   // as long as nothing has happened yet
   const part = closed ? 'c' : merged.entries.length === 0 && shownTurn <= 1 ? 'a' : 'b';
@@ -483,13 +534,14 @@ function GameNight({
   // the warbands of one's own that fought: after the close, their aftermath is what comes next
   const ownFighters = view.participants.filter((p) => p.playerId === user.id);
   // the battle shown takes what was entered at once, so nothing flickers once it is sent
-  const writeEntry = async (entryId: string, body: EntryBody, text: string) => {
+  // (`on`: the battle as the server just answered, where that is newer than the one drawn)
+  const writeEntry = async (entryId: string, body: EntryBody, on: BattleView = view) => {
     const at = new Date().toISOString();
-    const cur = view.entries.find((e) => e.id === entryId);
+    const cur = on.entries.find((e) => e.id === entryId);
     setView({
-      ...view,
+      ...on,
       entries: [
-        ...view.entries.filter((e) => e.id !== entryId),
+        ...on.entries.filter((e) => e.id !== entryId),
         { ...(cur ?? { id: entryId, author: user.displayName, createdAt: at }), ...body, updatedAt: at } as Entry,
       ],
     });
@@ -502,7 +554,6 @@ function GameNight({
       targetId: entryId,
       body,
     });
-    notify(text);
     void refresh();
   };
   const removeEntry = async (e: Shown) => {
@@ -543,10 +594,43 @@ function GameNight({
       .catch(() => undefined);
   };
   const outcome = (warbandId: string, o: Outcome) => {
+    const inTurn = shownTurn;
+    const before = view.participants.find((p) => p.warbandId === warbandId)?.outcome;
     patchBattle(cid, bid, { outcomes: { [warbandId]: o } })
+      .then(async (v) => {
+        setView(v);
+        // what this device has not sent yet counts too: a rout is noted once
+        const unsent = (await db.outbox.where('battleId').equals(bid).toArray()).filter((i) => !i.refused);
+        const there = routEntry(
+          [...v.entries, ...unsent.flatMap((i) => (i.op === 'entry.put' ? [i.body as EntryBody] : []))],
+          warbandId,
+        );
+        if (o !== 'routed' || there) {
+          notify(
+            before === 'routed' && o !== 'routed' && there
+              ? 'Outcome saved. The log still tells of the rout: take it out there if it was none.'
+              : 'Outcome saved.',
+          );
+          return;
+        }
+        const entryId = newId();
+        const text = routText(names[warbandId] || 'A warband', inTurn);
+        await writeEntry(entryId, { turn: inTurn, kind: 'event', payload: { text, routOf: warbandId } }, v);
+        notify('');
+        setNoted(entryId);
+      })
+      .catch((e: unknown) => notify(errorText(e)));
+  };
+  const undoNoted = () => {
+    const e = merged.entries.find((x) => x.id === noted);
+    setNoted(null);
+    if (e) attempt(removeEntry(e), 'The entry was not taken out.');
+  };
+  const savePlayed = (p: PlayedAs) => {
+    patchBattle(cid, bid, p)
       .then((v) => {
         setView(v);
-        notify('Outcome saved.');
+        notify('Saved.');
       })
       .catch((e: unknown) => notify(errorText(e)));
   };
@@ -578,7 +662,7 @@ function GameNight({
   /** One entry of the protocol, new or corrected. */
   const saveEntry = (body: EntryBody) =>
     attempt(
-      writeEntry(editing?.id ?? newId(), body, editing ? 'Corrected.' : 'In the protocol.'),
+      writeEntry(editing?.id ?? newId(), body).then(() => notify(editing ? 'Corrected.' : 'In the protocol.')),
       'The entry was not saved.',
     );
   const sendProposal = (text: string) => {
@@ -617,13 +701,23 @@ function GameNight({
       'The correction was not sent.',
     );
   };
-  const saveMoment = ({ tag, words, mentions }: { tag: Tag; words: string; mentions: Mention[] }) =>
+  const saveMoment = ({
+    tag,
+    words,
+    mentions,
+    turn: at,
+  }: {
+    tag: Tag;
+    words: string;
+    mentions: Mention[];
+    turn: number | null;
+  }) =>
     attempt(
       notes.save(
         newId(),
         {
           battleId: bid,
-          turn: momentOn?.entry.turn ?? shownTurn,
+          turn: at,
           kind: kindOfTag(tag),
           tag,
           text:
@@ -649,6 +743,14 @@ function GameNight({
     );
   };
 
+  // a rout just noted can be undone; else what was done last
+  const notice = noted ? (
+    <UndoToast key={noted} text="Noted in the log" onUndo={undoNoted} onDone={() => setNoted(null)} />
+  ) : (
+    shownNotice
+  );
+  const footer = lead || canPropose;
+
   return (
     <section className={ui.page}>
       <header className={styles.top}>
@@ -673,6 +775,16 @@ function GameNight({
           {district && said && <span aria-hidden="true">·</span>}
           {said && <span>{said}</span>}
         </p>
+      )}
+      {(played || lead) && (
+        <div className={styles.played}>
+          {played && <p>{played}</p>}
+          {lead && (
+            <button type="button" className={ui.buttonQuiet} onClick={() => openForm(playedSheet.open)}>
+              {played ? 'Change' : 'Scenario and attacker…'}
+            </button>
+          )}
+        </div>
       )}
       {!online && (
         <p className={styles.banner} role="status">
@@ -712,7 +824,7 @@ function GameNight({
       {past && (
         <p className={ui.message}>
           Played before the app{view.battle.playedAt ? `, on ${dayName(view.battle.playedAt)}` : ''}: the campaign knows
-          who fought and how it ended. Notes and pictures about it are welcome – under Notes.
+          who fought and how it ended. Notes and pictures about it are welcome.
         </p>
       )}
 
@@ -759,7 +871,7 @@ function GameNight({
               )}
             </section>
           ))}
-          {closed && <AtAGlance key={bid} cid={cid} view={view} />}
+          {closed && records && <AtAGlance lines={records.lines} />}
           <section aria-labelledby="b-protocol" className={ui.page}>
             <h2 id="b-protocol">{past ? 'Notes and pictures' : 'Protocol'}</h2>
             {timeline.length === 0 && (
@@ -778,6 +890,7 @@ function GameNight({
                     key={t.picture.id}
                     p={t.picture}
                     cid={cid}
+                    place={placeOf(t.picture.id)}
                     canRemove={canPropose && (t.picture.uploaderId === user.id || lead)}
                     onRemove={() => attempt(pictures.remove(t.picture!), 'The picture was not taken out.')}
                   />
@@ -806,12 +919,13 @@ function GameNight({
                 ) : (
                   (() => {
                     const n = t.note!;
-                    // a battle of the history is closed from the start, its notes are still the players' to take out (report #35)
-                    const r = noteRights(n, user, lead, canPropose && (!closed || past));
+                    // notes are their writers' to change after closing too, as on the Notes tab (report #35, C5)
+                    const r = noteRights(n, user, lead, canPropose);
                     return (
                       <NoteCard
                         key={n.id}
                         n={n}
+                        place={placeOf(n.id)}
                         battleName={() => `battle ${view.battle.round}`}
                         pending={'pending' in n ? n.pending : false}
                         refused={'refused' in n ? n.refused : undefined}
@@ -830,7 +944,9 @@ function GameNight({
         <div className={ui.page}>
           {lead && <OwnPlan cid={cid} round={view.battle.round} />}
           <section aria-labelledby="b-fighters" className={ui.page}>
-            <h2 id="b-fighters">Who fought</h2>
+            <h2 id="b-fighters" tabIndex={-1}>
+              Who fought
+            </h2>
             <ul className={styles.fighters}>
               {view.participants.map((p) => (
                 <li key={p.warbandId} className={styles.fighter}>
@@ -840,6 +956,13 @@ function GameNight({
                     <small>
                       {p.player} · {p.wbName}
                     </small>
+                    {!closed && (
+                      <RoutLine
+                        count={routCount(fought.picks[p.warbandId], counted, p.warbandId)}
+                        over={!!p.outcome}
+                        from={{ to: `/campaign/${cid}/battles/${bid}`, label: 'Back to the battle' }}
+                      />
+                    )}
                     {closed &&
                       !past &&
                       (() => {
@@ -892,6 +1015,13 @@ function GameNight({
               </p>
             ))}
           </section>
+          <Material
+            bid={bid}
+            items={timeline}
+            history={past}
+            written={closed ? records?.written : undefined}
+            own={canPropose ? ownFighters.map((p) => p.warbandId) : []}
+          />
           {lead && !closed && (
             <Suspense fallback={null}>
               <BattleOpponents cid={cid} fighters={fighterRefs} notify={notify} />
@@ -958,11 +1088,11 @@ function GameNight({
         </div>
       </div>
 
-      {!closed && (lead || canPropose) && (
+      {footer && (
         <div className={styles.actions}>
           {/* the notice stands on top of the buttons, never over them */}
           {notice}
-          {lead && (
+          {lead && !closed && (
             <div className={styles.main} role="group" aria-label="Protocol entry">
               <button
                 type="button"
@@ -982,7 +1112,11 @@ function GameNight({
               </button>
             </div>
           )}
-          <div className={styles.more} role="group" aria-label="More for the protocol">
+          <div
+            className={styles.more}
+            role="group"
+            aria-label={closed ? 'Add to this battle' : 'More for the protocol'}
+          >
             <button type="button" className={ui.buttonQuiet} onClick={() => openMoment(null)}>
               + Moment
             </button>
@@ -995,7 +1129,7 @@ function GameNight({
             <button type="button" className={ui.buttonQuiet} onClick={() => openForm(openPicture)}>
               + Picture
             </button>
-            {lead && mine.length > 0 && (
+            {lead && !closed && mine.length > 0 && (
               <button
                 type="button"
                 className={ui.buttonQuiet}
@@ -1010,7 +1144,7 @@ function GameNight({
               </button>
             )}
           </div>
-          {!lead && (
+          {!lead && !closed && (
             <button type="button" className={ui.buttonQuiet} onClick={() => openForm(prop.open, () => setAbout(null))}>
               Suggest a correction
             </button>
@@ -1037,7 +1171,13 @@ function GameNight({
         formKey={formKey}
         turn={shownTurn}
         entry={editing?.kind === 'event' ? (editing as Entry & { kind: 'event' }) : null}
-        onSave={(text, t) => saveEntry({ turn: t, kind: 'event', payload: { text } })}
+        onSave={(text, t) =>
+          saveEntry({
+            turn: t,
+            kind: 'event',
+            payload: corrected(editing, text),
+          })
+        }
       />
       <SheetDialog dialogRef={menu.ref} labelledBy="entry-title">
         {menuFor && (
@@ -1158,7 +1298,7 @@ function GameNight({
         close={closePicture}
         formKey={formKey}
         battles={[{ id: bid, label: `battle ${view.battle.round}`, open: !closed }]}
-        fixed={{ battleId: bid, turn: shownTurn }}
+        fixed={{ battleId: bid, turn: turnNow, lastTurn }}
         canLead={lead}
         onSave={(meta, bytes) => {
           attempt(pictures.send(newId(), meta, bytes), 'The picture was not saved.');
@@ -1168,7 +1308,8 @@ function GameNight({
         dialogRef={momentSheet.ref}
         close={momentSheet.close}
         formKey={formKey}
-        turn={momentOn?.entry.turn ?? shownTurn}
+        turn={momentOn?.entry.turn ?? turnNow}
+        lastTurn={lastTurn}
         warbands={view.participants.map((p) => ({
           warbandId: p.warbandId,
           name: p.name || p.wbName,
@@ -1185,7 +1326,7 @@ function GameNight({
         close={noteSheet.close}
         formKey={formKey}
         battles={[{ id: bid, label: `battle ${view.battle.round}`, open: !closed }]}
-        fixed={{ battleId: bid, turn: shownTurn }}
+        fixed={{ battleId: bid, turn: turnNow, lastTurn }}
         kind={noteOf.kind}
         canLead={lead}
         warbands={view.participants.map((p) => ({ warbandId: p.warbandId, name: p.name }))}
@@ -1194,7 +1335,19 @@ function GameNight({
         wordsOnly={!!noteOf.note && noteOf.note.authorId !== user.id}
         onSave={saveNote}
       />
-      {(closed || !(lead || canPropose)) && notice}
+      {lead && (
+        <PlayedSheet
+          dialogRef={playedSheet.ref}
+          close={playedSheet.close}
+          formKey={formKey}
+          battle={view.battle}
+          scenarios={allScenarios}
+          fighters={fighterRefs}
+          online={online}
+          onSave={savePlayed}
+        />
+      )}
+      {!footer && notice}
     </section>
   );
 }

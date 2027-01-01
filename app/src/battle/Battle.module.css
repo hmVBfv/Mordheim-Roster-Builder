@@ -247,6 +247,53 @@
   gap: var(--space-1);
 }
 
+/* what was played and who attacked, with the leader's button beside it */
+.played {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.played p {
+  margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* the Rout test is due: the whole line leads to the rule */
+.rout {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-size: var(--type-s);
+  color: var(--gold);
+}
+
+/* what there is for the chapter: a number that leads somewhere is a button */
+.material {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.material:last-child {
+  margin-bottom: 0;
+}
+
+.material span {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding-inline: var(--space-2);
+  color: var(--text-muted);
+}
+
 /* the version that goes into the battle (confirmed before it is fought) */
 .confirm {
   justify-self: start;

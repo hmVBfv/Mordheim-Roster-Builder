@@ -47,6 +47,12 @@ Begriff einführt, trägt ihn hier ein.
 | Verlust (aus dem Gefecht) | Casualty, “Out of action” | `kind: 'casualty'` |
 | Art des Verlusts | How: In close combat, Shot, By a spell, Fell, On the charge, Critical hit | `payload.how`: `melee`, `shot`, `spell`, `fall`, `charge`, `crit` (`CASUALTY_HOW`, `HOW_NAMES`) |
 | Ereignis | Event | `kind: 'event'` |
+| Szenario einer Schlacht (nur der Name) | Scenario (optional); – not set –, Other… | `battles.scenario_name`, `scenarioName`, `RULEBOOK_SCENARIOS`; eines der Kampagne: `battles.scenario_id` |
+| Angreifer · Verteidiger | Attacker (optional); “A attacked, B defended.” | `battles.attacker_id`, `attackerId`, `scenarioLine()` |
+| Zug des Rückzugs | “X routed in turn N”, Noted in the log | `payload.routOf` (Ereignis), `routEntry()`, `FactsWarband.routTurn` |
+| Hinweis auf den Rout-Test | “3 of 9 out of action”, Rout test due at the start of your turn | `routCount()`, `app/src/battle/rout.ts` |
+| Material für das Kapitel | Material for the chapter | `Material.tsx`, `useRecords()` |
+| Nachtragen (nach dem Schließen) | Turn: 1 … N, After the battle | `TurnField`, `notes.turn` leer |
 | Ergebnis | Outcome: Victory, Defeat, Draw, Routed | `battle_participants.outcome` |
 | Korrekturvorschlag | Suggest a correction; Take over / Reject | `proposals` |
 | Postausgang (auf dem Gerät) | “on this phone”, “N waiting” | `db.outbox`, `flushOutbox` |
@@ -166,7 +172,7 @@ Begriff einführt, trägt ihn hier ein.
 | Runde | Round | `round` |
 | Schlacht | Battle | `battles` |
 | Schlachtprotokoll | Battle log | `protocol_entries` |
-| Fakten der Schlacht (aus den Aufzeichnungen abgeleitet) | At a glance | `battleFacts()`, `FactsInput`, `AtAGlance.tsx` |
+| Fakten der Schlacht (aus den Aufzeichnungen abgeleitet) | At a glance | `battleFacts()`, `FactsInput`, `useRecords()`, `AtAGlance.tsx` |
 | Verlust (Out of Action) | Casualty | `kind: 'casualty'` |
 | Korrekturvorschlag | Correction proposal | `proposals` |
 | Spielzug | Turn | `turn` |

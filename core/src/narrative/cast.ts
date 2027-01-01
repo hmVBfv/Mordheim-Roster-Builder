@@ -12,6 +12,7 @@ import { isHeroModel } from '../rules/costs.ts';
 import { hsChosenEq, hsEqParts, hsEquipOn, hsPersona } from '../rules/hire.ts';
 import { spellLabel, unitDef } from '../rules/lookup.ts';
 import { casterLore, isLeaderModel, leaderUid, memberCount, memberName, memberNamed } from '../rules/profile.ts';
+import { profileOf } from './story.ts';
 
 /** One warrior or group of a warband in a battle. */
 export interface CastRow {
@@ -79,6 +80,16 @@ function recordText(o: { battles: number | null; put: number; down: number; note
     o.down > 0 && `down ${times(o.down)}`,
     o.note,
   ]);
+}
+
+/** Whose profile holds something (the uids as `CastRow.uid` has them): what a chapter can draw on beyond the numbers. */
+export function profiled(s: WarbandState): Set<number | string> {
+  const told = (who: object) => Object.keys(profileOf(who)).some((k) => k !== 'faction_id');
+  return new Set(
+    [...s.models, ...(s.fallen ?? []).map((f) => f.m), ...(s.hired ?? []), ...(s.dp ?? [])]
+      .filter((x) => x && told(x))
+      .map((x) => x.uid),
+  );
 }
 
 /** The entry of the Fallen a casualty of ours belongs to. */

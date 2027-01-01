@@ -843,7 +843,14 @@ wenig.
 - **Game night:** unten fest zwei Reihen: **+ Casualty** und **+ Event** groß, darunter klein und ruhig
   + Moment (C3), + Note, + Quote, + Picture und Undo last (Rob, 25.12.2026), jeder so breit wie sein Wort,
   damit alle fünf bei 360 px in einer Zeile stehen. Die Meldung nach einem Eintrag steht über den
-  Knöpfen, nie auf ihnen. Spielzug-Zähler oben.
+  Knöpfen, nie auf ihnen. Spielzug-Zähler oben. Ist die Schlacht geschlossen, bleibt nur die zweite Reihe
+  ohne Undo last (C5); ihre Blätter fragen dann nach dem Spielzug.
+- **Kopf der Schlacht** (C5): unter Ort und Tag die Zeile „Scenario: … – A attacked, B defended.“, daneben
+  für Leiter **Change** (oder „Scenario and attacker…“, solange nichts gesagt ist).
+- **Rout-Hinweis** (C5): unter jeder Warband einer offenen Schlacht „3 of 9 out of action“, klein und grau; ab
+  einem Viertel als Link in der Farbe der Hinweise zu Schritt B0. Ist der Ausgang gesetzt, wieder grau.
+- **Material for the chapter** (C5): Zahlen, die an eine Stelle führen, sind ruhige Knöpfe; eine Null und
+  fremde Zahlen sind Text.
 - **Ein Rückweg je Seite** (Rob, 25.12.2026): oben, mit dem Pfeil aus `ui/icons.tsx` (`ui/BackLink.tsx`), nicht
   noch einmal als Knopf unten. Unter „Warband“ im Roster führen Zeilen mit Pfeil zu anderen Seiten; was sofort
   etwas tut (Make a copy …), ist ein Knopf ohne Pfeil.

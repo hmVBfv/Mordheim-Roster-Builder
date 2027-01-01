@@ -205,18 +205,29 @@ describe('+ Moment', () => {
     expect([...t.srv.state.notes.values()]).toMatchObject([{ tag: 'escape' }]);
   });
 
-  it('is not offered to a viewer, nor once the battle is closed', async () => {
-    for (const [role, status] of [
-      ['viewer', 'open'],
-      ['player', 'closed'],
-    ] as const) {
-      const t = await table(role);
+  it('is not offered to a viewer', async () => {
+    for (const status of ['open', 'closed'] as const) {
+      const t = await table('viewer');
       t.b.status = status;
       await open(t);
       expect(screen.queryByRole('button', { name: '+ Moment' })).toBeNull();
       cleanup();
       await clear();
     }
+  });
+
+  it('is written down after closing too, with the turn it belongs to (C5)', async () => {
+    const t = await table('player');
+    Object.assign(t.b, { status: 'closed', closedAt: '2026-10-04T13:00:00.000Z', turn: 3 });
+    await open(t);
+    await t.user.click(screen.getByRole('button', { name: '+ Moment' }));
+    const sheet = screen.getByRole('dialog', { name: 'A moment' });
+    // the warriors are fetched when the sheet opens
+    await t.user.click(await within(sheet).findByRole('button', { name: 'Ulrich of Penitents' }));
+    await t.user.click(button(sheet, 'Blunder'));
+    await t.user.selectOptions(within(sheet).getByLabelText('Turn'), '2');
+    await t.user.click(button(sheet, 'Save'));
+    await waitFor(() => expect([...t.srv.state.notes.values()]).toMatchObject([{ tag: 'blunder', turn: 2 }]));
   });
 });
 
