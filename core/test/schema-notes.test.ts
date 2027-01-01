@@ -17,7 +17,7 @@ describe('the save schemas (zod/mini)', () => {
     const imports = files.flatMap((f) =>
       [...readFileSync(new URL(f, root), 'utf8').matchAll(/from '(zod[^']*)'/g)].map((m) => `${f}: ${m[1]}`),
     );
-    expect(imports).toEqual(['format/schema.ts: zod/mini']);
+    expect(imports.sort()).toEqual(['format/schema.ts: zod/mini', 'narrative/packJson.ts: zod/mini']);
   });
 
   it('a save as the app writes it has no notes, unknown keys included', () => {

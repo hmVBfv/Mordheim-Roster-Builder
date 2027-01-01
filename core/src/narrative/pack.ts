@@ -1,9 +1,12 @@
-/* The AI pack for one battle (concept 4.10, ADR 0004): everything a writer –
-   a person, or Claude in a chat – needs to turn the battle into a chapter,
-   as one Markdown prompt. The app itself calls no AI. It is the briefing's
-   material (who fought, the battle in the order of the story, what changed
-   and why) plus what only a leader may hand over: the hidden background,
-   each piece with the rule how much of it may be hinted.
+/* The AI pack (concept 4.10, ADR 0004): everything a writer – a person, or
+   Claude in a chat – needs, as one Markdown prompt. The app itself calls no
+   AI. Three kinds: for the chapter of one battle, the briefing's material
+   (who fought, the battle in the order of the story, what changed and why);
+   for the prologue, who the warbands are; and the campaign so far, for
+   whoever goes on writing. Each with what only a leader may hand over: the
+   hidden background, each piece with the rule how much of it may be hinted.
+   The other two kinds are put together in packKinds.ts from the sections all
+   three share (packSections.ts); packJson.ts makes data of the same input.
 
    Pure formatting. The caller gathers the input – the leader's device, from
    what it already reads (ADR 0005) – and chooses the parts and the language.
@@ -16,15 +19,47 @@ import { scenarioLine } from '../campaign/scenarios.ts';
 import type { PostBattleState } from '../campaign/postbattle.ts';
 import type { WarbandState } from '../state/types.ts';
 import type { CastRow } from './cast.ts';
+import type { Obituary } from './facts.ts';
+import type { LifeEntry } from './life.ts';
+import { campaignPack, prologuePack } from './packKinds.ts';
+import {
+  backgroundSection,
+  backstoryLines,
+  canonSection,
+  castTable,
+  cell,
+  debriefLine,
+  formatLine,
+  quoted,
+  styleSection,
+  worldSection,
+} from './packSections.ts';
 import { ADVANCE_KINDS, AFTERMATH_KINDS, changeSubject, describeChange, OTHER_KINDS } from './briefing.ts';
 
-/** The version of the pack's layout; it rises whenever a heading or a rule changes. */
-export const PACK_FORMAT = 7;
+export { PACK_FORMAT, ruleText } from './packSections.ts';
 
 export type PackLang = 'de' | 'en' | 'both';
-/** What a leader may leave out; the battle itself is always in. */
-export const PACK_PARTS = ['aftermath', 'canon', 'world', 'notes', 'plan', 'background', 'story', 'style'] as const;
+/** What a leader may leave out. */
+export const PACK_PARTS = [
+  'aftermath',
+  'lives',
+  'canon',
+  'world',
+  'notes',
+  'plan',
+  'background',
+  'story',
+  'style',
+] as const;
 export type PackPart = (typeof PACK_PARTS)[number];
+/** What a pack is for. */
+export type PackKind = 'battle' | 'prologue' | 'campaign';
+/** What there is to leave out of each kind; who and what it is about is always in. */
+export const PARTS_OF: Record<PackKind, readonly PackPart[]> = {
+  battle: PACK_PARTS.filter((p) => p !== 'lives'),
+  prologue: ['world', 'story', 'canon', 'background', 'style'],
+  campaign: ['lives', 'notes', 'story', 'world', 'canon', 'background', 'style'],
+};
 
 /** `cause`: why it changed, as the change list says it (`causeOf`). */
 export type PackChange = Change & { unexplained: boolean; cause?: string };
@@ -109,6 +144,8 @@ export interface PackCanon {
   en: string;
   voice: string;
   origin: string;
+  /** Whose: goes with a warband that is left out. */
+  warbandId?: string;
 }
 
 export interface PackWorld {
@@ -147,8 +184,18 @@ export interface PackChapter {
   victor: string;
 }
 
-export interface PackInput {
+/** What every kind of pack carries. */
+export interface PackCommon {
   campaign: string;
+  /** The campaign's round: how many battles lie behind it. */
+  round: number;
+  canon: PackCanon[];
+  world: PackWorld;
+  background: PackBackground[];
+  style: string;
+}
+export interface BattlePackInput extends PackCommon {
+  kind: 'battle';
   battle: {
     round: number;
     title: string;
@@ -157,6 +204,8 @@ export interface PackInput {
     scenario: { title: string; rules: string } | null;
     /** The warband that attacked; empty or left out where nobody said. */
     attackerId?: string;
+    /** The highest turn the protocol names. */
+    turns?: number;
   };
   warbands: PackWarband[];
   /** What the records say at a glance (`battleFacts`). */
@@ -166,9 +215,6 @@ export interface PackInput {
   story: PackStoryItem[];
   /** The notes of the round that belong to no single moment of the battle. */
   roundNotes: { label: string; author: string; text: string; quote: boolean; with?: string[] }[];
-  canon: PackCanon[];
-  world: PackWorld;
-  background: PackBackground[];
   /** The chapters written so far, oldest first; the last one comes in full. */
   chapters: PackChapter[];
   lastChapter: { heading: string; text: string } | null;
@@ -176,24 +222,79 @@ export interface PackInput {
   plan?: string;
   /** What came before the app, in the order the leader gave it – only what precedes this battle (the caller chooses). */
   backstory?: PackBackstory[];
-  style: string;
 }
+
+/** A warrior's story so far, as `lifeOf` tells it. */
+export interface PackLife {
+  uid: number | string;
+  name: string;
+  life: LifeEntry[];
+}
+/** What a player wrote of a warrior beyond his names, voice and origin, which are the canon's. */
+export interface PackProfile {
+  uid: number | string;
+  name: string;
+  faction: string;
+  text: string;
+}
+export interface ProloguePackInput extends PackCommon {
+  kind: 'prologue';
+  warbands: {
+    warbandId: string;
+    name: string;
+    type: string;
+    player: string;
+    /** Who came to Mordheim: from the version the warband entered the campaign with. */
+    cast: CastRow[];
+    leader?: string;
+    /** The prologue its player wrote. */
+    prologue: string;
+    profiles: PackProfile[];
+  }[];
+  /** What came before the app and before the first battle. */
+  backstory: PackBackstory[];
+  /** The prologue chapters there are, in full. */
+  chapters: { heading: string; text: string }[];
+}
+export interface CampaignPackInput extends PackCommon {
+  kind: 'campaign';
+  warbands: {
+    warbandId: string;
+    name: string;
+    type: string;
+    player: string;
+    /** Its numbers today; null: its file could not be read. */
+    now: PackTotals | null;
+    leader?: string;
+    /** Who is in it today. */
+    cast: CastRow[];
+    lives: PackLife[];
+    fallen: Obituary[];
+  }[];
+  battles: {
+    round: number;
+    title: string;
+    /** What was played and who attacked, as `scenarioLine` says it. */
+    played: string;
+    district: string;
+    playedAt: string | null;
+    /** Still being fought. */
+    open: boolean;
+    outcomes: { warband: string; outcome: string }[];
+    facts: string[];
+  }[];
+  /** The open threads, newest first. */
+  threads: { label: string; where: string; author: string; text: string }[];
+  /** The chapters there are, published and drafts. */
+  chapters: { label: string; title: string; state: string }[];
+}
+export type PackInput = BattlePackInput | ProloguePackInput | CampaignPackInput;
 
 export interface PackOptions {
   parts: readonly PackPart[];
   lang: PackLang;
-}
-
-/** The rule a piece of background carries into the prompt, in words a writer cannot misread. */
-export function ruleText(b: Pick<PackBackground, 'rule' | 'hintLimits' | 'revealedFrom'>): string {
-  switch (b.rule) {
-    case 'hidden':
-      return 'HIDDEN — the players know nothing of this. Do not state it and do not hint at it; the writer may only keep the story consistent with it.';
-    case 'hint':
-      return `HINT ONLY — never state the truth. May be hinted${b.hintLimits.trim() ? `, within these limits: ${b.hintLimits.trim()}` : ' in passing, so that a careful reader can guess'}.`;
-    case 'revealed':
-      return `REVEALED — public${b.revealedFrom ? ` since ${b.revealedFrom}` : ''}; may be told as the players know it.`;
-  }
+  /** The warbands whose warriors go in, by id, where there is a choice (every kind but the battle's); left out: all. */
+  warbands?: readonly string[];
 }
 
 const LANG_RULE: Record<PackLang, string> = {
@@ -211,6 +312,12 @@ const SEGMENT_TITLE: Record<PackStoryItem['segment'], string> = {
 const GEAR_KINDS: ReadonlySet<string> = new Set(['gear_added', 'gear_removed', 'wyrd', 'gold']);
 /** A cause that only says the change again is left out. */
 const SELF_TOLD: ReadonlySet<string> = new Set(['stat', 'skill', 'spell', 'promoted', 'recruited', 'hired']);
+
+/** Why a change happened: what the records say, and what the player wrote of it. */
+export const reasons = (w: PackWarband, c: PackChange): { cause: string; why: string } => ({
+  cause: SELF_TOLD.has(c.kind) ? '' : (c.cause ?? '').replace(/\.?\n/g, '; ').replace(/\.$/, ''),
+  why: explanationOf(w.explain, c).text,
+});
 
 /** What the round after a battle brought and cost, as the warband's own record says it: the exploration, what else was found, who sat out or
     was taken, and every gold piece with its reason. */
@@ -250,23 +357,7 @@ function deeds(cas: PackCasualty[], warbandId: string, uid: number | string | nu
   return parts.length ? ` In this battle: ${parts.join('; ')}.` : ' In this battle: nothing recorded.';
 }
 
-const quoted = (text: string) =>
-  text
-    .split('\n')
-    .map((l) => `> ${l}`)
-    .join('\n');
-const cell = (s: string) => s.replace(/\|/g, '/').replace(/\s*\n\s*/g, ' ');
-
 const mentioned = (names: string[] | undefined) => (names?.length ? ` (with ${names.join(', ')})` : '');
-
-/** The name a writer uses: the canon's in the language of the pack, with the roster's behind it where the two have nothing in common – the
-    protocol and the changes know only that one. */
-function castName(r: CastRow, lang: PackLang): string {
-  const c = r.canon;
-  const name = c && (lang === 'en' ? c.en || c.de : c.de || c.en);
-  if (!name) return r.name;
-  return name.toLowerCase().includes(r.name.toLowerCase()) ? name : `${name} (${r.name})`;
-}
 
 /** "Went in with rating 76, 5 models, 130 gc. Came out with …, 1 fallen (3 in all). Leader: Magister." */
 function strength(w: PackWarband): string {
@@ -284,7 +375,7 @@ function strength(w: PackWarband): string {
 }
 
 /** Who stood on the field, a table per warband. */
-function castSection(input: PackInput, lang: PackLang): string[] {
+function castSection(input: BattlePackInput, lang: PackLang): string[] {
   const L: string[] = [];
   for (const w of input.warbands) {
     const numbers = strength(w);
@@ -292,15 +383,13 @@ function castSection(input: PackInput, lang: PackLang): string[] {
     L.push('', `### ${w.name} (${w.type})${w.outcome ? ` — ${w.outcome}` : ''}`);
     if (numbers) L.push('', numbers);
     if (!w.cast?.length) continue;
-    L.push('', '| Warrior | What he is | Arms and gifts | Carries | Record |', '| --- | --- | --- | --- | --- |');
-    for (const r of w.cast)
-      L.push(`| ${[castName(r, lang), r.what, r.arms, r.carries, r.record].map((x) => cell(x) || '–').join(' | ')} |`);
+    L.push('', ...castTable(w.cast, lang));
   }
   return L.length ? ['', '## The warbands', ...L] : [];
 }
 
 /** Each casualty of the protocol, in its order, and what became of him. */
-function casualtySection(input: PackInput): string[] {
+function casualtySection(input: BattlePackInput): string[] {
   if (!input.casualties.length) return [];
   const who = (s: PackSide | null): string => {
     if (!s) return '–';
@@ -322,12 +411,23 @@ function casualtySection(input: PackInput): string[] {
   ];
 }
 
-/** The Markdown prompt for one battle. */
+/** The Markdown prompt, for whatever the input is about. */
 export function buildPack(data: GameData, input: PackInput, options: PackOptions): string {
+  switch (input.kind) {
+    case 'prologue':
+      return prologuePack(input, options);
+    case 'campaign':
+      return campaignPack(input, options);
+    case 'battle':
+      return battlePack(data, input, options);
+  }
+}
+
+function battlePack(data: GameData, input: BattlePackInput, options: PackOptions): string {
   const on = (p: PackPart) => options.parts.includes(p);
   const b = input.battle;
   const L: string[] = [];
-  L.push(`<!-- mordheim-ai-pack format=${PACK_FORMAT} -->`);
+  L.push(formatLine('battle'));
   L.push(`# ${input.campaign} — Battle ${b.round}${b.title ? `: ${b.title}` : ''}`, '');
   const facts = input.facts ?? [];
   L.push(
@@ -385,22 +485,13 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
     const said = on('notes') ? input.warbands.filter((w) => w.debrief?.length) : [];
     if (!said.length) return;
     L.push('', '## The players’ debrief');
-    for (const w of said)
-      L.push(
-        '',
-        `### ${w.name}`,
-        '',
-        ...w.debrief!.map(
-          (d) => `- ${d.label}: ${d.turn ? `turn ${d.turn} – ` : ''}${d.text.replace(/\s*\n\s*/g, ' ')}`,
-        ),
-      );
+    for (const w of said) L.push('', `### ${w.name}`, '', ...w.debrief!.map(debriefLine));
   };
 
   /* ---- aftermath and advances ---- */
   if (on('aftermath')) {
     const line = (w: PackWarband, c: PackChange, withDeeds: boolean) => {
-      const why = explanationOf(w.explain, c).text;
-      const cause = SELF_TOLD.has(c.kind) ? '' : (c.cause ?? '').replace(/\.?\n/g, '; ').replace(/\.$/, '');
+      const { why, cause } = reasons(w, c);
       return `- **${changeSubject(c, w.name)}** ${describeChange(data, c)}.${withDeeds ? deeds(input.casualties, w.warbandId, c.uid) : ''}${cause ? ` Cause: ${cause}.` : ''}${why ? ` Explanation: ${why}` : ''}${c.unexplained ? ' *(no recorded cause)*' : ''}`;
     };
     /* `between`: the changes made between the battles, told apart from what this one did. */
@@ -445,47 +536,8 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
       );
   } else debrief();
 
-  /* ---- canon ---- */
-  if (on('canon') && input.canon.length) {
-    L.push(
-      '',
-      '## Canon',
-      '',
-      '| Name (EN) | Name (DE) | Voice and origin | Belongs to |',
-      '| --- | --- | --- | --- |',
-    );
-    for (const c of input.canon)
-      L.push(
-        `| ${cell(c.en || c.name)} | ${cell(c.de || c.name)} | ${cell([c.voice && `voice: ${c.voice}`, c.origin && `origin: ${c.origin}`].filter(Boolean).join('; '))} | ${cell(c.warband)} |`,
-      );
-  }
-
-  /* ---- world ---- */
-  const w = input.world;
-  if (on('world') && (w.districts.length || w.factions.length || w.people.length || w.reputation.length)) {
-    L.push('', '## World');
-    if (w.districts.length) {
-      L.push('', 'Districts held:');
-      for (const d of w.districts) L.push(`- ${d.name} — ${d.heldBy}`);
-    }
-    if (w.factions.length) {
-      L.push('', 'Factions:');
-      for (const f of w.factions)
-        L.push(`- **${f.name}**${f.other ? ` (${f.other})` : ''}${f.status ? ` — ${f.status}` : ''}`);
-    }
-    if (w.people.length) {
-      L.push('', 'People:');
-      for (const p of w.people)
-        L.push(
-          `- **${p.name}**${p.other ? ` (${p.other})` : ''}${p.faction ? `, ${p.faction}` : ''}${p.status ? ` — ${p.status}` : ''}`,
-        );
-    }
-    if (w.reputation.length) {
-      L.push('', 'Reputation:');
-      for (const r of w.reputation)
-        L.push(`- ${r.warband} with ${r.faction}: ${r.value > 0 ? '+' : r.value < 0 ? '−' : ''}${Math.abs(r.value)}`);
-    }
-  }
+  if (on('canon')) L.push(...canonSection(input.canon));
+  if (on('world')) L.push(...worldSection(input.world));
 
   /* ---- notes of the round ---- */
   if (on('notes') && input.roundNotes.length) {
@@ -508,34 +560,12 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
     );
   }
 
-  /* ---- background: hard rules ---- */
-  if (on('background') && input.background.length) {
-    L.push(
-      '',
-      '## Background — hard rules ⚑',
-      '',
-      'This is for the writer alone. Every piece carries the rule how far it may be told; the rule is not a suggestion.',
-    );
-    for (const e of input.background) {
-      L.push('', `### ${e.title} (${e.kind})`, '', `Rule: ${ruleText(e)}`);
-      if (e.truth.trim()) L.push('', `The truth: ${e.truth.trim()}`);
-      if (e.playersKnow.trim()) L.push('', `What the players know: ${e.playersKnow.trim()}`);
-    }
-  }
+  if (on('background')) L.push(...backgroundSection(input.background));
 
   /* ---- the story so far ---- */
-  const told = (input.backstory ?? []).filter((s) => s.text.trim());
+  const told = backstoryLines(input.backstory ?? [], '###');
   if (on('story') && (told.length || input.chapters.length || input.lastChapter)) {
-    L.push('', '## The story so far');
-    if (told.length) {
-      L.push(
-        '',
-        '### Backstory — before the app',
-        '',
-        'What happened before this chronicle began, as the group wrote it down. It is canon: keep to it.',
-      );
-      for (const s of told) L.push('', `#### ${s.heading}`, '', s.text.trim());
-    }
+    L.push('', '## The story so far', ...told);
     if (input.chapters.length) {
       L.push('', 'Chapters written:');
       for (const c of input.chapters)
@@ -547,13 +577,16 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
       L.push('', `### The last chapter in full: ${input.lastChapter.heading}`, '', input.lastChapter.text.trim());
   }
 
-  /* ---- style ---- */
-  if (on('style') && input.style.trim()) L.push('', '## Style', '', input.style.trim());
+  if (on('style')) L.push(...styleSection(input.style));
 
   return L.join('\n') + '\n';
 }
 
-/** A rough size: the characters and, at about four to a token, the tokens. */
-export function packSize(text: string): { chars: number; tokens: number } {
-  return { chars: text.length, tokens: Math.round(text.length / 4) };
+/** A pack of more words than this is long for one chat: what can go is then named. An estimate, until real packs say otherwise. */
+export const LONG_PACK = 12_000;
+
+/** A rough size: the characters, the words and, at about four characters to a token, the tokens. The marks of the layout are no words. */
+export function packSize(text: string): { chars: number; words: number; tokens: number } {
+  const words = text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  return { chars: text.length, words, tokens: Math.round(text.length / 4) };
 }

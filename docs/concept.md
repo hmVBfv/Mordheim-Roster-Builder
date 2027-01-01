@@ -352,6 +352,25 @@ aber vollständig und geordnet:
   steht je Warband „The players’ debrief“. Diese Notizen stehen nur dort,
   nicht noch einmal in der Geschichte oder unter „Notes of the round“. Sie
   zählen als Notizen und fallen mit ihnen weg.
+- **Drei Arten von Paket (C6, `PACK_FORMAT` 8):** „What for“ wählt zwischen
+  einer Schlacht, dem Prolog und der ganzen Kampagne bisher. Der **Prolog**
+  trägt jede Warband, wie sie in die Kampagne kam (Besetzung, Prologtext,
+  Profile), die Vorgeschichte und die Prologkapitel. **The campaign so far**
+  trägt den Stand heute, jede Schlacht mit Ausgang und den Zeilen von
+  „At a glance“, die Leben der Krieger, die Gefallenen, die
+  offenen Fäden – alle öffentlichen Hinweise samt den Wünschen aus den
+  Debriefs, neueste zuerst – und die Liste der Kapitel. Was jeweils immer
+  dabei ist, lässt sich nicht abwählen; der Rest schon, bei Kampagne und
+  Prolog auch einzelne Warbands. Unter dem Text steht die Wortzahl, über
+  12 000 Wörtern dazu, was sich weglassen lässt. Notizen nur für Leiter und
+  noch versiegelte Notizen bleiben draußen, auch die eigenen.
+- **Als Daten (C6):** „Download .json“ gibt dieselbe Auswahl für Werkzeuge
+  aus; die Form steht in `data-model.md`, Abschnitt 12.
+- **„Story material“ (C6, für jeden Spieler):** Auf der Story-Seite einer
+  Warband lädt ein Knopf als .md, was ihr Spieler weitergeben kann:
+  Besetzung, Leben, Gefallene, eigene Debriefs, die öffentlichen Notizen,
+  die einen ihrer Krieger nennen, und die Profile. Die Datei entsteht auf dem
+  Gerät aus dem, was es ohnehin lesen darf; es gibt dafür keinen Endpunkt.
 - **Chronicle:** Ein eigener Reiter der Kampagne zeigt die ganze
   geschriebene Geschichte, Kapitel für Kapitel. Ein Kapitel kommt als Text
   zurück (eingefügt oder als .md/.txt), einer Schlacht oder einem

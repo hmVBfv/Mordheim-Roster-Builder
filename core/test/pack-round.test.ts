@@ -2,7 +2,7 @@
    between the battles, and what the round brought. Built from a warband's own states, as a leader's device does it. */
 import { describe, expect, it } from 'vitest';
 import * as core from '../src/index.ts';
-import type { PackInput, WarbandState } from '../src/index.ts';
+import type { BattlePackInput, WarbandState } from '../src/index.ts';
 import { loadGameData } from '../src/node.ts';
 
 const data = loadGameData();
@@ -34,7 +34,9 @@ function played() {
 function packOf(p: ReturnType<typeof played>): string {
   const { mark, fought, after } = p;
   const changes = core.changesSinceMark(data, { before: mark, fought, after }, 1);
-  const input: PackInput = {
+  const input: BattlePackInput = {
+    kind: 'battle',
+    round: 1,
     campaign: 'Test',
     battle: { round: 1, title: '', district: '', playedAt: null, scenario: null },
     warbands: [

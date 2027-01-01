@@ -72,10 +72,14 @@ const canonOf = (x: Record<string, unknown>): CastRow['canon'] => {
   return de || en ? { de, en } : undefined;
 };
 
-/** The record in words. `battles`: null where the count does not belong to this battle. */
-function recordText(o: { battles: number | null; put: number; down: number; note?: string }): string {
+/** The record in words. `battles`: null where the count does not belong to this battle; `soFar`: of no battle, but up to now. */
+function recordText(o: { battles: number | null; put: number; down: number; note?: string; soFar?: boolean }): string {
   return dots([
-    o.battles && !o.note?.startsWith('sat') ? `${nth(o.battles)} battle` : null,
+    o.battles && o.soFar
+      ? `${o.battles} battle${o.battles === 1 ? '' : 's'}`
+      : o.battles && !o.note?.startsWith('sat')
+        ? `${nth(o.battles)} battle`
+        : null,
     o.put > 0 && `${o.put} put out of action`,
     o.down > 0 && `down ${times(o.down)}`,
     o.note,
@@ -99,14 +103,17 @@ export const fallenOf = (s: WarbandState, c: Casualty): FallenRecord | undefined
   );
 
 /** Who stood in the battle of this round, as this state of the warband has him: Heroes, Henchmen, Hired Swords, Dramatis Personae, then who
-    fell in it. Who sat it out or joined after it stays in the list, and says so. */
-export function castOf(data: GameData, s: WarbandState, round: number): CastRow[] {
+    fell in it. Who sat it out or joined after it stays in the list, and says so. `null` for no battle: who is in the warband as it is,
+    with all he has done so far; its dead are `obituaries` (facts.ts). */
+export function castOf(data: GameData, s: WarbandState, round: number | null): CastRow[] {
   const ctx = ctxOf(data, s);
-  const cas = (s.campaign?.casualties ?? []).filter((c) => Number(c.round) <= round);
+  const soFar = round === null;
+  const upTo = round ?? Infinity;
+  const cas = (s.campaign?.casualties ?? []).filter((c) => Number(c.round) <= upTo);
   // the counters run on: in a state of another stage they tell of another battle
-  const atRound = (Number(s.campaign?.round) || 0) === round;
+  const atRound = soFar || (Number(s.campaign?.round) || 0) === round;
   const count = (n: unknown) => (atRound ? Number(n) || null : null);
-  const joined = joinedAfterBattle(ctx, round);
+  const joined = soFar ? () => false : joinedAfterBattle(ctx, round);
 
   const modelRow = (m: Model, fell?: { hero: boolean; name: string; note: string }): CastRow => {
     const def = unitDef(ctx, m.uid_def);
@@ -122,12 +129,12 @@ export function castOf(data: GameData, s: WarbandState, round: number): CastRow[
     const spells = (m.spells ?? []).map((x) => spellLabel(x.name));
     // one man of a group is known by his name; anybody else by his uid
     const mine = (c: Casualty['victim']) => c.uid === m.uid && (!fell || fell.hero || c.name === fell.name);
-    const events = characterTimeline(ctx, m.uid).events.filter((e) => Number(e.round) <= round);
+    const events = characterTimeline(ctx, m.uid).events.filter((e) => Number(e.round) <= upTo);
     const put = fell ? cas.filter((c) => mine(c.attacker)).length : events.filter((e) => e.type === 'kill').length;
     const down = fell ? cas.filter((c) => mine(c.victim)).length : events.filter((e) => e.type === 'suffered').length;
     const note =
       fell?.note ??
-      (satOutBattle(s, m, round)
+      (!soFar && satOutBattle(s, m, round)
         ? 'sat this battle out'
         : joined(m.uid) && !m.battles
           ? 'joined after this battle'
@@ -157,8 +164,8 @@ export function castOf(data: GameData, s: WarbandState, round: number): CastRow[
         ...(m.inj ?? []).map((j) => injuryText(ctx, j)),
         ...effectRulesFor(ctx, m, m).map(([name]) => name),
       ]),
-      record: recordText({ battles: count(m.battles), put, down, note }),
-      ...(count(m.battles) === 1 && !note?.startsWith('sat') ? { first: own } : {}),
+      record: recordText({ battles: count(m.battles), put, down, note, soFar }),
+      ...(!soFar && count(m.battles) === 1 && !note?.startsWith('sat') ? { first: own } : {}),
       ...(canon ? { canon } : {}),
       unnamed: canon || def?.vehicle || !plain ? 0 : men - named.length,
     };
@@ -192,8 +199,9 @@ export function castOf(data: GameData, s: WarbandState, round: number): CastRow[
         put: cas.filter((c) => c.attacker.hireUid === rec.uid).length,
         down: cas.filter((c) => c.victim.hireUid === rec.uid).length,
         ...(joined(rec.uid, rec.key) && !rec.battles ? { note: 'joined after this battle' } : {}),
+        soFar,
       }),
-      ...(count(rec.battles) === 1 ? { first: name } : {}),
+      ...(!soFar && count(rec.battles) === 1 ? { first: name } : {}),
       ...(canon ? { canon } : {}),
       // a Dramatis Persona goes by a name of his own
       unnamed: kind === 'hs' && !canon && name === unit ? 1 : 0,

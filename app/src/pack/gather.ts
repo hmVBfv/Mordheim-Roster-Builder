@@ -10,20 +10,10 @@
    with a rule), so do GM notes and scenario plans there; an entry that has
    not started is not in it; a truth that is public only from a later battle
    goes in as hidden. */
-import { battleFacts, castOf, casualtyOutcomes, causeOf, leaderName, roundBrought, ruleAtRound } from '@mordheim/core';
-import type {
-  GameData,
-  PackBackground,
-  PackCanon,
-  PackCasualty,
-  PackChange,
-  PackDebrief,
-  PackInput,
-  PackLang,
-  PackStoryItem,
-  WarbandState,
-} from '@mordheim/core';
-import { getBackground, type Entry } from '../background/api.ts';
+import { battleFacts, castOf, casualtyOutcomes, causeOf, leaderName, roundBrought } from '@mordheim/core';
+import type { BattlePackInput, PackCanon, PackCasualty, PackChange, PackStoryItem, WarbandState } from '@mordheim/core';
+import { debriefs } from '../debrief/answers.ts';
+import { getBackground } from '../background/api.ts';
 import { before as backstoryBefore, getBackstory } from '../backstory/api.ts';
 import { getPlans } from '../plans/api.ts';
 import { scenarioOf } from '../battle/played.ts';
@@ -36,113 +26,31 @@ import {
   type BattleSummary,
   type CasualtyPayload,
 } from '../battle/api.ts';
-import { readVersion, readWarband, type CampaignView } from '../campaign/api.ts';
-import { campaignMap } from '../campaign/map.ts';
-import {
-  answerIn,
-  DEBRIEF_NAMES,
-  DEBRIEF_TAGS,
-  debriefOf,
-  isSealed,
-  noteName,
-  onlyNames,
-  type Note,
-} from '../notes/api.ts';
+import { readVersion, readWarband } from '../campaign/api.ts';
+import { debriefOf, isSealed } from '../notes/api.ts';
 import { getScenarios } from '../scenarios/api.ts';
 import { readSave } from '../sync/engine.ts';
-import { getChapter, type Chapter, type ChapterSummary } from '../timeline/api.ts';
+import { getChapter } from '../timeline/api.ts';
 import type { Block, Segment } from '../timeline/build.ts';
-import { getWorld, nameOf, otherName, standings } from '../world/api.ts';
+import { getWorld } from '../world/api.ts';
 import { getStyle } from './api.ts';
+import {
+  bandCanon,
+  dayOf,
+  noteForWriter,
+  packBackground,
+  packWorld,
+  pickLang,
+  toldNote,
+  unnamedWarning,
+  warriorCanon,
+  type Gathered,
+  type PackArgs,
+  type SaveBits,
+} from './common.ts';
 
-/** The save of a warband, as far as the pack reads it. */
-interface SaveBits {
-  name?: string;
-  canon?: { name_de?: string; name_en?: string };
-  story?: { explain?: Record<string, string>; interludes?: Record<string, string> };
-  models?: { uid: number; name?: string; profile?: Profile }[];
-  fallen?: { m: { uid: number; name?: string; profile?: Profile } }[];
-}
-interface Profile {
-  name_de?: string;
-  name_en?: string;
-  title_de?: string;
-  title_en?: string;
-  voice?: string;
-  origin?: string;
-}
-
-export interface GatherArgs {
-  cid: string;
-  campaign: string;
-  view: CampaignView;
+export interface GatherArgs extends PackArgs {
   battle: BattleSummary;
-  segs: Segment[];
-  data: GameData;
-}
-
-/** Everything but what depends on the language. */
-export interface Gathered {
-  base: Omit<PackInput, 'chapters' | 'lastChapter'>;
-  /** The chapters before this battle, in story order. */
-  chapters: ChapterSummary[];
-  last: Chapter | null;
-  /** What is missing or not the way a writer would want it, to tell the leader. */
-  warnings: string[];
-  /** How many leaders' notes of this battle and its round are left out. */
-  leaderNotes: number;
-}
-
-const dayOf = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : null);
-
-/** A note a writer may be given: said in public, or sealed and opened; never a leaders' note or a placeholder. */
-function noteForWriter(n: Note): n is Exclude<Note, { sealed: true }> {
-  return !isSealed(n) && n.visibility !== 'leader';
-}
-
-/** Whom a note names; a quote's first name is its speaker, who stands as its author, and a moment without words is nothing but names. */
-const withWhom = (n: Exclude<Note, { sealed: true }>): { with?: string[] } =>
-  n.kind !== 'quote' && n.mentions.length && !onlyNames(n) ? { with: n.mentions.map((m) => m.name) } : {};
-
-/** What each warband's player said in the debrief of this battle, wherever on the timeline the note stands: one answer per question, the
-    later of two. A moment to remember is told with the turn it happened in. */
-function debriefs(
-  segs: Segment[],
-  battleId: string,
-  entries: readonly { id: string; turn: number }[],
-): Map<string, PackDebrief[]> {
-  const notes = segs.flatMap((s) =>
-    s.blocks.flatMap((b) =>
-      b.type === 'note' && noteForWriter(b.note) && b.note.battleId === battleId ? [b.note] : [],
-    ),
-  );
-  /* a picked moment may hang on no entry: it is known again by what the note says of it */
-  const turnOf = (n: (typeof notes)[number]): number | null => {
-    const entry = entries.find((e) => e.id === n.protocolEntryId);
-    if (entry) return entry.turn;
-    const said = answerIn(n);
-    const moment = notes.find((m) => {
-      if (debriefOf(m) || !m.turn) return false;
-      const bare = onlyNames(m);
-      return said === (bare ? `${noteName(m)}: ${bare}` : m.text.replace(/(?<!\.)\.$/, ''));
-    });
-    return moment?.turn ?? null;
-  };
-  const latest = new Map<string, (typeof notes)[number]>();
-  for (const n of notes) {
-    const tag = debriefOf(n);
-    const key = `${n.warbandId}|${tag}`;
-    if (tag && (latest.get(key)?.updatedAt ?? '') <= n.updatedAt) latest.set(key, n);
-  }
-  const out = new Map<string, PackDebrief[]>();
-  for (const tag of DEBRIEF_TAGS)
-    for (const n of latest.values()) {
-      if (debriefOf(n) !== tag || !n.warbandId) continue;
-      const list = out.get(n.warbandId) ?? [];
-      list.push({ label: DEBRIEF_NAMES[tag], turn: tag === 'memory' ? turnOf(n) : null, text: answerIn(n) });
-      out.set(n.warbandId, list);
-    }
-  return out;
 }
 
 /** The segments of this battle, in the order of the story. */
@@ -245,11 +153,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
     };
   });
 
-  const unnamed = warbands.flatMap((w) => w.cast).reduce((n, r) => n + r.unnamed, 0);
-  if (unnamed)
-    warnings.push(
-      unnamed === 1 ? '1 warrior still carries his unit’s name.' : `${unnamed} warriors still carry their unit’s name.`,
-    );
+  warnings.push(...unnamedWarning(warbands.flatMap((w) => w.cast).reduce((n, r) => n + r.unnamed, 0)));
 
   /* ---- the protocol ---- */
   const fell = bv.entries.flatMap((e) =>
@@ -296,32 +200,22 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
       return [p.warbandId, { now: head ? readSave(data, head.data) : null, marked: marked[i] ?? null }];
     }),
   );
-  const facts = battleFacts(factsInput(data, view, bv, files));
+  const records = factsInput(data, view, bv, files);
+  const facts = battleFacts(records);
 
   /* ---- the canon: the warbands, and the warriors the battle touched ---- */
   const canon: PackCanon[] = [];
-  const profileOf = (p: Profile) => ({
-    de: [p.name_de, p.title_de].filter(Boolean).join(', '),
-    en: [p.name_en, p.title_en].filter(Boolean).join(', '),
-    voice: p.voice ?? '',
-    origin: p.origin ?? '',
-  });
   for (const w of warbands) {
-    const c = w.save.canon;
-    if (c && (c.name_de || c.name_en))
-      canon.push({ name: w.name, warband: w.name, de: c.name_de ?? '', en: c.name_en ?? '', voice: '', origin: '' });
+    canon.push(...bandCanon(w));
     const all = [...(w.save.models ?? []), ...(w.save.fallen ?? []).map((f) => f.m)];
-    for (const uid of involved.get(w.warbandId) ?? []) {
-      const m = all.find((x) => String(x.uid) === uid);
-      if (!m?.profile) continue;
-      const pr = profileOf(m.profile);
-      if (pr.de || pr.en || pr.voice || pr.origin)
-        canon.push({
-          name: m.name || w.changes.find((c) => String(c.uid) === uid)?.name || `warrior ${uid}`,
-          warband: w.name,
-          ...pr,
-        });
-    }
+    for (const uid of involved.get(w.warbandId) ?? [])
+      canon.push(
+        ...warriorCanon(
+          w,
+          all.find((x) => String(x.uid) === uid),
+          w.changes.find((c) => String(c.uid) === uid)?.name || `warrior ${uid}`,
+        ),
+      );
   }
 
   /* ---- the story in order, and the notes of the round ---- */
@@ -331,17 +225,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
       const n = b.note;
       // the debrief has a section of its own
       if (!noteForWriter(n) || debriefOf(n)) return null;
-      const speaker = n.kind === 'quote' ? n.mentions[0]?.name : undefined;
-      return {
-        segment,
-        label: noteName(n),
-        quote: n.kind === 'quote',
-        turn: n.turn ?? null,
-        author: speaker ?? n.author,
-        text: onlyNames(n) ?? n.text,
-        opened: n.visibility === 'sealed',
-        ...withWhom(n),
-      };
+      return { segment, ...toldNote(n), turn: n.turn ?? null, opened: n.visibility === 'sealed' };
     }
     if (b.type === 'entry') {
       const e = b.entry;
@@ -392,50 +276,17 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
   ].filter((x): x is PackStoryItem => x !== null);
   const roundNotes = seg.round.flatMap((b) => {
     if (b.type !== 'note' || !noteForWriter(b.note) || debriefOf(b.note)) return [];
-    const n = b.note;
-    return [
-      {
-        label: noteName(n),
-        author: n.kind === 'quote' ? (n.mentions[0]?.name ?? n.author) : n.author,
-        text: onlyNames(n) ?? n.text,
-        quote: n.kind === 'quote',
-        ...withWhom(n),
-      },
-    ];
+    return [toldNote(b.note)];
   });
   const leaderNotes = [...seg.before, ...seg.course, ...seg.after, ...seg.round].filter(
     (b) => b.type === 'note' && !isSealed(b.note) && b.note.visibility === 'leader',
   ).length;
 
-  /* ---- the world, the scenario ---- */
-  const standing = world.factions.flatMap((f) =>
-    standings(world, f.id).map((s) => ({ warband: s.warband, faction: nameOf(f), value: s.value })),
-  );
-  const factionName = (fid: string | null) => {
-    const f = world.factions.find((x) => x.id === fid);
-    return f ? nameOf(f) : '';
-  };
+  /* ---- the scenario ---- */
   const scenario = scenarioOf(bv.battle, scenarios.scenarios);
   const district = bv.battle.district
     ? (data.DISTRICTS.find((d) => d.id === bv.battle.district)?.name ?? bv.battle.district)
     : '';
-
-  /* ---- the background, with each piece's rule ---- */
-  const roundOf = (bid: string | null) => (bid ? (view.battles ?? []).find((x) => x.id === bid) : undefined);
-  const bg: PackBackground[] = background.entries
-    .filter((e: Entry) => e.status !== 'planned' && e.kind !== 'gm_note' && e.kind !== 'scenario')
-    .map((e: Entry) => {
-      const from = roundOf(e.revealFromBattle);
-      return {
-        kind: e.kind === 'figure' ? 'person' : e.kind,
-        title: e.title,
-        truth: e.truth,
-        playersKnow: e.playersKnow,
-        rule: ruleAtRound(e, battle.round, (id) => roundOf(id)?.round),
-        hintLimits: e.hintLimits,
-        revealedFrom: from ? `Battle ${from.round}` : '',
-      } as PackBackground;
-    });
 
   /* ---- the chapters before this battle, the last one in full ---- */
   const upTo = segs.findIndex((s) => s.key === `b${battle.id}:before` || s.key === `b${battle.id}:battle`);
@@ -449,9 +300,16 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
   if (!backstory) warnings.push('The backstory could not be read; it is not in the pack.');
   if (!plans) warnings.push('The leaders’ plans could not be read; the plan for this battle is not in the pack.');
 
-  const said = debriefs(segs, battle.id, bv.entries);
-  const base: Gathered['base'] = {
+  const said = debriefs(
+    segs.flatMap((x) => x.blocks.flatMap((b) => (b.type === 'note' && noteForWriter(b.note) ? [b.note] : []))),
+    battle.id,
+    bv.entries,
+  );
+  const earlier = backstory ? backstoryBefore(backstory, battle.round) : [];
+  const base: Omit<BattlePackInput, 'chapters' | 'lastChapter'> = {
+    kind: 'battle',
     campaign: a.campaign,
+    round: view.campaign.round,
     battle: {
       round: battle.round,
       title: battle.title,
@@ -459,6 +317,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
       playedAt: dayOf(bv.battle.playedAt ?? battle.closedAt ?? battle.createdAt),
       scenario: scenario && { title: scenario.title, rules: scenario.of?.body ?? '' },
       attackerId: bv.battle.attackerId ?? '',
+      turns: records.turns,
     },
     warbands: warbands.map((w) => ({
       warbandId: w.warbandId,
@@ -481,39 +340,35 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
     story,
     roundNotes,
     canon,
-    world: {
-      districts: campaignMap(view).map((d) => ({ name: d.name, heldBy: d.holders.join(', ') })),
-      factions: world.factions.map((f) => ({ name: nameOf(f), other: otherName(f), status: f.publicStatus })),
-      people: world.npcs.map((n) => ({
-        name: nameOf(n),
-        other: otherName(n),
-        faction: factionName(n.factionId),
-        status: n.publicStatus,
-      })),
-      reputation: standing,
-    },
-    background: bg,
-    backstory: backstory ? backstoryBefore(backstory, battle.round) : [],
+    world: packWorld(view, world),
+    background: packBackground(background.entries, battle.round, view.battles ?? []),
+    backstory: earlier,
     plan: plans?.find((p) => p.round === battle.round)?.text ?? '',
     style: style.text,
   };
   if (!story.length) warnings.push('Nothing was recorded of the battle itself: no protocol, no notes.');
-  return { base, chapters, last, warnings, leaderNotes };
-}
-
-/** The input for core, in the language chosen: the chapters are named and the last one told in it, where it has one. */
-export function packInput(g: Gathered, lang: PackLang): PackInput {
-  const pick = <T>(c: { de: T | null; en: T | null }): T | null => (lang === 'en' ? (c.en ?? c.de) : (c.de ?? c.en));
-  const listed = g.chapters.flatMap((c) => {
-    const l = pick(c);
-    return l ? [{ label: l.label, title: l.title, icDate: l.icDate, place: l.place, victor: l.victor }] : [];
-  });
-  const lastLang = g.last ? pick(g.last) : null;
   return {
-    ...g.base,
-    chapters: listed,
-    lastChapter: lastLang
-      ? { heading: [lastLang.label, lastLang.title].filter(Boolean).join(' · '), text: lastLang.text }
-      : null,
+    input: (lang) => {
+      const lastLang = last && pickLang(last, lang);
+      return {
+        ...base,
+        chapters: chapters.flatMap((c) => {
+          const l = pickLang(c, lang);
+          return l ? [{ label: l.label, title: l.title, icDate: l.icDate, place: l.place, victor: l.victor }] : [];
+        }),
+        lastChapter: lastLang
+          ? { heading: [lastLang.label, lastLang.title].filter(Boolean).join(' · '), text: lastLang.text }
+          : null,
+      };
+    },
+    warnings,
+    leaderNotes,
+    counts: {
+      background: base.background.length,
+      canon: canon.length,
+      notes: roundNotes.length,
+      story: chapters.length + earlier.length,
+    },
+    warbands: [],
   };
 }

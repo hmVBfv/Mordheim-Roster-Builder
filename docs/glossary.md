@@ -272,7 +272,11 @@ Begriff einführt, trägt ihn hier ein.
 | Erfassungszeit | Recorded at | `created_at` |
 | Briefing (erster Teil des KI-Pakets) | Briefing | `core/narrative` |
 | KI-Paket (Prompt für den Schreibenden; Zeitleiste, nur Leiter) | AI pack | `buildPack` in `core/narrative/pack.ts`, `PACK_FORMAT` |
-| Teil des Pakets | Part | `PACK_PARTS` (`aftermath`, `canon`, `world`, `notes`, `background`, `story`, `style`) |
+| Art des Pakets (eine Schlacht, der Prolog, die Kampagne bisher) | What for: A battle · The prologue · The campaign so far | `PackKind` (`battle`, `prologue`, `campaign`), `PARTS_OF` |
+| Teil des Pakets | Part | `PACK_PARTS` (`aftermath`, `lives`, `canon`, `world`, `notes`, `plan`, `background`, `story`, `style`) |
+| Offene Fäden (im Paket der Kampagne) | Open threads | öffentliche Notizen der Art `hook`, `CampaignPackInput.threads` |
+| KI-Paket als Daten | Download .json | `buildPackJson`, `packJsonSchema` in `core/narrative/packJson.ts` |
+| Erzählmaterial einer Warband (Story-Seite, ihr Spieler) | Story material (.md) | `storyMaterial` in `core/narrative/material.ts`, `app/src/story/material.ts` |
 | Besetzung einer Schlacht (im Paket) | The warbands | `castOf`, `CastRow` in `core/narrative/cast.ts`, `PackWarband.cast` |
 | Was aus einem Ausfall wurde (im Paket) | Casualties and what became of them | `casualtyOutcomes`, `PackCasualty.outcome` |
 | Enthüllungsregel (im Paket) | Rule | `PackBackground.rule`: `hidden` · `hint` · `revealed` |

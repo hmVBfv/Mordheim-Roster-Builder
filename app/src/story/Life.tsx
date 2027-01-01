@@ -10,19 +10,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { errorText } from '../account/api.ts';
 import { cachedCampaign, readWarband } from '../campaign/api.ts';
 import type { StoredWarband } from '../db/db.ts';
-import {
-  cachedNotes,
-  getNotes,
-  besideName,
-  debriefOf,
-  isSealed,
-  momentOf,
-  noteName,
-  type Mention,
-  type Note,
-} from '../notes/api.ts';
+import { cachedNotes, getNotes, isSealed, type FullNote, type Note } from '../notes/api.ts';
 import { Empty } from '../art/Pixels.tsx';
 import ui from '../ui/ui.module.css';
+import { marksOf, notesOf } from './lifeSources.ts';
 import type { Person } from './people.ts';
 import { PROFILE_FIELDS } from './people.ts';
 import styles from './Story.module.css';
@@ -52,24 +43,12 @@ export function useLifeSources(rec: StoredWarband, uid: number | string | null, 
         const rounds = new Map<string, number>(
           ((await cachedCampaign(cid))?.battles ?? []).map((b) => [b.id, b.round]),
         );
-        // a Hired Sword has no number a note could name: he is known by his name (battle/sides.ts)
-        const isHim = (m: Mention) =>
-          m.warbandId === rec.id && (typeof uid === 'number' ? m.uid === uid : m.uid === 0 && m.name === name);
         const mine = (notes: Note[]): LifeNote[] =>
-          notes.flatMap((n) => {
-            if (isSealed(n) || !n.mentions.some(isHim)) return [];
-            return [
-              {
-                id: n.id,
-                round: n.battleId ? (rounds.get(n.battleId) ?? null) : null,
-                text: besideName(n) ?? n.text,
-                ...((momentOf(n) || debriefOf(n)) && { moment: noteName(n), turn: n.turn }),
-                kind: n.kind,
-                author: n.author,
-                at: n.createdAt,
-              },
-            ];
-          });
+          notesOf(
+            notes.filter((n): n is FullNote => !isSealed(n)),
+            rounds,
+            { warbandId: rec.id, uid, name },
+          );
         const cached = await cachedNotes(cid);
         if (live && cached)
           setGot((g) => ({
@@ -82,15 +61,7 @@ export function useLifeSources(rec: StoredWarband, uid: number | string | null, 
         let marks: LifeMark[] = [];
         let notes = cached ? mine(cached.notes) : [];
         try {
-          const w = await readWarband(cid, rec.id);
-          // the newest mark of each battle: a correction replaces the mark before it
-          const byRound = new Map<number, (typeof w.tags)[number]>();
-          for (const t of w.tags)
-            if (t.kind === 'after_battle' && (!byRound.get(t.round) || byRound.get(t.round)!.createdAt <= t.createdAt))
-              byRound.set(t.round, t);
-          marks = [...byRound.values()]
-            .sort((a, b) => a.round - b.round)
-            .map((t) => ({ round: t.round, changes: (t.changes ?? []) as LifeMark['changes'] }));
+          marks = marksOf((await readWarband(cid, rec.id)).tags);
         } catch (e) {
           partial = `The marked changes are missing: ${errorText(e)}`;
         }

@@ -588,3 +588,44 @@ Einheiten und Hired Swords können `rout` tragen, wenn sie für den Rout-Test an
 Test fällig). Ohne Angabe zählt jeder als einer. `boughtAs` an einem Tier in `data/bestiary.json` nennt die Gegenstände, die eines kaufen: Es kämpft als
 eigenes Modell, zählt mit und steht in der Auswahl der Ausfälle. Gerechnet wird in `core/src/rules/rout.ts` und `app/src/battle/rout.ts`; am Speicherstand
 ändert sich nichts. Quellen: `rules-audit.md`, Teil L. Die Parität läuft ohne `rout` (`core/test/support/parityData.ts`, `CORE_ONLY_KEYS`).
+
+## 12. AI pack als JSON
+
+„Download .json“ im Blatt „AI pack“ gibt dieselbe Auswahl aus wie „Download .md“, für Werkzeuge, die kein Markdown zerlegen sollen. Gebaut von
+`buildPackJson`, geprüft mit `packJsonSchema` (beide `core/src/narrative/packJson.ts`); das Schema ist die verbindliche Form. Die Datei ist ein
+Download auf dem Gerät des Leiters, der Server kennt sie nicht.
+
+- `format` ist `PACK_FORMAT` (8, dieselbe Zahl wie in der ersten Zeile des Markdown) und steigt, sobald sich Text oder Daten in der Form ändern.
+- Ein abgewählter Teil **fehlt als Schlüssel**; ist er gewählt und leer, steht eine leere Liste oder `""` da.
+- Warbands und Krieger tragen Namen und `uid` (die Warband ihre ID, der Krieger seine `uid` aus dem Spielstand). Konto-IDs stehen nirgends, ein
+  Spieler nur mit seinem Anzeigenamen. Notizen nur für Leiter und versiegelte Notizen sind nicht darin.
+- Der Hintergrund trägt seine Regel in `rule`: Was `hidden` oder `hint` ist, darf ein Werkzeug nicht an Spieler weitergeben.
+
+**In jeder Art**
+
+| Feld | Inhalt |
+| --- | --- |
+| `format`, `kind`, `lang` | `kind` ist `battle`, `prologue` oder `campaign`; `lang` `de`, `en` oder `both` |
+| `campaign` | `name`, `round` |
+| `canon[]` | `name`, `warband`, `de`, `en`, `voice`, `origin` |
+| `world[]` | je Eintrag `kind`: `district` (`name`, `heldBy`), `faction` (`name`, `otherName`, `status`), `person` (dazu `faction`), `reputation` (`warband`, `faction`, `value`) |
+| `background[]` | `kind`, `title`, `rule` (`hidden` · `hint` · `revealed`), `hintLimits`, `revealedFrom`, `truth`, `playersKnow` |
+| `style` | die Stilvorgaben |
+
+**`battle`**
+
+| Feld | Inhalt |
+| --- | --- |
+| `battle` | `round`, `title`, `scenario`, `scenarioRules`, `attacker`, `district`, `playedAt`, `turns` |
+| `warbands[]` | `uid`, `name`, `type`, `player`, `outcome`, `leader`, `before` und `after` (`rating`, `models`, `gold`, `fallen` oder `null`), `cast[]` (`uid`, `name`, `what`, `arms`, `carries`, `record`, `canon?`), `changes[]` (Text, `cause`, `explanation`, `unexplained`) und `round` (Teil „Aftermath“), `debrief[]` (Teil „Notes“) |
+| `protocol[]` | in der Reihenfolge der Zeitleiste: `segment` (`before` · `course` · `aftermath`), `turn`, `label`, `author`, `text`, `quote`, `with[]`, `opened` (war versiegelt) |
+| `casualties[]` | `turn`, `victim`, `attacker` (`uid`, `name`, `warband`), `how`, `outcome` |
+| `facts[]` | die Zeilen von „At a glance“ |
+| `notes[]`, `plan`, `backstory[]`, `chapters[]`, `lastChapter` | die übrigen Teile |
+
+**`prologue`**: `warbands[]` mit `uid`, `name`, `type`, `player`, `leader`, `cast[]` (ohne `record`), `prologue` und `profiles[]`; dazu `backstory[]`
+und `chapters[]` (Überschrift und Text der Prologkapitel).
+
+**`campaign`**: `warbands[]` mit `uid`, `name`, `type`, `player`, `now`; nur bei gewählten Warbands auch `leader`, `cast[]`, `lives[]` (je Krieger `life[]`
+mit `battle`, `when`, `kind`, `text`, `explanation`, `label`, `author`) und `fallen[]`. Dazu `battles[]` (`round`, `title`, `played`, `district`, `playedAt`,
+`open`, `outcomes[]`, `facts[]`), `threads[]` (offene Fäden, neueste zuerst) und `chapters[]`.

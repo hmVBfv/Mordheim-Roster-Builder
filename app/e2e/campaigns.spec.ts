@@ -2857,7 +2857,7 @@ for (const theme of ['ashes', 'codex'] as const) {
     const c = packScene(srv);
     await page.goto(`campaign/${c.id}/timeline`);
     const open = page.getByRole('button', { name: 'AI pack…' });
-    await expect(page.getByText('AI pack: one prompt with a battle’s material')).toBeVisible();
+    await expect(page.getByText('AI pack: one prompt with the material of a battle')).toBeVisible();
     await shot(page, `${theme}-timeline-leader`);
     await expect(open).toBeEnabled();
     await open.click();
