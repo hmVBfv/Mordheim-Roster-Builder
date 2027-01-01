@@ -189,6 +189,29 @@ describe('a moment', () => {
   });
 });
 
+/* C4: the four answers of the debrief are notes with tags of their own, each for one warband. */
+describe('a debrief', () => {
+  it('takes the four answers, and none for a warband of another campaign', async () => {
+    const { bid, w, anna, kai, vic, notes, url } = await world();
+    for (const [tag, kind] of [
+      ['mvp', 'scene'],
+      ['memory', 'scene'],
+      ['mood', 'general'],
+      ['wish', 'hook'],
+    ])
+      expect(
+        (await kai('PUT', url(randomUUID()), { battleId: bid, warbandId: w, tag, kind, text: 'x' })).statusCode,
+      ).toBe(200);
+    expect((await notes(vic)).map((n) => n.tag)).toEqual(['mvp', 'memory', 'mood', 'wish']);
+
+    const other = (await anna('POST', '/campaigns', { name: 'Elsewhere' })).json().campaign.id as string;
+    const theirs = randomUUID();
+    await anna('POST', `/campaigns/${other}/enrolments`, { warbandId: theirs, data: SAVE });
+    const r = await kai('PUT', url(randomUUID()), { battleId: bid, warbandId: theirs, tag: 'mood', text: 'x' });
+    expect(r.statusCode).toBe(400);
+  });
+});
+
 describe('sealed', () => {
   it('its author alone reads it until the battle is closed – not the leader, not the admin; then everyone', async () => {
     const { s, bid, w, anna, ben, kai, vic, notes, url } = await world();
