@@ -215,7 +215,8 @@
   color: var(--gold);
 }
 
-.closeList {
+.closeList,
+.glance {
   margin: 0;
   padding-left: var(--space-4);
   display: grid;

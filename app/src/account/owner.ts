@@ -18,6 +18,7 @@ export const CAMPAIGN_CACHES = [
   'chapter:',
   'battle:',
   'cw:',
+  'facts:',
   'background:',
   'questions:',
   'world:',

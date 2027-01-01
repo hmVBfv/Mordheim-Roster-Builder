@@ -178,7 +178,7 @@ describe('buildPack', () => {
 
   it('says which layout it is, names the battle and tells the writer the rules of the job', () => {
     expect(md.split('\n')[0]).toBe(`<!-- mordheim-ai-pack format=${core.PACK_FORMAT} -->`);
-    expect(core.PACK_FORMAT).toBe(4);
+    expect(core.PACK_FORMAT).toBe(5);
     expect(md).toContain('# The Hel Fenn Campaign — Battle 5: The Old Mill');
     expect(md).toContain('Never state what the background marks as hidden, and hint only where it allows.');
     expect(md).toContain('Quotes are verbatim');
@@ -308,6 +308,7 @@ describe('buildPack – who stood on the field and what became of them', () => {
   const [silver, skrittle] = INPUT.warbands as [core.PackWarband, core.PackWarband];
   const input: PackInput = {
     ...INPUT,
+    facts: ['The battle ran 4 turns.', 'Layout-Test Warband routed.'],
     warbands: [
       {
         ...silver,
@@ -390,16 +391,27 @@ describe('buildPack – who stood on the field and what became of them', () => {
 
   it('keeps the order of the headings, whatever parts are chosen', () => {
     const heads = (t: string) => t.split('\n').filter((l) => /^## /.test(l));
-    expect(heads(md).slice(0, 5)).toEqual([
+    expect(heads(md).slice(0, 6)).toEqual([
       '## Who fought',
+      '## At a glance (derived from the records)',
       '## The warbands',
       '## The battle, in story order',
       '## Casualties and what became of them',
       '## Aftermath',
     ]);
-    expect(heads(pack({ parts: [] }, input))).toEqual(heads(md).slice(0, 4));
+    expect(heads(pack({ parts: [] }, input))).toEqual(heads(md).slice(0, 5));
     // nothing known of the warbands: no empty heading
     expect(pack()).not.toContain('## The warbands');
+  });
+
+  it('puts what the records say at a glance after who fought, and tells the writer to keep to it', () => {
+    expect(md).toContain(
+      '## At a glance (derived from the records)\n\n- The battle ran 4 turns.\n- Layout-Test Warband routed.\n\n## The warbands',
+    );
+    const rule = 'Lines under ‘At a glance’ are computed from the records: use them, do not contradict them.';
+    expect(md.split('## Who fought')[0]).toContain(rule);
+    // nothing derived: neither the heading nor the sentence that speaks of it
+    expect(pack()).not.toContain('At a glance');
   });
 
   it('says whom a note tells of; a quote has its speaker already', () => {

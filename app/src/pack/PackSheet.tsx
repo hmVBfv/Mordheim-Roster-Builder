@@ -180,8 +180,8 @@ export function PackForm({
               <span>
                 The battle in story order
                 <small>
-                  who fought, with every warrior and what he carries, the scenario, what was recorded of the battle, as
-                  arranged on the Timeline, and what became of each casualty
+                  who fought, with every warrior and what he carries, the scenario, what the records say at a glance,
+                  what was recorded of the battle, as arranged on the Timeline, and what became of each casualty
                 </small>
               </span>
             </label>

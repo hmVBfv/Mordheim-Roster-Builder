@@ -42,6 +42,8 @@ All three read the same audited rules data in `data/`.
   (see [How the numbers work](#how-the-numbers-work)).
 - **31 house-rule settings**. By default a warband plays by the book, and
   every deviation is declared on export.
+- **Suggest** in the rename sheet proposes a name that fits the warrior's
+  people.
 - Exports: plain text, the official roster sheet as PDF, and model cards for
   Tabletop Simulator.
 - Works offline. A warband lives on the device and, in a campaign, as
@@ -56,6 +58,9 @@ All three read the same audited rules data in `data/`.
 - **The battle's page:** turn counter, a log of casualties and events, notes,
   quotes and pictures straight from the phone's camera, outcomes per warband.
   What is entered without a connection waits and is sent later.
+- **At a glance:** a closed battle shows what the records say by themselves:
+  first blood, an underdog's win, who fell, who holds the district. The AI
+  pack carries the same lines.
 - **Sequence of play:** every phase and sub-phase from before the battle to
   the end of the aftermath, short at first glance, with the details one tap
   away. A rules index with search sits beside it.

@@ -30,6 +30,8 @@ export interface CastRow {
   canon?: { de: string; en: string };
   /** How many men of this row still go by their unit's name. */
   unnamed: number;
+  /** His name (a group's without its men), where this was his first battle. */
+  first?: string;
 }
 
 /** The longest text of the column "Arms and gifts". */
@@ -80,7 +82,7 @@ function recordText(o: { battles: number | null; put: number; down: number; note
 }
 
 /** The entry of the Fallen a casualty of ours belongs to. */
-const fallenOf = (s: WarbandState, c: Casualty): FallenRecord | undefined =>
+export const fallenOf = (s: WarbandState, c: Casualty): FallenRecord | undefined =>
   (s.fallen ?? []).find(
     (f) => (f.casualtyId != null && f.casualtyId === c.id) || (f.id != null && f.id === c.fallenRef),
   );
@@ -145,6 +147,7 @@ export function castOf(data: GameData, s: WarbandState, round: number): CastRow[
         ...effectRulesFor(ctx, m, m).map(([name]) => name),
       ]),
       record: recordText({ battles: count(m.battles), put, down, note }),
+      ...(count(m.battles) === 1 && !note?.startsWith('sat') ? { first: own } : {}),
       ...(canon ? { canon } : {}),
       unnamed: canon || def?.vehicle || !plain ? 0 : men - named.length,
     };
@@ -179,6 +182,7 @@ export function castOf(data: GameData, s: WarbandState, round: number): CastRow[
         down: cas.filter((c) => c.victim.hireUid === rec.uid).length,
         ...(joined(rec.uid, rec.key) && !rec.battles ? { note: 'joined after this battle' } : {}),
       }),
+      ...(count(rec.battles) === 1 ? { first: name } : {}),
       ...(canon ? { canon } : {}),
       // a Dramatis Persona goes by a name of his own
       unnamed: kind === 'hs' && !canon && name === unit ? 1 : 0,

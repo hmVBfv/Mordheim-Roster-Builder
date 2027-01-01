@@ -342,8 +342,15 @@ describe('the AI pack', () => {
     at(`/campaign/${c.id}/timeline`);
     const { sheet, prompt } = await openPack(user);
     const t = prompt.value;
-    expect(t.split('\n')[0]).toBe('<!-- mordheim-ai-pack format=4 -->');
+    expect(t.split('\n')[0]).toBe('<!-- mordheim-ai-pack format=5 -->');
     expect(t).toContain('# The Hel Fenn Campaign — Battle 1: Hel Fenn ferry');
+    // what the records say at a glance stands before the warbands, the writer told to keep to it
+    expect(t).toContain('Lines under ‘At a glance’ are computed from the records');
+    expect(t).toContain(
+      '## At a glance (derived from the records)\n\n- The battle ran 4 turns.\n- First blood: Ulrich (The Grey Penitents) put Grot out of action in turn 4.',
+    );
+    expect(t.indexOf('## At a glance')).toBeGreaterThan(t.indexOf('## Who fought'));
+    expect(t.indexOf('## At a glance')).toBeLessThan(t.indexOf('## The warbands'));
     // who fought, the scenario
     expect(t).toMatch(/\*\*The Grey Penitents\*\*.*played by Anna.*Victory/);
     expect(t).toMatch(/\*\*Clan Skrittle\*\*.*played by Ben.*Defeat/);

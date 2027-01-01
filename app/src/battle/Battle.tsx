@@ -55,6 +55,7 @@ import { useScenarios } from '../scenarios/useScenarios.ts';
 import { PictureCard, PictureSheet } from '../pictures/PictureParts.tsx';
 import { usePictureActions, usePictures } from '../pictures/usePictures.ts';
 import { usePicks, useWarbandLoader } from './picks.ts';
+import { AtAGlance } from './AtAGlance.tsx';
 import styles from './Battle.module.css';
 import { enqueue, flushOutbox, useOutbox } from './outbox.ts';
 import { keepTurn, keptTurn, turnSent } from './turn.ts';
@@ -697,6 +698,7 @@ function GameNight({
               )}
             </section>
           ))}
+          {closed && <AtAGlance key={bid} cid={cid} view={view} />}
           <section aria-labelledby="b-protocol" className={ui.page}>
             <h2 id="b-protocol">{past ? 'Notes and pictures' : 'Protocol'}</h2>
             {timeline.length === 0 && (

@@ -10,7 +10,7 @@
    with a rule), so do GM notes and scenario plans there; an entry that has
    not started is not in it; a truth that is public only from a later battle
    goes in as hidden. */
-import { castOf, casualtyOutcomes, causeOf, leaderName, roundBrought, ruleAtRound } from '@mordheim/core';
+import { battleFacts, castOf, casualtyOutcomes, causeOf, leaderName, roundBrought, ruleAtRound } from '@mordheim/core';
 import type {
   GameData,
   PackBackground,
@@ -25,6 +25,7 @@ import type {
 import { getBackground, type Entry } from '../background/api.ts';
 import { before as backstoryBefore, getBackstory } from '../backstory/api.ts';
 import { getPlans } from '../plans/api.ts';
+import { factsInput } from '../battle/factsInput.ts';
 import { casualtyText, getBattle, readTotals, type BattleSummary, type CasualtyPayload } from '../battle/api.ts';
 import { readVersion, readWarband, type CampaignView } from '../campaign/api.ts';
 import { campaignMap } from '../campaign/map.ts';
@@ -227,6 +228,15 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
     };
   });
 
+  /* ---- what the records say at a glance, as the battle's page shows it too ---- */
+  const files = Object.fromEntries(
+    fought.map((p, i) => {
+      const head = reads[i]?.head;
+      return [p.warbandId, { now: head ? readSave(data, head.data) : null, marked: marked[i] ?? null }];
+    }),
+  );
+  const facts = battleFacts(factsInput(data, view, bv, files));
+
   /* ---- the canon: the warbands, and the warriors the battle touched ---- */
   const canon: PackCanon[] = [];
   const profileOf = (p: Profile) => ({
@@ -404,6 +414,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
       before: w.before,
       after: w.after,
     })),
+    facts,
     casualties,
     story,
     roundNotes,
