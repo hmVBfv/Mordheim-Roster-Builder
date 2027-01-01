@@ -511,9 +511,9 @@ export interface NewBattle {
   round: number;
   title: string;
   scenario: string;
-  /** Left out where `scenario` names one. */
-  scenarioName: string;
-  attackerId: string;
+  /** Not kept where `scenario` names one. */
+  scenarioName?: string;
+  attackerId?: string;
   district: string;
   warbandIds: string[];
   by: string;
@@ -541,8 +541,8 @@ export function createBattle(db: DB, n: NewBattle, now: Date): BattleRow {
       n.round,
       n.title,
       n.scenario,
-      n.scenario ? '' : n.scenarioName,
-      n.attackerId,
+      n.scenario ? '' : (n.scenarioName ?? ''),
+      n.attackerId ?? '',
       n.district,
       n.by,
       iso(now),
