@@ -22,6 +22,12 @@ for (const theme of ['ashes', 'codex'] as const) {
     await page.getByRole('button', { name: 'New battle' }).click();
     const sheet = page.getByRole('dialog', { name: 'Battle 2' });
     await sheet.getByRole('combobox', { name: 'District' }).selectOption('marketsquare');
+    // one's own needs a name and nothing else
+    await sheet.getByLabel('Scenario (optional)').selectOption('Your own scenario…');
+    await sheet.getByLabel('Name of the scenario').fill('The Long Night');
+    await noSideScroll(page);
+    await sheet.getByLabel('Name of the scenario').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `test-results/screens/${theme}-new-battle-own-scenario.png` });
     await sheet.getByRole('button', { name: 'Use this' }).click();
     await expect(sheet.getByLabel('Scenario (optional)')).toHaveValue('n:Surprise Attack');
     await noSideScroll(page);

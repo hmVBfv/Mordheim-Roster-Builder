@@ -1,5 +1,6 @@
 /* What was played and who attacked (C5): picked when a battle is set up, and by a leader on its page at any time, after closing too. One of
-   the rulebook's scenarios by its name, one of the campaign's that is released, or any other. Nothing of it has to be said. */
+   the rulebook's scenarios by its name, one of the campaign's that is released, or one of the table's own by a name typed here. Nothing of it
+   has to be said. */
 import { RULEBOOK_SCENARIOS } from '@mordheim/core';
 import { useEffect, useId, useState, type RefObject } from 'react';
 import { cachedScenarios, getScenarios } from '../scenarios/api.ts';
@@ -60,7 +61,7 @@ export function PlayedFields({
   scenarios: readonly Named[];
   fighters: readonly Fighter[];
 }) {
-  const ids = { scenario: useId(), other: useId(), attacker: useId() };
+  const ids = { scenario: useId(), other: useId(), hint: useId(), attacker: useId() };
   const unknown = value.pick.startsWith('c:') && !scenarios.some((s) => `c:${s.id}` === value.pick);
   return (
     <>
@@ -73,6 +74,7 @@ export function PlayedFields({
           onChange={(e) => onChange({ ...value, pick: e.target.value })}
         >
           <option value="">– not set –</option>
+          <option value="other">Your own scenario…</option>
           <optgroup label="The rulebook">
             {RULEBOOK_SCENARIOS.map((s) => (
               <option key={s.no} value={`n:${s.name}`}>
@@ -90,20 +92,26 @@ export function PlayedFields({
               ))}
             </optgroup>
           )}
-          <option value="other">Other…</option>
         </select>
       </label>
       {value.pick === 'other' && (
-        <label className={ui.field} htmlFor={ids.other}>
-          <span>Name of the scenario</span>
-          <input
-            id={ids.other}
-            className={ui.input}
-            value={value.other}
-            maxLength={MAX_SCENARIO_NAME}
-            onChange={(e) => onChange({ ...value, other: e.target.value })}
-          />
-        </label>
+        <>
+          <label className={ui.field} htmlFor={ids.other}>
+            <span>Name of the scenario</span>
+            <input
+              id={ids.other}
+              className={ui.input}
+              value={value.other}
+              aria-describedby={ids.hint}
+              maxLength={MAX_SCENARIO_NAME}
+              onChange={(e) => onChange({ ...value, other: e.target.value })}
+            />
+          </label>
+          <p id={ids.hint} className={ui.muted}>
+            A name is enough. If you want its rules and NPCs in the app, write it under World, Scenarios: once released,
+            it is listed here too.
+          </p>
+        </>
       )}
       {fighters.length === 2 && (
         <label className={ui.field} htmlFor={ids.attacker}>

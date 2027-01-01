@@ -1096,7 +1096,7 @@ describe('the scenario and the attacker of a battle (C5)', () => {
     expect((within(again).getByLabelText('Scenario (optional)') as HTMLSelectElement).selectedOptions[0]!.text).toBe(
       'Surprise Attack',
     );
-    await user.selectOptions(within(again).getByLabelText('Scenario (optional)'), 'Other…');
+    await user.selectOptions(within(again).getByLabelText('Scenario (optional)'), 'Your own scenario…');
     await user.type(within(again).getByLabelText('Name of the scenario'), 'The Long Night');
     await user.click(within(again).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText(/^Scenario: The Long Night – The Grey Penitents attacked/)).toBeTruthy();

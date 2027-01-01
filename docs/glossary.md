@@ -47,7 +47,7 @@ Begriff einführt, trägt ihn hier ein.
 | Verlust (aus dem Gefecht) | Casualty, “Out of action” | `kind: 'casualty'` |
 | Art des Verlusts | How: In close combat, Shot, By a spell, Fell, On the charge, Critical hit | `payload.how`: `melee`, `shot`, `spell`, `fall`, `charge`, `crit` (`CASUALTY_HOW`, `HOW_NAMES`) |
 | Ereignis | Event | `kind: 'event'` |
-| Szenario einer Schlacht (nur der Name) | Scenario (optional); – not set –, Other… | `battles.scenario_name`, `scenarioName`, `RULEBOOK_SCENARIOS`; eines der Kampagne: `battles.scenario_id` |
+| Szenario einer Schlacht (nur der Name) | Scenario (optional); – not set –, Your own scenario… | `battles.scenario_name`, `scenarioName`, `RULEBOOK_SCENARIOS`; eines der Kampagne: `battles.scenario_id` |
 | Angreifer · Verteidiger | Attacker (optional); “A attacked, B defended.” | `battles.attacker_id`, `attackerId`, `scenarioLine()` |
 | Zug des Rückzugs | “X routed in turn N”, Noted in the log | `payload.routOf` (Ereignis), `routEntry()`, `FactsWarband.routTurn` |
 | Hinweis auf den Rout-Test | “3 of 9 out of action”, Rout test due at the start of your turn | `routCount()`, `app/src/battle/rout.ts` |

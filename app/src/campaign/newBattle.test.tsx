@@ -234,13 +234,13 @@ describe('the scenario and the attacker of a new battle (C5)', () => {
   const attacker = (s: Awaited<ReturnType<typeof openSheet>>) =>
     s.sheet.queryByLabelText('Attacker (optional)') as HTMLSelectElement | null;
 
-  it('offers the nine of the rulebook and “Other…”; nothing is set, and nothing is sent of it', async () => {
+  it('offers a scenario of one’s own and the nine of the rulebook; nothing is set, and nothing is sent of it', async () => {
     const sent = server();
     const s = await openSheet(map({ mapReach: false }));
     expect([...scenario(s).options].map((o) => o.text)).toEqual([
       '– not set –',
+      'Your own scenario…',
       ...RULEBOOK_SCENARIOS.map((x) => x.name),
-      'Other…',
     ]);
     expect(scenario(s).value).toBe('');
     // three fight: nobody can say who defended
@@ -250,11 +250,11 @@ describe('the scenario and the attacker of a new battle (C5)', () => {
     for (const k of ['scenario', 'scenarioName', 'attackerId']) expect(sent[0]).not.toHaveProperty(k);
   });
 
-  it('takes any other name, and who attacks where two fight', async () => {
+  it('takes a scenario of one’s own by its name alone, and who attacks where two fight', async () => {
     const sent = server();
     const s = await openSheet(map({ mapReach: false }));
     await s.tick('The Troupe');
-    await s.user.selectOptions(scenario(s), 'Other…');
+    await s.user.selectOptions(scenario(s), 'Your own scenario…');
     await s.user.type(s.sheet.getByLabelText('Name of the scenario'), ' The Long Night ');
     await s.user.selectOptions(attacker(s)!, 'The Claw');
     await s.user.click(s.start());
