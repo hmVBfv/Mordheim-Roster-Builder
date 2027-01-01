@@ -138,6 +138,7 @@
       },
       {
         "id": "peasant",
+        "rout": "ignored",
         "t": "hen",
         "name": "Raging Peasant",
         "cost": 10,

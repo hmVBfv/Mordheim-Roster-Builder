@@ -42,7 +42,7 @@ async function world() {
   };
   const as = (x: { session: () => string }) => {
     const token = x.session();
-    return (method: 'GET' | 'PUT' | 'POST' | 'DELETE', url: string, body?: unknown) =>
+    return (method: 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE', url: string, body?: unknown) =>
       s.call({ method, url: `/api/v1${url}`, body: body ?? (method === 'GET' ? undefined : {}), token });
   };
   const anna = as(u.anna),
@@ -124,6 +124,12 @@ describe('the history of a running campaign', () => {
         .prepare("SELECT action FROM audit_log WHERE campaign_id = ? AND action LIKE 'battle.history%' ORDER BY seq")
         .all(id),
     ).toEqual([{ action: 'battle.history' }, { action: 'battle.history' }]);
+    // the scenario and who attacked can be said of it; an attacker who turns out not to have fought is none
+    const url = `/campaigns/${id}/battles/${one}`;
+    const said = { scenarioName: 'Skirmish', attackerId: caravan };
+    expect((await anna('PATCH', url, said)).json()).toMatchObject({ battle: said });
+    await past(anna, one, { round: 1, title: 'Das Urteil im Nebel', outcomes: { [reavers]: 'victory' } });
+    expect((await vic('GET', url)).json()).toMatchObject({ battle: { scenarioName: 'Skirmish', attackerId: '' } });
   });
 
   it('the start marks move after the history – the same version, the same frozen totals; a warband confirmed later starts there too', async () => {

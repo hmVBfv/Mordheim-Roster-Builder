@@ -32,6 +32,10 @@ export interface BattleRow {
   round: number;
   title: string;
   scenario_id: string;
+  /** A scenario known by its name alone (the rulebook's, or any other); '' while `scenario_id` names one of the campaign's. */
+  scenario_name: string;
+  /** The warband that attacked; '' where nobody said. */
+  attacker_id: string;
   district: string;
   played_at: string | null;
   status: 'open' | 'closed';
@@ -101,7 +105,13 @@ export const CasualtyPayload = z
       .optional(),
   })
   .strict();
-export const EventPayload = z.object({ text: z.string().trim().min(1).max(1000) }).strict();
+export const EventPayload = z
+  .object({
+    text: z.string().trim().min(1).max(1000),
+    /** The warband whose rout this tells of: the turn it broke in is the entry's. */
+    routOf: z.string().max(64).optional(),
+  })
+  .strict();
 export type CasualtyPayloadT = z.infer<typeof CasualtyPayload>;
 
 export const ProposalPayload = z
@@ -138,6 +148,10 @@ export function checkEntry(
     for (const s of [c.victim, c.attacker])
       if (s?.warbandId && !participants.includes(s.warbandId))
         return { ok: false, problem: 'a warband named there did not fight this battle' };
+  } else {
+    const { routOf } = r.data as z.infer<typeof EventPayload>;
+    if (routOf !== undefined && !participants.includes(routOf))
+      return { ok: false, problem: 'a warband named there did not fight this battle' };
   }
   return { ok: true, payload: r.data };
 }
@@ -152,7 +166,8 @@ export interface SummaryTotals {
 }
 
 /** `warbandIds`: who fought; `marked`: whose warband is marked after it (phase 4a4); `takenOver`: a battle of the history, played before the app;
-    `playedAt`: see {@link playedOn}. `district` and `scenario` (the released one; null without) say where and what was played. `outcomes`, `casualties`
+    `playedAt`: see {@link playedOn}. `district` and `scenario` (the released one; null without) say where and what was played, `scenarioName` a scenario known by its name alone,
+    `attackerId` who attacked ('' where nobody said). `outcomes`, `casualties`
     and `totals` are by warband id; `casualties` (from the protocol: own models taken out, models of others taken out) and `totals` (frozen
     before and after the battle, null where nobody confirmed or marked) are empty while the battle is open and for a battle of the history.
     `captives`: who was taken in it and is held, or how it ended (captives.ts). */
@@ -173,6 +188,8 @@ export interface BattleSummary {
   playedAt: string | null;
   district: { id: string; name: string } | null;
   scenario: { id: string; title: string } | null;
+  scenarioName: string;
+  attackerId: string;
   outcomes: Record<string, Outcome>;
   casualties: Record<string, { suffered: number; inflicted: number }>;
   totals: Record<string, { before: SummaryTotals | null; after: SummaryTotals | null }>;
@@ -221,6 +238,8 @@ export interface BattleView {
     round: number;
     title: string;
     scenario: string;
+    scenarioName: string;
+    attackerId: string;
     district: string;
     status: 'open' | 'closed';
     turn: number;
@@ -351,6 +370,8 @@ export function listBattles(db: DB, campaignId: string): BattleSummary[] {
       playedAt: playedOn(b),
       district: district ? { id: district.id, name: district.name } : null,
       scenario: scenarioOf(db, b),
+      scenarioName: b.scenario_name,
+      attackerId: b.attacker_id,
       outcomes: Object.fromEntries(
         (outcomes.all(b.id) as { warband_id: string; outcome: Outcome }[]).map((r) => [r.warband_id, r.outcome]),
       ),
@@ -446,6 +467,8 @@ export function battleView(db: DB, b: BattleRow): BattleView {
       round: b.round,
       title: b.title,
       scenario: b.scenario_id,
+      scenarioName: b.scenario_name,
+      attackerId: b.attacker_id,
       district: b.district,
       status: b.status,
       turn: b.turn,
@@ -488,6 +511,9 @@ export interface NewBattle {
   round: number;
   title: string;
   scenario: string;
+  /** Not kept where `scenario` names one. */
+  scenarioName?: string;
+  attackerId?: string;
   district: string;
   warbandIds: string[];
   by: string;
@@ -507,9 +533,21 @@ export function beyondReach(
 export function createBattle(db: DB, n: NewBattle, now: Date): BattleRow {
   return db.transaction(() => {
     db.prepare(
-      `INSERT INTO battles (id, campaign_id, round, title, scenario_id, district, created_by, created_at, updated_at, seq)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
-    ).run(n.id, n.campaignId, n.round, n.title, n.scenario, n.district, n.by, iso(now), iso(now));
+      `INSERT INTO battles (id, campaign_id, round, title, scenario_id, scenario_name, attacker_id, district, created_by, created_at, updated_at, seq)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+    ).run(
+      n.id,
+      n.campaignId,
+      n.round,
+      n.title,
+      n.scenario,
+      n.scenario ? '' : (n.scenarioName ?? ''),
+      n.attackerId ?? '',
+      n.district,
+      n.by,
+      iso(now),
+      iso(now),
+    );
     setParticipants(db, n.id, n.warbandIds);
     log(
       db,
@@ -749,6 +787,13 @@ export function removeOpenBattle(db: DB, b: BattleRow, by: string, now: Date, op
 export const wasRemoved = (db: DB, battleId: string): boolean =>
   !!db.prepare('SELECT 1 FROM removed_battles WHERE id = ?').get(battleId);
 
+/** An attacker who is not among the warbands of the battle any more is none. */
+export function dropLostAttacker(db: DB, battleId: string): void {
+  db.prepare(
+    `UPDATE battles SET attacker_id = '' WHERE id = ? AND attacker_id NOT IN (SELECT warband_id FROM battle_participants WHERE battle_id = ?)`,
+  ).run(battleId, battleId);
+}
+
 /** The warbands that fought: new ones start from their latest version; outcomes of those staying are kept. */
 function setParticipants(db: DB, battleId: string, warbandIds: string[]): void {
   const keep = new Set(warbandIds);
@@ -765,7 +810,11 @@ function setParticipants(db: DB, battleId: string, warbandIds: string[]): void {
 
 export interface BattlePatch {
   title?: string;
+  /** One of the two names what was played: where a scenario of the campaign is named, the free name goes, and the other way round. */
   scenario?: string;
+  scenarioName?: string;
+  /** '' for nobody. */
+  attackerId?: string;
   district?: string;
   turn?: number;
   /** The day it was played; null: back to the day it is closed. */
@@ -779,10 +828,17 @@ export function updateBattle(db: DB, b: BattleRow, p: BattlePatch, by: string, n
     const set = (col: string, v: unknown) => db.prepare(`UPDATE battles SET ${col} = ? WHERE id = ?`).run(v, b.id);
     if (p.title !== undefined) set('title', p.title);
     if (p.scenario !== undefined) set('scenario_id', p.scenario);
+    if (p.scenarioName !== undefined) set('scenario_name', p.scenarioName);
+    if (p.scenario) set('scenario_name', '');
+    else if (p.scenarioName) set('scenario_id', '');
     if (p.district !== undefined) set('district', p.district);
     if (p.turn !== undefined) set('turn', p.turn);
     if (p.playedAt !== undefined) set('played_at', p.playedAt);
-    if (p.warbandIds) setParticipants(db, b.id, p.warbandIds);
+    if (p.attackerId !== undefined) set('attacker_id', p.attackerId);
+    if (p.warbandIds) {
+      setParticipants(db, b.id, p.warbandIds);
+      dropLostAttacker(db, b.id);
+    }
     for (const [w, o] of Object.entries(p.outcomes ?? {}))
       db.prepare('UPDATE battle_participants SET outcome = ? WHERE battle_id = ? AND warband_id = ?').run(o, b.id, w);
     log(db, by, p.turn !== undefined && Object.keys(p).length === 1 ? 'battle.turn' : 'battle.update', b, p, now);

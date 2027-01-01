@@ -18,6 +18,7 @@ import { stopSync } from '../sync/runner.ts';
 import { data, sampleSave } from '../test/data.ts';
 import { polyfillDialog } from '../test/dialog.ts';
 import { loadScreens, SCREENS_MS } from '../test/screens.ts';
+import { warriorsOf } from './sides.ts';
 
 const at = (path: string) =>
   render(
@@ -97,7 +98,7 @@ describe('setting up a battle', () => {
         .map((x) => (x as HTMLInputElement).checked),
     ).toEqual([true, true]);
     await user.type(within(sheet).getByLabelText('Title (optional)'), 'Hel Fenn ferry');
-    await user.selectOptions(await within(sheet).findByRole('combobox'), 'artisanquarter');
+    await user.selectOptions(await within(sheet).findByRole('combobox', { name: 'District' }), 'artisanquarter');
     await user.click(within(sheet).getByRole('button', { name: 'Start the game night' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Battle 1 · Hel Fenn ferry' })).toBeTruthy();
     expect([...srv.state.battles.values()]).toMatchObject([
@@ -1054,5 +1055,316 @@ describe('the battle at a glance', () => {
     srv.state.down = true;
     at(`/campaign/${c.id}/battles/${b.id}`);
     expect((await screen.findByRole('region', { name: 'At a glance' })).textContent).toContain('First blood');
+  });
+});
+
+describe('the scenario and the attacker of a battle (C5)', () => {
+  function two(o: { role?: 'leader' | 'player' } = {}) {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role: o.role ?? 'leader',
+      others: o.role === 'player' ? [{ ...others()[0]!, role: 'leader' }, others()[1]!] : others(),
+    });
+    const b = srv.addBattle(c.id);
+    return { srv, c, b, penitents: b.participants[0]!.warbandId, url: `/campaign/${c.id}/battles/${b.id}` };
+  }
+
+  it('a leader sets them on the battle’s page and changes them after closing; everybody reads the line', async () => {
+    const { srv, c, b, penitents, url } = two();
+    srv.scenarioFrom(c.id, { title: 'A plan nobody knows', body: '' });
+    const user = userEvent.setup();
+    at(url);
+    await user.click(await screen.findByRole('button', { name: 'Scenario and attacker…' }));
+    const sheet = screen.getByRole('dialog', { name: 'Scenario and attacker' });
+    // a draft is not offered: the battle says to all what was played
+    expect(within(sheet).queryByRole('option', { name: 'A plan nobody knows' })).toBeNull();
+    await user.selectOptions(within(sheet).getByLabelText('Scenario (optional)'), 'Surprise Attack');
+    await user.selectOptions(within(sheet).getByLabelText('Attacker (optional)'), 'The Grey Penitents');
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+    const line = 'Scenario: Surprise Attack – The Grey Penitents attacked, Clan Skrittle defended.';
+    expect(await screen.findByText(line)).toBeTruthy();
+    expect(b).toMatchObject({ scenario: '', scenarioName: 'Surprise Attack', attackerId: penitents });
+    cleanup();
+    b.status = 'closed';
+    b.closedAt = '2026-10-04T13:00:00.000Z';
+    b.seq = ++srv.state.seq;
+    await db.meta.clear();
+    at(url);
+    await user.click(await screen.findByRole('button', { name: 'Change' }));
+    const again = screen.getByRole('dialog', { name: 'Scenario and attacker' });
+    expect((within(again).getByLabelText('Scenario (optional)') as HTMLSelectElement).selectedOptions[0]!.text).toBe(
+      'Surprise Attack',
+    );
+    await user.selectOptions(within(again).getByLabelText('Scenario (optional)'), 'Your own scenario…');
+    await user.type(within(again).getByLabelText('Name of the scenario'), 'The Long Night');
+    await user.click(within(again).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/^Scenario: The Long Night – The Grey Penitents attacked/)).toBeTruthy();
+  });
+
+  it('a player reads it and has no button', async () => {
+    const { b, penitents, url } = two({ role: 'player' });
+    Object.assign(b, { scenarioName: 'Skirmish', attackerId: penitents });
+    at(url);
+    expect(
+      await screen.findByText('Scenario: Skirmish – The Grey Penitents attacked, Clan Skrittle defended.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
+  });
+});
+
+describe('a rout in the log (C5)', () => {
+  function table() {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({ name: 'The Hel Fenn Campaign', others: others() });
+    const b = srv.addBattle(c.id);
+    b.turn = 3;
+    return { srv, c, b, skrittle: b.participants[1]!.warbandId, url: `/campaign/${c.id}/battles/${b.id}` };
+  }
+  const told = (b: { entries: { deleted?: boolean; payload: unknown }[] }) =>
+    b.entries.filter((e) => !e.deleted).map((e) => e.payload);
+
+  it('“Routed” notes the turn once, can be undone, and a correction keeps whose rout it is', async () => {
+    const { b, skrittle, url } = table();
+    const user = userEvent.setup();
+    at(url);
+    const outcome = (o: string) =>
+      user.selectOptions(screen.getByRole('combobox', { name: 'Outcome for Clan Skrittle' }), o);
+    await screen.findByRole('combobox', { name: 'Outcome for Clan Skrittle' });
+    await outcome('Routed');
+    const notice = (await screen.findByText('Noted in the log')).closest<HTMLElement>('[role="status"]')!;
+    await waitFor(() => expect(told(b)).toEqual([{ text: 'Clan Skrittle routed in turn 3', routOf: skrittle }]));
+    expect(b.entries[0]).toMatchObject({ turn: 3, kind: 'event' });
+    // the outcome stays, the entry goes
+    await user.click(within(notice).getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(told(b)).toEqual([]));
+    expect(b.participants[1]!.outcome).toBe('routed');
+    // set again, it is noted again
+    await outcome('Defeat');
+    await outcome('Routed');
+    await waitFor(() => expect(told(b)).toHaveLength(1));
+    // and with it there, no second one; the leader learns that the log keeps it
+    await outcome('Victory');
+    expect(await screen.findByText(/The log still tells of the rout/)).toBeTruthy();
+    await outcome('Routed');
+    expect(await screen.findByText('Outcome saved.')).toBeTruthy();
+    expect(told(b)).toHaveLength(1);
+    // said in other words, it stays the note of that rout
+    await user.click(screen.getByRole('button', { name: 'Correct' }));
+    const sheet = screen.getByRole('dialog', { name: /event/i });
+    await user.type(within(sheet).getByLabelText('What happened'), ', to the last rat');
+    await user.click(within(sheet).getByRole('button', { name: 'Save the correction' }));
+    await waitFor(() =>
+      expect(told(b)).toEqual([{ text: 'Clan Skrittle routed in turn 3, to the last rat', routOf: skrittle }]),
+    );
+  });
+
+  it('counts who is out of action under each warband, and says from a quarter on that the Rout test is due', async () => {
+    const { srv, c, b, skrittle, url } = table();
+    const men = warriorsOf(data, readSave(data, saveOf('Clan Skrittle'))!, skrittle).filter((p) => !p.dead && !p.away);
+    const quarter = Math.ceil(men.length / 4);
+    const fell = (i: number) =>
+      srv.entryElsewhere(b.id, {
+        id: `${i}1111111-1111-4111-8111-111111111111`,
+        turn: 2,
+        kind: 'casualty',
+        author: 'Anna',
+        payload: { victim: men[i]!.side, attacker: null, note: '' },
+      });
+    for (let i = 0; i < quarter - 1; i++) fell(i);
+    at(url);
+    expect(await screen.findByText(`${quarter - 1} of ${men.length} out of action`)).toBeTruthy();
+    expect(screen.queryByText(/Rout test due/)).toBeNull();
+    fell(quarter - 1);
+    cleanup();
+    await db.meta.clear();
+    at(url);
+    const hint = await screen.findByRole('link', { name: /^Rout test due at the start of your turn/ });
+    expect(hint.textContent).toContain(`${quarter} of ${men.length} out of action, a quarter is ${quarter}`);
+    // the way to the rule, and back to the table
+    const user = userEvent.setup();
+    await user.click(hint);
+    expect(((await screen.findByText('Start of your turn')).closest('details') as HTMLDetailsElement).open).toBe(true);
+    expect(screen.getByRole('link', { name: /Back to the battle/ }).getAttribute('href')).toBe(
+      `/campaign/${c.id}/battles/${b.id}`,
+    );
+  });
+});
+
+describe('the material for the chapter (C5)', () => {
+  /** A battle of Kai's own warband against Ben's: a log entry, a moment, a quote, a sealed note and a picture. */
+  async function table(role: 'leader' | 'player' | 'viewer') {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role,
+      others: role === 'leader' ? others() : [{ ...others()[0]!, role: 'leader' }, others()[1]!],
+    });
+    const b = srv.addBattle(c.id);
+    b.turn = 3;
+    if (role === 'player') c.enrolments[0]!.playerId = KAI.id;
+    srv.entryElsewhere(b.id, {
+      id: '22222222-2222-4222-8222-222222222222',
+      turn: 3,
+      kind: 'event',
+      author: 'Anna',
+      payload: { text: 'The ferry burns.' },
+    });
+    const say = (o: Parameters<typeof srv.noteFrom>[1]) => srv.noteFrom(c.id, { battleId: b.id, turn: 2, ...o });
+    say({ author: 'Ben', text: 'Heroic deed: Otto.', kind: 'scene', tag: 'deed' });
+    say({ author: 'Ben', text: 'Bolt the doors.', kind: 'quote' });
+    say({ author: 'Ben', text: 'Nobody knows yet.', visibility: 'sealed' });
+    say({ author: 'Anna', text: 'The ferryman lies.', visibility: 'leader' });
+    srv.pictureFrom(c.id, { uploader: 'Ben', battleId: b.id, turn: 1 });
+    return { srv, c, b, url: `/campaign/${c.id}/battles/${b.id}` };
+  }
+  const card = () => screen.findByRole('region', { name: 'Material for the chapter' });
+  const says = (el: HTMLElement) =>
+    within(el)
+      .getAllByRole('listitem')
+      .map((x) => x.textContent);
+
+  it('counts what the reader may see, while the battle is fought: no sealed note, no leaders’ note for a player', async () => {
+    const t = await table('player');
+    at(t.url);
+    await screen.findByText('The ferry burns.');
+    const el = await card();
+    await waitFor(() => expect(says(el)).toEqual(['Log 1', 'Moments 1', 'Notes 0', 'Quotes 1', 'Pictures 1']));
+    // a number leads to its place
+    await userEvent.setup().click(within(el).getByRole('button', { name: 'Quotes 1' }));
+    expect(document.activeElement!.textContent).toContain('Bolt the doors.');
+  });
+
+  it('once closed it counts explanations, interludes and profiles, and leads the player to their own', async () => {
+    const t = await table('player');
+    t.b.status = 'closed';
+    t.b.closedAt = '2099-01-01T00:00:00.000Z';
+    const e = t.c.enrolments[0]!;
+    const save = e.data as { models: Record<string, unknown>[]; story?: unknown };
+    save.models[0]!.profile = { voice: 'dry' };
+    save.story = { explain: { told: 'He slipped.' }, interludes: {} };
+    const change = (changeKey: string, unexplained: boolean) => ({
+      kind: 'died',
+      uid: 77,
+      name: 'Hans',
+      changeKey,
+      payload: {},
+      eventRef: null,
+      unexplained,
+    });
+    const tag = {
+      ...e.tag!,
+      id: newId(),
+      kind: 'after_battle' as const,
+      round: 1,
+      battleId: t.b.id,
+      changes: [change('told', true), change('open', true), change('known', false)],
+    };
+    e.tags = [...(e.tags ?? []), tag];
+    at(t.url);
+    const el = await card();
+    const missing = await within(el).findByRole('link', { name: 'Explanations missing 1' });
+    expect(missing.getAttribute('href')).toBe(`/warbands/${e.warbandId}/aftermath/${t.b.id}`);
+    const interludes = within(el).getByRole('link', { name: 'Interludes 0 of 2' });
+    expect(interludes.getAttribute('href')).toBe(`/warbands/${e.warbandId}/story#story-interludes`);
+    expect(
+      within(el)
+        .getByRole('link', { name: /^Profiles: 1 of \d+ warriors have one$/ })
+        .getAttribute('href'),
+    ).toBe(`/warbands/${e.warbandId}/story#story-lives`);
+  });
+
+  it('counts the debriefs by warband, never among the notes, and opens one’s own while it is missing', async () => {
+    const t = await table('player');
+    t.b.status = 'closed';
+    t.b.closedAt = '2026-10-04T13:00:00.000Z';
+    const [mine, theirs] = t.b.participants;
+    const answer = (author: string, warbandId: string, tag: string, text: string) =>
+      Object.assign(t.srv.noteFrom(t.c.id, { author, battleId: t.b.id, kind: 'general', tag, text }), { warbandId });
+    answer('Ben', theirs!.warbandId, 'mood', 'Mood in camp: shaken.');
+    answer('Ben', theirs!.warbandId, 'wish', 'What they want next: new blood.');
+    at(t.url);
+    const el = await card();
+    const user = userEvent.setup();
+    const count = await within(el).findByRole('button', { name: 'Debriefs 1 of 2' });
+    // the sealed note, open since the battle was closed
+    expect(within(el).getByRole('button', { name: 'Notes 1' })).toBeTruthy();
+    await user.click(count);
+    expect(await screen.findByRole('dialog', { name: /^Debrief/ })).toBeTruthy();
+    // with both there, the number leads to the answers
+    answer('Kai', mine!.warbandId, 'mood', 'Mood in camp: wary.');
+    cleanup();
+    at(t.url);
+    await user.click(await within(await card()).findByRole('button', { name: 'Debriefs 2 of 2' }));
+    expect(document.activeElement!.textContent).toMatch(/Mood in camp|What they want next/);
+  });
+
+  it('a viewer reads the numbers; there is nothing of theirs to go to', async () => {
+    const t = await table('viewer');
+    t.b.status = 'closed';
+    t.b.closedAt = '2099-01-01T00:00:00.000Z';
+    at(t.url);
+    const el = await card();
+    expect(await within(el).findByText('Interludes 0 of 2')).toBeTruthy();
+    expect(within(el).getByText('Debriefs 0 of 2')).toBeTruthy();
+    expect(within(el).queryByRole('link')).toBeNull();
+  });
+});
+
+describe('a closed battle still takes notes (C5)', () => {
+  async function closed(role: 'leader' | 'player' | 'viewer') {
+    const srv = server({ totp: true });
+    const c = srv.addCampaign({
+      name: 'The Hel Fenn Campaign',
+      role,
+      others: role === 'leader' ? others() : [{ ...others()[0]!, role: 'leader' }, others()[1]!],
+    });
+    const b = srv.addBattle(c.id);
+    Object.assign(b, { status: 'closed', closedAt: '2026-10-04T13:00:00.000Z', turn: 4 });
+    at(`/campaign/${c.id}/battles/${b.id}`);
+    await screen.findByText(/This battle is closed/);
+    return { srv, b, user: userEvent.setup() };
+  }
+
+  it('has Moment, Note, Quote and Picture, and neither Casualty nor Event', async () => {
+    await closed('leader');
+    const more = screen.getByRole('group', { name: 'Add to this battle' });
+    expect(
+      within(more)
+        .getAllByRole('button')
+        .map((x) => x.textContent),
+    ).toEqual(['+ Moment', '+ Note', '+ Quote', '+ Picture']);
+    for (const name of ['+ Casualty', '+ Event', 'Undo last'])
+      expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+
+  it('a quote is given its turn, or stands after the battle', async () => {
+    const { srv, user } = await closed('player');
+    const quote = async (text: string, turn?: string) => {
+      await user.click(screen.getByRole('button', { name: '+ Quote' }));
+      const sheet = screen.getByRole('dialog', { name: 'A quote' });
+      const field = within(sheet).getByLabelText('Turn') as HTMLSelectElement;
+      expect([...field.options].map((o) => o.text)).toEqual(['After the battle', '1', '2', '3', '4']);
+      if (turn) await user.selectOptions(field, turn);
+      await user.type(within(sheet).getByLabelText('What was said'), text);
+      await user.click(within(sheet).getByRole('button', { name: 'Save the note' }));
+      await screen.findByText(`“${text}”`);
+    };
+    await quote('Hold the door.', '2');
+    await quote('Never again.');
+    await waitFor(() =>
+      expect([...srv.state.notes.values()].map((n) => [n.text, n.turn])).toEqual([
+        ['Hold the door.', 2],
+        ['Never again.', null],
+      ]),
+    );
+    // what was said after it stands on top, as the newest
+    const list = within(screen.getByRole('list', { name: 'Protocol' })).getAllByRole('listitem');
+    expect(list.map((x) => x.textContent!.includes('Never again.'))).toEqual([true, false]);
+  });
+
+  it('offers a viewer nothing', async () => {
+    await closed('viewer');
+    expect(screen.queryByRole('group', { name: 'Add to this battle' })).toBeNull();
   });
 });

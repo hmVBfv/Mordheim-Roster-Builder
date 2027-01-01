@@ -157,6 +157,12 @@
   color: var(--text-muted);
 }
 
+/* a suggestion and, under it, the button that takes it */
+.hint button {
+  display: flex;
+  margin-block: var(--space-1) var(--space-2);
+}
+
 /* one column on a phone; the lists side by side on a wide screen */
 .columns {
   display: grid;

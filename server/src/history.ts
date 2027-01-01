@@ -18,6 +18,7 @@ import { audit } from './accounts.ts';
 import {
   battleById,
   dropFiles,
+  dropLostAttacker,
   letGoOfBattle,
   OUTCOMES,
   participantIds,
@@ -164,6 +165,7 @@ export function putPastBattle(db: DB, c: CampaignRow, id: string, p: PastBattle,
         ON CONFLICT (battle_id, warband_id) DO UPDATE SET outcome = excluded.outcome`,
       ).run(id, w, outcome);
     }
+    dropLostAttacker(db, id);
     const seq = audit(
       db,
       {

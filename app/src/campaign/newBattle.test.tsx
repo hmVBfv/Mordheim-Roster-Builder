@@ -1,6 +1,7 @@
 /* "New battle" and the campaign's map: the district field says per district whether the ticked warbands reach it and locks the
    others while the reach rule is on, unless it is the leaders' call; under it what the place brings. The view is written down
    here: the stand-in server has no say in what the sheet draws. */
+import { RULEBOOK_SCENARIOS } from '@mordheim/core';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -200,7 +201,7 @@ describe('the district of a new battle', () => {
     await tick('The Troupe');
     await user.selectOptions(field, 'gaol');
     const hints = sheet.getByRole('list', { name: 'At this district' }).textContent;
-    expect(hints).toBe('Defend the Find (scenario 1): both hold a foothold here.');
+    expect(hints).toBe('Defend the Find (scenario 1): both hold a foothold here.Use this');
   });
 
   it('shows the two switches of the map as every member reads them', async () => {
@@ -224,5 +225,80 @@ describe('the district of a new battle', () => {
   it('opens at the district it is called for, under its own name', async () => {
     const { field } = await openSheet(map(), { district: 'gaol', label: 'New battle here…' });
     expect((field as HTMLSelectElement).value).toBe('gaol');
+  });
+});
+
+describe('the scenario and the attacker of a new battle (C5)', () => {
+  const scenario = (s: Awaited<ReturnType<typeof openSheet>>) =>
+    s.sheet.getByLabelText('Scenario (optional)') as HTMLSelectElement;
+  const attacker = (s: Awaited<ReturnType<typeof openSheet>>) =>
+    s.sheet.queryByLabelText('Attacker (optional)') as HTMLSelectElement | null;
+
+  it('offers a scenario of one’s own and the nine of the rulebook; nothing is set, and nothing is sent of it', async () => {
+    const sent = server();
+    const s = await openSheet(map({ mapReach: false }));
+    expect([...scenario(s).options].map((o) => o.text)).toEqual([
+      '– not set –',
+      'Your own scenario…',
+      ...RULEBOOK_SCENARIOS.map((x) => x.name),
+    ]);
+    expect(scenario(s).value).toBe('');
+    // three fight: nobody can say who defended
+    expect(attacker(s)).toBeNull();
+    await s.user.click(s.start());
+    await waitFor(() => expect(sent).toHaveLength(1));
+    for (const k of ['scenario', 'scenarioName', 'attackerId']) expect(sent[0]).not.toHaveProperty(k);
+  });
+
+  it('takes a scenario of one’s own by its name alone, and who attacks where two fight', async () => {
+    const sent = server();
+    const s = await openSheet(map({ mapReach: false }));
+    await s.tick('The Troupe');
+    await s.user.selectOptions(scenario(s), 'Your own scenario…');
+    await s.user.type(s.sheet.getByLabelText('Name of the scenario'), ' The Long Night ');
+    await s.user.selectOptions(attacker(s)!, 'The Claw');
+    await s.user.click(s.start());
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ scenarioName: 'The Long Night', attackerId: CLAW });
+    // who no longer fights attacks no more
+    await s.tick('The Claw');
+    await s.tick('The Troupe');
+    expect(attacker(s)!.value).toBe('');
+    await s.user.click(s.start());
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).not.toHaveProperty('attackerId');
+  });
+
+  it('“Use this” takes the map’s suggestion over; without the tap nothing is chosen', async () => {
+    const sent = server();
+    const s = await openSheet(map({ mapReach: false }));
+    await s.tick('The Troupe');
+    await s.user.selectOptions(s.field, 'gaol');
+    expect([scenario(s).value, attacker(s)!.value]).toEqual(['', '']);
+    await s.user.click(s.sheet.getByRole('button', { name: 'Use this' }));
+    expect(scenario(s).selectedOptions[0]!.text).toBe('Surprise Attack');
+    expect(attacker(s)!.selectedOptions[0]!.text).toBe('The Claw');
+    await s.user.click(s.start());
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ scenarioName: 'Surprise Attack', attackerId: CLAW });
+  });
+
+  it('offers the released scenarios of the campaign, never a draft', async () => {
+    const list = [
+      { id: '11111111-1111-4111-8111-111111111111', title: 'Fog on the Stir', visibility: 'public' },
+      { id: '22222222-2222-4222-8222-222222222222', title: 'A DRAFT', visibility: 'leader' },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ scenarios: list, seq: 1 }), {
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    );
+    const s = await openSheet(map());
+    expect(await s.sheet.findByRole('option', { name: 'Fog on the Stir' })).toBeTruthy();
+    expect(s.sheet.queryByRole('option', { name: 'A DRAFT' })).toBeNull();
   });
 });

@@ -56,7 +56,13 @@ const body = (props: Record<string, unknown>, required: string[]) => ({
   body: { type: 'object', additionalProperties: false, required, properties: props },
 });
 const TEXT = (max: number) => ({ type: 'string', maxLength: max }) as const;
+/** A scenario by its name alone. */
+const SCENARIO_NAME = TEXT(80);
+/** A warband of the battle, or '' for nobody. */
+const ATTACKER = { type: 'string', pattern: `^$|${UUID}` } as const;
 const TURN = { type: 'integer', minimum: 1, maximum: 99 } as const;
+
+const NO_ATTACKER = 'the attacker is one of the warbands that fight';
 
 export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): void {
   const db = () => deps.db as DB;
@@ -112,6 +118,8 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
           round: { type: 'integer', minimum: 1, maximum: 999 },
           title: TEXT(120),
           scenario: TEXT(120),
+          scenarioName: SCENARIO_NAME,
+          attackerId: ATTACKER,
           district: TEXT(40),
           warbandIds: { type: 'array', items: id, maxItems: 16 },
           outsideReach: { type: 'boolean' },
@@ -127,6 +135,8 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
         round?: number;
         title?: string;
         scenario?: string;
+        scenarioName?: string;
+        attackerId?: string;
         district?: string;
         warbandIds: string[];
         outsideReach?: boolean;
@@ -138,6 +148,9 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
       if (wasRemoved(db(), bid)) return reply.code(409).send({ error: 'removed' });
       const ws = fighters(t.c, b.warbandIds);
       if (typeof ws === 'string') return reply.code(400).send({ error: 'invalid', problem: ws });
+      const attackerId = (b.attackerId ?? '').toLowerCase();
+      if (attackerId && !ws.includes(attackerId))
+        return reply.code(400).send({ error: 'invalid', problem: NO_ATTACKER });
       if (!districtOk(b.district)) return reply.code(400).send({ error: 'invalid', problem: 'no such district' });
       // the map's reach rule: a district none of them reaches is the leaders' call, said so
       const beyond = beyondReach(mapOf(db(), t.c), b.district ?? '', ws);
@@ -168,6 +181,8 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
             round,
             title: (b.title ?? '').trim(),
             scenario: (b.scenario ?? '').trim(),
+            scenarioName: (b.scenarioName ?? '').trim(),
+            attackerId,
             district: b.district ?? '',
             warbandIds: ws,
             by: req.actor!.id,
@@ -204,6 +219,8 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
         {
           title: TEXT(120),
           scenario: TEXT(120),
+          scenarioName: SCENARIO_NAME,
+          attackerId: ATTACKER,
           district: TEXT(40),
           turn: TURN,
           playedAt: { type: ['string', 'null'], pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
@@ -223,15 +240,19 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
       const p = req.body as {
         title?: string;
         scenario?: string;
+        scenarioName?: string;
+        attackerId?: string;
         district?: string;
         turn?: number;
         playedAt?: string | null;
         warbandIds?: string[];
         outcomes?: Record<string, Outcome>;
       };
-      // the day is no part of the protocol: a leader may set it right after closing (a battle of the history has its own route)
-      const dayOnly = !t.b!.taken_over && p.playedAt !== undefined && Object.keys(p).length === 1;
-      if (t.b!.status === 'closed' && !dayOnly) return closed(reply);
+      // the day, the scenario and the attacker are no part of the protocol: a leader may set them right after closing
+      // (the day of a battle of the history has its own route)
+      const late = new Set(['scenario', 'scenarioName', 'attackerId', ...(t.b!.taken_over ? [] : ['playedAt'])]);
+      const changed = Object.keys(p);
+      if (t.b!.status === 'closed' && !(changed.length && changed.every((k) => late.has(k)))) return closed(reply);
       let warbandIds: string[] | undefined;
       if (p.warbandIds) {
         const ws = fighters(t.c, p.warbandIds);
@@ -241,6 +262,9 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
       const fought = new Set(warbandIds ?? participantIds(db(), t.b!.id));
       if (p.outcomes && Object.keys(p.outcomes).some((w) => !fought.has(w.toLowerCase())))
         return reply.code(400).send({ error: 'invalid', problem: 'an outcome for a warband that did not fight' });
+      const attackerId = p.attackerId?.toLowerCase();
+      if (attackerId && !fought.has(attackerId))
+        return reply.code(400).send({ error: 'invalid', problem: NO_ATTACKER });
       if (!districtOk(p.district)) return reply.code(400).send({ error: 'invalid', problem: 'no such district' });
       if (p.title !== undefined && battleNameTaken(db(), t.c.id, t.b!.round, p.title.trim(), t.b!.id))
         return reply.code(400).send({
@@ -253,6 +277,8 @@ export function registerBattleRoutes(app: FastifyInstance, deps: BattleDeps): vo
         {
           ...(p.title !== undefined ? { title: p.title.trim() } : {}),
           ...(p.scenario !== undefined ? { scenario: p.scenario.trim() } : {}),
+          ...(p.scenarioName !== undefined ? { scenarioName: p.scenarioName.trim() } : {}),
+          ...(attackerId !== undefined ? { attackerId } : {}),
           ...(p.district !== undefined ? { district: p.district } : {}),
           ...(p.turn !== undefined ? { turn: p.turn } : {}),
           ...(p.playedAt !== undefined ? { playedAt: p.playedAt } : {}),

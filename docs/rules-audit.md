@@ -405,7 +405,7 @@ Ich habe die Regeltexte aller 67 Warbands nach Sätzen durchsucht, die eine Zahl
 | --- | --- | --- | --- |
 | Captured Thrall | Cavalcade | zählt nicht zur Höchstzahl der Modelle (13 → bis 18), kann nicht entlassen werden | Text |
 | Troll: Always Hungry | Black Orcs | 20 gc Unterhalt nach dem Spiel, oder zählt als 2 Mitglieder für 5 gc (Höchstzahl faktisch 11) | Text |
-| Goblin / Cave Squig: Not Orcs | Orc Mob | zählt für den Rout-Test nur als halbes Modell | Text |
+| Goblin / Cave Squig: Not Orcs | Orc Mob | zählt für den Rout-Test nur als halbes Modell | seit 01.01.2027 gerechnet, siehe L |
 | Not Orcs, Snotling Shoota Team | Orc Mob, Snotlings | die Gruppe zählt als ein Modell (Shoota Team) | Text |
 | Wheelo: Upgrades | Snotlings | steigt nach der Heldentabelle auf, nicht „That Lad’s Got Talent“, kein Wert mehr als einmal erhöht | Text |
 | Bullied Goblin | Snotlings | +1 Führungswert je 2 Snotlings in 6 Zoll (höchstens 10) – nur im Spiel | Text |
@@ -504,3 +504,33 @@ korrigiert. Quelle: die Warband-Seiten und die Hired-Swords-Seiten von mordheime
 ### Offen
 
 - Nicht abgebildet: das erste Sharp Stuff der Gnoblars ist gratis (3 gc), Twistkin des Clan Moulder (Mutation zum halben Preis), die Bretonnian Grail Companions.
+
+## L. Wer für den Rout-Test anders zählt (Rob, 01.01.2027)
+
+Rob: „Ja, berechne das korrekt und halte das richtig fest.“ Ich habe dafür alle 244 Regelseiten von mordheimer.net (Warbands, Hired Swords, Dramatis Personae,
+Settings, Ausrüstung, FAQ; Stand 01.01.2027) nach dem Rout-Test durchsucht. Die Regel steht als Feld `rout` an der Einheit oder am Hired Sword (`RoutRule` in
+`core/src/data/types.ts`), der Hinweis an der Schlacht rechnet damit (`app/src/battle/rout.ts`). Ein Test hält fest, dass keine Einheit fehlt, deren Text
+davon spricht (`core/test/rout.test.ts`).
+
+| Wer | Warband | Ausgeschaltet zählt er | In der Größe der Warband | `rout` |
+| --- | --- | --- | --- | --- |
+| Goblin, Cave Squig | Orc Mob | halb | ganz (Beispiel der Seite: 5 Orcs und 10 Goblins sind 15) | `half` |
+| Hobgoblin | Sons of Hashut | halb | ganz (Beispiel der Seite: 12 Miniaturen) | `half` |
+| Swabbie | Pirates | nicht | ganz | `ignored` |
+| Peasant | Battle Monks of Cathay | nicht | ganz | `ignored` |
+| Sabretusk | Maneaters | nicht | ganz | `ignored` |
+| Snotling Mob | Night Goblins | als ein Modell, wenn der letzte Snotling fällt | als ein Modell | `mob` |
+| Ninja | Hired Sword (1c) | nicht | nicht | `never` |
+| Ogre Hunter | Ogre Hunting Party | als eines; sein Ausfall allein macht den Test fällig | ganz | `leads` |
+| Trade Wagon | Merchant Caravans | nicht: Ausrüstung, kein Krieger | nicht | (`vehicle`) |
+
+- **Wardogs** zählen wie jeder Krieger, in der Größe und ausgeschaltet (FAQ, Tuomas Pirinen). Sie sind Ausrüstung ihres Helden und fehlten deshalb in der
+  Zählung und in der Auswahl der Ausfälle; jetzt stehen sie dort als „Otto’s Wardog“ (`boughtAs` in `data/bestiary.json`; ebenso der Warhound der Lustrian
+  Reavers und „War Dog/Bear/Monkey“). Bleibt der Held zurück, bleibt auch das Tier.
+- **Ulli & Marquand** sind ein Eintrag, aber zwei Krieger: Sie zählen als zwei und stehen einzeln in der Auswahl.
+- **Wer die Schlacht verpasst,** zählt nicht (FAQ, Rules Review 2005); das war schon so.
+- **Wo jemand halb zählt,** reicht auch ein halbes Modell über das Viertel: Bei 9 Kriegern sind es 2½, nicht 3 („a quarter or more“).
+- **Der Plague Cart** zählt als ein Modell, weil sein Guardian mitkämpft; die Seite sagt dazu nichts.
+- **Nicht im Hinweis,** weil der Spieler es am Tisch entscheidet oder es nur einmal gilt: Der Merchant kann Ausgeschaltete mit Gold aus der Zählung nehmen; der
+  Tyrant der Black Dwarfs löst mit seinem Ausfall sofort einen Test aus; drei Szenarien aus Empire in Flames setzen die Schwelle auf 50 %; was ein Zauber nur
+  für eine Schlacht herbeiruft, steht nicht im Roster.

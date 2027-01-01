@@ -26,6 +26,7 @@ import type {
 import { getBackground, type Entry } from '../background/api.ts';
 import { before as backstoryBefore, getBackstory } from '../backstory/api.ts';
 import { getPlans } from '../plans/api.ts';
+import { scenarioOf } from '../battle/played.ts';
 import { factsInput } from '../battle/factsInput.ts';
 import {
   casualtyText,
@@ -195,7 +196,8 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
   const involved = new Map<string, Set<string>>();
   const warbands = fought.map((p, i) => {
     const r = reads[i];
-    const save = (r?.head.data ?? {}) as SaveBits;
+    // what a player wrote since the last version – the interlude comes after the mark – lies in the draft
+    const save = (r?.draft?.data ?? r?.head.data ?? {}) as SaveBits;
     const tag = tags[i] ?? null;
     if (!r) warnings.push(`${p.name}: the warband could not be read.`);
     else if (!tag && !battle.takenOver)
@@ -413,7 +415,7 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
     const f = world.factions.find((x) => x.id === fid);
     return f ? nameOf(f) : '';
   };
-  const scenario = scenarios.scenarios.find((s) => s.playedInBattle === battle.id) ?? null;
+  const scenario = scenarioOf(bv.battle, scenarios.scenarios);
   const district = bv.battle.district
     ? (data.DISTRICTS.find((d) => d.id === bv.battle.district)?.name ?? bv.battle.district)
     : '';
@@ -455,11 +457,8 @@ export async function gatherPack(a: GatherArgs): Promise<Gathered> {
       title: battle.title,
       district,
       playedAt: dayOf(bv.battle.playedAt ?? battle.closedAt ?? battle.createdAt),
-      scenario: scenario
-        ? { title: scenario.title, rules: scenario.body }
-        : bv.battle.scenario
-          ? { title: bv.battle.scenario, rules: '' }
-          : null,
+      scenario: scenario && { title: scenario.title, rules: scenario.of?.body ?? '' },
+      attackerId: bv.battle.attackerId ?? '',
     },
     warbands: warbands.map((w) => ({
       warbandId: w.warbandId,

@@ -236,7 +236,11 @@ describe('the history of a running campaign', () => {
     expect(screen.queryByText(/Aftermath not marked/)).toBeNull();
     expect(screen.getByRole('heading', { name: 'Notes and pictures' })).toBeTruthy();
     expect(screen.getByText('Victory')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: '+ Note' })).toBeNull();
+    // notes about it are welcome on its page too (C5), but there is no turn to pick and no protocol to write
+    expect(screen.queryByRole('button', { name: '+ Casualty' })).toBeNull();
+    await userEvent.setup().click(screen.getByRole('button', { name: '+ Note' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'A note' }));
+    expect(sheet.queryByLabelText('Turn')).toBeNull();
   });
 
   it('once the campaign has a battle of its own, the history is closed', async () => {

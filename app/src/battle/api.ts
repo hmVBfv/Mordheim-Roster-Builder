@@ -47,6 +47,8 @@ export interface CasualtyPayload {
 }
 export interface EventPayload {
   text: string;
+  /** The warband whose rout it tells of; absent in every other event, and in entries from before. */
+  routOf?: string;
 }
 export type EntryBody =
   { turn: number; kind: 'casualty'; payload: CasualtyPayload } | { turn: number; kind: 'event'; payload: EventPayload };
@@ -99,6 +101,9 @@ export interface CaptiveDeal {
   status: 'open' | 'accepted' | 'rejected';
   createdAt: string;
 }
+/** The entry that tells in which turn a warband routed, if one does (a leader may have corrected its turn since). */
+export const routEntry = <T extends EntryBody>(entries: readonly T[], warbandId: string): T | undefined =>
+  entries.find((e) => e.kind === 'event' && (e.payload as EventPayload).routOf === warbandId);
 /** Somebody taken captive in a battle: whose man, held by whom. `held`: his warband, as the server last had it, still counts him a captive. */
 export interface CaptiveView {
   battleId: string;
@@ -117,7 +122,11 @@ export interface BattleView {
     campaignId: string;
     round: number;
     title: string;
+    /** The id of one of the campaign's scenarios, or '' (older battles may hold a free text). */
     scenario: string;
+    /** What was played, by its name alone, and who attacked ('' where nobody said); absent in a view kept from before. */
+    scenarioName?: string;
+    attackerId?: string;
     district: string;
     status: 'open' | 'closed';
     turn: number;
@@ -172,7 +181,7 @@ export interface SummaryTotals {
 }
 /** `warbandIds`, `marked`: phase 4a4 (who fought, whose warband is marked after it); `takenOver`, `playedAt`: phase 4a5 (a battle of the
     history, played before the app; the day it was played: the leader's `YYYY-MM-DD`, else the moment it was closed, null while open).
-    `district`, `scenario` (the released one) say where and what was played; `outcomes`, `casualties` (own models taken out, others' taken out,
+    `district`, `scenario` (the released one), `scenarioName` and `attackerId` say where and what was played and who attacked; `outcomes`, `casualties` (own models taken out, others' taken out,
     from the protocol) and `totals` are by warband id, the last two empty while the battle is open and for one of the history.
     Absent in a summary kept from before. */
 export interface BattleSummary {
@@ -191,6 +200,8 @@ export interface BattleSummary {
   playedAt?: string | null;
   district?: { id: string; name: string } | null;
   scenario?: { id: string; title: string } | null;
+  scenarioName?: string;
+  attackerId?: string;
   outcomes?: Record<string, Outcome>;
   casualties?: Record<string, { suffered: number; inflicted: number }>;
   totals?: Record<string, { before: SummaryTotals | null; after: SummaryTotals | null }>;
@@ -220,9 +231,15 @@ export async function getBattle(cid: string, bid: string, since?: number): Promi
   );
   return 'unchanged' in r ? null : who(r);
 }
+/** What was played and who attacked: one of the campaign's scenarios by its id, or any by its name – the other of the two is ''. */
+export interface PlayedAs {
+  scenario: string;
+  scenarioName: string;
+  attackerId: string;
+}
 export const createBattle = (
   cid: string,
-  b: { id: string; round?: number; title: string; district: string; warbandIds: string[] },
+  b: { id: string; round?: number; title: string; district: string; warbandIds: string[] } & Partial<PlayedAs>,
 ) => api<BattleView>(`/campaigns/${cid}/battles`, { body: b }).then(keep());
 export const patchBattle = (
   cid: string,
@@ -233,7 +250,7 @@ export const patchBattle = (
     turn?: number;
     playedAt?: string | null;
     outcomes?: Record<string, Outcome>;
-  },
+  } & Partial<PlayedAs>,
 ) => api<BattleView>(`/campaigns/${cid}/battles/${bid}`, { method: 'PATCH', body: p }).then(keep());
 /** Closes the battle (a leader): the protocol is fixed, its sealed notes open. */
 export const closeBattle = (cid: string, bid: string) =>

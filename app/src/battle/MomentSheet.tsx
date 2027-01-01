@@ -9,6 +9,7 @@ import { SheetDialog } from '../ui/SheetDialog.tsx';
 import ui from '../ui/ui.module.css';
 import type { CasualtyPayload } from './api.ts';
 import type { Pick } from './sides.ts';
+import { TurnField } from './TurnField.tsx';
 import styles from './Battle.module.css';
 
 export const MAX_WHO = 4;
@@ -21,14 +22,17 @@ export const namedIn = (c: CasualtyPayload): Mention[] =>
   );
 
 interface FormProps {
-  turn: number;
+  /** null: after the battle, or a battle of the history. */
+  turn: number | null;
+  /** The battle is closed: the turn is picked, up to this last one. */
+  lastTurn?: number;
   /** `own`: offered at once; the others fold out. */
   warbands: { warbandId: string; name: string; own: boolean }[];
   picks: Record<string, Pick[]>;
   picksError: string | null;
   /** Named from the start: the two of a casualty. */
   named: Mention[];
-  onSave: (m: { tag: Tag; words: string; mentions: Mention[] }) => void;
+  onSave: (m: { tag: Tag; words: string; mentions: Mention[]; turn: number | null }) => void;
 }
 
 /** `formKey` starts the form anew each time the sheet opens. */
@@ -51,7 +55,8 @@ export function MomentSheet({
 
 function MomentForm({
   close,
-  turn,
+  turn: turn0,
+  lastTurn,
   warbands,
   picks,
   picksError,
@@ -62,6 +67,7 @@ function MomentForm({
   const [mentions, setMentions] = useState<Mention[]>(named);
   const [tag, setTag] = useState<Tag | null>(null);
   const [words, setWords] = useState('');
+  const [turn, setTurn] = useState(turn0);
   const near = warbands.filter((w) => w.own);
   const far = warbands.filter((w) => !w.own);
   const [others, setOthers] = useState(
@@ -88,10 +94,11 @@ function MomentForm({
       className={ui.page}
       onSubmit={(e) => {
         e.preventDefault();
-        if (ready) close(() => onSave({ tag, words: words.trim(), mentions }));
+        if (ready) close(() => onSave({ tag, words: words.trim(), mentions, turn }));
       }}
     >
-      <h2 id="moment-title">A moment · turn {turn}</h2>
+      <h2 id="moment-title">A moment{turn0 ? ` · turn ${turn0}` : ''}</h2>
+      {lastTurn !== undefined && <TurnField last={lastTurn} value={turn} onChange={setTurn} />}
       <fieldset className={styles.side}>
         <legend>Who (up to four)</legend>
         {picksError && <p className={ui.message}>{picksError}</p>}

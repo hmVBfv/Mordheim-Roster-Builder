@@ -12,6 +12,7 @@
 import type { GameData } from '../data/types.ts';
 import type { Change } from '../changes/diff.ts';
 import { explanationOf } from '../changes/reconcile.ts';
+import { scenarioLine } from '../campaign/scenarios.ts';
 import type { PostBattleState } from '../campaign/postbattle.ts';
 import type { WarbandState } from '../state/types.ts';
 import type { CastRow } from './cast.ts';
@@ -154,6 +155,8 @@ export interface PackInput {
     district: string;
     playedAt: string | null;
     scenario: { title: string; rules: string } | null;
+    /** The warband that attacked; empty or left out where nobody said. */
+    attackerId?: string;
   };
   warbands: PackWarband[];
   /** What the records say at a glance (`battleFacts`). */
@@ -334,12 +337,20 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
 
   /* ---- who fought and where ---- */
   L.push('', '## Who fought', '');
+  const attacker = input.warbands.find((w) => w.warbandId === b.attackerId)?.name ?? '';
+  const played = scenarioLine(
+    b.scenario?.title ?? '',
+    attacker,
+    input.warbands.map((w) => w.name),
+  );
+  // who attacked makes it a sentence, which stands on a line of its own
   const meta = [
     b.district && `Location: ${b.district}`,
-    b.scenario && `Scenario: ${b.scenario.title}`,
+    !attacker && played,
     b.playedAt && `Played: ${b.playedAt}`,
   ].filter(Boolean);
   if (meta.length) L.push(meta.join(' · '), '');
+  if (attacker) L.push(played, '');
   for (const w of input.warbands)
     L.push(
       `- **${w.name}** (${w.type})${w.player ? `, played by ${w.player}` : ''}${w.outcome ? ` — ${w.outcome}` : ''}`,

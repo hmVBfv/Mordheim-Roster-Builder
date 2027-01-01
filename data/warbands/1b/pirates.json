@@ -154,6 +154,7 @@
       },
       {
         "id": "swabbie",
+        "rout": "ignored",
         "t": "hen",
         "name": "Swabbie",
         "cost": 0,

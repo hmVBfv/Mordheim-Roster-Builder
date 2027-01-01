@@ -9,6 +9,7 @@
     "units": [
       {
         "id": "ogrehunter",
+        "rout": "leads",
         "t": "hero",
         "name": "Ogre Hunter",
         "cost": 145,

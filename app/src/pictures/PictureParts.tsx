@@ -5,6 +5,7 @@
    picture is made smaller on this phone first; what leaves it is only the
    pixels. With a finger, "Take a photo" opens the camera straight away. */
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { TurnField } from '../battle/TurnField.tsx';
 import { SheetDialog } from '../ui/SheetDialog.tsx';
 import { SwipeRow } from '../ui/swipe/SwipeRow.tsx';
 import ui from '../ui/ui.module.css';
@@ -20,8 +21,11 @@ export function PictureCard({
   canRemove,
   onRemove,
   swipe,
+  place,
 }: {
   p: ShownPicture;
+  /** The name its place on the page goes by, for a way there. */
+  place?: string;
   cid: string;
   where?: string;
   canRemove: boolean;
@@ -65,7 +69,12 @@ export function PictureCard({
       )}
     </>
   );
-  if (!swipe) return <li className={look}>{shown}</li>;
+  if (!swipe)
+    return (
+      <li className={look} id={place} tabIndex={place ? -1 : undefined}>
+        {shown}
+      </li>
+    );
   return (
     <SwipeRow
       name={alt}
@@ -77,8 +86,8 @@ export function PictureCard({
 
 interface FormProps {
   battles: BattleChoice[];
-  /** The game night: the picture belongs to this battle, at this turn. */
-  fixed?: { battleId: string; turn: number };
+  /** The battle's page: the picture belongs to this battle, at this turn. Once it is closed there is none of its own, and with `lastTurn` it is picked. */
+  fixed?: { battleId: string; turn: number | null; lastTurn?: number };
   canLead: boolean;
   onSave: (meta: PictureMeta, bytes: ArrayBuffer) => void;
 }
@@ -110,6 +119,7 @@ function PictureForm({ close, battles, fixed, canLead, onSave }: FormProps & { c
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [caption, setCaption] = useState('');
+  const [turn, setTurn] = useState(fixed?.turn ?? null);
   const [visibility, setVisibility] = useState<PictureVisibility>('public');
   const [battleId, setBattleId] = useState(fixed?.battleId ?? battles.find((b) => b.open)?.id ?? '');
   // the preview's address goes with the preview
@@ -139,7 +149,7 @@ function PictureForm({ close, battles, fixed, canLead, onSave }: FormProps & { c
     if (!shrunk) return;
     const meta: PictureMeta = {
       battleId: battleId || null,
-      turn: fixed && battleId === fixed.battleId ? fixed.turn : null,
+      turn: fixed && battleId === fixed.battleId ? turn : null,
       mime: shrunk.mime,
       bytes: shrunk.bytes.byteLength,
       width: shrunk.width,
@@ -152,7 +162,8 @@ function PictureForm({ close, battles, fixed, canLead, onSave }: FormProps & { c
 
   return (
     <form className={ui.page} onSubmit={submit}>
-      <h2 id="picture-title">A picture{fixed ? ` · turn ${fixed.turn}` : ''}</h2>
+      <h2 id="picture-title">A picture{fixed?.turn ? ` · turn ${fixed.turn}` : ''}</h2>
+      {fixed?.lastTurn !== undefined && <TurnField last={fixed.lastTurn} value={turn} onChange={setTurn} />}
       <label className={ui.field} htmlFor={ids.file}>
         <span>Screenshot or photo</span>
         <input

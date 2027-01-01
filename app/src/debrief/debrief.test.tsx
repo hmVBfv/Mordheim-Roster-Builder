@@ -247,7 +247,8 @@ describe('Debrief', () => {
     await t.user.click(line);
     await waitFor(() => expect(sheet().hasAttribute('open')).toBe(true));
     await t.user.click(button('Skip'));
-    expect(localStorage.getItem(`debrief-skip:${t.b.id}:${t.penitents}`)).toBe('1');
+    // the sheet closes first, and that takes a moment
+    await waitFor(() => expect(localStorage.getItem(`debrief-skip:${t.b.id}:${t.penitents}`)).toBe('1'));
     view.unmount();
     render(
       <MemoryRouter initialEntries={[`/campaign/${t.c.id}`]}>

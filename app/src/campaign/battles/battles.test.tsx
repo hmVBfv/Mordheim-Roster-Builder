@@ -283,6 +283,9 @@ describe('the Battles tab', () => {
       visibility: 'public',
     } as never);
     battles[4]!.scenario = 's1';
+    const attacked = battles[3]!;
+    attacked.scenarioName = 'Surprise Attack';
+    attacked.attackerId = attacked.participants[0]!.warbandId;
     at(`/campaign/${c.id}/battles`);
     await screen.findByText('Battle 4 · The mill');
     const list = entries();
@@ -291,7 +294,9 @@ describe('the Battles tab', () => {
     expect(first.getByText('live · 0/2 confirmed')).toBeTruthy();
     // nothing to count while it is fought
     expect(sides(list[0]!)).toEqual(['Clan Rikkit’s Claw | – | – | –', 'The Iron Ravens | – | – | –']);
-    expect(within(list[1]!).getByText(/scenario: The Comet’s Shard/)).toBeTruthy();
+    expect(within(list[1]!).getByText(/Scenario: The Comet’s Shard/)).toBeTruthy();
+    // a scenario of the rulebook by its name, and who attacked whom
+    expect(within(list[2]!).getByText(/Scenario: Surprise Attack – .+ attacked, .+ defended\./)).toBeTruthy();
     expect(within(list[5]!).getByText('closed · 1/2 marked')).toBeTruthy();
     expect(sides(list[5]!)[1]).toBe('Clan Rikkit’s Claw | Routed | 4 own · 3 foe | 119 → –');
   });

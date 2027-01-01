@@ -200,6 +200,24 @@ describe('the timeline', () => {
     expect(segs[2]!.report).toMatchObject({ battle: { id: B1 }, outcomes: [{ outcome: 'victory' }] });
   });
 
+  it('what is written down after closing stands in the turn it tells of; without a turn, in the aftermath (C5)', () => {
+    const late = '2026-10-06T10:00:00Z';
+    const segs = buildTimeline(
+      BATTLES,
+      [
+        note('t3', '2026-10-05T20:00:00Z', { battleId: B1, turn: 3 }),
+        note('late2', late, { battleId: B1, turn: 2, kind: 'quote' }),
+        note('late', late, { battleId: B1 }),
+      ],
+      [picture('pic2', late, B1, 2)],
+      EMPTY,
+    );
+    const ids = (key: string) => segs.find((s) => s.key === key)!.blocks.map((b) => b.id);
+    expect(ids(`b${B1}:battle`).at(-1)).toBe('t3');
+    expect(ids(`b${B1}:battle`).sort()).toEqual(['late2', 'pic2', 't3']);
+    expect(ids(`b${B1}:after`)).toEqual(['late']);
+  });
+
   it('a moved block stands where it was moved; one step up or down crosses into the next segment at an edge', () => {
     const notes = [
       note('a', '2026-10-05T20:00:00Z', { battleId: B1 }),

@@ -16,6 +16,8 @@ import { useNavigate } from 'react-router';
 import { errorText } from '../account/api.ts';
 import { useSession } from '../account/session.ts';
 import { createBattle } from '../battle/api.ts';
+import { PlayedFields, useReleased } from '../battle/PlayedAs.tsx';
+import { NOT_SET, pickName, playedAs, type PlayedForm } from '../battle/played.ts';
 import { newId } from '../db/ids.ts';
 import { loadGameData } from '../game/gameData.ts';
 import { useGameData } from '../game/useGameData.ts';
@@ -48,43 +50,54 @@ export function Districts({ value, onChange }: { value: string; onChange: (v: st
 const listed = (names: string[], word = 'and') =>
   names.length > 1 ? `${names.slice(0, -1).join(', ')} ${word} ${names.at(-1)!}` : (names[0] ?? '');
 
+interface PlaceHint {
+  text: string;
+  /** What "Use this" fills in: the scenario suggested, and who attacks in it. */
+  use?: { scenario: string; attackerId: string };
+}
+
 /** What a battle at this district brings for those who fight it: the scenario the map suggests, what the way there costs,
-    and a first game away from the gates. Hints only; nothing is booked here. */
+    and a first game away from the gates. Hints only; nothing is booked here, and the scenario is only taken with a tap. */
 function placeHints(
   data: GameData,
   map: CampaignMap,
   district: string,
   fighting: string[],
   nameOf: (warbandId: string) => string,
-): string[] {
+): PlaceHint[] {
   const place = data.DISTRICTS.find((d) => d.id === district);
   if (!place) return [];
-  const out: string[] = [];
+  const out: PlaceHint[] = [];
   if (fighting.length === 2) {
     const hint = scenarioHint(map.holders, fighting[0]!, fighting[1]!, district);
     if (hint?.kind === 'surprise')
-      out.push(
-        `Surprise Attack (scenario 9): ${nameOf(hint.attacker)} attacks, ${nameOf(hint.defender)} defends its ground.`,
-      );
-    else if (hint) out.push('Defend the Find (scenario 1): both hold a foothold here.');
+      out.push({
+        text: `Surprise Attack (scenario 9): ${nameOf(hint.attacker)} attacks, ${nameOf(hint.defender)} defends its ground.`,
+        use: { scenario: 'Surprise Attack', attackerId: hint.attacker },
+      });
+    else if (hint)
+      out.push({
+        text: 'Defend the Find (scenario 1): both hold a foothold here.',
+        use: { scenario: 'Defend the Find', attackerId: '' },
+      });
   }
   // gate fee and toll are part of what the districts give
   if (map.districtBenefits) {
     const way = fighting.map((id) => ({ id, ...fees(data, map.holders, id, district) }));
     const atGate = way.filter((w) => w.gateFee).map((w) => nameOf(w.id));
-    if (atGate.length) out.push(`Gate fee 5 gc for ${listed(atGate)}: no foothold at a gate.`);
+    if (atGate.length) out.push({ text: `Gate fee 5 gc for ${listed(atGate)}: no foothold at a gate.` });
     const toll = way.filter((w) => w.tollTo);
     if (toll.length)
-      out.push(
-        `Toll: ${nameOf(toll[0]!.tollTo!)} gains 2D6 gc if ${listed(
+      out.push({
+        text: `Toll: ${nameOf(toll[0]!.tollTo!)} gains 2D6 gc if ${listed(
           toll.map((w) => nameOf(w.id)),
           'or',
         )} crosses the Middle Bridge.`,
-      );
+      });
   }
   if (map.mapReach && !place.gate) {
     const fresh = fighting.filter((id) => !explored(map.battles, id).length).map(nameOf);
-    if (fresh.length) out.push(`First game of ${listed(fresh)}: the map rules set it at a gate.`);
+    if (fresh.length) out.push({ text: `First game of ${listed(fresh)}: the map rules set it at a gate.` });
   }
   return out;
 }
@@ -146,6 +159,10 @@ export function useNewBattle(
   /** A district out of reach, all the same: the leaders' call. */
   const [outside, setOutside] = useState(false);
   const [onMap, setOnMap] = useState(false);
+  const [played, setPlayed] = useState<PlayedForm>(NOT_SET);
+  /** The campaign's scenarios are asked for with the first opening. */
+  const [wanted, setWanted] = useState(false);
+  const scenarios = useReleased(id, wanted);
   /** What the leader ticked or unticked by hand; everyone else follows the battle number. */
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
@@ -173,6 +190,7 @@ export function useNewBattle(
     return e?.name || e?.wbName || 'another warband';
   };
   const hints = data && map ? placeHints(data, map, district, fighting, nameOf) : [];
+  const fighters = fighting.map((w) => ({ id: w, name: nameOf(w) }));
   const areas = data ? Object.entries(Object.groupBy(data.DISTRICTS, (d) => d.area ?? 'Elsewhere')) : [];
   const session = useSession();
   const me = session.status === 'in' || session.status === 'unreachable' ? session.user?.id : undefined;
@@ -180,7 +198,9 @@ export function useNewBattle(
     setBusy(true);
     setError(null);
     try {
-      const battle = { id: newId(), round, title: title.trim(), district, warbandIds: fighting };
+      // only what was said is sent
+      const said = Object.fromEntries(Object.entries(playedAs(played, fighters)).filter(([, v]) => v));
+      const battle = { id: newId(), round, title: title.trim(), district, warbandIds: fighting, ...said };
       // the server notes the call in the battle's protocol
       const sent: typeof battle & { outsideReach?: boolean } = beyond ? { ...battle, outsideReach: true } : battle;
       const v = await createBattle(id, sent);
@@ -197,6 +217,8 @@ export function useNewBattle(
     setDistrict(at);
     setOutside(false);
     setOnMap(false);
+    setPlayed(NOT_SET);
+    setWanted(true);
     setTicked(warbandIds ? Object.fromEntries(ready.map((e) => [e.warbandId, warbandIds.includes(e.warbandId)])) : {});
     setError(null);
     open();
@@ -335,11 +357,23 @@ export function useNewBattle(
         )}
         {hints.length > 0 && (
           <ul className={ui.lineList} aria-label="At this district">
-            {hints.map((h) => (
-              <li key={h}>{h}</li>
+            {hints.map(({ text, use }) => (
+              <li key={text} className={use ? styles.hint : undefined}>
+                <span>{text}</span>
+                {use && (
+                  <button
+                    type="button"
+                    className={ui.buttonQuiet}
+                    onClick={() => setPlayed({ ...pickName(use.scenario), attackerId: use.attackerId })}
+                  >
+                    Use this
+                  </button>
+                )}
+              </li>
             ))}
           </ul>
         )}
+        <PlayedFields value={played} onChange={setPlayed} scenarios={scenarios} fighters={fighters} />
         {error && (
           <p className={`${ui.message} ${ui.error}`} role="alert">
             {error}

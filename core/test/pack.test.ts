@@ -202,6 +202,21 @@ describe('buildPack', () => {
     expect(md).toContain('### The scenario: Fog on the Stir\n\nFog covers the table.\nNo shooting beyond 8".');
   });
 
+  it('says who attacked and who defended, on a line of its own; a scenario known by its name alone has no section', () => {
+    const attacker = INPUT.warbands[0]!.warbandId;
+    const told = pack(
+      {},
+      {
+        ...INPUT,
+        battle: { ...INPUT.battle, scenario: { title: 'Surprise Attack', rules: '' }, attackerId: attacker },
+      },
+    );
+    expect(told).toContain(
+      'Location: Merchants’ Quarter · Played: 2026-09-22\n\nScenario: Surprise Attack – The Silver Caravan attacked, Clan Skrittle defended.\n\n- **The Silver Caravan**',
+    );
+    expect(told).not.toContain('### The scenario');
+  });
+
   it('tells the battle in story order: before, course, aftermath; a quote verbatim and apart; a sealed note marked as opened', () => {
     const at = (s: string) => md.indexOf(s);
     expect(at('### Before the battle')).toBeGreaterThan(0);

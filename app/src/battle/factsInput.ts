@@ -4,7 +4,7 @@
 import { districtAround, warbandRecords } from '@mordheim/core';
 import type { FactsInput, GameData, WarbandState } from '@mordheim/core';
 import type { CampaignView } from '../campaign/api.ts';
-import { readTotals, type BattleView, type CasualtyPayload } from './api.ts';
+import { readTotals, routEntry, type BattleView, type CasualtyPayload } from './api.ts';
 
 /** A warband's files: as it is now, and as marked after the battle. */
 export interface FactsFiles {
@@ -48,6 +48,7 @@ export function factsInput(
         warbandId: p.warbandId,
         name: p.name,
         outcome: p.outcome,
+        routTurn: routEntry(entries, p.warbandId)?.turn ?? null,
         rating: readTotals(p.beforeTotals)?.rating ?? null,
         records: f?.now
           ? warbandRecords(data, {
