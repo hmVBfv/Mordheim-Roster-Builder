@@ -117,6 +117,9 @@ All three read the same audited rules data in `data/`.
   chapter. The app itself never calls an AI (ADR 0018). A chapter written
   elsewhere comes back as a draft, is checked against the hidden background
   and published by a leader.
+- **More material:** an AI pack for the prologue and for the whole campaign so
+  far, as text or as data (.json), and "Story material" for every player, with
+  the lives of their own warriors.
 
 ## How the numbers work
 

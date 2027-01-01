@@ -25,6 +25,7 @@ import { FieldsSheet, type Field, type FieldsEdit } from './FieldsSheet.tsx';
 import { loadIntros, type Intro } from './intro.ts';
 import { loadUnitLore } from './unitLore.ts';
 import { Life } from './Life.tsx';
+import { MaterialButton } from './MaterialButton.tsx';
 import { CANON_FIELDS, L, peopleOf, PROFILE_FIELDS, PROLOGUE_QUESTIONS, type Person } from './people.ts';
 import styles from './Story.module.css';
 import { BackLink } from '../ui/BackLink.tsx';
@@ -331,6 +332,7 @@ function StoryBody({ rec }: { rec: StoredWarband }) {
           Their lives
         </h2>
         <p className={ui.muted}>Battles, wounds, advances and what was written about each of them, in order.</p>
+        {people.length > 0 && <MaterialButton rec={rec} state={state} />}
         {people.length === 0 && <Empty scene="camp" title="No warriors yet." />}
         {groups.map(({ g, list }) => (
           <div key={g} role="group" aria-label={GROUP_NAMES[g]}>

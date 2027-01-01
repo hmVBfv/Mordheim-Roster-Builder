@@ -3,6 +3,7 @@
    canon, the world, the background with its hard rules, the style – made on
    the leader's device from what the app already reads. Against the stand-in
    server (sync/fakeSync.ts). */
+import * as core from '@mordheim/core';
 import { ctxOf, stageTotals, writeSave } from '@mordheim/core';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -342,7 +343,7 @@ describe('the AI pack', () => {
     at(`/campaign/${c.id}/timeline`);
     const { sheet, prompt } = await openPack(user);
     const t = prompt.value;
-    expect(t.split('\n')[0]).toBe('<!-- mordheim-ai-pack format=7 -->');
+    expect(t.split('\n')[0]).toBe('<!-- mordheim-ai-pack format=8 kind=battle -->');
     expect(t).toContain('# The Hel Fenn Campaign — Battle 1: Hel Fenn ferry');
     // what the records say at a glance stands before the warbands, the writer told to keep to it
     expect(t).toContain('Lines under ‘At a glance’ are computed from the records');
@@ -788,18 +789,286 @@ describe('the AI pack', () => {
     const { c } = scene('leader');
     at(`/campaign/${c.id}/timeline`);
     await screen.findByRole('button', { name: 'AI pack…' });
-    expect(screen.getByText(/AI pack: one prompt with a battle’s material/)).toBeTruthy();
+    expect(screen.getByText(/AI pack: one prompt with the material of a battle/)).toBeTruthy();
   });
 
-  it('with no battle yet the button waits', async () => {
+  it('with no battle yet it is made for the prologue', async () => {
     const srv = server({ totp: true });
     const c = srv.addCampaign({
       name: 'The Hel Fenn Campaign',
       others: [{ player: 'Anna', data: saveOf('The Grey Penitents') }],
     });
     at(`/campaign/${c.id}/timeline`);
-    const button = await screen.findByRole('button', { name: 'AI pack…' });
-    expect(button.hasAttribute('disabled')).toBe(true);
+    const { sheet, prompt } = await openPack(userEvent.setup());
+    expect(prompt.value).toContain('# The Hel Fenn Campaign — The prologue');
+    expect(within(sheet).getByRole<HTMLInputElement>('radio', { name: /^A battle/ }).disabled).toBe(true);
+    expect(within(sheet).getByRole<HTMLInputElement>('radio', { name: /^The prologue/ }).checked).toBe(true);
+  });
+});
+
+describe('the AI pack for more than a battle (C6)', () => {
+  const field = (sheet: HTMLElement) =>
+    within(sheet).getByLabelText<HTMLTextAreaElement>('The prompt, as it will be copied');
+  const headings = (md: string) => [...md.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+  /** What the sheet saves, instead of a download. */
+  function downloads() {
+    const files: { name: string; blob: Blob }[] = [];
+    let last: Blob;
+    URL.createObjectURL = (b: Blob | MediaSource) => {
+      last = b as Blob;
+      return 'blob:pack';
+    };
+    URL.revokeObjectURL = () => undefined;
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      files.push({ name: this.download, blob: last });
+    });
+    return files;
+  }
+
+  /** The scene above, and a second battle after it: Hans fell in the first, and what the players want next is said. */
+  function campaign() {
+    const s = scene();
+    const { srv, c, b } = s;
+    const anna = c.enrolments[0]!;
+    // Anna's save as it is today: her own record of battle 1, where a second hero fell
+    let st = readSave(data, anna.data)!;
+    st = { ...st, campaign: { ...st.campaign, on: true, round: 1, districts: {} } };
+    const hans = st.models[1]!.uid;
+    st = core.setModelName(ctxOf(data, st), hans, 'Hans');
+    st = core.addBattle(ctxOf(data, st), { round: 1, outcome: 'Victory' });
+    st = core.addCasualty(ctxOf(data, st), {
+      victim: { uid: hans, name: 'Hans' },
+      attacker: { name: 'Skritch', wb: 'skaven' },
+      battleId: (st.campaign!.battles as { id: number }[])[0]!.id,
+    } as core.CasualtyInput);
+    const fell = st.campaign!.casualties!.at(-1)!.id;
+    st = core.injure(ctxOf(data, st), hans, { hero: { code: '11-15' } }, { casualtyId: fell });
+    // the version marked before all that, in the stand-in's count (its newest is always 1)
+    anna.versions = { 5: anna.data };
+    for (const t of anna.tags!) t.rev = 5;
+    anna.data = writeSave(ctxOf(data, st));
+    c.round = 1;
+    srv.noteFrom(c.id, {
+      author: 'Anna',
+      text: 'Ulrich dreams of the ferry.',
+      battleId: b.id,
+      kind: 'scene',
+      mentions: [{ warbandId: anna.warbandId, uid: st.models[0]!.uid, name: 'Ulrich' }],
+    });
+    srv.noteFrom(c.id, { author: 'Ben', text: 'Who paid the ferrymen?', battleId: b.id, kind: 'hook' });
+    srv.noteFrom(c.id, {
+      author: 'Ben',
+      text: 'What they want next: revenge on Ulrich.',
+      battleId: b.id,
+      kind: 'hook',
+      tag: 'wish',
+    });
+    srv.noteFrom(c.id, {
+      author: 'Kai',
+      text: 'LEADER-ONLY thread: the Countess.',
+      kind: 'hook',
+      visibility: 'leader',
+    });
+    const second = srv.addBattle(c.id, { title: 'The mill', round: 2 });
+    Object.assign(second, { scenarioName: 'Skirmish', attackerId: anna.warbandId });
+    srv.noteFrom(c.id, {
+      author: 'Kai',
+      text: 'SEALED-STILL: I go for the mill.',
+      battleId: second.id,
+      kind: 'hook',
+      visibility: 'sealed',
+    });
+    srv.draftFrom(c.id, { title: 'Die Mühle', text: 'DRAFT-TEXT', label: 'Kapitel 2' });
+    return { ...s, second, anna };
+  }
+
+  it('the prologue: who came to Mordheim, the background not further than that, the chapters there are', async () => {
+    const { srv, c, b, anna } = campaign();
+    Object.assign(
+      srv.backgroundFrom(c.id, {
+        kind: 'thread',
+        title: 'Early truth',
+        truth: 'Told from the ferry.',
+        status: 'active',
+        reveal: 'revealed',
+      }),
+      { revealFromBattle: b.id },
+    );
+    const today = structuredClone(anna.data) as { story: { prologue?: string } };
+    today.story.prologue = 'They came up the river with the last barge.';
+    anna.data = today;
+    anna.tags = [
+      {
+        ...anna.tags!.find((t) => t.kind === 'after_battle')!,
+        id: 'tag-start',
+        kind: 'start',
+        rev: 5,
+        round: 0,
+        battleId: null,
+      },
+      ...anna.tags!.filter((t) => t.kind !== 'start'),
+    ];
+    const files = downloads();
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/timeline`);
+    const { sheet } = await openPack(user);
+    await user.click(within(sheet).getByRole('radio', { name: /^The prologue/ }));
+    await waitFor(() => expect(field(sheet).value).toContain('# The Hel Fenn Campaign — The prologue'));
+    const t = field(sheet).value;
+    expect(headings(t)).toEqual([
+      'World',
+      'The warbands',
+      'The prologue so far',
+      'Canon',
+      'Background — hard rules ⚑',
+      'Style',
+    ]);
+    expect(t).toContain('They came up the river with the last barge.');
+    expect(t).toContain('### Prolog · Auf Flügeln aus Feuer\n\nDie Fähre kam aus dem Nebel.');
+    expect(t).toMatch(/### Early truth \(thread\)\s+Rule: HIDDEN/);
+    // from the version it began with: the man who fell since is there, without the name he got later
+    expect(t).toMatch(/\| Ulrich der Graue \| .*Hero/);
+    const cast = t.slice(t.indexOf('### The Grey Penitents'), t.indexOf('### Clan Skrittle'));
+    const began = readSave(data, anna.versions![5])!;
+    expect(cast.match(/^\| (?!Warrior|---)/gm)).toHaveLength(
+      began.models.length + (began.hired ?? []).length + (began.dp ?? []).length,
+    );
+    expect(t).not.toContain('Hans');
+    expect(t).not.toContain('Record');
+    // there is no battle to choose, and no part of one
+    expect(within(sheet).queryByLabelText('Battle')).toBeNull();
+    expect(within(sheet).queryByRole('checkbox', { name: /Aftermath/ })).toBeNull();
+    await user.click(within(sheet).getByRole('button', { name: 'Download .md' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Download .json' }));
+    expect(files.map((f) => f.name)).toEqual([
+      'the-hel-fenn-campaign-prologue-ai-pack.md',
+      'the-hel-fenn-campaign-prologue-ai-pack.json',
+    ]);
+  });
+
+  it('the campaign so far: both battles, the lives, who fell, the open threads and the chapters, as text and as data', async () => {
+    const { c, anna } = campaign();
+    const files = downloads();
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/timeline`);
+    const { sheet } = await openPack(user);
+    await user.click(within(sheet).getByRole('radio', { name: /^The campaign so far/ }));
+    await waitFor(() => expect(field(sheet).value).toContain('# The Hel Fenn Campaign — The campaign so far'));
+    const t = field(sheet).value;
+    expect(headings(t)).toEqual([
+      'Where the campaign stands',
+      'The battles',
+      'The warbands',
+      'Open threads',
+      'The chapters',
+      'World',
+      'Canon',
+      'Background — hard rules ⚑',
+      'Style',
+    ]);
+    expect(t).toContain('After battle 1.');
+    expect(t).toMatch(/### Battle 1: Hel Fenn ferry\n\nScenario: Fog on the Stir[^]*?- The battle ran 4 turns\./);
+    expect(t).toMatch(
+      /### Battle 2: The mill\n\nScenario: Skirmish – The Grey Penitents attacked, Clan Skrittle defended\.[^]*?Still being fought/,
+    );
+    expect(t).toMatch(/\*\*Ulrich\*\*[^]*?He learned it the hard way\./);
+    expect(t).toContain('- Battle 1 · note by Anna: “Ulrich dreams of the ferry.”');
+    expect(t).toMatch(/#### The fallen\n\n- Hans \(.+\) fell.* Slain by Skritch\./);
+    // the newest thread first
+    expect(t).toContain(
+      '## Open threads\n\n- What they want next (Battle 1, Ben): Revenge on Ulrich\n- Open thread (Battle 1, Ben): Who paid the ferrymen?\n',
+    );
+    expect(t).toContain('- Prolog · Auf Flügeln aus Feuer — published\n- Kapitel 2 · Die Mühle — draft');
+    expect(within(sheet).getByText('2 leaders’ notes stay out')).toBeTruthy();
+
+    await user.click(within(sheet).getByRole('button', { name: 'Download .json' }));
+    expect(files[0]!.name).toBe('the-hel-fenn-campaign-so-far-ai-pack.json');
+    expect(files[0]!.blob.type).toBe('application/json');
+    const raw = await files[0]!.blob.text();
+    const j = core.packJsonSchema.parse(JSON.parse(raw));
+    if (j.kind !== 'campaign') throw new Error(j.kind);
+    expect(j.battles.map((x) => x.title)).toEqual(['Hel Fenn ferry', 'The mill']);
+    expect(j.warbands[0]!.fallen!.map((f) => f.name)).toEqual(['Hans']);
+    for (const text of [t, raw]) {
+      for (const out of ['LEADER-ONLY', 'SEALED-STILL', 'DRAFT-TEXT', 'PLANNED-ONLY', 'GM-ONLY'])
+        expect(text).not.toContain(out);
+      // nobody's account
+      for (const m of c.members) expect(text).not.toMatch(new RegExp(`\\b${m.userId}\\b`));
+    }
+
+    // without the lives and without Anna's warriors
+    await user.click(within(sheet).getByRole('checkbox', { name: /^Lives/ }));
+    expect(field(sheet).value).not.toContain('#### Lives');
+    await user.click(within(sheet).getByRole('checkbox', { name: 'The Grey Penitents' }));
+    expect(field(sheet).value).not.toContain('Hans');
+    expect(field(sheet).value).toContain('| The Grey Penitents |');
+    expect(anna.data).toBeTruthy();
+  });
+
+  it('reads the campaign once, one warband after the other, and says how far it is', async () => {
+    const { srv, c, anna } = campaign();
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/timeline`);
+    const { sheet } = await openPack(user);
+    srv.state.calls.length = 0;
+    // the last warband answers only when it may
+    const answer = globalThis.fetch;
+    let open = () => {};
+    const gate = new Promise<void>((ok) => (open = ok));
+    const ben = c.enrolments[1]!.warbandId;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes(`/warbands/${ben}`)) await gate;
+      return answer(input, init);
+    });
+    await user.click(within(sheet).getByRole('radio', { name: /^The campaign so far/ }));
+    expect(await within(sheet).findByText('Reading 2 of 2 warbands…')).toBeTruthy();
+    open();
+    await waitFor(() => expect(field(sheet).value).toContain('The campaign so far'));
+    const asked = () => srv.state.calls.filter((x) => x.endsWith(`/warbands/${anna.warbandId}`)).length;
+    // the newest version and the one marked after the battle
+    const once = asked();
+    expect(once).toBe(2);
+    await user.click(within(sheet).getByRole('radio', { name: /^A battle/ }));
+    await user.click(within(sheet).getByRole('radio', { name: /^The campaign so far/ }));
+    await waitFor(() => expect(field(sheet).value).toContain('The campaign so far'));
+    expect(asked()).toBe(once);
+  });
+
+  it('a battle as data: the same choice, and no word only leaders may read', async () => {
+    const { c, b } = scene();
+    const files = downloads();
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/timeline`);
+    const { sheet } = await openPack(user);
+    await user.click(within(sheet).getByRole('checkbox', { name: /^Background/ }));
+    await user.click(within(sheet).getByRole('button', { name: 'Download .json' }));
+    expect(files[0]!.name).toBe('the-hel-fenn-campaign-battle-1-ai-pack.json');
+    const raw = await files[0]!.blob.text();
+    const j = core.packJsonSchema.parse(JSON.parse(raw));
+    if (j.kind !== 'battle') throw new Error(j.kind);
+    expect(j.format).toBe(core.PACK_FORMAT);
+    expect(j.battle).toMatchObject({ round: 1, title: 'Hel Fenn ferry', scenario: 'Fog on the Stir', turns: 4 });
+    expect(j.warbands.map((w) => w.uid)).toEqual(b.participants.map((p) => p.warbandId));
+    expect(j.protocol.map((x) => x.text)).toContain('The ferry burns.');
+    expect(j).not.toHaveProperty('background');
+    for (const out of ['LEADER-ONLY', 'He is the ferryman’s brother.', 'user-', `"${KAI.id}"`])
+      expect(raw).not.toContain(out);
+  });
+
+  it('says when a pack is long, and what can go', async () => {
+    const { srv, c } = campaign();
+    const user = userEvent.setup();
+    at(`/campaign/${c.id}/timeline`);
+    const first = await openPack(user);
+    await user.click(within(first.sheet).getByRole('radio', { name: /^The campaign so far/ }));
+    await waitFor(() => expect(field(first.sheet).value).toContain('The campaign so far'));
+    expect(within(first.sheet).getByText(/about [\d,]+ words/)).toBeTruthy();
+    expect(within(first.sheet).queryByText(/^Long:/)).toBeNull();
+    await user.click(within(first.sheet).getByRole('button', { name: 'Close' }));
+    srv.styleFrom(c.id, 'word '.repeat(core.LONG_PACK));
+    const { sheet } = await openPack(user);
+    await user.click(within(sheet).getByRole('radio', { name: /^The campaign so far/ }));
+    expect(await within(sheet).findByText('Long: leave out “Lives” or pick fewer warbands.')).toBeTruthy();
   });
 });
 

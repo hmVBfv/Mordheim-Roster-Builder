@@ -201,7 +201,7 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
   const [reading, setReading] = useState<{ c: ChapterSummary; lang: Lang } | null>(null);
   const { ref: importRef, open: openImport, close: closeImport } = useSheet();
   const [importKey, setImportKey] = useState(0);
-  // the AI pack (4b4a): a leader's prompt for whoever writes the next chapter
+  // the AI pack (4b4a): a leader's prompt for whoever writes the chronicle
   const { ref: packRef, open: openPack, close: closePack } = useSheet();
   const [packKey, setPackKey] = useState<number | null>(null);
   const crestOf = useMemo(
@@ -280,7 +280,7 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
           <button
             type="button"
             className={ui.button}
-            disabled={(view.battles ?? []).length === 0 || !tl.data || !notes.notes || !pics.pictures}
+            disabled={!tl.data || !notes.notes || !pics.pictures}
             onClick={() => {
               setPackKey((k) => (k ?? 0) + 1);
               openPack();
@@ -302,7 +302,8 @@ export function TimelineTab({ id, view, user, lead }: { id: string; view: Campai
       )}
       {lead && (
         <p className={ui.muted}>
-          AI pack: one prompt with a battle’s material, to give to an AI that writes the chapter.
+          AI pack: one prompt with the material of a battle, for the prologue or of the whole campaign, to give to an AI
+          that writes the chronicle.
         </p>
       )}
       {tl.error && (
