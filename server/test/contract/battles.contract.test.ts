@@ -88,6 +88,35 @@ export const BATTLE_STEPS: Step[] = [
     body: { scenario: 'Ambush', turn: 2, outcomes: { [W(1)]: 'victory' } },
   },
   {
+    name: 'name the scenario and who attacked',
+    method: 'PATCH',
+    url: `/campaigns/{c}/battles/${BATTLE}`,
+    body: { scenarioName: ' Surprise Attack ', attackerId: W(1) },
+  },
+  {
+    name: 'say that a warband attacked that did not fight',
+    method: 'PATCH',
+    url: `/campaigns/{c}/battles/${BATTLE}`,
+    body: { attackerId: W(5) },
+  },
+  {
+    name: 'set one up with an attacker who does not fight',
+    url: '/campaigns/{c}/battles',
+    body: { id: W(8), title: 'Attacked', warbandIds: [W(1)], attackerId: W(5) },
+  },
+  {
+    name: 'note the turn a warband routed in',
+    method: 'PUT',
+    url: `/campaigns/{c}/battles/${BATTLE}/protocol/${W(7)}`,
+    body: { turn: 2, kind: 'event', payload: { text: 'The Probes routed in turn 2', routOf: W(1) } },
+  },
+  {
+    name: 'note a rout of a warband that did not fight',
+    method: 'PUT',
+    url: `/campaigns/{c}/battles/${BATTLE}/protocol/${W(6)}`,
+    body: { turn: 2, kind: 'event', payload: { text: 'Gone', routOf: W(5) } },
+  },
+  {
     name: 'change it to a title taken',
     method: 'PATCH',
     url: `/campaigns/{c}/battles/${BATTLE}`,
@@ -293,6 +322,18 @@ export const BATTLE_STEPS: Step[] = [
     method: 'PATCH',
     url: `/campaigns/{c}/battles/${BATTLE}`,
     body: { playedAt: '2026-06-12' },
+  },
+  {
+    name: 'say what the closed battle was',
+    method: 'PATCH',
+    url: `/campaigns/{c}/battles/${BATTLE}`,
+    body: { scenario: '', scenarioName: 'Street Fight', attackerId: '' },
+  },
+  {
+    name: 'say it together with a turn',
+    method: 'PATCH',
+    url: `/campaigns/{c}/battles/${BATTLE}`,
+    body: { scenarioName: 'Skirmish', turn: 3 },
   },
   {
     name: 'a day that is none',

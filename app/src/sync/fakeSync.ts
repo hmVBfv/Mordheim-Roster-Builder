@@ -140,6 +140,8 @@ export interface FakeBattle {
   title: string;
   district: string;
   /** as the leader set it up or changed it */ scenario?: string;
+  /** a scenario by its name alone */ scenarioName?: string;
+  attackerId?: string;
   status: 'open' | 'closed';
   turn: number;
   createdAt: string;
@@ -809,6 +811,8 @@ export function createFakeSync(
           ? { id: b.district, name: opts.districtName?.(b.district) ?? b.district }
           : null,
       scenario: scenarioOfBattle(b),
+      scenarioName: b.scenarioName ?? '',
+      attackerId: b.attackerId ?? '',
       outcomes: Object.fromEntries(b.participants.map((p) => [p.warbandId, p.outcome])),
       casualties: counted ? battleCasualties(b) : {},
       totals: counted
@@ -854,6 +858,8 @@ export function createFakeSync(
       round: b.round,
       title: b.title,
       scenario: b.scenario ?? '',
+      scenarioName: b.scenarioName ?? '',
+      attackerId: b.attackerId ?? '',
       district: b.district,
       status: b.status,
       turn: b.turn,
@@ -972,6 +978,7 @@ export function createFakeSync(
       seq: next(),
       participants: Object.entries(o.outcomes).map(([warbandId, outcome]) => ({ warbandId, outcome })),
     } as FakeBattle;
+    if (b.attackerId && !(b.attackerId in o.outcomes)) b.attackerId = '';
     s.battles.set(id, b);
     followHistory(c);
     return b;
@@ -1797,7 +1804,7 @@ export function createFakeSync(
     };
     s.scenarios.set(sc.id, sc);
     const battle = s.battles.get(x.battleId ?? '');
-    if (battle) Object.assign(battle, { scenario: sc.id, seq: sc.seq });
+    if (battle) Object.assign(battle, { scenario: sc.id, scenarioName: '', seq: sc.seq });
     return sc;
   };
   const scenarioRoutes = (
@@ -1845,7 +1852,7 @@ export function createFakeSync(
         updatedAt: at(),
         seq: next(),
       });
-      Object.assign(battle, { scenario: cur.id, seq: cur.seq });
+      Object.assign(battle, { scenario: cur.id, scenarioName: '', seq: cur.seq });
       return answer(cur);
     }
     if (method !== 'PUT' || m[2]) return json(404, { error: 'not_found' });
@@ -2706,12 +2713,14 @@ export function createFakeSync(
     if (!p || typeof p !== 'object') return `not a ${String(kind)} (payload: expected object)`;
     if (kind === 'event') {
       if (
-        Object.keys(p).some((k) => k !== 'text') ||
+        Object.keys(p).some((k) => !['text', 'routOf'].includes(k)) ||
         typeof p.text !== 'string' ||
         !p.text.trim() ||
         p.text.trim().length > 1000
       )
         return 'not a event (text: invalid)';
+      if (p.routOf !== undefined && !fought.includes(String(p.routOf)))
+        return 'a warband named there did not fight this battle';
       return null;
     }
     if (
@@ -2774,6 +2783,8 @@ export function createFakeSync(
             error: 'invalid',
             problem: 'only warbands entered and confirmed in the campaign fight its battles',
           });
+        if (body.attackerId && !ws.includes(String(body.attackerId)))
+          return json(400, { error: 'invalid', problem: 'the attacker is one of the warbands that fight' });
         if (body.district && opts.districtOk && !opts.districtOk(String(body.district)))
           return json(400, { error: 'invalid', problem: 'no such district' });
         // as the server (beyondReach): a district none of them reaches is the leaders' call, noted in the protocol
@@ -2811,6 +2822,8 @@ export function createFakeSync(
         b.id = id;
         b.district = String(body.district ?? '');
         b.scenario = String(body.scenario ?? '').trim();
+        b.scenarioName = b.scenario ? '' : String(body.scenarioName ?? '').trim();
+        b.attackerId = String(body.attackerId ?? '');
         if (beyond)
           b.entries.push({
             // the server names the note after the battle too
@@ -2968,9 +2981,11 @@ export function createFakeSync(
       return json(409, { error: 'closed', problem: 'a closed battle stays: it is part of the story and of the marks' });
     const day = method === 'PATCH' && sub === '' ? body.playedAt : undefined;
     if (day !== undefined && day !== null && !DAY_RE.test(String(day))) return json(400, { error: 'bad_request' });
-    // the day is no part of the protocol: set right after closing, too
-    const dayOnly = day !== undefined && !b.takenOver && Object.keys(body).length === 1;
-    if (b.status === 'closed' && !dayOnly) return json(409, { error: 'closed' });
+    // the day, the scenario and the attacker are no part of the protocol: set right after closing, too
+    const late = ['scenario', 'scenarioName', 'attackerId', ...(b.takenOver ? [] : ['playedAt'])];
+    const changed = method === 'PATCH' && sub === '' ? Object.keys(body) : [];
+    if (b.status === 'closed' && !(changed.length && changed.every((k) => late.includes(k))))
+      return json(409, { error: 'closed' });
     if (method === 'DELETE' && sub === '') {
       // what is written for it holds it back, unless the leader takes it out with it (?content=1; server/src/battles.ts)
       const written = [...s.notes.values()].filter((n) => n.battleId === b.id && !n.deleted);
@@ -2995,6 +3010,8 @@ export function createFakeSync(
       );
       if (outcomes.some(([w]) => !b.participants.some((q) => q.warbandId === w)))
         return json(400, { error: 'invalid', problem: 'an outcome for a warband that did not fight' });
+      if (body.attackerId && !b.participants.some((q) => q.warbandId === body.attackerId))
+        return json(400, { error: 'invalid', problem: 'the attacker is one of the warbands that fight' });
       if (body.district && opts.districtOk && !opts.districtOk(String(body.district)))
         return json(400, { error: 'invalid', problem: 'no such district' });
       if (body.title !== undefined && battleTitleTaken(c, b.round, String(body.title).trim(), b.id))
@@ -3005,6 +3022,11 @@ export function createFakeSync(
       if (body.turn !== undefined) b.turn = Number(body.turn);
       if (body.title !== undefined) b.title = String(body.title).trim();
       if (body.scenario !== undefined) b.scenario = String(body.scenario).trim();
+      if (body.scenarioName !== undefined) b.scenarioName = String(body.scenarioName).trim();
+      // one of the two names what was played (server/src/battles.ts updateBattle)
+      if (String(body.scenario ?? '').trim()) b.scenarioName = '';
+      else if (String(body.scenarioName ?? '').trim()) b.scenario = '';
+      if (body.attackerId !== undefined) b.attackerId = String(body.attackerId);
       if (body.district !== undefined) b.district = String(body.district);
       if (day !== undefined) b.playedAt = day as string | null;
       for (const [w, o] of outcomes) b.participants.find((q) => q.warbandId === w)!.outcome = o;

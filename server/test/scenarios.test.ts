@@ -242,8 +242,12 @@ describe('releasing', () => {
     const { anna, ben, kai, lea, vic, rob, base, bid, list, draft } = await table();
     const { sid } = await draft();
     const seqBefore = (await list(kai)).seq;
+    const battle = base.replace(/scenarios$/, `battles/${bid}`);
+    expect((await anna('PATCH', battle, { scenarioName: 'Skirmish' })).statusCode).toBe(200);
     const r = await anna('POST', `${base}/${sid}/release`, { battleId: bid });
     expect(r.statusCode).toBe(200);
+    // the battle is named after it now, not after the scenario it had by name
+    expect((await kai('GET', battle)).json()).toMatchObject({ battle: { scenario: sid, scenarioName: '' } });
     expect(r.json()).toMatchObject({
       scenario: { id: sid, visibility: 'public', playedInBattle: bid, edited: false, releasedBy: expect.any(String) },
     });

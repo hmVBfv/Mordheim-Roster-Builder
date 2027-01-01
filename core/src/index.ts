@@ -34,6 +34,7 @@ export * from './warband/recruits.ts';
 export * from './warband/hires.ts';
 export * from './campaign/territory.ts';
 export * from './campaign/mapRules.ts';
+export * from './campaign/scenarios.ts';
 export * from './campaign/pairings.ts';
 export * from './campaign/followMap.ts';
 export * from './campaign/catchup.ts';

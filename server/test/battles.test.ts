@@ -190,6 +190,84 @@ describe('setting up a battle', () => {
   });
 });
 
+describe('the scenario and the attacker (C5)', () => {
+  const said = (v: View) => {
+    const b = v.battle as unknown as Record<string, string>;
+    return [b.scenario, b.scenarioName, b.attackerId];
+  };
+  it('a battle is set up with them; everybody reads them, in the list too', async () => {
+    const { id, anna, vic, caravan, skrittle } = await world();
+    const bid = randomUUID();
+    const r = await anna('POST', `/campaigns/${id}/battles`, {
+      id: bid,
+      warbandIds: [caravan, skrittle],
+      scenarioName: ' Surprise Attack ',
+      attackerId: skrittle.toUpperCase(),
+    });
+    expect(r.statusCode).toBe(201);
+    expect(said(r.json() as View)).toEqual(['', 'Surprise Attack', skrittle]);
+    expect((await vic('GET', `/campaigns/${id}/battles`)).json()).toMatchObject({
+      battles: [{ id: bid, scenario: null, scenarioName: 'Surprise Attack', attackerId: skrittle }],
+    });
+  });
+
+  it('a battle set up without says nothing; a scenario of the campaign wins over a name', async () => {
+    const { id, anna, caravan, skrittle, url } = await battle();
+    expect(said((await anna('GET', url)).json() as View)).toEqual(['', '', '']);
+    const both = {
+      id: randomUUID(),
+      title: 'Both',
+      warbandIds: [caravan, skrittle],
+      scenario: 'x1',
+      scenarioName: 'Y',
+    };
+    expect(said((await anna('POST', `/campaigns/${id}/battles`, both)).json() as View)).toEqual(['x1', '', '']);
+    expect(said((await anna('PATCH', url, { scenarioName: 'Skirmish' })).json() as View)).toEqual(['', 'Skirmish', '']);
+    expect(said((await anna('PATCH', url, { scenario: 'x1' })).json() as View)).toEqual(['x1', '', '']);
+    expect(said((await anna('PATCH', url, { scenarioName: 'Occupy' })).json() as View)).toEqual(['', 'Occupy', '']);
+    expect(said((await anna('PATCH', url, { scenarioName: '' })).json() as View)).toEqual(['', '', '']);
+  });
+
+  it('the attacker is one who fights: another is refused, and one taken out of the battle attacks no more', async () => {
+    const { id, anna, caravan, skrittle, url } = await battle();
+    const stranger = randomUUID();
+    expect((await anna('PATCH', url, { attackerId: stranger })).json()).toMatchObject({
+      error: 'invalid',
+      problem: 'the attacker is one of the warbands that fight',
+    });
+    const made = { id: randomUUID(), title: 'Two', warbandIds: [caravan], attackerId: skrittle };
+    expect((await anna('POST', `/campaigns/${id}/battles`, made)).statusCode).toBe(400);
+    expect((await anna('PATCH', url, { scenarioName: 'x'.repeat(81) })).statusCode).toBe(400);
+    expect(said((await anna('PATCH', url, { attackerId: skrittle })).json() as View)[2]).toBe(skrittle);
+    expect(said((await anna('PATCH', url, { warbandIds: [caravan] })).json() as View)[2]).toBe('');
+  });
+
+  it('only a leader says so, and may do so after closing; the rest of a closed battle stays as it is', async () => {
+    const { anna, kai, caravan, url } = await battle();
+    expect((await kai('PATCH', url, { scenarioName: 'Skirmish' })).statusCode).toBe(403);
+    expect((await anna('POST', `${url}/close`)).statusCode).toBe(200);
+    const late = { scenarioName: 'Skirmish', attackerId: caravan };
+    expect(said((await anna('PATCH', url, late)).json() as View)).toEqual(['', 'Skirmish', caravan]);
+    expect((await anna('PATCH', url, { ...late, turn: 4 })).json()).toEqual({ error: 'closed' });
+    expect((await anna('PATCH', url, {})).json()).toEqual({ error: 'closed' });
+  });
+
+  it('an event may say whose rout it tells of – one who fought', async () => {
+    const { anna, kai, skrittle, url } = await battle();
+    const write = (routOf: string) =>
+      anna('PUT', `${url}/protocol/${randomUUID()}`, {
+        turn: 3,
+        kind: 'event',
+        payload: { text: 'Clan Skrittle routed in turn 3', routOf },
+      });
+    expect((await write(skrittle)).statusCode).toBe(200);
+    expect((await write(randomUUID())).statusCode).toBe(400);
+    expect(((await kai('GET', url)).json() as View).entries).toMatchObject([
+      { turn: 3, payload: { routOf: skrittle } },
+    ]);
+  });
+});
+
 describe('the protocol', () => {
   it('a leader writes it under the device’s ids – sent twice, there once; corrected; taken out', async () => {
     const { s, anna, kai, ben, caravan, skrittle, url } = await battle();
