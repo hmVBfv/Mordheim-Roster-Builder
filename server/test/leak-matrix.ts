@@ -799,7 +799,14 @@ export const MATRIX: Record<Action, MatrixRow> = {
       'PUT /api/v1/campaigns/:id/notes/:nid': (c) => ({
         method: 'PUT',
         url: `/api/v1/campaigns/${c.campaignId}/notes/${randomUUID()}`,
-        body: { battleId: c.battleId, turn: 2, kind: 'quote', text: 'Bolt the doors.' },
+        body: {
+          battleId: c.battleId,
+          turn: 2,
+          kind: 'scene',
+          text: 'Heroic deed: Magda.',
+          tag: 'deed',
+          warbandId: c.enteredWarbandId,
+        },
       }),
       'DELETE /api/v1/campaigns/:id/notes/:nid': (c) => ({
         method: 'DELETE',
@@ -1218,6 +1225,8 @@ export const SECRET_VALUES = [
   // a sealed note before its battle is closed, and a leaders' note: no role of the matrix may ever read them (ADR 0011)
   /SEALED-SECRET/,
   /LEADER-SECRET/,
+  // what such a note is about (its tag): only those two carry this one
+  /"blunder"/,
   // the background's truth (phase 4b1): only leaders read it – and the entries the probes read in the admin's own campaign do not carry it
   /BACKGROUND-SECRET/,
   // a hidden NPC warband of the victim's campaign (wish #79): only its leaders read it, and none of them is a role of the matrix

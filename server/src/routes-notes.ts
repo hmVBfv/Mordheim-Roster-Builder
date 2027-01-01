@@ -88,7 +88,9 @@ export function registerNoteRoutes(app: FastifyInstance, deps: NoteDeps): void {
         {
           ...parsed.data,
           battleId: parsed.data.battleId?.toLowerCase() ?? null,
-          protocolEntryId: parsed.data.protocolEntryId?.toLowerCase() ?? null,
+          // absent stays absent: the note keeps what it has
+          protocolEntryId: parsed.data.protocolEntryId?.toLowerCase() ?? parsed.data.protocolEntryId,
+          warbandId: parsed.data.warbandId?.toLowerCase(),
         },
         v,
         now(),

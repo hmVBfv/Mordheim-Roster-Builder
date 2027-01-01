@@ -80,6 +80,41 @@ const casualty = (
   note = '',
 ) => ({ victim, attacker, note });
 
+describe('how somebody went out of action', () => {
+  it('is kept with the casualty, up to three of the known ways; an entry without it reads as before', async () => {
+    const { anna, kai, skrittle, caravan, url } = await battle();
+    const a = randomUUID(),
+      old = randomUUID();
+    const plain = casualty({ warbandId: skrittle, uid: 3, name: 'Tik' }, { warbandId: caravan, name: 'Lukas' });
+    const put = (id: string, payload: unknown) =>
+      anna('PUT', `${url}/protocol/${id}`, { turn: 2, kind: 'casualty', payload });
+    expect((await put(a, { ...plain, how: ['melee', 'crit'] })).statusCode).toBe(200);
+    expect((await put(old, plain)).statusCode).toBe(200);
+    const seen = (await kai('GET', url)).json() as View;
+    expect(seen.entries.find((e) => e.id === a)!.payload).toEqual({ ...plain, how: ['melee', 'crit'] });
+    expect(seen.entries.find((e) => e.id === old)!.payload).toEqual(plain);
+    for (const how of [['boredom'], ['melee', 'shot', 'spell', 'fall'], ['crit', 'crit'], 'melee'])
+      expect((await put(randomUUID(), { ...plain, how })).statusCode).toBe(400);
+  });
+
+  it('can be what a correction says; taken over, it stands in the entry', async () => {
+    const { anna, kai, skrittle, url } = await battle();
+    const a = randomUUID(),
+      p = randomUUID();
+    const plain = casualty({ warbandId: skrittle, uid: 3, name: 'Tik' }, null);
+    await anna('PUT', `${url}/protocol/${a}`, { turn: 2, kind: 'casualty', payload: plain });
+    const said = await kai('PUT', `${url}/proposals/${p}`, {
+      entryId: a,
+      text: 'He fell off the bridge.',
+      change: { kind: 'casualty', payload: { ...plain, how: ['fall'] } },
+    });
+    expect(said.statusCode).toBe(200);
+    expect((await anna('POST', `${url}/proposals/${p}/accept`)).statusCode).toBe(200);
+    const seen = (await kai('GET', url)).json() as View;
+    expect(seen.entries).toMatchObject([{ id: a, payload: { how: ['fall'] } }]);
+  });
+});
+
 describe('setting up a battle', () => {
   it('a leader sets it up from confirmed warbands; every member sees it, nobody outside', async () => {
     const { id, anna, kai, vic, rob, caravan, skrittle, bid, url } = await battle();

@@ -19,6 +19,9 @@ type Note = {
   visibility: string;
   edited?: boolean;
   mentions?: unknown;
+  tag?: string;
+  warbandId?: string;
+  protocolEntryId?: string | null;
   author: string;
 };
 
@@ -109,6 +112,80 @@ describe('a note', () => {
     }
     expect((await kai('PUT', `/campaigns/${other}/notes/${randomUUID()}`, { text: 'x' })).statusCode).toBe(404);
     expect((await kai('PUT', url('not-an-id'), { text: 'x' })).statusCode).toBe(400);
+  });
+});
+
+/* C3: a moment is a note with a tag – who and what, picked instead of typed. */
+describe('a moment', () => {
+  const moment = (bid: string, w: string) => ({
+    battleId: bid,
+    turn: 2,
+    kind: 'scene',
+    tag: 'deed',
+    text: 'Heroic deed: Ulrich the Grey.',
+    mentions: [{ warbandId: w, uid: 1, name: 'Ulrich the Grey' }],
+  });
+
+  it('carries its tag, and the warband it speaks for, to everybody; a plain note has neither', async () => {
+    const { bid, w, kai, vic, notes, url } = await world();
+    const n = randomUUID();
+    expect((await kai('PUT', url(n), { ...moment(bid, w), warbandId: w })).statusCode).toBe(200);
+    await kai('PUT', url(randomUUID()), { text: 'Rain.' });
+    expect(await notes(vic)).toMatchObject([
+      { id: n, tag: 'deed', warbandId: w, kind: 'scene' },
+      { tag: '', warbandId: '' },
+    ]);
+    for (const bad of [{ tag: 'heroism' }, { warbandId: randomUUID() }])
+      expect((await kai('PUT', url(randomUUID()), { text: 'x', ...bad })).statusCode).toBe(400);
+  });
+
+  it('keeps tag, entry and warband when a device that does not know them changes the words; another kind drops the tag', async () => {
+    const { id, bid, w, anna, kai, notes, url } = await world();
+    const n = randomUUID(),
+      e = randomUUID();
+    await anna('PUT', `/campaigns/${id}/battles/${bid}/protocol/${e}`, {
+      turn: 2,
+      kind: 'event',
+      payload: { text: 'The gate falls.' },
+    });
+    await kai('PUT', url(n), { ...moment(bid, w), warbandId: w, protocolEntryId: e });
+    const old: Record<string, unknown> = moment(bid, w);
+    delete old.tag;
+    await kai('PUT', url(n), { ...old, text: 'He held the gate.' });
+    expect(await notes(kai)).toMatchObject([
+      { text: 'He held the gate.', tag: 'deed', warbandId: w, protocolEntryId: e },
+    ]);
+    await kai('PUT', url(n), { ...old, kind: 'quote' });
+    expect(await notes(kai)).toMatchObject([{ kind: 'quote', tag: '' }]);
+  });
+
+  it('about an entry that was taken out meanwhile is still taken', async () => {
+    const { id, bid, w, anna, kai, notes, url } = await world();
+    const e = randomUUID();
+    const entry = `/campaigns/${id}/battles/${bid}/protocol/${e}`;
+    await anna('PUT', entry, { turn: 2, kind: 'event', payload: { text: 'The gate falls.' } });
+    await anna('DELETE', entry);
+    const sent = await kai('PUT', url(randomUUID()), { ...moment(bid, w), protocolEntryId: e });
+    expect(sent.statusCode).toBe(200);
+    expect(await notes(kai)).toMatchObject([{ tag: 'deed', protocolEntryId: e }]);
+  });
+
+  it('sealed, says nobody what it is about before its battle is closed', async () => {
+    const { s, bid, w, anna, kai, vic, notes, url } = await world();
+    const n = randomUUID();
+    await kai('PUT', url(n), { ...moment(bid, w), warbandId: w, visibility: 'sealed' });
+    for (const who of [anna, vic]) {
+      const [p] = await notes(who);
+      expect(Object.keys(p!).sort()).toEqual(
+        ['author', 'authorId', 'battleId', 'createdAt', 'id', 'sealed', 'sealedUntil', 'visibility'].sort(),
+      );
+      expect(JSON.stringify(p)).not.toMatch(/deed|Ulrich/);
+    }
+    expect(JSON.stringify(s.db.prepare('SELECT payload FROM audit_log WHERE target_id = ?').all(n))).not.toMatch(
+      /deed/,
+    );
+    s.db.prepare("UPDATE battles SET status = 'closed' WHERE id = ?").run(bid);
+    expect(await notes(vic)).toMatchObject([{ id: n, tag: 'deed', warbandId: w }]);
   });
 });
 

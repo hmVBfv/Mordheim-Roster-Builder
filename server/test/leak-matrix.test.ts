@@ -258,7 +258,13 @@ describe('leak-test matrix', () => {
         t0,
       );
     // notes in the victim's campaign: hidden ones the player must never read, and one of the player's own
-    const note = (text: string, visibility: 'public' | 'sealed' | 'leader', by: string, leader: boolean) => {
+    const note = (
+      text: string,
+      visibility: 'public' | 'sealed' | 'leader',
+      by: string,
+      leader: boolean,
+      hidden?: { tag: 'blunder' },
+    ) => {
       const nid = randomUUID();
       const r = putNote(
         s.db,
@@ -273,6 +279,7 @@ describe('leak-test matrix', () => {
           visibility,
           mentions: [],
           protocolEntryId: null,
+          ...hidden,
         },
         { id: by, leader },
         t0,
@@ -280,8 +287,8 @@ describe('leak-test matrix', () => {
       if (!r.ok) throw new Error(r.error);
       return nid;
     };
-    note('SEALED-SECRET: the ferryman takes the coin.', 'sealed', victim.id, true);
-    note('LEADER-SECRET: the Countess pays him.', 'leader', victim.id, true);
+    note('SEALED-SECRET: the ferryman takes the coin.', 'sealed', victim.id, true, { tag: 'blunder' });
+    note('LEADER-SECRET: the Countess pays him.', 'leader', victim.id, true, { tag: 'blunder' });
     const ownNoteId = note('Rain over the Stir.', 'public', player.id, false);
     const ownLibraryItemId = randomUUID();
     putLibraryItem(
