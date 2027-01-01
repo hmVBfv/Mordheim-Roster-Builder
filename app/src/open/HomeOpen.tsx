@@ -5,20 +5,24 @@
    the device), then from the server; without a connection the last seen
    stays, as it is. */
 import * as core from '@mordheim/core';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { useOnAnyCampaign } from '../live/live.ts';
 import { cachedCampaign, cachedCampaigns, getCampaign, listCampaigns, type CampaignView } from '../campaign/api.ts';
 import { cachedQuestions, getQuestions, type Question } from '../questions/api.ts';
 import { Incoming } from '../share/Incoming.tsx';
 import { useWarbands } from '../sync/local.ts';
-import type { StoredWarband } from '../db/db.ts';
-import { openItems } from './items.ts';
+import { db, type StoredWarband } from '../db/db.ts';
+import { cachedNotes, getNotes, mergeNotes, type Note } from '../notes/api.ts';
+import { openDebriefs, openItems } from './items.ts';
 import { OpenList } from './OpenList.tsx';
 import { inBackground } from '../ui/attempt.tsx';
 
 interface Loaded {
   view: CampaignView;
   asked: Question[];
+  /** The campaign's notes, read only where a debrief may be due; null where they are not known. */
+  notes: Note[] | null;
 }
 
 /** `newcomer`: in no campaign, as far as is known – never claimed while neither the server nor the device can say. */
@@ -29,9 +33,13 @@ async function load(me: string, online: boolean): Promise<{ newcomer: boolean; l
     list.map(async (c): Promise<Loaded | null> => {
       const view = (online ? await getCampaign(c.id).catch(() => null) : null) ?? (await cachedCampaign(c.id));
       if (!view) return null;
-      if (view.role === 'viewer') return { view, asked: [] };
+      if (view.role === 'viewer') return { view, asked: [], notes: null };
       const asked = (online ? await getQuestions(c.id).catch(() => null) : null) ?? (await cachedQuestions(c.id));
-      return { view, asked: asked?.questions ?? [] };
+      const due = openDebriefs(view, me, []).length > 0;
+      const notes = due
+        ? ((online ? await getNotes(c.id).catch(() => null) : null) ?? (await cachedNotes(c.id)))
+        : null;
+      return { view, asked: asked?.questions ?? [], notes: notes?.notes ?? null };
     }),
   );
   return { newcomer: known?.length === 0, loaded: all.filter((x): x is Loaded => x !== null) };
@@ -89,7 +97,21 @@ export function HomeOpen({ me }: { me: string }) {
   });
   const entered = loaded.flatMap((l) => l.view.enrolments.filter((e) => e.playerId === me).map((e) => e.warbandId));
   const ready = useAdvanceReady((local ?? []).filter((w) => entered.includes(w.id)));
-  const items = loaded.flatMap((l) => openItems(l.view, me, l.asked, local ?? [], ready));
+  // an answer still waiting on this device counts as given
+  const waiting = useLiveQuery(
+    () => db.outbox.filter((i) => i.userId === me && i.op.startsWith('note.')).toArray(),
+    [me],
+  );
+  const items = loaded.flatMap((l) => {
+    const notes =
+      l.notes &&
+      mergeNotes(
+        l.notes,
+        (waiting ?? []).filter((i) => i.campaignId === l.view.campaign.id),
+        { id: me, displayName: '' },
+      );
+    return openItems(l.view, me, l.asked, local ?? [], ready, notes);
+  });
   return (
     <>
       {items.length > 0 && <OpenList items={items} withCampaign={loaded.length > 1} />}

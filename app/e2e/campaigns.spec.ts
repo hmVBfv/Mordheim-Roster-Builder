@@ -2059,7 +2059,10 @@ test('the campaign after the battle: open for each player, and a leader moves it
   b.status = 'closed';
   await page.goto(`campaign/${c.id}`);
   const open = page.getByRole('region', { name: 'Open for you' });
-  await expect(open.getByRole('link')).toContainText('Battle 1 · Hel Fenn ferry · The Silver Caravan');
+  await expect(open.getByRole('link')).toHaveText([
+    /Aftermath.*Battle 1 · Hel Fenn ferry · The Silver Caravan/,
+    /Debrief · Battle 1 · Hel Fenn ferry · The Silver Caravan/,
+  ]);
   await expect(page.getByRole('list', { name: 'Battles' })).toContainText('closed · 0/2 marked');
   await noSideScroll(page);
   await tapTargets(page);

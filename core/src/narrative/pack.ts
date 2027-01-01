@@ -18,7 +18,7 @@ import type { CastRow } from './cast.ts';
 import { ADVANCE_KINDS, AFTERMATH_KINDS, changeSubject, describeChange, OTHER_KINDS } from './briefing.ts';
 
 /** The version of the pack's layout; it rises whenever a heading or a rule changes. */
-export const PACK_FORMAT = 6;
+export const PACK_FORMAT = 7;
 
 export type PackLang = 'de' | 'en' | 'both';
 /** What a leader may leave out; the battle itself is always in. */
@@ -50,6 +50,14 @@ export interface PackWarband {
   after?: PackTotals | null;
   /** Who leads it after this battle. */
   leader?: string;
+  /** What its player answered in the debrief after the battle, in the order of the questions. */
+  debrief?: PackDebrief[];
+}
+/** One answer of the debrief: the question, what was said, and for a moment the turn it happened in. */
+export interface PackDebrief {
+  label: string;
+  turn: number | null;
+  text: string;
 }
 export interface PackTotals {
   rating: number;
@@ -361,6 +369,22 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
   }
   L.push(...casualtySection(input));
 
+  /* ---- what the players said after the battle: notes, so left out with them ---- */
+  const debrief = () => {
+    const said = on('notes') ? input.warbands.filter((w) => w.debrief?.length) : [];
+    if (!said.length) return;
+    L.push('', '## The players’ debrief');
+    for (const w of said)
+      L.push(
+        '',
+        `### ${w.name}`,
+        '',
+        ...w.debrief!.map(
+          (d) => `- ${d.label}: ${d.turn ? `turn ${d.turn} – ` : ''}${d.text.replace(/\s*\n\s*/g, ' ')}`,
+        ),
+      );
+  };
+
   /* ---- aftermath and advances ---- */
   if (on('aftermath')) {
     const line = (w: PackWarband, c: PackChange, withDeeds: boolean) => {
@@ -393,6 +417,7 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
       L.push('', '## What the round brought');
       for (const w of brought) L.push('', `### ${w.name}`, '', ...w.brought!.map((x) => `- ${x}`));
     }
+    debrief();
     const inter = input.warbands.filter((w) => w.interlude.trim());
     if (inter.length) {
       L.push('', '## Interludes');
@@ -407,7 +432,7 @@ export function buildPack(data: GameData, input: PackInput, options: PackOptions
       L.push(
         `- ${w.name}: ${open.length} (${open.map((c) => `${changeSubject(c, w.name)} ${describeChange(data, c)}`).join('; ')})`,
       );
-  }
+  } else debrief();
 
   /* ---- canon ---- */
   if (on('canon') && input.canon.length) {

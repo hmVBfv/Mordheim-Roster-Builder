@@ -8,6 +8,8 @@ import { SheetDialog } from '../ui/SheetDialog.tsx';
 import { SwipeRow } from '../ui/swipe/SwipeRow.tsx';
 import ui from '../ui/ui.module.css';
 import {
+  besideName,
+  debriefOf,
   isSealed,
   KIND_NAMES,
   momentOf,
@@ -69,15 +71,17 @@ export function NoteCard({
   const speaker = n.kind === 'quote' ? n.mentions[0] : undefined;
   const named = n.kind === 'quote' ? n.mentions.slice(1) : n.mentions;
   const moment = momentOf(n);
+  // a moment or an answer of the debrief stands under its own name
+  const picked = moment || debriefOf(n);
   const bare = onlyNames(n);
   const look = `${styles.note} ${n.visibility === 'leader' ? styles.leader : ''} ${n.visibility === 'sealed' ? styles.opened : ''}`;
   const words = (
     <>
       <small className={styles.line}>
         <span>
-          {moment ? (
+          {picked ? (
             <>
-              <span className={styles.kind}>{TAG_NAMES[moment]}</span>
+              <span className={styles.kind}>{noteName(n)}</span>
               {n.turn ? ` · turn ${n.turn}` : ''} · {n.author}
             </>
           ) : (
@@ -105,11 +109,11 @@ export function NoteCard({
         </blockquote>
       ) : (
         <p>
-          {!moment && n.kind !== 'general' && <span className={styles.kind}>{noteName(n)} </span>}
-          {bare ? <strong>{bare}</strong> : n.text}
+          {!picked && n.kind !== 'general' && <span className={styles.kind}>{noteName(n)} </span>}
+          {bare ? <strong>{bare}</strong> : (besideName(n) ?? n.text)}
         </p>
       )}
-      {!bare && named.length > 0 && <small>With {named.map((m) => m.name).join(', ')}</small>}
+      {!bare && !debriefOf(n) && named.length > 0 && <small>With {named.map((m) => m.name).join(', ')}</small>}
       {n.edited && <small>edited</small>}
       {(canEdit || canRemove) && (
         <div className={styles.acts}>
@@ -288,7 +292,9 @@ function NoteForm({
             value={tag && moment ? MOMENT : kind}
             onChange={(e) => {
               const same = e.target.value === MOMENT;
-              setTag(same ? note!.tag! : '');
+              // an answer of the debrief is one again under its own kind
+              const answer = note && debriefOf(note) && e.target.value === note.kind;
+              setTag(same || answer ? note!.tag! : '');
               setKind(same ? note!.kind : (e.target.value as Kind));
             }}
           >
